@@ -7,6 +7,7 @@ with the APK, so there is a record of what shipped. Newest first.
 ## 0.200.0
 
 - Approval requests: when you are away and are not an Admin, changing the heating or a fan asks first (an acrylic pop-up), then shows Waiting for approval and the answer. An Admin gets the request as a pop-up (and a notification with Approve and Deny).
+- The Manager has an Approvals section (heating, fans and air purifiers, lights, doors and alarm, other devices; how long a request lasts).
 
 ## 0.199.6
 

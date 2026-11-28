@@ -136,7 +136,7 @@ object ManagerSections {
     val BUILT = setOf(
         "custom:notifications-card", "custom:zone-map-card", "custom:camera-links-card", "custom:icon-styles-card",
         "heading", "markdown", "entities", "custom:house-tasks-card", "custom:auto-entities", "todo-list",
-        "custom:people-card", "custom:watch-settings-card", "custom:device-health-card", "custom:people-manager-card",
+        "custom:people-card", "custom:watch-settings-card", "custom:device-health-card", "custom:people-manager-card", "custom:approvals-settings-card",
     )
 }
 
@@ -191,6 +191,7 @@ internal fun ManagerCardView(card: ManagerCard, entities: Map<String, EntityStat
         "custom:house-tasks-card" -> HouseTasksCard(card.config, entities)
         "custom:people-card" -> PeopleStatusCard(entities, registry)
         "custom:watch-settings-card" -> WatchSettingsPage(entities)
+        "custom:approvals-settings-card" -> com.churchdrive.app.ui.ApprovalsSettingsPage()
         "custom:device-health-card" -> DeviceHealthCard(card.config, entities, call)
         else -> NotHereYet()
     }

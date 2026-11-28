@@ -2,7 +2,7 @@
 
 ## 0.200.0
 
-- No change in this app.
+- The Manager has an Approvals section: which controls need an Admin's approval when a person is away, and how long a request lasts.
 
 ## 0.199.6
 

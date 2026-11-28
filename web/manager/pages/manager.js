@@ -1,6 +1,7 @@
 // The Manager on the site: the sections of the house's Manager dashboard (People, Notifications, Camera links...), built on the integration's
 // `church_drive/*` commands the apps use. Home Assistant checks every change is by an administrator.
 import { alarmLights, watchSettings } from './alarm-watch.js';
+import { approvalsSettings } from './approvals.js';
 import { canTick, kindGoesTo, kindGroups, linksOf, modeLabel, name, presenceWord, presetLabel, triggerChoices, validIconName, zoneRows } from './manager-logic.js';
 
 import { chips, h, soft } from './dom.js';
@@ -12,7 +13,7 @@ import { DEFAULT_SLOTS, SLOT_CATALOG, getSlots, resetSlots, setSlots } from './h
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export { chips, h };
 
-export const BUILT = new Set(['custom:alarm-lights-card', 'custom:watch-settings-card', 'custom:notifications-card', 'custom:people-manager-card', 'custom:people-card', 'custom:zone-map-card', 'custom:camera-links-card',
+export const BUILT = new Set(['custom:alarm-lights-card', 'custom:watch-settings-card', 'custom:approvals-settings-card', 'custom:notifications-card', 'custom:people-manager-card', 'custom:people-card', 'custom:zone-map-card', 'custom:camera-links-card',
   'custom:icon-styles-card', 'entities', 'heading', 'markdown', 'custom:device-health-card']);
 
 /** The sections of the Manager dashboard: every Section Panel, with its cards (a stack's cards taken out of it). */
@@ -35,7 +36,7 @@ async function states(ctx) { return Object.fromEntries((await ctx.ha.call('get_s
 /** How the Manager's sections are grouped on the site (by title); anything new lands under "More". */
 export const SETTING_GROUPS = [
   ['People', 'cd:people', ['People', "Who's home"]],
-  ['Alerts and cameras', 'cd:bell', ['Notifications', 'Camera links', 'Alarm lights']],
+  ['Alerts and cameras', 'cd:bell', ['Notifications', 'Approvals', 'Camera links', 'Alarm lights']],
   ['Places and devices', 'cd:home', ['Locations', 'Watch']],
   ['Tasks', 'cd:checklist', ['To-do settings', 'Automatic to-dos']],
   ['Looks', 'cd:palette', ['Icons']],
@@ -275,6 +276,7 @@ const CARDS = {
 
   'custom:alarm-lights-card': alarmLights,
   'custom:watch-settings-card': watchSettings,
+  'custom:approvals-settings-card': approvalsSettings,
 
   heading: async (slot, ctx, card) => { slot.replaceChildren(h('h3', { class: 'head-sub' }, card.heading || card.title || '')); },
   markdown: async (slot, ctx, card) => { slot.replaceChildren(h('p', { class: 'note' }, String(card.content || '').replace(/\*\*|__|`/g, ''))); },
