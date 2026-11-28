@@ -85,7 +85,7 @@ The Reference app's "Pages" board shows them from the real components.
 
 - **Section header**: `ToneSectionHeader` / `SectionHeaderRow` (core `ToneKit.kt`): the icon in a 36 dp circle tinted 18%, the title (`titleLarge`), and the summary as a pill (`AccentPill`). Never plain coloured words, and no private copy in an app.
 - **Card**: `ToneCard` / `EntityCard`: 28 dp corners, 20 dp inside, 16 dp between things; never a card inside a card.
-- **Row on a card**: `PanelRow` (core `SidebarPanel.kt`): 56 dp at least, on the 10% wash with 18 dp corners. Never Material's `ListItem` (checked).
+- **Row on a sidebar card**: `PanelRow` (core `SidebarPanel.kt`) sits straight on its card, which is already the 70% acrylic: no wash or box of its own on top (that read as a solid layer). Never Material's `ListItem` outside it (checked).
 - **A page opened from another**: `FullPage` (the acrylic bar, back arrow and a `titleLarge` title). **Nothing to show**: a quiet line in the card; a missing figure reads "Data not available".
 
 ## Pop-ups are acrylic (decided 2026-11-28)
