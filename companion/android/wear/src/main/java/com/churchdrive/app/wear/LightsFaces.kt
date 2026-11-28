@@ -120,7 +120,7 @@ private fun navSpec(on: Boolean, brightness: Int) = RingSpec(
 private fun PowerDisc(on: Boolean, accent: Color, onClick: () -> Unit) {
     val ui = LocalUi.current
     Box(
-        Modifier.at(ui, 98f, 88f, 84f, 84f).clip(CircleShape).let { if (on) it.background(accent, CircleShape) else it.border(1.dp, Ink.copy(alpha = 0.4f), CircleShape) }.clickable(onClick = onClick),
+        Modifier.at(ui, 98f, 88f, 84f, 84f).clip(CircleShape).background(if (on) accent else Ink.copy(alpha = 0.10f), CircleShape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { WIcon("lightbulb", if (on) OnAccent else Ink, ui.d(40f)) }
 }

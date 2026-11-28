@@ -249,7 +249,7 @@ private fun PromptsFace(enabled: Boolean, onSay: (String) -> Unit) {
             Note("Open Church Drive on your phone to sign this watch in.", 36f, 110f, 208f, Color(0xFFD5D8F6), 13f)
         } else PROMPTS.forEachIndexed { i, p ->
             Box(
-                Modifier.at(ui, 44f, 56f + i * 36f, 192f, 32f).clip(RoundedCornerShape(50)).background(Color(0x59080914)).border(1.dp, Color(0x80DCE0FF), RoundedCornerShape(50)).clickable { onSay(p) },
+                Modifier.at(ui, 44f, 56f + i * 36f, 192f, 32f).clip(RoundedCornerShape(50)).background(Color(0x59080914)).clickable { onSay(p) },
                 contentAlignment = Alignment.Center,
             ) { Text(p, color = Color(0xFFEEF0FF), fontSize = ui.sp(12f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = ui.d(10f))) }
         }
@@ -270,7 +270,7 @@ private fun SettingsFace(settings: CliveSettings) {
         items.forEachIndexed { i, (key, label, on) ->
             val shape = RoundedCornerShape(50)
             Box(
-                Modifier.at(ui, 38f, 58f + i * 46f, 204f, 40f).clip(shape).background(Color(0x66080914)).border(1.dp, Color(0x73DCE0FF), shape).clickable { settings.toggle(key) },
+                Modifier.at(ui, 38f, 58f + i * 46f, 204f, 40f).clip(shape).background(Color(0x66080914)).clickable { settings.toggle(key) },
             ) {
                 Text(label, color = Color(0xFFEEF0FF), fontSize = ui.sp(12f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.CenterStart).padding(start = ui.d(16f)).width(ui.d(120f)))
                 Box(Modifier.align(Alignment.CenterEnd).padding(end = ui.d(12f)).size(ui.d(34f), ui.d(20f)).clip(RoundedCornerShape(50)).background(if (on) Color(0xFF4FD08A) else Color(0x47FFFFFF))) {

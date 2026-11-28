@@ -101,7 +101,7 @@ fun carFaces(entities: Map<String, EntityState>, config: WatchConfig): List<Face
                 c.plugged -> Note(if (c.cars.size > 1 && c.cars.count { entities[it.plugged]?.state == "on" } > 1) "Two cars plugged in,\ncan't tell which" else "No car says it\nis plugged in", 0f, 84f, 280f, Ink.copy(alpha = 0.75f), 11f, maxLines = 2)
                 else -> Note("Plug in to charge", 0f, 92f, 280f, Ink.copy(alpha = 0.75f), 12f)
             }
-            ButtonRow(28f, 140f, 62f) {
+            ButtonRow(30f, 142f, 60f) {
                 for ((key, label) in MODES) {
                     if (offered.isNotEmpty() && key !in offered) continue
                     ModeButton(label.second, label.first, modeNow == key, accent, Ink, Slot(), onClick = {

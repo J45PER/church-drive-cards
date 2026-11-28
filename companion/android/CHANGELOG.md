@@ -6,7 +6,7 @@ with the APK, so there is a record of what shipped. Newest first.
 
 ## 0.199.1
 
-- **Watch app:** uses less battery (the sign-in check backs off once the watch is signed in and connected; Clive's glow redraws half as often while calm and makes no brushes per frame). The phone app is unchanged.
+- **Watch app:** polish (soft tint instead of outlines, more room, swiping to a page starts at its top, the crown works again, fans and purifiers keep and refresh their mode, the heating is changed only with minus and plus) and less battery use. The phone app is unchanged.
 
 ## 0.199.0
 

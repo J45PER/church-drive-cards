@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,8 +119,7 @@ private fun thermostatFace(c: EntityState, ac: Boolean): Face {
         bg = toneColours.container,
         fill = current?.let { RingFill(((it - min) / span).coerceIn(0f, 1f), colour, if (off) 0.55f else 1f) },
         dot = if (off) null else RingDot(((target - min) / span).coerceIn(0f, 1f), colour),
-        drag = if (off) null else RingDrag { f -> pending.set(snapTo(min + f * span, step, min, max), 450) { sendTarget(it) } },
-        instant = pending.dragging,
+        // No drag on the ring: the temperature is changed with the minus and plus only, so a brush of the ring cannot override the heating.
     )
     val accent = toneColours.accent
 
@@ -226,8 +228,17 @@ private fun airConFanFace(c: EntityState): Face {
 private fun fanFace(f: EntityState): Face {
     val on = f.state == "on"
     val speeds = fanSpeeds(f).take(5)
-    val idx = currentSpeed(f, speeds)
-    val preset = f.str("preset_mode")
+    // What the fan reports; when it reports neither a mode nor a speed (some do, for a while after a change), what it last reported or what was
+    // just pressed, for ten minutes, and the fan is asked to report again every thirty seconds.
+    val held = remember(f.entityId) { mutableStateOf<Pair<String, Long>?>(null) }
+    val silent = on && f.str("preset_mode") == null && f.num("percentage") == null
+    val reportedIdx = currentSpeed(f, speeds)
+    val reportedKey = if (!on) null else f.str("preset_mode") ?: speeds.getOrNull(reportedIdx)?.let { s -> s.preset ?: "pct:${s.n}" }
+    LaunchedEffect(reportedKey) { reportedKey?.let { held.value = it to System.currentTimeMillis() } }
+    LaunchedEffect(f.entityId, silent) { while (silent) { WatchData.call("homeassistant", "update_entity", f.entityId); delay(30_000) } }
+    val shownKey = reportedKey ?: held.value?.takeIf { silent && System.currentTimeMillis() - it.second < 600_000L }?.first
+    val idx = if (shownKey == null) -1 else speeds.indexOfFirst { (it.preset ?: "pct:${it.n}") == shownKey }
+    val preset = f.str("preset_mode") ?: shownKey?.takeIf { idx < 0 && !it.startsWith("pct:") }
     val others = f.strings("preset_modes").filter { speedNumber(it) == null }
     val canOscillate = f.attributes.has("oscillating") || ((f.num("supported_features")?.toInt() ?: 0) and 2) == 2
     val oscillating = f.attributes.optBoolean("oscillating", false)
@@ -250,6 +261,7 @@ private fun fanFace(f: EntityState): Face {
                 ModeButton("power", "Off", !on, accent, Ink, Slot(), onClick = { WatchData.call("fan", "turn_off", f.entityId) })
                 speeds.forEachIndexed { i, sp ->
                     ModeButton(speedIcon(i, speeds.size), "${sp.n}", on && idx == i, accent, Ink, Slot(), onClick = {
+                        held.value = (sp.preset ?: "pct:${sp.n}") to System.currentTimeMillis()
                         if (sp.preset != null) WatchData.call("fan", "set_preset_mode", f.entityId, json("preset_mode" to sp.preset))
                         else WatchData.call("fan", "set_percentage", f.entityId, json("percentage" to (sp.percentage ?: 0)))
                     })
@@ -258,7 +270,10 @@ private fun fanFace(f: EntityState): Face {
             val second = others.size + if (canOscillate) 1 else 0
             if (second > 0) ButtonRow(if (second <= 3) 54f else 34f, 156f, 54f) {
                 for (p in others.take(3)) {
-                    ModeButton(fanPresetIcon(p), presetLabel(p), on && preset == p, accent, Ink, Slot(), onClick = { WatchData.call("fan", "set_preset_mode", f.entityId, json("preset_mode" to p)) })
+                    ModeButton(fanPresetIcon(p), presetLabel(p), on && preset == p, accent, Ink, Slot(), onClick = {
+                        held.value = p to System.currentTimeMillis()
+                        WatchData.call("fan", "set_preset_mode", f.entityId, json("preset_mode" to p))
+                    })
                 }
                 if (canOscillate) ModeButton("arrow-oscillating", "Oscillate", on && oscillating, accent, Ink, Slot(), onClick = { WatchData.call("fan", "oscillate", f.entityId, json("oscillating" to !oscillating)) })
             }
@@ -273,7 +288,14 @@ private fun purifierFace(f: EntityState, pmSensor: EntityState?): Face {
     val toneColours = tone(if (!on) Tone.Grey else if (pm == null || pm <= 35f) Tone.Green else if (pm <= 75f) Tone.Amber else Tone.Red)
     val accent = toneColours.accent
     val presets = f.strings("preset_modes")
-    val preset = f.str("preset_mode")
+    // The mode it reports; when it reports none (the Philips purifier does for a while after something changes it), the last one it reported or
+    // the one just pressed, for ten minutes, and it is asked to report again every thirty seconds.
+    val held = remember(f.entityId) { mutableStateOf<Pair<String, Long>?>(null) }
+    val reported = if (on) f.str("preset_mode") else null
+    val silent = on && reported == null
+    LaunchedEffect(reported) { reported?.let { held.value = it to System.currentTimeMillis() } }
+    LaunchedEffect(f.entityId, silent) { while (silent) { WatchData.call("homeassistant", "update_entity", f.entityId); delay(30_000) } }
+    val preset = reported ?: held.value?.takeIf { silent && System.currentTimeMillis() - it.second < 600_000L }?.first
     val word = if (!on) "Off" else preset?.let { presetLabel(it) } ?: "On"
     val quality = when {
         pm == null -> null
@@ -293,15 +315,16 @@ private fun purifierFace(f: EntityState, pmSensor: EntityState?): Face {
         val ui = LocalUi.current
         Box(Modifier.fillMaxSize()) {
             FaceHeader(f.friendlyName.trim(), word, accent)
-            if (quality != null && pm != null) Column(Modifier.at(ui, 0f, 78f, 280f), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (quality != null && pm != null) Column(Modifier.at(ui, 0f, 74f, 280f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(quality, color = gradientColour((pm / 150f).coerceIn(0f, 1f)), fontSize = ui.sp(24f), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
                 Text("PM2.5 · ${pm.toInt()} µg/m³", color = Ink.copy(alpha = 0.85f), fontSize = ui.sp(12f), textAlign = TextAlign.Center, maxLines = 1)
             }
             rows.forEachIndexed { r, row ->
-                ButtonRow(if (row.size <= 3) 54f else 40f, (if (quality != null) 124f else 100f) + r * 52f, 46f) {
+                ButtonRow(if (row.size <= 3) 54f else 40f, (if (quality != null) 130f else 100f) + r * 55f, 47f) {
                     for ((key, label, icon) in row) {
                         val lit = when (key) { "off" -> !on; "on" -> on; else -> on && preset == key }
                         ModeButton(icon, label, lit, accent, Ink, Slot(), onClick = {
+                            if (key != "off" && key != "on") held.value = key to System.currentTimeMillis()
                             when (key) {
                                 "off" -> WatchData.call("fan", "turn_off", f.entityId)
                                 "on" -> WatchData.call("fan", "turn_on", f.entityId)
