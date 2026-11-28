@@ -74,11 +74,7 @@ private fun CompanionRoot(onExit: () -> Unit) {
     val connection by WatchHa.client.connection.collectAsState()
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { pullSession(context) }
-        while (true) {
-            signedIn = Session(context).signedIn
-            if (signedIn) WatchHa.ensure(context)
-            delay(2_000)
-        }
+        watchSignIn(context, { connection == ConnectionState.Connected }) { signedIn = it }
     }
     val connected = connection == ConnectionState.Connected
     LaunchedEffect(connected) {

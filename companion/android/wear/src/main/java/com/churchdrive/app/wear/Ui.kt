@@ -43,11 +43,7 @@ fun Signed(content: @Composable (connected: Boolean) -> Unit) {
     val connection by WatchHa.client.connection.collectAsState()
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { pullSession(context) }
-        while (true) {
-            signedIn = Session(context).signedIn
-            if (signedIn) WatchHa.ensure(context)
-            delay(2_000)
-        }
+        watchSignIn(context, { connection == com.churchdrive.app.ha.ConnectionState.Connected }) { signedIn = it }
     }
     // The assistant's name: the last one heard at once, the house's own whenever the line is up.
     LaunchedEffect(connection) {
@@ -68,6 +64,19 @@ fun Signed(content: @Composable (connected: Boolean) -> Unit) {
                 content(connection == com.churchdrive.app.ha.ConnectionState.Connected)
             }
         }
+    }
+}
+
+/**
+ * Keeps [set] told whether the phone has signed this watch in, and connects when it has. It looks every two seconds while the watch is waiting
+ * to be signed in or connected, and only every twenty once everything is up (a watch should not wake every two seconds for ever).
+ */
+suspend fun watchSignIn(context: Context, isConnected: () -> Boolean, set: (Boolean) -> Unit) {
+    while (true) {
+        val signedIn = Session(context).signedIn
+        set(signedIn)
+        if (signedIn) WatchHa.ensure(context)
+        delay(if (signedIn && isConnected()) 20_000 else 2_000)
     }
 }
 

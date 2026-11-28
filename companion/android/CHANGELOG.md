@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.199.1
+
+- **Watch app:** uses less battery (the sign-in check backs off once the watch is signed in and connected; Clive's glow redraws half as often while calm and makes no brushes per frame). The phone app is unchanged.
+
 ## 0.199.0
 
 - **Choose which scenes show on each light.** A light's Scenes card has a Choose scenes tile with the library to tick; each light keeps its own choice. **Light routines can play a scene:** the Do row is Off, On or Scene.
