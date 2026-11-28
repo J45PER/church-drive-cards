@@ -42,8 +42,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -195,12 +193,9 @@ private fun ManagerHub(managerPages: List<PanelSpec>, onBack: () -> Unit, onOpen
         PanelCard {
             managerPages.forEach { p ->
                 val summary = rememberTemplate(p.summaryTemplate)
-                ListItem(
-                    headlineContent = { Text(p.title) },
-                    supportingContent = summary?.takeIf { it.isNotBlank() }?.let { { Text(it) } },
-                    leadingContent = { HaIcon(p.icon, CdVectors.Cog, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.clickable { onOpen("manager:${p.title}") },
+                PanelRow(
+                    CdVectors.Cog, p.title, summary?.takeIf { it.isNotBlank() }, onClick = { onOpen("manager:${p.title}") },
+                    leading = { HaIcon(p.icon, CdVectors.Cog, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
                 )
             }
         }

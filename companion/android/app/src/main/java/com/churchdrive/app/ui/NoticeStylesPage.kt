@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Card
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -92,17 +90,14 @@ fun NoticeStylesPage(isAdmin: Boolean, onBack: () -> Unit) {
             val phone = thisPhone(d.optJSONArray("people").items(), me, MobileApp.notifyService(Session(context).deviceName ?: ""))
             if (phone != null && !phone.optBoolean("on", true)) {
                 Card(Modifier.fillMaxWidth()) {
-                    ListItem(
-                        headlineContent = { Text("Notifications are off for this phone") },
-                        supportingContent = {
-                            Text(if (isAdmin) "The house isn't sending anything to this phone. Turn it on to get them here." else "The house isn't sending anything to this phone. Ask an administrator to turn it on.")
-                        },
-                        trailingContent = {
+                    PanelRow(
+                        CdVectors.Chat, "Notifications are off for this phone",
+                        if (isAdmin) "The house isn't sending anything to this phone. Turn it on to get them here." else "The house isn't sending anything to this phone. Ask an administrator to turn it on.",
+                        trailing = {
                             if (isAdmin) AppSwitch(checked = false, onCheckedChange = {
                                 view.send("church_drive/people/phone", data("person" to me, "service" to phone.optString("service"), "on" to true))
                             })
                         },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     )
                 }
             }
@@ -116,18 +111,15 @@ fun NoticeStylesPage(isAdmin: Boolean, onBack: () -> Unit) {
                     val key = kind.optString("key")
                     val gets = me.isBlank() || kindGoesTo(kind, me)
                     val style = remember(changes, key) { styleOf(context, kind) }
-                    ListItem(
-                        headlineContent = { Text(kind.optString("name")) },
-                        supportingContent = {
-                            Text(
-                                when {
-                                    !gets -> "Not sent to you"
-                                    else -> style.label + (if (kind.optBoolean("critical")) " · safety alarm" else "")
-                                },
-                            )
+                    PanelRow(
+                        CdVectors.Chat, kind.optString("name"),
+                        when {
+                            !gets -> "Not sent to you"
+                            else -> style.label + (if (kind.optBoolean("critical")) " · safety alarm" else "")
                         },
-                        leadingContent = { HaIcon(groupIcon(group), CdVectors.Chat, if (gets) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
-                        trailingContent = {
+                        onClick = { openKind = key },
+                        leading = { HaIcon(groupIcon(group), CdVectors.Chat, if (gets) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
+                        trailing = {
                             if (me.isNotBlank()) {
                                 AppSwitch(checked = gets, onCheckedChange = { on ->
                                     if (!on && kind.optBoolean("critical")) confirmOff = kind
@@ -135,8 +127,6 @@ fun NoticeStylesPage(isAdmin: Boolean, onBack: () -> Unit) {
                                 })
                             }
                         },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        modifier = Modifier.clickable { openKind = key },
                     )
                 }
             }

@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -86,7 +88,9 @@ fun PanelRow(
         leadingContent = leading ?: { Icon(icon, contentDescription = null) },
         trailingContent = trailing,
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
+        // A row on a card is on the 10% wash with 18 dp corners (see UI-STANDARDS.md), with a little room between rows.
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp).heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)).let { if (onClick != null) it.clickable(onClick = onClick) else it },
     )
 }
 

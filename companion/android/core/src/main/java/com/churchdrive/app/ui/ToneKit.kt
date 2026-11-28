@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,34 +37,43 @@ val ToneCardShape = RoundedCornerShape(28.dp)
 val ToneTileShape = RoundedCornerShape(12.dp)
 val ToneTallTileShape = RoundedCornerShape(18.dp)
 
-/** A section's heading: its tone icon in a tinted circle, the title, and a short summary at the right. */
+/** A tinted capsule of words in a colour (a section's summary, a count): 18% of the colour behind the words in the colour. */
+@Composable
+fun AccentPill(text: String, accent: Color, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    Text(
+        text, color = accent, style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        modifier = modifier.clip(CircleShape).background(accent.copy(alpha = 0.18f)).let { if (onClick != null) it.clickable(onClick = onClick) else it }
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    )
+}
+
+/**
+ * A section's heading, the one every app uses: the section's icon in a 36 dp circle tinted 18% in its colour, the title, and the summary
+ * (a short status or a count) as a pill at the right. [icon] draws the icon in the circle.
+ */
+@Composable
+fun SectionHeaderRow(title: String, summary: String?, accent: Color, icon: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(36.dp).background(accent.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) { icon() }
+        // The title keeps its width; the pill takes what is left (up to two lines), so a long summary cannot squeeze the title into a column.
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.weight(1f))
+        if (!summary.isNullOrBlank()) AccentPill(summary, accent, Modifier.widthIn(max = 220.dp))
+    }
+}
+
+/** A section's heading with one of the built-in icons (see [SectionHeaderRow]). */
 @Composable
 fun ToneSectionHeader(title: String, icon: ImageVector, tone: Tone, summary: String? = null) {
     val colors = toneColors(tone)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(36.dp).background(colors.accent.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = colors.accent, modifier = Modifier.size(20.dp))
-        }
-        // The title is measured first and keeps its width; the summary takes what is left and wraps (a long summary used to squeeze the title into a vertical column).
-        Text(title, style = MaterialTheme.typography.titleLarge)
-        if (!summary.isNullOrBlank()) Text(summary, style = MaterialTheme.typography.bodyMedium, color = colors.accent, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
-        else Spacer(Modifier.weight(1f))
-    }
+    SectionHeaderRow(title, summary, colors.accent) { Icon(icon, null, tint = colors.accent, modifier = Modifier.size(20.dp)) }
 }
 
 /** The same heading with a drawn icon (the satellite, a logo, a Material Design icon) in place of a built-in one. */
 @Composable
 fun ToneSectionHeader(title: String, icon: Painter, tone: Tone, summary: String? = null) {
     val colors = toneColors(tone)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(36.dp).background(colors.accent.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = colors.accent, modifier = Modifier.size(20.dp))
-        }
-        // The title is measured first and keeps its width; the summary takes what is left and wraps (a long summary used to squeeze the title into a vertical column).
-        Text(title, style = MaterialTheme.typography.titleLarge)
-        if (!summary.isNullOrBlank()) Text(summary, style = MaterialTheme.typography.bodyMedium, color = colors.accent, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
-        else Spacer(Modifier.weight(1f))
-    }
+    SectionHeaderRow(title, summary, colors.accent) { Icon(icon, null, tint = colors.accent, modifier = Modifier.size(20.dp)) }
 }
 
 /** An icon from the shared Church Drive set (core's drawables), for a row's leading slot. */
