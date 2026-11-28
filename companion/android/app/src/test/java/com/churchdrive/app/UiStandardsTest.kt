@@ -55,6 +55,7 @@ class UiStandardsTest {
                 val n = Regex("""(?<![A-Za-z])OutlinedTextField\(""").findAll(text).count()
                 assertTrue("${f.name} has $n OutlinedTextField (allowed ${ceiling[f.name] ?: 0}); use WashField", n <= (ceiling[f.name] ?: 0))
                 assertEquals("${f.name} uses Material's AlertDialog; use AppAlert", 0, Regex("""(?<![A-Za-z])AlertDialog\(""").findAll(text).count())
+                if (f.name != "SidebarPanel.kt") assertEquals("${f.name} uses Material's ListItem; use PanelRow", 0, Regex("""(?<![A-Za-z])ListItem\(""").findAll(text).count())
                 if (f.name != "SwitchKit.kt") assertEquals("${f.name} uses Material's Switch; use AppSwitch", 0, Regex("""(?<![A-Za-z.])Switch\(""").findAll(text).count())
                 assertEquals("${f.name} uses Material's Slider; use BarSlider", 0, Regex("""(?<![A-Za-z])Slider\(""").findAll(text).count())
                 if (f.name != "MenuKit.kt") assertEquals("${f.name} uses Material's DropdownMenu; use AppMenu (or a picker dialog to choose a value)", 0, Regex("""(?<![A-Za-z])DropdownMenu\(""").findAll(text).count())

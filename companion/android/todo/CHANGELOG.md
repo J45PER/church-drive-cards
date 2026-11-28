@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.198.9
+
+- **Section headers and rows match.** A section's summary is a pill, headings use the icon in a tinted circle, and rows on cards are on the soft tint with rounded corners.
+
 ## 0.198.8
 
 - **Pop-ups are acrylic.** Dialogs, pickers and menus blur the page behind them (Android 12 and later) and the card is translucent, as on the bars and sheets.

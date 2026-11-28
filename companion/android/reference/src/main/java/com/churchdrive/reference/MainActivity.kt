@@ -35,6 +35,12 @@ import com.churchdrive.app.ui.AppMenu
 import com.churchdrive.app.ui.AppMenuItem
 import com.churchdrive.app.ui.AppSwitch
 import com.churchdrive.app.ui.BarSlider
+import com.churchdrive.app.ui.ToneSectionHeader
+import com.churchdrive.app.ui.ToneCard
+import com.churchdrive.app.ui.PanelRow
+import com.churchdrive.app.ui.PanelCard
+import com.churchdrive.app.ui.FullPage
+import com.churchdrive.app.ui.CdVectors
 import com.churchdrive.app.ui.ChurchDriveTheme
 import com.churchdrive.app.ui.DUE_CHOICES
 import com.churchdrive.app.ui.DatePickDialog
@@ -67,7 +73,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val BOARDS = listOf("Forms", "Pickers", "Switches", "Sliders", "Menus", "Dialogs")
+private val BOARDS = listOf("Forms", "Pickers", "Switches", "Sliders", "Menus", "Dialogs", "Pages")
 private val TONES = listOf(Tone.Teal, Tone.Coral, Tone.Indigo, Tone.Green, Tone.Amber, Tone.Blue, Tone.Purple, Tone.Red, Tone.Grey)
 
 @Composable
@@ -90,6 +96,7 @@ private fun ReferenceApp() {
             "Switches" -> SwitchesBoard(colours)
             "Sliders" -> SlidersBoard(colours)
             "Menus" -> MenusBoard(colours)
+            "Pages" -> PagesBoard(colours, tone)
             else -> DialogsBoard(colours)
         }
     }
@@ -215,4 +222,41 @@ private fun DialogsBoard(tone: ToneColors) {
         onDismissRequest = { open = "" }, title = { Text("No tasks found") }, text = { Text("There was nothing in that text to do.") },
         confirmButton = { androidx.compose.material3.TextButton({ open = "" }) { Text("OK") } },
     )
+}
+
+@Composable
+private fun PagesBoard(colours: ToneColors, tone: Tone) {
+    var page by remember { mutableStateOf(false) }
+    Label("Section headers: the icon in its circle, the title, the summary as a pill.", colours)
+    ToneSectionHeader("Cooling", CdVectors.Info, tone, "Fan on")
+    ToneCard(tone) { ink, soft ->
+        Text("Bedroom Fan", style = MaterialTheme.typography.titleLarge, color = ink)
+        Text("A card: 28 dp corners, 20 inside, 16 between things.", style = MaterialTheme.typography.bodyMedium, color = soft)
+    }
+    ToneSectionHeader("Air Quality", CdVectors.Info, tone, "Good air · CO 0 ppm")
+    ToneCard(tone) { _, soft -> Text("Nothing is listed here yet.", style = MaterialTheme.typography.bodyMedium, color = soft) }
+    ToneSectionHeader("Energy", CdVectors.Info, tone, "Data not available")
+    ToneCard(tone) { ink, soft ->
+        Row(Modifier.fillMaxWidth()) {
+            Text("Today", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = ink)
+            Text("Data not available", style = MaterialTheme.typography.bodyLarge, color = soft)
+        }
+    }
+    Label("Rows on a card: 56 dp on the 10% wash with 18 dp corners.", colours)
+    PanelCard {
+        PanelRow(CdVectors.Info, "Name", "Jamie", onClick = {})
+        PanelRow(CdVectors.Chat, "Notifications", "On this phone", onClick = {}, trailing = { AppSwitch(true, {}, tone = colours) })
+        PanelRow(CdVectors.Cog, "Location", "So the house knows who is home", onClick = {})
+    }
+    Label("A page opened from another: the acrylic bar with the back arrow.", colours)
+    TileRow(listOf(TileItem("mdi:arrow-expand", "Open a page", false) { page = true }), colours, colours.onContainer, perRow = 1)
+    if (page) FullPage("Activity log", { page = false }, tone = colours) {
+        ToneSectionHeader("Today", CdVectors.Info, tone, "12 lines")
+        ToneCard(tone) { ink, soft ->
+            Text("Hayley's Landing turned on", style = MaterialTheme.typography.bodyLarge, color = ink)
+            Text("11:11 · Jamie", style = MaterialTheme.typography.bodySmall, color = soft)
+        }
+        ToneSectionHeader("Yesterday", CdVectors.Info, tone, "3 lines")
+        ToneCard(tone) { _, soft -> Text("Nothing was done yesterday.", style = MaterialTheme.typography.bodyMedium, color = soft) }
+    }
 }

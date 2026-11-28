@@ -79,6 +79,15 @@ The reference is the "Switches, sliders and menus" board.
 - **Slider**: `BarSlider` (core `BarSlider.kt`), the 60 dp bar with the fill as the level and a white handle; the label on the left and the value on the right (`header = false` and a shorter `height` where the row already says it). Never Material's `Slider`, and never a thin track.
 - **Menu**: `AppMenu` with `AppMenuItem` rows (core `MenuKit.kt`), for more actions than there is room for. Choosing a value is a picker dialog (`PickDialog`) or a row of tiles, never a menu.
 
+## Headers, cards and rows (decided 2026-11-28)
+
+The Reference app's "Pages" board shows them from the real components.
+
+- **Section header**: `ToneSectionHeader` / `SectionHeaderRow` (core `ToneKit.kt`): the icon in a 36 dp circle tinted 18%, the title (`titleLarge`), and the summary as a pill (`AccentPill`). Never plain coloured words, and no private copy in an app.
+- **Card**: `ToneCard` / `EntityCard`: 28 dp corners, 20 dp inside, 16 dp between things; never a card inside a card.
+- **Row on a card**: `PanelRow` (core `SidebarPanel.kt`): 56 dp at least, on the 10% wash with 18 dp corners. Never Material's `ListItem` (checked).
+- **A page opened from another**: `FullPage` (the acrylic bar, back arrow and a `titleLarge` title). **Nothing to show**: a quiet line in the card; a missing figure reads "Data not available".
+
 ## Pop-ups are acrylic (decided 2026-11-28)
 
 Every dialog, picker and pop-up menu is acrylic like the bars and sheets: the window blurs the page behind it (`AcrylicWindow`, Android 12 and later) and the card is a 74% tint of the grey (`acrylicTint`; a little more solid before Android 12). `AppDialog`, `AppAlert`, the pickers and `AppMenu` all do this already; a new kind of pop-up must too.
@@ -89,7 +98,7 @@ Every dialog, picker and pop-up menu is acrylic like the bars and sheets: the wi
 - No file but `UiKit.kt` types a 48, 56 or 64 dp height.
 - Tile labels use `CentredText` (tile rows, alarm modes, scene tiles).
 - The only raw Material buttons are the few allowed (login, the add-task button, the step buttons); a new one fails.
-- No Material `Switch`, `Slider` or `DropdownMenu` outside their kit files.
+- No Material `Switch`, `Slider`, `DropdownMenu` or `ListItem` outside their kit files.
 - No `OutlinedTextField` (but the duration picker's two), no Material `AlertDialog` (use `AppAlert`) and no Material `DatePickerDialog`.
 - Every `"mdi:..."` named in the code is a real icon, and every built-in icon is in the full set.
 

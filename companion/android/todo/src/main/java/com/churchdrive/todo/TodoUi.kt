@@ -217,14 +217,8 @@ private fun TodoSummary(vm: TodoModel, onOpen: () -> Unit) {
 /** A heading that sits outside its cards, so a section can hold several cards later. */
 @Composable
 internal fun SectionHeader(title: String, count: String?, tone: ToneColors, icon: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        icon()
-        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-        if (count != null) Text(
-            count, style = MaterialTheme.typography.labelMedium, color = tone.accent,
-            modifier = Modifier.background(tone.accent.copy(alpha = 0.18f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
-        )
-    }
+    // The shared section heading (core): the icon in the tinted circle, the title, the count as a pill.
+    com.churchdrive.app.ui.SectionHeaderRow(title, count, tone.accent, icon)
 }
 
 /** One of a page's lists: its heading, then its card. */
