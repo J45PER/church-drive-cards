@@ -703,3 +703,51 @@ fun EntityState.list(key: String): List<String> {
     val a = attributes.optJSONArray(key) ?: return emptyList()
     return (0 until a.length()).filter { !a.isNull(it) }.map { a.optString(it) }.filter { it.isNotBlank() }
 }
+
+/** The kinds of control an Admin can ask approval for, with the icon of each (the house keeps which are on: `church_drive/approvals`). */
+val APPROVAL_KINDS = listOf(
+    Triple("heating", "Heating", "cd:thermostat"),
+    Triple("fans", "Fans and air purifiers", "cd:fan"),
+    Triple("lights", "Lights", "cd:bulb-lit"),
+    Triple("doors", "Doors and alarm", "cd:lock"),
+    Triple("other", "Other devices", "cd:toggle-on"),
+)
+
+/** How long a request waits for an Admin, as the choices offered (minutes). */
+val APPROVAL_MINUTES = listOf(10, 30, 60, 120)
+
+fun approvalMinutesText(minutes: Int): String = if (minutes % 60 == 0) "${minutes / 60} h" else "$minutes min"
+
+/** The Approvals page of the Manager: which controls need an Admin's approval when a person is away and an Admin is home, and how long a request lasts. */
+@Composable
+fun ApprovalsSettingsPage() {
+    val view = rememberWs("church_drive/approvals")
+    Waiting(view, "approval settings") { d ->
+        val settings = d.optJSONObject("settings") ?: JSONObject()
+        val kinds = settings.optJSONObject("kinds") ?: JSONObject()
+        val minutes = settings.optInt("minutes", 30)
+        val tone = toneColors(Tone.Blue)
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                "A person who is away needs Admin approval to change these while an Admin is home.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Choices(
+                APPROVAL_KINDS.map { (key, label, icon) ->
+                    val on = kinds.optBoolean(key)
+                    TileItem(icon, label, on) { view.send("church_drive/approvals/set", JSONObject().put("kinds", JSONObject().put(key, !on))) }
+                },
+                tone, perRow = 2,
+            )
+            Text("Request expires after", style = MaterialTheme.typography.titleSmall)
+            Choices(
+                APPROVAL_MINUTES.map { m -> TileItem("cd:clock", approvalMinutesText(m), minutes == m) { view.send("church_drive/approvals/set", JSONObject().put("minutes", m)) } },
+                tone, perRow = 4,
+            )
+            Text(
+                "A change made outside the app is put back and requested.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}

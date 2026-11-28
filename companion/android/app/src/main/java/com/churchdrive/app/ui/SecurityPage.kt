@@ -79,7 +79,7 @@ private val OWN_STRIP = setOf(
 private val NO_FOLD = setOf(
     "heading", "markdown", "vertical-stack", "tile", "custom:camera-card", "custom:camera-links-card", "custom:light-control-card",
     "custom:climate-card", "custom:climate-zone-card", "custom:octopus-plan-card", "custom:people-manager-card", "custom:zone-map-card",
-    "custom:notifications-card", "custom:icon-styles-card", "custom:watch-settings-card",
+    "custom:notifications-card", "custom:icon-styles-card", "custom:watch-settings-card", "custom:approvals-settings-card",
 )
 
 private val PLAIN_TITLES = mapOf(
@@ -145,6 +145,7 @@ private fun CardContent(card: CardSpec, entities: Map<String, EntityState>, regi
         "custom:camera-links-card" -> CameraLinksPage(entities)
         "custom:icon-styles-card" -> IconStylesPage()
         "custom:watch-settings-card" -> WatchSettingsPage(entities)
+        "custom:approvals-settings-card" -> ApprovalsSettingsPage()
         "custom:task-list-card" -> TaskListCard(card.config, entities, call)
         "custom:shopping-card" -> ShoppingCard(card.config)
         "custom:house-tasks-card" -> HouseTasksCard(card.config, entities)

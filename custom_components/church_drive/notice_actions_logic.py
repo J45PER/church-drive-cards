@@ -21,7 +21,7 @@ PREFIX = "CD_"
 NOT_REAL = re.compile(r"backlight|display|indicator|status|purifier")
 
 # Buttons that change something in the house.
-HOUSE_VERBS = ("lights_on", "dock", "all_off", "car_now", "car_pause", "backup", "clive_resume")
+HOUSE_VERBS = ("lights_on", "dock", "all_off", "car_now", "car_pause", "backup", "clive_resume", "approve", "deny")
 # Buttons the Church Drive app handles on the phone: hide this kind for a while, or bring this one back later.
 PHONE_VERBS = ("mute", "snooze")
 
@@ -111,6 +111,12 @@ def actions_for(
         if cam:
             out.append(link(label, camera_uri(cam, answer)))
 
+    if kind == "approval_request":
+        rid = (tag or "").rpartition("-")[2]
+        if rid.isdigit():
+            out.append(verb("approve", "Approve", int(rid)))
+            out.append(verb("deny", "Deny", int(rid)))
+        return out
     if kind in ("smoke", "heat"):
         view()
         out.append(verb("lights_on", "Lights on"))

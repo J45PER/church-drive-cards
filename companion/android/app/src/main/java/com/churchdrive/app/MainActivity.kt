@@ -206,6 +206,8 @@ class MainActivity : ComponentActivity() {
                         }
                         val userLayout = com.churchdrive.app.ui.rememberUserLayoutState(vm.haApi)
                         val lightScenes = com.churchdrive.app.ui.rememberLightScenesState(vm.haApi)
+                        // A person who is away needs an administrator's approval for some changes: the app asks the house first.
+                        val approvals = com.churchdrive.app.ui.rememberApprovals(vm.haApi, isAdmin, { id -> entities[id]?.friendlyName ?: id }, vm::call)
                         CompositionLocalProvider(
                             com.churchdrive.app.ui.LocalAssistant provides assistantCtl,
                             // The Security page's status lines and base station tiles, shown on its Details pages.
@@ -255,7 +257,7 @@ class MainActivity : ComponentActivity() {
                                     panels = panels,
                                     managerPanels = managerPanels,
                                     registry = registry,
-                                    call = vm::call,
+                                    call = approvals.guard,
                                     onSignOut = vm::signOut,
                                     openPage = openPage,
                                     onOpened = { openPage = null },
@@ -264,6 +266,7 @@ class MainActivity : ComponentActivity() {
                                     onCameraClosed = { openCamera = null; openCameraAnswer = false },
                                     onDeviceHealth = { openDevice = null; deviceHealthOpen = true },
                                 )
+                                com.churchdrive.app.ui.ApprovalHost(approvals, isAdmin)
                                 androidx.compose.runtime.LaunchedEffect(openHouseTask, statesLoaded) {
                                     val task = openHouseTask
                                     if (task != null && statesLoaded) {
@@ -285,7 +288,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                                 if (heatingOpen) {
-                                    com.churchdrive.app.ui.HeatingDetailsOverlay(entities, registry, areaNames, vm::call, isAdmin) { heatingOpen = false }
+                                    com.churchdrive.app.ui.HeatingDetailsOverlay(entities, registry, areaNames, approvals.guard, isAdmin) { heatingOpen = false }
                                 }
                                 openShopping?.let { com.churchdrive.app.ui.ShoppingScreen(it) { openShopping = null } }
                                 if (chargePrompt) {

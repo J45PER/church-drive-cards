@@ -52,6 +52,8 @@ DEFAULT_ICONS: dict[str, str] = {
     "filters_due": "air-filter",
     "updates": "update",
     "left_on": "home-alert",
+    "approval_request": "shield-check",
+    "approval_result": "check-circle",
     "safety_alarms": "smoke-detector-alert",  # co-alert for a carbon monoxide alarm
     "todo_summary": "todo",
     "todo_new": "todo",

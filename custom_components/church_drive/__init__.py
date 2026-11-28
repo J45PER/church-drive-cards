@@ -113,6 +113,12 @@ from .const import (
     WS_HYBRIDS,
     WS_LIGHT_SCENES,
     WS_LIGHT_SCENES_SET,
+    WS_APPROVALS,
+    WS_APPROVALS_ANSWER,
+    WS_APPROVALS_CANCEL,
+    WS_APPROVALS_GATE,
+    WS_APPROVALS_REQUEST,
+    WS_APPROVALS_SET,
     WS_SAVED_COLOURS,
     WS_SAVED_COLOURS_SET,
     WS_HYBRID_SAVE,
@@ -209,6 +215,7 @@ from .health import DeviceHealth
 from .hue import async_light_abilities, async_sync
 from .hybrid import Hybrids
 from .light_roles import LightRoles
+from .approvals import Approvals
 from .light_scenes import LightScenes
 from .saved_colours import SavedColours
 from .layouts import Layouts
@@ -378,6 +385,10 @@ def _saved_colours(hass: HomeAssistant) -> SavedColours:
 
 def _light_scenes(hass: HomeAssistant) -> LightScenes:
     return hass.data[DOMAIN]["light_scenes"]
+
+
+def _approvals(hass: HomeAssistant) -> Approvals:
+    return hass.data[DOMAIN]["approvals"]
 def _layouts(hass: HomeAssistant) -> Layouts:
     return hass.data[DOMAIN]["layouts"]
 
@@ -556,6 +567,71 @@ def ws_light_scenes(hass: HomeAssistant, connection: websocket_api.ActiveConnect
 async def ws_light_scenes_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Replace the scenes hidden on one light (anyone signed in: they are the choices a light's settings keep)."""
     connection.send_result(msg["id"], await _light_scenes(hass).async_set(msg["light"], msg["hidden"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_APPROVALS})
+@callback
+def ws_approvals(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The requests this login can see (an administrator: every waiting one; anyone else: their own) and the settings."""
+    connection.send_result(msg["id"], _approvals(hass).listing(connection.user.id if connection.user else None))
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_APPROVALS_GATE, vol.Required("entities"): list})
+@callback
+def ws_approvals_gate(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Does this login need an administrator's approval to change these entities now?"""
+    needed = _approvals(hass).gate(connection.user.id if connection.user else None, [str(e) for e in msg["entities"]])
+    connection.send_result(msg["id"], {"needed": needed})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_APPROVALS_REQUEST, vol.Required("domain"): str, vol.Required("service"): str, vol.Required("data"): dict,
+})
+@websocket_api.async_response
+async def ws_approvals_request(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Ask for an administrator's approval of one change."""
+    try:
+        result = await _approvals(hass).async_request(connection.user.id if connection.user else None, msg["domain"], msg["service"], msg["data"])
+    except ValueError as err:
+        connection.send_error(msg["id"], "not_needed", str(err))
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_APPROVALS_ANSWER, vol.Required("id"): int, vol.Required("approve"): bool})
+@websocket_api.async_response
+async def ws_approvals_answer(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """An administrator approves or denies a waiting request."""
+    try:
+        result = await _approvals(hass).async_answer(connection.user.id if connection.user else None, msg["id"], msg["approve"])
+    except PermissionError as err:
+        connection.send_error(msg["id"], "unauthorized", str(err))
+        return
+    except ValueError as err:
+        connection.send_error(msg["id"], "not_waiting", str(err))
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_APPROVALS_CANCEL, vol.Required("id"): int})
+@websocket_api.async_response
+async def ws_approvals_cancel(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The person who asked takes the request back."""
+    try:
+        result = await _approvals(hass).async_cancel(connection.user.id if connection.user else None, msg["id"])
+    except ValueError as err:
+        connection.send_error(msg["id"], "not_waiting", str(err))
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_APPROVALS_SET, vol.Optional("kinds"): dict, vol.Optional("minutes"): int})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_approvals_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """An administrator changes which kinds of control need approval, and how long a request lasts."""
+    change = {k: msg[k] for k in ("kinds", "minutes") if k in msg}
+    connection.send_result(msg["id"], await _approvals(hass).async_set_settings(change))
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_LAYOUT})
@@ -2243,7 +2319,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             [StaticPathConfig(URL_BASE, str(FRONTEND_DIR), cache_headers=False)]
         )
         for command in (
-            ws_library, ws_saved_colours, ws_saved_colours_set, ws_light_scenes, ws_light_scenes_set, ws_layout, ws_layout_set, ws_hybrids, ws_hybrid_save, ws_hybrid_delete, ws_light_role_set, ws_presence, ws_icons, ws_icon_set, ws_watch, ws_watch_set, ws_colours, ws_colours_set, ws_manager_whoami, ws_manager_propose, ws_manager_proposals, ws_manager_resolve, ws_manager_versions, ws_manager_design, ws_manager_groups_set, ws_scene_save, ws_scene_delete, ws_scene_preview, ws_people, ws_people_assign, ws_people_icon, ws_people_mine, ws_notices_missed, ws_people_phone,
+            ws_library, ws_saved_colours, ws_saved_colours_set, ws_light_scenes, ws_light_scenes_set, ws_approvals, ws_approvals_gate, ws_approvals_request, ws_approvals_answer, ws_approvals_cancel, ws_approvals_set, ws_layout, ws_layout_set, ws_hybrids, ws_hybrid_save, ws_hybrid_delete, ws_light_role_set, ws_presence, ws_icons, ws_icon_set, ws_watch, ws_watch_set, ws_colours, ws_colours_set, ws_manager_whoami, ws_manager_propose, ws_manager_proposals, ws_manager_resolve, ws_manager_versions, ws_manager_design, ws_manager_groups_set, ws_scene_save, ws_scene_delete, ws_scene_preview, ws_people, ws_people_assign, ws_people_icon, ws_people_mine, ws_notices_missed, ws_people_phone,
             ws_people_places, ws_people_cars, ws_people_access, ws_people_tracking, ws_people_settings, ws_camera_events, ws_camera_settings, ws_camera_links, ws_camera_link_set, ws_camera_alert_set, ws_maps, ws_maps_search, ws_assist_info,
             ws_inbox, ws_inbox_submit, ws_inbox_confirm, ws_inbox_dismiss, ws_reminders, ws_reminder_set, ws_task_alerts, ws_task_alert_set,
             ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
@@ -2275,6 +2351,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     light_scenes = LightScenes(hass)
     await light_scenes.async_load()
     data["light_scenes"] = light_scenes
+    approvals = Approvals(hass, lambda: hass.data.get(DOMAIN, {}).get("people"))
+    await approvals.async_load()
+    approvals.async_start()
+    entry.async_on_unload(approvals.async_stop)
+    data["approvals"] = approvals
     layouts = Layouts(hass)
     await layouts.async_load()
     data["layouts"] = layouts
@@ -2345,7 +2426,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.async_on_unload(people.async_stop)
         data["people"] = people
         # What a notification's buttons ask for in the house (lights on, vacuum to dock, car charging...).
-        notice_actions = NoticeActions(hass)
+        notice_actions = NoticeActions(hass, approvals)
         notice_actions.async_start()
         entry.async_on_unload(notice_actions.async_stop)
 

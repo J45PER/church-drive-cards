@@ -83,6 +83,9 @@ KINDS: list[dict[str, Any]] = [
     # People ("<name> gets home or leaves" kinds are added per person).
     {"key": "left_on", "group": "People", "name": "Everyone's out and something's left on", "default": "admins",
      "needs": []},
+    # Approvals: a person who is away asks an administrator before changing some controls.
+    {"key": "approval_request", "group": "Approvals", "name": "A request waits for approval", "default": "admins", "needs": []},
+    {"key": "approval_result", "group": "Approvals", "name": "Your request is answered", "default": "all", "needs": []},
     # To-dos.
     {"key": "todo_summary", "group": "To-dos", "name": "To-do summary", "note": "Day and time below", "default": "all",
      "needs": []},

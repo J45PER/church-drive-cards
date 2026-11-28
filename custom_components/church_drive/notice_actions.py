@@ -20,8 +20,9 @@ ZAPPI_LOCKED = "binary_sensor.zappi_locked"
 class NoticeActions:
     """Listens for a notification button being pressed and does it (only the few things listed in `HOUSE_VERBS`)."""
 
-    def __init__(self, hass: HomeAssistant) -> None:
+    def __init__(self, hass: HomeAssistant, approvals: Any = None) -> None:
         self.hass = hass
+        self.approvals = approvals
         self._unsubs: list[Any] = []
 
     def async_start(self) -> None:
@@ -42,6 +43,11 @@ class NoticeActions:
             return  # not ours, or one the phone does for itself
         name = parsed[0]
         try:
+            if name in ("approve", "deny"):
+                # Only an administrator's button counts: the answer is made as the person who pressed it.
+                if self.approvals is not None and parsed[1] is not None:
+                    await self.approvals.async_answer(event.context.user_id, parsed[1], name == "approve")
+                return
             await getattr(self, f"_do_{name}")()
         except Exception as err:  # noqa: BLE001 - a button that fails must not break the listener
             _LOGGER.warning("Notification button %s failed: %s", name, err)

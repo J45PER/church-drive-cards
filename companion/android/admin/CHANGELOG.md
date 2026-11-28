@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.200.0
+
+- The Manager has an Approvals section: which controls need an Admin's approval when a person is away, and how long a request lasts.
+
 ## 0.199.6
 
 - No change in this app.
