@@ -15,6 +15,15 @@ def titles(buttons):
 
 
 class NoticeActionsLogic(unittest.TestCase):
+    def test_an_approval_request_has_approve_and_deny_for_its_request(self):
+        b = na.actions_for("approval_request", tag="church-drive-approval-12")
+        self.assertEqual(titles(b), ["Approve", "Deny"])
+        self.assertEqual([x["action"] for x in b], ["CD_approve:12", "CD_deny:12"])
+        self.assertEqual(na.split_action("CD_approve:12"), ("approve", 12))
+        self.assertEqual(na.split_action("CD_deny:7"), ("deny", 7))
+        self.assertEqual(na.actions_for("approval_request", tag="nonsense"), [])
+        self.assertEqual(na.actions_for("approval_result", tag="church-drive-approval-12"), [])
+
     def test_the_doorbell_can_be_answered_viewed_and_muted(self):
         b = na.actions_for("doorbell")
         self.assertEqual(titles(b), ["Answer", "View", "Mute 1 hour"])
