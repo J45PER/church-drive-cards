@@ -199,3 +199,30 @@ def summary(item: dict[str, Any]) -> str:
     if not item["enabled"]:
         parts.insert(0, "Off")
     return " · ".join(parts)
+
+
+def snapshot_entities(lights: list[str], members_of: dict[str, list[str]], selects: set[str]) -> list[str]:
+    """What to note before a "goes back to how it was" action plays a scene, so each light can be put back as it was.
+
+    A room or zone (a Hue group such as light.garden) reports only one colour for all its lights, so noting the group and putting that back would
+    give every light in it the same colour (the garden spotlight took the patio light strip's theme after motion). So a group is replaced by its
+    own lights, each noted separately. The Hue scene a room or zone is showing (its `select.<name>_scene`, which also keeps an animated scene
+    going) is noted too, for the groups made only of those lights: the sensor's own, and any smaller zone inside it (Patio Ambience).
+    [members_of] maps each group to its lights; [selects] is the select entities that exist.
+    """
+    lights_out: list[str] = []
+    for light in lights:
+        for member in members_of.get(light) or [light]:
+            # A group inside the group is opened too (one level is all a Hue room or zone goes), but never loops.
+            for leaf in members_of.get(member) or [member]:
+                if leaf not in lights_out:
+                    lights_out.append(leaf)
+    inside = set(lights_out)
+    out = list(lights_out)
+    for group in [*lights, *sorted(g for g in members_of if g not in lights)]:
+        members = members_of.get(group)
+        if members and set(members) <= inside or group in lights:
+            select = f"select.{group.split('.', 1)[1]}_scene"
+            if select in selects and select not in out:
+                out.append(select)
+    return out
