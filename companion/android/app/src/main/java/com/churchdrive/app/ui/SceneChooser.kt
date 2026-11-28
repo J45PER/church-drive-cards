@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,11 +34,15 @@ fun SceneChooserDialog(scenes: List<LightScene>, hidden: Set<String>, onDone: (S
     AppDialog(onDismiss) { tone ->
         Text("Scenes on this light", style = MaterialTheme.typography.headlineSmall, color = tone.onContainer)
         Text("Ticked scenes show on this light.", style = MaterialTheme.typography.bodyMedium, color = tone.onContainer.copy(alpha = 0.75f), modifier = Modifier.padding(top = 4.dp))
-        val accent = ButtonDefaults.textButtonColors(contentColor = tone.accent)
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton({ off = emptySet() }, colors = accent) { Text("Show all") }
-            TextButton({ off = scenes.map { it.key }.toSet() }, colors = accent) { Text("Hide all") }
-        }
+        Spacer(Modifier.padding(top = 8.dp))
+        TileRow(
+            listOf(
+                TileItem("mdi:check-all", "Show all", off.isEmpty()) { off = emptySet() },
+                TileItem("mdi:eye-off-outline", "Hide all", off.size >= scenes.size) { off = scenes.map { it.key }.toSet() },
+            ),
+            tone, tone.onContainer,
+        )
+        Spacer(Modifier.padding(top = 8.dp))
         Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             scenes.forEach { scene ->
                 val on = scene.key !in off
