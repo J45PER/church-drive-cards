@@ -1,6 +1,6 @@
 # Script script.clive_climate_zone: Clive looks after one heating zone: the automatic on and off. Run every 10 minutes for each zone by the automation "Clive: keep the climate comfortable", straight away by "Clive: spot a manual heating change" when somebody changes the thermostat, and at the end of a pause by "Clive: take over again when a pause ends". Not exposed to Assist (clive_climate_control is the one Clive uses). dry_run only reports what it would do. A copy of the live script.
 #
-# Clive only adjusts the target temperature of a zone that is already heating (mode heat, preset none), and only while he is in charge (not paused, zone switch on). He never turns the heating on or off himself, so what a person has switched off stays off. The one thing he does by himself is put it on ECO when nobody is home (decision away_eco): not within a pause (a person set it) or a timed run, otherwise whatever the cooldown. A person asking for on/off/temperature goes through clive_climate_control.
+# Clive only adjusts the target temperature of a zone that is already heating (mode heat, preset none), and only while he is in charge (not paused, zone switch on). He never turns the heating on or off himself, so what a person has switched off stays off. The one thing he does by himself is put it on ECO when nobody is home and it is warm outside, above 20 degrees (decision away_eco): not within a pause (a person set it) or a timed run, otherwise whatever the cooldown. A person asking for on/off/temperature goes through clive_climate_control.
 # Comfort ranges are input_number.clive_climate_<zone>_low and _high (set in the app, a thermostat's settings sheet; started at downstairs 18 to 21, upstairs 15 to 19; the numbers in `zones` below are only the fallback). He is slow to act: the room must be more than 1.5 degrees below the bottom of the range (downstairs below 16.5, upstairs below 13.5) and the target less than 1 degree above the room, and then the target is raised to the middle of the range. He lowers the target to the middle of the range only when the room is 1 degree or more above the top (downstairs 22, upstairs 20) and it is heating or the target is above the range. If cooling is ever added to this script it follows the same rule: nothing until 1 degree above the top of the range.
 # At least 30 minutes between Clive's own changes. Only a raised target pushes a notification, at most one per zone every 2 hours (input_datetime.clive_climate_<zone>_notified); lowering is silent. Both are in the logbook. A pause, and the end of one, always tell people. Skipped while a timed run (clive_timed_control) is going on that zone and for 3 minutes after it.
 # Away: the alarm armed away, or every person out for 30 minutes (none unknown or unavailable): he puts a heating zone on Eco (decision away_eco: preset eco, the zone stays in heat mode; one that is off is left off), the Nest's Home/Away Assist done by Clive (turn the Nest's own off). Off and on are only ever a person's job (the app, or asking Clive). When somebody comes back, "Clive: offer to take over the heating when somebody is back" asks whether to turn it on again.
@@ -115,6 +115,8 @@ sequence:
       {{ p | length > 0 and (p | selectattr('state', 'in', ['home', 'unknown', 'unavailable']) | list | length == 0) and ((now() - (p | map(attribute='last_changed') | max)).total_seconds() >= 1800) }}
     who_name: '{{ who | default('''', true) | string | trim }}'
 - variables:
+    # Eco is for warm days only: above 20 degrees outside (weather.forecast_home). Colder than that, or with no reading, the zone is left as it is.
+    warm: "{{ state_attr('weather.forecast_home', 'temperature') | float(0) > 20 }}"
     away: '{{ alarm_away or nobody_home }}'
     away_reason: "{{ 'the alarm is set to away' if alarm_away else 'everyone has been out for 30 minutes' }}"
     by_text: >-
@@ -157,9 +159,9 @@ sequence:
       {%- elif exp_night and not overnight and away -%}night_end_away
       {%- elif exp_night and not overnight -%}night_end
       {%- elif overnight and ov_mode == 'Off' and mode == 'heat' -%}night_off
-      {%- elif overnight and ov_mode == 'Eco' and ((mode == 'heat' and preset != 'eco') or (mode == 'off' and exp_night)) -%}night_eco
+      {%- elif overnight and ov_mode == 'Eco' and warm and ((mode == 'heat' and preset != 'eco') or (mode == 'off' and exp_night)) -%}night_eco
       {%- elif overnight -%}skip_overnight
-      {%- elif away and mode == 'heat' and preset != 'eco' -%}away_eco
+      {%- elif away and warm and mode == 'heat' and preset != 'eco' -%}away_eco
       {%- elif when_age_eff < 30 -%}skip_cooldown
       {%- elif needs_heat -%}heat_on
       {%- elif tier != 'none' and mode == 'heat' and preset == 'none' and setpoint is not none and setpoint > mid and (hvac_action == 'heating' or setpoint > z.high) -%}lower
