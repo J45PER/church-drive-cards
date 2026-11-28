@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.199.3
+
+- The sidebar's rows are straight on the acrylic cards again (shared code).
+
 ## 0.199.2
 
 - No change in this app.
