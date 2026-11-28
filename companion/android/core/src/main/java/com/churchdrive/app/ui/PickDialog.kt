@@ -48,7 +48,7 @@ import androidx.compose.ui.window.DialogProperties
 
 /** The frame every picker dialog shares: the app's grey acrylic card in the middle of the screen, with the tone's colours handed to [content]. */
 @Composable
-internal fun AppDialog(onDismiss: () -> Unit, maxWidth: Dp = 360.dp, inset: Dp = 24.dp, content: @Composable ColumnScope.(ToneColors) -> Unit) {
+fun AppDialog(onDismiss: () -> Unit, maxWidth: Dp = 360.dp, inset: Dp = 24.dp, content: @Composable ColumnScope.(ToneColors) -> Unit) {
     val tone = toneColors(Tone.Grey)
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // Acrylic: the window blurs the page behind it, and the card is a translucent tint of the grey.
@@ -64,7 +64,7 @@ internal fun AppDialog(onDismiss: () -> Unit, maxWidth: Dp = 360.dp, inset: Dp =
 
 /** Cancel, and OK when [onOk] is given, in the tone's accent colour. */
 @Composable
-internal fun DialogButtons(tone: ToneColors, onCancel: () -> Unit, onOk: (() -> Unit)?) {
+fun DialogButtons(tone: ToneColors, onCancel: () -> Unit, onOk: (() -> Unit)?) {
     val colours = ButtonDefaults.textButtonColors(contentColor = tone.accent)
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
         TextButton(onClick = onCancel, colors = colours) { Text("Cancel") }

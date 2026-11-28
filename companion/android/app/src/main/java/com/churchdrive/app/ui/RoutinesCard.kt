@@ -51,7 +51,12 @@ fun RoutineEditorCard(routine: RoutineInfo?, entities: Map<String, EntityState>,
     var days by remember(routine?.id) { mutableStateOf(routine?.days ?: EVERY_DAY) }
     var time by remember(routine?.id) { mutableStateOf(routine?.time?.takeIf { it.isNotBlank() } ?: "23:00") }
     // A scene or theme the house plays (made from the house) is kept as it is when this is saved; the editor only changes when and which lights.
-    val plays = routine?.action?.takeIf { it == "scene" || it == "theme" }
+    val plays = routine?.action?.takeIf { it == "theme" }
+    // A scene a routine plays is chosen here from the library (the Scene tile); the key is what the house keeps in the routine's value.
+    val looks = LocalSceneLooks.current
+    var sceneKey by remember(routine?.id) { mutableStateOf(routine?.value?.takeIf { routine.action == "scene" }.orEmpty()) }
+    var pickingScene by remember { mutableStateOf(false) }
+    val sceneKeys = remember(looks) { (WHITE_SCENES + looks.library.values.filter { it.hex.isNotEmpty() }.sortedBy { it.name }.map { it.key }).distinct() }
     var action by remember(routine?.id) { mutableStateOf(routine?.action?.takeIf { it == "on" || it == "off" || it == "scene" || it == "theme" } ?: "off") }
     var sun by remember(routine?.id) { mutableStateOf(routine?.sun.orEmpty()) }
     var offset by remember(routine?.id) { mutableStateOf(routine?.offset ?: 0) }
@@ -84,15 +89,17 @@ fun RoutineEditorCard(routine: RoutineInfo?, entities: Map<String, EntityState>,
         )
         Text("Do", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f))
         if (plays != null) {
-            Text("Plays ${routine?.value.orEmpty().replace('_', ' ')} (${if (plays == "scene") "a scene" else "a theme"}).", style = MaterialTheme.typography.bodyLarge, color = ink)
+            Text("Plays ${routine?.value.orEmpty().replace('_', ' ')} (a theme).", style = MaterialTheme.typography.bodyLarge, color = ink)
         } else {
             TileRow(
                 listOf(
-                    TileItem("cd:bulb-off", "Off", action == "off") { action = "off" },
-                    TileItem("cd:bulb-lit", "On", action == "on") { action = "on" },
+                    TileItem("cd:bulb-off", "Off", action == "off") { action = "off"; message = null },
+                    TileItem("cd:bulb-lit", "On", action == "on") { action = "on"; message = null },
+                    TileItem("cd:palette", if (action == "scene" && sceneKey.isNotBlank()) sceneNameOf(looks, sceneKey) else "Scene", action == "scene") { action = "scene"; pickingScene = true; message = null },
                 ),
                 tone, ink,
             )
+            if (pickingScene) PickDialog("Scene", sceneKeys, sceneKey.takeIf { it.isNotBlank() }, { sceneNameOf(looks, it) }, { pickingScene = false }) { sceneKey = it }
         }
         Text("When", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f))
         TileRow(
@@ -143,12 +150,12 @@ fun RoutineEditorCard(routine: RoutineInfo?, entities: Map<String, EntityState>,
                 routine?.let { r -> TileItem("cd:bin", "Remove", false) { scope.launch { api?.ask("church_drive/routines/delete", JSONObject().put("routine_id", r.id)); onDone() } } },
                 TileItem("cd:close", "Cancel", false) { onDone() },
                 TileItem("cd:check", if (saving) "Saving…" else "Save", false) {
-                    val problem = routineProblem(chosen, days)
+                    val problem = routineProblem(chosen, days) ?: if (plays == null && action == "scene" && sceneKey.isBlank()) "Choose a scene." else null
                     if (problem != null) message = problem
                     else if (!saving) {
                         saving = true
                         scope.launch {
-                            val result = api?.ask("church_drive/routines/set", repeatBody(routine?.id, chosen, action, time, days, sun, offset, routine?.value.orEmpty()))
+                            val result = api?.ask("church_drive/routines/set", repeatBody(routine?.id, chosen, action, time, days, sun, offset, if (action == "scene") sceneKey else routine?.value.orEmpty()))
                             saving = false
                             if (result != null) onDone() else message = "The house didn't save it."
                         }
