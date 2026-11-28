@@ -43,7 +43,7 @@
     data:
       zone: '{{ trigger.id }}'
 - alias: 'Clive: offer to take over the heating when the alarm is disarmed'
-  description: When somebody comes home (or the alarm goes from away to disarmed) and Clive had put a heating zone on Eco because nobody was home, he takes it straight off Eco, back to the target it had, and tells people. Only Eco is undone, and turning the heating on or off stays a person's job. If the alarm is still set to away the resume is refused and nothing changes until it is disarmed.
+  description: When somebody comes home (or the alarm goes from away to disarmed) and Clive had put a heating zone on Eco because nobody was home, he takes it straight off Eco, back to the target it had, and tells people. Only Eco is undone, and turning the heating on or off stays a person's job. If the alarm is still set to away the resume is refused and nothing changes until it is disarmed. Any zone still on Eco when the first person gets home or the alarm is disarmed is taken off Eco too, whoever put it there (the Nest can do it by itself).
   mode: queued
   max: 4
   triggers:
@@ -60,10 +60,7 @@
     to: home
   conditions:
   - condition: template
-    value_template: >-
-      {%- set ns = namespace(n=0) -%}
-      {%- for zn in ['downstairs', 'upstairs'] -%}{%- set e = states('input_text.clive_climate_' ~ zn ~ '_expect') -%}{%- set j = (e | from_json(default={})) if e not in ['', 'unknown', 'unavailable'] else {} -%}{%- if j.away is defined and j.away and is_state('climate.' ~ zn, 'heat') and state_attr('climate.' ~ zn, 'preset_mode') == 'eco' -%}{%- set ns.n = ns.n + 1 -%}{%- endif -%}{%- endfor -%}
-      {{ ns.n > 0 }}
+    value_template: "{{ (is_state_attr('climate.downstairs', 'preset_mode', 'eco') or is_state_attr('climate.upstairs', 'preset_mode', 'eco')) and (trigger.entity_id == 'alarm_control_panel.church_drive_alarm' or states('zone.home') | int(0) <= 1) and not is_state('alarm_control_panel.church_drive_alarm', 'armed_away') }}"
   actions:
   - action: script.clive_climate_control
     data:
@@ -81,3 +78,17 @@
         message: Welcome home, Eco is off
         tag: church-drive-clive-home
         link: /dashboard-mobile/climate
+  - repeat:
+      for_each:
+      - climate.downstairs
+      - climate.upstairs
+      sequence:
+      - if:
+        - condition: template
+          value_template: "{{ is_state(repeat.item, 'heat') and is_state_attr(repeat.item, 'preset_mode', 'eco') }}"
+        then:
+        - action: climate.set_preset_mode
+          target:
+            entity_id: "{{ repeat.item }}"
+          data:
+            preset_mode: none
