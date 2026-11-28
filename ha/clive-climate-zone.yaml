@@ -169,7 +169,7 @@ sequence:
       {%- elif warm and mode == 'heat' and preset != 'eco' -%}warm_eco
       {%- elif when_age_eff < 30 -%}skip_cooldown
       {%- elif needs_heat -%}heat_on
-      {%- elif tier != 'none' and mode == 'heat' and preset == 'none' and setpoint is not none and setpoint > mid and (hvac_action == 'heating' or setpoint > z.high) -%}lower
+      {%- elif (tier != 'none' or (setpoint is not none and setpoint > z.high + 0.5)) and mode == 'heat' and preset == 'none' and setpoint is not none and setpoint > mid and (hvac_action == 'heating' or setpoint > z.high) -%}lower
       {%- else -%}ok
       {%- endif -%}
     resume_at_text: '{{ pause_until_ts | timestamp_custom(''%H:%M'') }}'
@@ -544,6 +544,7 @@ sequence:
         push: '{{ decision == ''heat_on'' and ((now().timestamp() - (state_attr(z.notified, ''timestamp'') | float(0))) / 60) >= 120 }}'
         why: >-
           {%- if decision == 'heat_on' -%}{{ z.room }} was down to {{ temp }}°C (comfortable from {{ z.low }}°C)
+          {%- elif over < 1 -%}{{ z.name }} was set to {{ setpoint }}°C, above the comfortable {{ z.high }}°C
           {%- else -%}{{ z.room }} reached {{ temp }}°C (comfortable up to {{ z.high }}°C)
           {%- endif -%}
     - action: input_datetime.set_datetime

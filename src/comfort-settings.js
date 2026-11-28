@@ -100,7 +100,7 @@ export function openComfortSettings(host, hass, spec) {
           .join('')}</div>
         <div style="font-size:0.85rem; color:var(--secondary-text-color);">${
           zone.controlled
-            ? `${name} keeps the room ${lo != null && hi != null ? `between ${lo}° and ${hi}°` : 'comfortable'}. He only changes the target of heating that is already on${lo != null && hi != null ? `, and waits until it is below ${lo - 1.5}° (or above ${hi + 1}°) before he does` : ''}.`
+            ? `${name} keeps the room ${lo != null && hi != null ? `between ${lo}° and ${hi}°` : 'comfortable'}. He only changes the target of heating that is already on${lo != null && hi != null ? `, turns the target up when the room is below ${lo - 1.5}°, and brings it back when the target is above ${hi + 0.5}° (or the room above ${hi + 1}°)` : ''}.`
             : `${name} leaves this thermostat alone.`
         }</div>`);
     } else {
