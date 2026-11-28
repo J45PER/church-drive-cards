@@ -20,14 +20,16 @@ import kotlin.math.abs
  * turn (small nudges gather up rather than each counting), so a page does not race past. The crown only scrolls: it never changes a value.
  */
 @Composable
-fun Modifier.crown(onNotch: (Int) -> Unit): Modifier {
+fun Modifier.crown(enabled: Boolean = true, onNotch: (Int) -> Unit): Modifier {
     val latest = rememberUpdatedState(onNotch)
     val focus = remember { FocusRequester() }
     val gathered = remember { floatArrayOf(0f) }
     val lastAt = remember { longArrayOf(0L) }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // Only the page on show takes the crown (the pages beside it are made too, and the last one made used to keep it), and it takes it again when it comes back on show.
+    LaunchedEffect(enabled) { if (enabled) runCatching { focus.requestFocus() } }
     return this
         .onRotaryScrollEvent { event ->
+            if (!enabled) return@onRotaryScrollEvent false
             // A little turn that was left unfinished is forgotten after a moment, so it never adds to the next one by surprise.
             if (event.uptimeMillis - lastAt[0] > FORGET_MS) gathered[0] = 0f
             lastAt[0] = event.uptimeMillis

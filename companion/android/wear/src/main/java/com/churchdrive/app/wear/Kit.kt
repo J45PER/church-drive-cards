@@ -59,7 +59,7 @@ fun Note(text: String, x: Float, y: Float, w: Float, color: Color = Color.White,
     )
 }
 
-/** One mode button: an icon over its name. The current one is filled with the accent; the others have a thin outline. */
+/** One mode button: an icon over its name. The current one is filled with the accent; the others are on the soft tint (10% of the ink), as the phone app's tiles, with no outline. */
 @Composable
 fun ModeButton(
     icon: String,
@@ -77,13 +77,13 @@ fun ModeButton(
     Column(
         modifier
             .clip(shape)
-            .then(if (selected) Modifier.background(accent, shape) else Modifier.border(1.dp, ink.copy(alpha = 0.4f), shape))
+            .background(if (selected) accent else ink.copy(alpha = 0.10f), shape)
             .clickable(enabled = enabled, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        WIcon(icon, fg, ui.d(22f))
-        Spacer(Modifier.height(ui.d(3f)))
+        WIcon(icon, fg, ui.d(21f))
+        Spacer(Modifier.height(ui.d(4f)))
         Text(label, color = fg, fontSize = ui.sp(10f), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Clip)
     }
 }
@@ -94,7 +94,7 @@ fun ButtonRow(x: Float, y: Float, h: Float, content: @Composable RowScope.() -> 
     val ui = LocalUi.current
     Row(
         Modifier.at(ui, x, y, 280f - 2 * x, h),
-        horizontalArrangement = Arrangement.spacedBy(ui.d(7f)),
+        horizontalArrangement = Arrangement.spacedBy(ui.d(9f)),
         content = content,
     )
 }
@@ -111,7 +111,7 @@ fun StepButton(plus: Boolean, ink: Color, enabled: Boolean = true, size: Float =
         Modifier
             .size(ui.d(size))
             .clip(CircleShape)
-            .border(1.dp, ink.copy(alpha = if (enabled) 0.4f else 0.18f), CircleShape)
+            .background(ink.copy(alpha = if (enabled) 0.10f else 0.05f), CircleShape)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -155,13 +155,13 @@ fun Stepper(
     }
 }
 
-/** A small outlined pill, such as "Fan · Low" or the lights' page button. */
+/** A small pill on the soft tint, such as "Fan · Low" or the lights' page button. */
 @Composable
 fun PillChip(text: String, ink: Color, modifier: Modifier, onClick: () -> Unit) {
     val ui = LocalUi.current
     val shape = RoundedCornerShape(50)
     Box(
-        modifier.clip(shape).border(1.dp, ink.copy(alpha = 0.4f), shape).clickable(onClick = onClick).padding(horizontal = ui.d(12f)),
+        modifier.clip(shape).background(ink.copy(alpha = 0.10f), shape).clickable(onClick = onClick).padding(horizontal = ui.d(12f)),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, color = ink, fontSize = ui.sp(11f), fontWeight = FontWeight.SemiBold, maxLines = 1)

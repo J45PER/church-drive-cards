@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,11 +75,7 @@ private fun CompanionRoot(onExit: () -> Unit) {
     val connection by WatchHa.client.connection.collectAsState()
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { pullSession(context) }
-        while (true) {
-            signedIn = Session(context).signedIn
-            if (signedIn) WatchHa.ensure(context)
-            delay(2_000)
-        }
+        watchSignIn(context, { connection == ConnectionState.Connected }) { signedIn = it }
     }
     val connected = connection == ConnectionState.Connected
     LaunchedEffect(connected) {
@@ -117,21 +114,32 @@ private fun CompanionScreen(connected: Boolean, onExit: () -> Unit) {
 
     CompositionLocalProvider(LocalOpenLights provides open) {
         // Every page's faces are made once, here, so the ring that follows a finger and the face that holds it share one state.
-        val faceLists: Map<WatchPage, List<Face>> = mapOf(
-            WatchPage.Alarm to listOf(alarmFace(entities, config)),
-            WatchPage.Climate to climateFaces(entities, config),
-            WatchPage.Lights to lightsTopFaces(env),
-            WatchPage.Cleaning to cleaningFaces(entities, config),
-            WatchPage.Car to carFaces(entities, config),
-        )
+        // Only the pages the watch is set to show are made (the others are not worked out at every change in the house).
+        val faceLists: Map<WatchPage, List<Face>> = config.pages.distinct().associateWith { page ->
+            when (page) {
+                WatchPage.Alarm -> listOf(alarmFace(entities, config))
+                WatchPage.Climate -> climateFaces(entities, config)
+                WatchPage.Lights -> lightsTopFaces(env)
+                WatchPage.Cleaning -> cleaningFaces(entities, config)
+                WatchPage.Car -> carFaces(entities, config)
+            }
+        }
         val pages = config.pages.map { it to faceLists.getValue(it) }.filter { it.second.isNotEmpty() }
         val nested = stack.lastOrNull()
         val nestedFaces = if (nested != null) lightsRefFaces(env, nested) else emptyList()
 
         val hState = rememberPagerState { pages.size }
-        val vStates = WatchPage.entries.associateWith { p -> rememberPagerState { faceLists.getValue(p).size } }
+        val vStates = WatchPage.entries.associateWith { p -> rememberPagerState { faceLists[p]?.size ?: 0 } }
         val nestedState = key(nested) { rememberPagerState { nestedFaces.size } }
         val scope = rememberCoroutineScope()
+        // Swiping across to another page puts the one you left back at its first face, so coming to any page starts at its top.
+        val pagesNow = rememberUpdatedState(pages)
+        LaunchedEffect(hState) {
+            snapshotFlow { hState.settledPage }.collect { settled ->
+                val here = pagesNow.value.getOrNull(settled)?.first
+                vStates.forEach { (p, st) -> if (p != here && st.currentPage != 0) st.scrollToPage(0) }
+            }
+        }
 
         // The glass stays lit for two minutes after the last touch or turn of the crown (a watch would switch it off after a few seconds).
         var lastUse by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -167,10 +175,10 @@ private fun CompanionScreen(connected: Boolean, onExit: () -> Unit) {
             when {
                 !loaded -> Message(if (connected) "Loading…" else "Connecting…")
                 pages.isEmpty() -> Message("Nothing is set to show on the watch. Ask the manager to choose pages.")
-                nested != null -> SlideIn(stack) { FaceList(nestedFaces, nestedState) }
+                nested != null -> SlideIn(stack) { FaceList(nestedFaces, nestedState, active = true) }
                 else -> HorizontalPager(state = hState, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { pages[it].first.id }) { i ->
                     val (page, faces) = pages[i]
-                    FaceList(faces, vStates.getValue(page))
+                    FaceList(faces, vStates.getValue(page), active = hState.currentPage == i)
                 }
             }
             if (loaded && nested == null && pages.size > 1) PageDots(hState, pages.size)
@@ -220,12 +228,12 @@ private fun SlideIn(key: Any, content: @Composable () -> Unit) {
 
 /** One page's faces, one after another down the glass, with a rail of dots at the right edge. */
 @Composable
-private fun FaceList(faces: List<Face>, state: PagerState) {
+private fun FaceList(faces: List<Face>, state: PagerState, active: Boolean) {
     val ui = LocalUi.current
     val scope = rememberCoroutineScope()
     val next: () -> Unit = { scope.launch { state.stepBy(1, faces.size) } }
     // The crown scrolls down and up the faces, one for each notch. It never changes a temperature or a brightness.
-    val crownMod = if (faces.size > 1) Modifier.crown { n ->
+    val crownMod = if (faces.size > 1) Modifier.crown(active) { n ->
         scope.launch { state.stepBy(n, faces.size) }
     } else Modifier
     CompositionLocalProvider(LocalNextFace provides next) {

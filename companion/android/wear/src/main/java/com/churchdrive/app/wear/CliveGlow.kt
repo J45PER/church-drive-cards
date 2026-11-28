@@ -26,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -99,6 +101,10 @@ fun CliveGlow(state: AssistState, level: Float, palette: GlowPalette, dim: Boole
         var last = 0L
         while (true) {
             androidx.compose.runtime.withFrameNanos { now ->
+                // While he is idle, or another face is showing, the turning is slow enough that 30 frames a second look the same: skip every other
+                // frame (the state is only written, and so the glass only redrawn, on the frames kept).
+                val calm = stateNow.value == AssistState.Idle || dimNow.value
+                if (last != 0L && calm && now - last < 30_000_000L) return@withFrameNanos
                 if (last != 0L) {
                     val dt = ((now - last) / 1_000_000_000f).coerceAtMost(0.1f)
                     phase.floatValue += dt * 360f / 16f * speedFollow.value
@@ -108,6 +114,11 @@ fun CliveGlow(state: AssistState, level: Float, palette: GlowPalette, dim: Boole
             }
         }
     }
+    // One brush for each colour, made when the colour changes and not on every frame (the position and brightness are given when drawing).
+    val brushA = remember(ca) { Brush.radialGradient(listOf(ca, Color.Transparent), Offset.Zero, 1f) }
+    val brushB = remember(cb) { Brush.radialGradient(listOf(cb, Color.Transparent), Offset.Zero, 1f) }
+    val brushC = remember(cc) { Brush.radialGradient(listOf(cc, Color.Transparent), Offset.Zero, 1f) }
+    val vignette = remember { Brush.radialGradient(0.45f to Color.Transparent, 1f to Color(0xB305060E), center = Offset.Zero, radius = 1f) }
     Canvas(modifier.fillMaxSize().background(Color(0xFF090A14))) {
         val w = size.minDimension
         val c = Offset(size.width / 2f, size.height / 2f)
@@ -118,16 +129,18 @@ fun CliveGlow(state: AssistState, level: Float, palette: GlowPalette, dim: Boole
         }
         val a = (alpha + (if (dimNow.value) 0f else extra)).coerceIn(0.1f, 1f)
         val ph = phase.floatValue
-        fun blob(color: Color, angle: Float, radiusFactor: Float) {
+        // Each blob is a unit circle with its brush made once, moved and scaled into place (nothing is allocated per frame).
+        fun blob(brush: Brush, angle: Float, radiusFactor: Float) {
             val rad = Math.toRadians(angle.toDouble())
-            val centre = Offset(c.x + (w * radiusFactor * cos(rad)).toFloat(), c.y + (w * radiusFactor * sin(rad)).toFloat())
-            drawCircle(Brush.radialGradient(listOf(color.copy(alpha = a), Color.Transparent), centre, w * 0.62f), w * 0.62f, centre)
+            val x = c.x + (w * radiusFactor * cos(rad)).toFloat()
+            val y = c.y + (w * radiusFactor * sin(rad)).toFloat()
+            translate(x, y) { scale(w * 0.62f, w * 0.62f, pivot = Offset.Zero) { drawCircle(brush, 1f, Offset.Zero, alpha = a) } }
         }
-        blob(ca, ph + 210f, 0.28f)
-        blob(cb, -ph * 1.3f + 330f, 0.28f)
-        blob(cc, ph * 0.8f + 90f, 0.3f)
+        blob(brushA, ph + 210f, 0.28f)
+        blob(brushB, -ph * 1.3f + 330f, 0.28f)
+        blob(brushC, ph * 0.8f + 90f, 0.3f)
         // Darker towards the edge so the bezel and the text stay clear.
-        drawCircle(Brush.radialGradient(0.45f to Color.Transparent, 1f to Color(0xB305060E), center = c, radius = w * 0.55f), w * 0.55f, c)
+        translate(c.x, c.y) { scale(w * 0.55f, w * 0.55f, pivot = Offset.Zero) { drawCircle(vignette, 1f, Offset.Zero) } }
     }
 }
 
