@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ChurchDriveReference" parent="@android:style/Theme.Material.NoActionBar" />
+    <!-- The system splash is just the background (white, or the app's dark colour at night); the branded screen then plays over it. -->
+    <style name="Theme.ChurchDriveReference" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
 </resources>

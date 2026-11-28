@@ -59,7 +59,11 @@ import java.time.LocalDate
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { ChurchDriveTheme { Surface(Modifier.fillMaxSize()) { ReferenceApp() } } }
+        setContent {
+            ChurchDriveTheme { Surface(Modifier.fillMaxSize()) { ReferenceApp() } }
+            // The same start-up screen as the other Clive apps: Clive's mark changes into this app's own (three cards) and the name reads "Clive Reference".
+            com.churchdrive.app.ui.BrandSplash(com.churchdrive.app.ui.LogoKind.Reference, "Reference")
+        }
     }
 }
 
