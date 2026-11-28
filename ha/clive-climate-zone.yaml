@@ -169,6 +169,7 @@ sequence:
       {%- elif warm and mode == 'heat' and preset != 'eco' -%}warm_eco
       {%- elif when_age_eff < 30 -%}skip_cooldown
       {%- elif needs_heat -%}heat_on
+      {%- elif mode == 'heat' and preset == 'none' and setpoint is not none and setpoint < z.low - 0.5 -%}raise_target
       {%- elif (tier != 'none' or (setpoint is not none and setpoint > z.high + 0.5)) and mode == 'heat' and preset == 'none' and setpoint is not none and setpoint > mid and (hvac_action == 'heating' or setpoint > z.high) -%}lower
       {%- else -%}ok
       {%- endif -%}
@@ -235,6 +236,35 @@ sequence:
       message: '{{ z.name }} heating is back on automatic.'
       entity_id: '{{ z.entity }}'
 - choose:
+  - conditions:
+    - condition: template
+      value_template: '{{ decision == ''raise_target'' }}'
+    sequence:
+    - action: input_datetime.set_datetime
+      target:
+        entity_id: '{{ z.when }}'
+      data:
+        datetime: '{{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}'
+    - action: input_text.set_value
+      target:
+        entity_id: '{{ z.expect }}'
+      data:
+        value: '{{ {''m'': ''heat'', ''p'': ''none'', ''t'': z.low, ''hot'': false} | tojson }}'
+    - action: input_text.set_value
+      target:
+        entity_id: '{{ z.note }}'
+      data:
+        value: '{{ now().strftime(''%H:%M'') }}: Raised {{ z.name }} heating from {{ setpoint }}°C to {{ z.low }}°C, the bottom of the comfortable range.'
+    - action: climate.set_temperature
+      target:
+        entity_id: '{{ z.entity }}'
+      data:
+        temperature: '{{ z.low }}'
+    - action: logbook.log
+      data:
+        name: Clive
+        message: '{{ z.name }} heating raised from {{ setpoint }}°C to {{ z.low }}°C, the bottom of the comfortable range.'
+        entity_id: '{{ z.entity }}'
   - conditions:
     - condition: template
       value_template: '{{ decision == ''warm_eco'' }}'
@@ -534,7 +564,7 @@ sequence:
         entity_id: '{{ z.entity }}'
   - conditions:
     - condition: template
-      value_template: '{{ decision in [''heat_on'', ''lower''] }}'
+      value_template: '{{ decision in [''heat_on'', ''raise_target'', ''lower''] }}'
     sequence:
     - variables:
         did: >-
