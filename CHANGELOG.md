@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **v0.198.10 + apps 0.198.10** (2026-11-28): Fix: a scene that plays animated shows a small animation icon in the corner of its tile instead of the word "Animated".
 - **v0.198.9 + apps 0.198.9** (2026-11-28): Section headers and rows look the same in every app. A section's summary is a pill (it was plain coloured words in To-Do, Satellites and some pages), To-Do's headings use the same icon-in-a-circle heading as the other apps, and the rows on the sidebar's cards (Account, Manager, Notifications) are on the soft tint with rounded corners instead of bare. The Reference app has a new Pages board showing them from the real components, and a build check fails on Material's list item.
 - **v0.198.8 + apps 0.198.8** (2026-11-28): Dialogs, pickers and pop-up menus are acrylic again: the page blurs behind them (Android 12 and later) and the card is a translucent tint of the grey, as on the bars and sheets, instead of a solid card. Every app's dialogs share it (`AcrylicWindow` in the shared code).
 - **v0.198.7 + apps 0.198.7** (2026-11-28): The review-only Reference app gets the same start-up screen as the other Clive apps: Clive's mark changes into its own logo (a fan of three cards) while the name changes to "Clive Reference". It is a new logo kind in the shared splash code (`LogoKind.Reference`, its shapes written by `tools/gen-reference-logo.py`); the other apps are unchanged.

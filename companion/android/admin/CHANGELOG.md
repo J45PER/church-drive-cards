@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.198.10
+
+- No change in this app.
+
 ## 0.198.9
 
 - **Section headers and rows match.** A section's summary is a pill, headings use the icon in a tinted circle, and rows on cards are on the soft tint with rounded corners.

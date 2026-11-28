@@ -34,6 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -220,11 +223,13 @@ internal fun SceneTile(scene: LightScene, active: Boolean, dimmed: Boolean, modi
             HaIcon(looks.icon(scene.key, scene.name), sceneIcon(scene.key), ink, 20.dp)
             CentredText(scene.name, ink, 10.sp, Modifier.padding(horizontal = 3.dp), lineHeight = 12.sp)
         }
-        // A scene that plays animated says so, in a small tag in the corner (the white pill of the colour's own ink), so it is not mistaken for a still colour.
+        // A scene that plays animated shows the animation icon in a small circle in the corner (the colour's own ink), so it is not mistaken for a still colour.
         if (looks.isDynamic(scene.key, scene.name)) {
             Box(
-                Modifier.align(Alignment.TopEnd).padding(4.dp).clip(RoundedCornerShape(50)).background(ink.copy(alpha = 0.22f)).padding(horizontal = 5.dp, vertical = 1.dp),
-            ) { CentredText("Animated", ink, 8.sp, lineHeight = 10.sp) }
+                Modifier.align(Alignment.TopEnd).padding(5.dp).size(20.dp).clip(CircleShape).background(ink.copy(alpha = 0.22f))
+                    .semantics { contentDescription = "Animated" },
+                contentAlignment = Alignment.Center,
+            ) { HaIcon("mdi:animation-play", CdVectors.Info, ink, 14.dp) }
         }
     }
 }
