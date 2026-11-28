@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 0.198.7
+
+- No change in this app (the review-only Reference app got its start-up animation; the shared splash code gained a new logo kind).
+
 ## 0.198.6
 
 - No change in this app (the review-only Reference app got a card-fan icon in the Clive gradient).
