@@ -134,36 +134,27 @@ class Words(unittest.TestCase):
 
 
 class Snapshot(unittest.TestCase):
-    # The Garden zone is the patio light strip and the Outside spotlight; Patio Ambience is a zone of just the strip.
-    MEMBERS = {
-        "light.garden": ["light.patio_light_strip", "light.outside"],
-        "light.patio_ambience": ["light.patio_light_strip"],
-    }
-    SELECTS = {"select.garden_scene", "select.patio_ambience_scene", "select.kitchen_scene"}
+    # The Garden zone is the patio light strip and the Outside spotlight.
+    MEMBERS = {"light.garden": ["light.patio_light_strip", "light.outside"], "light.patio_ambience": ["light.patio_light_strip"]}
 
-    def test_a_zone_is_noted_as_its_own_lights_not_as_one_colour(self):
-        got = sl.snapshot_entities(["light.garden"], self.MEMBERS, self.SELECTS)
-        self.assertNotIn("light.garden", got)
-        self.assertEqual(got[:2], ["light.patio_light_strip", "light.outside"])
-
-    def test_the_hue_scenes_of_the_zone_and_the_zones_inside_it_are_noted(self):
-        got = sl.snapshot_entities(["light.garden"], self.MEMBERS, self.SELECTS)
-        self.assertIn("select.garden_scene", got)
-        self.assertIn("select.patio_ambience_scene", got)
-        self.assertNotIn("select.kitchen_scene", got)
-
-    def test_a_zone_that_reaches_outside_is_not_noted(self):
-        members = {**self.MEMBERS, "light.patio_and_hall": ["light.patio_light_strip", "light.hall"]}
-        got = sl.snapshot_entities(["light.garden"], members, self.SELECTS | {"select.patio_and_hall_scene"})
-        self.assertNotIn("select.patio_and_hall_scene", got)
-
-    def test_a_plain_light_is_noted_as_it_is(self):
-        self.assertEqual(sl.snapshot_entities(["light.entrance"], {}, {"select.entrance_scene"}), ["light.entrance", "select.entrance_scene"])
-        self.assertEqual(sl.snapshot_entities(["light.entrance"], {}, set()), ["light.entrance"])
+    def test_a_zone_is_replaced_by_its_own_lights(self):
+        self.assertEqual(sl.expand_lights(["light.garden"], self.MEMBERS), ["light.patio_light_strip", "light.outside"])
+        self.assertEqual(sl.expand_lights(["light.entrance"], self.MEMBERS), ["light.entrance"])
 
     def test_no_repeats_and_no_loop(self):
-        got = sl.snapshot_entities(["light.a", "light.b"], {"light.a": ["light.x", "light.b"], "light.b": ["light.a"]}, set())
+        got = sl.expand_lights(["light.a", "light.b"], {"light.a": ["light.x", "light.b"], "light.b": ["light.a"]})
         self.assertEqual(len(got), len(set(got)))
+
+    def test_what_is_kept_of_a_light(self):
+        self.assertEqual(sl.light_snapshot("off", {"brightness": 200}), {"state": "off"})
+        self.assertEqual(sl.light_snapshot("on", {"brightness": 204, "color_mode": "xy", "xy_color": (0.2, 0.1)}), {"state": "on", "brightness": 204, "xy_color": [0.2, 0.1]})
+        self.assertEqual(sl.light_snapshot("on", {"brightness": 90, "color_mode": "color_temp", "color_temp_kelvin": 2700}), {"state": "on", "brightness": 90, "color_temp_kelvin": 2700})
+        self.assertEqual(sl.light_snapshot("on", {}), {"state": "on"})
+
+    def test_a_light_that_was_off_is_switched_off_and_one_that_was_on_gets_its_look_back(self):
+        calls = sl.restore_calls({"light.outside": {"state": "off"}, "light.patio_light_strip": {"state": "on", "brightness": 204, "xy_color": [0.2, 0.1]}})
+        self.assertEqual(calls[0], ("light", "turn_off", {"entity_id": "light.outside"}))
+        self.assertEqual(calls[1], ("light", "turn_on", {"entity_id": "light.patio_light_strip", "brightness": 204, "xy_color": [0.2, 0.1]}))
 
 
 if __name__ == "__main__":
