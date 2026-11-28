@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.198.8
+
+- **Pop-ups are acrylic.** Dialogs, pickers and menus blur the page behind them (Android 12 and later) and the card is translucent, as on the bars and sheets.
+
 ## 0.198.7
 
 - No change in this app (the review-only Reference app got its start-up animation; the shared splash code gained a new logo kind).
