@@ -63,9 +63,21 @@ class SensorActions:
         data = await self._store.async_load() or {}
         self._items = clean_sensors(data.get("sensors"))
         self._migrated = bool(data.get("migrated"))
+        # How the lights were before someone came in, kept across a restart: without it, a restart while a light was on for motion left it on for good.
+        saved = data.get("snaps")
+        self._snap = {sid: snap for sid, snap in saved.items() if sid in self._items and isinstance(snap, dict)} if isinstance(saved, dict) else {}
         self._watch()
+        self._unsub_started = async_at_started(self.hass, self._async_after_start)
+
+    async def _async_after_start(self, _hass: HomeAssistant) -> None:
+        """Once Home Assistant is up: put back the lights of any room that emptied while it was off; a room still occupied keeps its note until it empties."""
+        for sid in list(self._snap):
+            item = self._items.get(sid)
+            if item is not None and not self._any_sensor_on(item):
+                _LOGGER.info("Sensor action %s: putting its lights back as they were before the restart", item["name"])
+                await self._async_empty(item)
         if not self._migrated:
-            self._unsub_started = async_at_started(self.hass, self._async_migrate)
+            await self._async_migrate(_hass)
 
     async def _async_migrate(self, _hass: HomeAssistant) -> None:
         """The Cloakroom's own automation (made before this existed) becomes its sensor action, and the automation is switched off so both don't run."""
@@ -101,7 +113,7 @@ class SensorActions:
         self._timers.clear()
 
     async def _async_save(self) -> None:
-        await self._store.async_save({"sensors": list(self._items.values()), "migrated": self._migrated})
+        await self._store.async_save({"sensors": list(self._items.values()), "migrated": self._migrated, "snaps": self._snap})
 
     def _watch(self) -> None:
         if self._unsub:
@@ -305,6 +317,7 @@ class SensorActions:
             if state is not None and state.state not in ("unavailable", "unknown"):
                 kept[entity] = light_snapshot(state.state, dict(state.attributes))
         self._snap[item["id"]] = kept
+        await self._async_save()
 
     async def _async_present(self, item: dict[str, Any]) -> None:
         now = dt_util.now()
@@ -341,6 +354,7 @@ class SensorActions:
                 for domain, service, data in restore_calls(kept):
                     await self._call(domain, service, data, item)
                 self._note(item, f"put {self._light_names(item)} back as it was", item["lights"][0] if len(item["lights"]) == 1 else "")
+                await self._async_save()
             return
         if self._was_on.pop(item["id"], False) and not item["off_if_on"]:
             return

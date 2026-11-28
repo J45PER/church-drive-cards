@@ -1,6 +1,6 @@
 # Script script.clive_climate_zone: Clive looks after one heating zone: the automatic on and off. Run every 10 minutes for each zone by the automation "Clive: keep the climate comfortable", straight away by "Clive: spot a manual heating change" when somebody changes the thermostat, and at the end of a pause by "Clive: take over again when a pause ends". Not exposed to Assist (clive_climate_control is the one Clive uses). dry_run only reports what it would do. A copy of the live script.
 #
-# Clive only adjusts the target temperature of a zone that is already heating (mode heat, preset none), and only while he is in charge (not paused, zone switch on). He never turns the heating on or off himself, so what a person has switched off stays off. The one thing he does by himself is put it on ECO when nobody is home (decision away_eco): not within a pause (a person set it) or a timed run, otherwise whatever the cooldown. A person asking for on/off/temperature goes through clive_climate_control.
+# Clive only adjusts the target temperature of a zone that is already heating (mode heat, preset none), and only while he is in charge (not paused, zone switch on). He never turns the heating on or off himself, so what a person has switched off stays off. The one thing he does by himself is put it on ECO when nobody is home (decision away_eco), overnight if that is chosen, or when it is above 20 degrees outside (warm_eco; back to normal at 19 or below, warm_end): not within a pause (a person set it) or a timed run, otherwise whatever the cooldown. A person asking for on/off/temperature goes through clive_climate_control.
 # Comfort ranges are input_number.clive_climate_<zone>_low and _high (set in the app, a thermostat's settings sheet; started at downstairs 18 to 21, upstairs 15 to 19; the numbers in `zones` below are only the fallback). He is slow to act: the room must be more than 1.5 degrees below the bottom of the range (downstairs below 16.5, upstairs below 13.5) and the target less than 1 degree above the room, and then the target is raised to the middle of the range. He lowers the target to the middle of the range only when the room is 1 degree or more above the top (downstairs 22, upstairs 20) and it is heating or the target is above the range. If cooling is ever added to this script it follows the same rule: nothing until 1 degree above the top of the range.
 # At least 30 minutes between Clive's own changes. Only a raised target pushes a notification, at most one per zone every 2 hours (input_datetime.clive_climate_<zone>_notified); lowering is silent. Both are in the logbook. A pause, and the end of one, always tell people. Skipped while a timed run (clive_timed_control) is going on that zone and for 3 minutes after it.
 # Away: the alarm armed away, or every person out for 30 minutes (none unknown or unavailable): he puts a heating zone on Eco (decision away_eco: preset eco, the zone stays in heat mode; one that is off is left off), the Nest's Home/Away Assist done by Clive (turn the Nest's own off). Off and on are only ever a person's job (the app, or asking Clive). When somebody comes back, "Clive: offer to take over the heating when somebody is back" asks whether to turn it on again.
@@ -117,6 +117,10 @@ sequence:
 - variables:
     away: '{{ alarm_away or nobody_home }}'
     away_reason: "{{ 'the alarm is set to away' if alarm_away else 'everyone has been out for 30 minutes' }}"
+    # Warm day: above 20 degrees outside (weather.forecast_home) the zone goes on Eco too, and comes off it again at 19 or below.
+    warm: "{{ state_attr('weather.forecast_home', 'temperature') | float(0) > 20 }}"
+    cooled: "{{ state_attr('weather.forecast_home', 'temperature') | float(99) <= 19 }}"
+    outside_text: "{{ state_attr('weather.forecast_home', 'temperature') | float(0) }}"
     by_text: >-
       {%- if who_name != '' -%}by {{ who_name }}
       {%- elif hand -%}at the thermostat or by the Nest (its dial, the Nest or Google Home app, or its own schedule)
@@ -131,6 +135,7 @@ sequence:
     ov_window: "{{ ov_start != ov_end and ((ov_start <= now_hm < ov_end) if ov_start < ov_end else (now_hm >= ov_start or now_hm < ov_end)) }}"
     night_end_ts: "{% set t = today_at(ov_end) %}{{ ((t + timedelta(days=1)) if t <= now() else t).timestamp() }}"
     exp_night: '{{ exp.night is defined and exp.night }}'
+    exp_warm: '{{ exp.warm is defined and exp.warm }}'
     prev_target: '{{ exp.prev if exp.prev is defined and exp.prev is number else setpoint }}'
 - variables:
     overnight: "{{ ov_mode in ['Eco', 'Off'] and ov_window }}"
@@ -159,7 +164,9 @@ sequence:
       {%- elif overnight and ov_mode == 'Off' and mode == 'heat' -%}night_off
       {%- elif overnight and ov_mode == 'Eco' and ((mode == 'heat' and preset != 'eco') or (mode == 'off' and exp_night)) -%}night_eco
       {%- elif overnight -%}skip_overnight
+      {%- elif exp_warm and cooled and not away and preset == 'eco' -%}warm_end
       {%- elif away and mode == 'heat' and preset != 'eco' -%}away_eco
+      {%- elif warm and mode == 'heat' and preset != 'eco' -%}warm_eco
       {%- elif when_age_eff < 30 -%}skip_cooldown
       {%- elif needs_heat -%}heat_on
       {%- elif tier != 'none' and mode == 'heat' and preset == 'none' and setpoint is not none and setpoint > mid and (hvac_action == 'heating' or setpoint > z.high) -%}lower
@@ -228,6 +235,73 @@ sequence:
       message: '{{ z.name }} heating is back on automatic.'
       entity_id: '{{ z.entity }}'
 - choose:
+  - conditions:
+    - condition: template
+      value_template: '{{ decision == ''warm_eco'' }}'
+    sequence:
+    - action: climate.set_preset_mode
+      target:
+        entity_id: '{{ z.entity }}'
+      data:
+        preset_mode: eco
+    - action: input_datetime.set_datetime
+      target:
+        entity_id: '{{ z.when }}'
+      data:
+        datetime: '{{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}'
+    - action: input_text.set_value
+      target:
+        entity_id: '{{ z.expect }}'
+      data:
+        value: '{{ {''m'': ''heat'', ''p'': ''eco'', ''t'': none, ''hot'': false, ''warm'': true, ''prev'': setpoint} | tojson }}'
+    - action: input_text.set_value
+      target:
+        entity_id: '{{ z.note }}'
+      data:
+        value: '{{ now().strftime(''%H:%M'') }}: Put {{ z.name }} heating on Eco because it is {{ outside_text }}°C outside.'
+    - action: logbook.log
+      data:
+        name: Clive
+        message: '{{ z.name }} heating put on Eco: it is {{ outside_text }}°C outside.'
+        entity_id: '{{ z.entity }}'
+  - conditions:
+    - condition: template
+      value_template: '{{ decision == ''warm_end'' }}'
+    sequence:
+    - variables:
+        back_to: '{{ exp.prev if exp.prev is defined and exp.prev is number and exp.prev >= z.low - 1.5 else mid }}'
+    - action: input_datetime.set_datetime
+      target:
+        entity_id: '{{ z.when }}'
+      data:
+        datetime: '{{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}'
+    - action: input_text.set_value
+      target:
+        entity_id: '{{ z.expect }}'
+      data:
+        value: '{{ {''m'': ''heat'', ''p'': ''none'', ''t'': back_to, ''hot'': false} | tojson }}'
+    - action: input_text.set_value
+      target:
+        entity_id: '{{ z.note }}'
+      data:
+        value: '{{ now().strftime(''%H:%M'') }}: It is {{ outside_text }}°C outside, so {{ z.name }} heating is back to normal at {{ back_to }}°C.'
+    - action: climate.set_preset_mode
+      continue_on_error: true
+      target:
+        entity_id: '{{ z.entity }}'
+      data:
+        preset_mode: none
+    - action: climate.set_temperature
+      continue_on_error: true
+      target:
+        entity_id: '{{ z.entity }}'
+      data:
+        temperature: '{{ back_to }}'
+    - action: logbook.log
+      data:
+        name: Clive
+        message: '{{ z.name }} heating is back to normal ({{ back_to }}°C): it is {{ outside_text }}°C outside.'
+        entity_id: '{{ z.entity }}'
   - conditions:
     - condition: template
       value_template: '{{ decision == ''away_eco'' }}'
@@ -529,6 +603,6 @@ sequence:
         message: '{{ z.name }} heating: {{ did }} (room {{ temp }}°C).'
         entity_id: '{{ z.entity }}'
 - variables:
-    report: '{{ dict(report, decision=decision, acted=decision in [''pause'', ''away_eco'', ''night_eco'', ''night_off'', ''night_end'', ''night_end_away'', ''heat_on'', ''lower''] or (resume_due and not auto_off)) }}'
+    report: '{{ dict(report, decision=decision, acted=decision in [''pause'', ''away_eco'', ''warm_eco'', ''warm_end'', ''night_eco'', ''night_off'', ''night_end'', ''night_end_away'', ''heat_on'', ''lower''] or (resume_due and not auto_off)) }}'
 - response_variable: report
   stop: done
