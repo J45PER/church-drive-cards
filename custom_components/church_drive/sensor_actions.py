@@ -24,7 +24,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .sensor_logic import LIT_HOLD_OFF_S, LIT_HOLD_ON_S, MAX_SENSORS, clean_sensor, clean_sensors, lux_for_decision, pick_look, should_act_on_presence, summary
+from .sensor_logic import LIT_HOLD_OFF_S, LIT_HOLD_ON_S, MAX_SENSORS, clean_sensor, clean_sensors, lux_for_decision, pick_look, should_act_on_presence, snapshot_entities, summary
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -290,11 +290,14 @@ class SensorActions:
 
     async def _async_snapshot(self, item: dict[str, Any]) -> None:
         """Keep each light's state, and the Hue scene its room or zone is showing, as a scene to go back to."""
-        entities = list(item["lights"])
-        for light in item["lights"]:
-            select = f"select.{light.split('.', 1)[1]}_scene"
-            if self.hass.states.get(select) is not None:
-                entities.append(select)
+        # A room or zone is noted as its own lights (a group has one colour for all of them), plus the Hue scenes it and the zones inside it show.
+        members_of = {
+            state.entity_id: list(state.attributes["entity_id"])
+            for state in self.hass.states.async_all("light")
+            if isinstance(state.attributes.get("entity_id"), (list, tuple)) and state.attributes["entity_id"]
+        }
+        selects = {state.entity_id for state in self.hass.states.async_all("select")}
+        entities = snapshot_entities(list(item["lights"]), members_of, selects)
         scene_id = f"church_drive_sensor_{item['id']}"
         try:
             async with asyncio.timeout(CALL_TIMEOUT):

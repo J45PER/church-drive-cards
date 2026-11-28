@@ -177,7 +177,7 @@ internal fun HybridSection(head: EntityState, members: List<EntityState>, call: 
     }
 }
 
-private fun sceneNameOf(looks: SceneLooks, key: String): String = looks.library[key]?.name ?: LightScene(key, "").name
+internal fun sceneNameOf(looks: SceneLooks, key: String): String = looks.library[key]?.name ?: LightScene(key, "").name
 
 private fun hexOf(c: Pair<Double, Double>): String = hsToRgb(c.first, c.second).let { "#%02x%02x%02x".format(it[0], it[1], it[2]) }
 

@@ -132,6 +132,40 @@ class Words(unittest.TestCase):
         self.assertTrue(sl.summary({**item, "enabled": False}).startswith("Off · "))
 
 
+
+class Snapshot(unittest.TestCase):
+    # The Garden zone is the patio light strip and the Outside spotlight; Patio Ambience is a zone of just the strip.
+    MEMBERS = {
+        "light.garden": ["light.patio_light_strip", "light.outside"],
+        "light.patio_ambience": ["light.patio_light_strip"],
+    }
+    SELECTS = {"select.garden_scene", "select.patio_ambience_scene", "select.kitchen_scene"}
+
+    def test_a_zone_is_noted_as_its_own_lights_not_as_one_colour(self):
+        got = sl.snapshot_entities(["light.garden"], self.MEMBERS, self.SELECTS)
+        self.assertNotIn("light.garden", got)
+        self.assertEqual(got[:2], ["light.patio_light_strip", "light.outside"])
+
+    def test_the_hue_scenes_of_the_zone_and_the_zones_inside_it_are_noted(self):
+        got = sl.snapshot_entities(["light.garden"], self.MEMBERS, self.SELECTS)
+        self.assertIn("select.garden_scene", got)
+        self.assertIn("select.patio_ambience_scene", got)
+        self.assertNotIn("select.kitchen_scene", got)
+
+    def test_a_zone_that_reaches_outside_is_not_noted(self):
+        members = {**self.MEMBERS, "light.patio_and_hall": ["light.patio_light_strip", "light.hall"]}
+        got = sl.snapshot_entities(["light.garden"], members, self.SELECTS | {"select.patio_and_hall_scene"})
+        self.assertNotIn("select.patio_and_hall_scene", got)
+
+    def test_a_plain_light_is_noted_as_it_is(self):
+        self.assertEqual(sl.snapshot_entities(["light.entrance"], {}, {"select.entrance_scene"}), ["light.entrance", "select.entrance_scene"])
+        self.assertEqual(sl.snapshot_entities(["light.entrance"], {}, set()), ["light.entrance"])
+
+    def test_no_repeats_and_no_loop(self):
+        got = sl.snapshot_entities(["light.a", "light.b"], {"light.a": ["light.x", "light.b"], "light.b": ["light.a"]}, set())
+        self.assertEqual(len(got), len(set(got)))
+
+
 if __name__ == "__main__":
     unittest.main()
 

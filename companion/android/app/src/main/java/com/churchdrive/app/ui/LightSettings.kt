@@ -286,7 +286,7 @@ private fun LightControls(light: EntityState, kind: LightKind, whiteOk: Boolean,
             // With no room list (a light picked from a room's list) it offers every scene; with one, exactly the scenes the room's card shows.
             if (roomScenes == null) {
                 val scenes = (WHITE_SCENES.map { LightScene(it, id) } + looks.library.values.filter { it.hex.isNotEmpty() }.sortedBy { it.name }.map { LightScene(it.key, id) })
-                ScenesSection(scenes, id, tint, call, "Applies to this light")
+                ScenesSection(scenes, id, tint, call, "Applies to this light", chooseFor = id)
             }
         }
     }
@@ -342,11 +342,16 @@ private fun SceneGrid(
  * Pressing and holding one of yours changes or deletes it.
  */
 @Composable
-private fun ScenesSection(scenes: List<LightScene>, target: String, tint: Color, call: CallService, summary: String? = null) {
+private fun ScenesSection(scenes: List<LightScene>, target: String, tint: Color, call: CallService, summary: String? = null, chooseFor: String? = null) {
     val looks = LocalSceneLooks.current
     val admin = LocalIsAdmin.current
     val mine = looks.library.values.filter { it.custom }.sortedBy { it.name }
-    val all = scenes + mine.filter { m -> scenes.none { it.key == m.key } }.map { LightScene(it.key, target) }
+    val everything = scenes + mine.filter { m -> scenes.none { it.key == m.key } }.map { LightScene(it.key, target) }
+    // An individual light shows the scenes chosen for it (all of them until someone hides some).
+    val choices = LocalLightScenes.current
+    val hiddenHere = if (chooseFor != null) choices.hiddenOn(chooseFor) else emptySet()
+    val all = withoutHidden(everything, hiddenHere) { it.key }
+    var choosing by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<SceneDraft?>(null) }
     var menu by remember { mutableStateOf<LibraryScene?>(null) }
     val tone = toneColors(Tone.Lights)
@@ -368,6 +373,13 @@ private fun ScenesSection(scenes: List<LightScene>, target: String, tint: Color,
                 }
             }) else null,
         )
+        if (chooseFor != null) {
+            TileRow(
+                listOf(TileItem("cd:sliders", if (hiddenHere.isEmpty()) "Choose scenes" else "Choose scenes (${hiddenHere.size} hidden)", false) { choosing = true }),
+                tone, ink, perRow = 1,
+            )
+            if (choosing) SceneChooserDialog(everything, hiddenHere, { hidden -> choices.set(chooseFor, hidden) }, { choosing = false })
+        }
         val m = menu
         if (m != null) {
             Text(m.name, style = MaterialTheme.typography.titleSmall)
