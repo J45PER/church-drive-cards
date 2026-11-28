@@ -30,8 +30,9 @@ fun AppMenu(expanded: Boolean, onDismiss: () -> Unit, content: @Composable () ->
     val tone = toneColors(Tone.Grey)
     DropdownMenu(
         expanded = expanded, onDismissRequest = onDismiss, modifier = Modifier.width(250.dp),
-        shape = RoundedCornerShape(28.dp), containerColor = lerp(tone.container, tone.accent, 0.07f), tonalElevation = 0.dp,
+        shape = RoundedCornerShape(28.dp), containerColor = lerp(tone.container, tone.accent, 0.07f).copy(alpha = acrylicTint), tonalElevation = 0.dp,
     ) {
+        AcrylicWindow(dim = 0f)
         androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 6.dp)) { content() }
     }
 }

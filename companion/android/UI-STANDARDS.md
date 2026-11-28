@@ -79,6 +79,10 @@ The reference is the "Switches, sliders and menus" board.
 - **Slider**: `BarSlider` (core `BarSlider.kt`), the 60 dp bar with the fill as the level and a white handle; the label on the left and the value on the right (`header = false` and a shorter `height` where the row already says it). Never Material's `Slider`, and never a thin track.
 - **Menu**: `AppMenu` with `AppMenuItem` rows (core `MenuKit.kt`), for more actions than there is room for. Choosing a value is a picker dialog (`PickDialog`) or a row of tiles, never a menu.
 
+## Pop-ups are acrylic (decided 2026-11-28)
+
+Every dialog, picker and pop-up menu is acrylic like the bars and sheets: the window blurs the page behind it (`AcrylicWindow`, Android 12 and later) and the card is a 74% tint of the grey (`acrylicTint`; a little more solid before Android 12). `AppDialog`, `AppAlert`, the pickers and `AppMenu` all do this already; a new kind of pop-up must too.
+
 ## What `UiStandardsTest` checks
 
 - `tileRowSizes` never leaves a gap and never makes the last row the longest.

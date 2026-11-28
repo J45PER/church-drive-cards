@@ -51,9 +51,12 @@ import androidx.compose.ui.window.DialogProperties
 internal fun AppDialog(onDismiss: () -> Unit, maxWidth: Dp = 360.dp, inset: Dp = 24.dp, content: @Composable ColumnScope.(ToneColors) -> Unit) {
     val tone = toneColors(Tone.Grey)
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        // Acrylic: the window blurs the page behind it, and the card is a translucent tint of the grey.
+        AcrylicWindow()
+        val tint = acrylicTint
         Column(
             Modifier.padding(horizontal = 16.dp).widthIn(max = maxWidth).fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                .background(Brush.linearGradient(listOf(tone.container, lerp(tone.container, tone.accent, 0.14f))))
+                .background(Brush.linearGradient(listOf(tone.container.copy(alpha = tint), lerp(tone.container, tone.accent, 0.14f).copy(alpha = tint))))
                 .padding(inset),
         ) { content(tone) }
     }
