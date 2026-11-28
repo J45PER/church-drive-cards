@@ -160,3 +160,20 @@ def next_change(schedules: list[dict[str, Any]], now: datetime) -> dict[str, str
             if at > start:
                 return {"mode": mode, "at": at.isoformat(), "text": f"{mode.capitalize()} {DAY_NAMES[date.weekday()]} {hhmm}"}
     return None
+
+
+def mode_now(schedules: list[dict[str, Any]], now: datetime) -> str:
+    """The mode the schedules say it should be in right now: the latest change at or before `now` (looking back a
+    week), else "auto" (no schedule, or none covering the last week)."""
+    minute = now.replace(second=0, microsecond=0)
+    for _ in range(7 * 24 * 60):
+        mode = mode_for(events_at(schedules, minute.weekday(), minute.strftime("%H:%M")))
+        if mode:
+            return mode
+        minute -= timedelta(minutes=1)
+    return "auto"
+
+
+def silent_mode(schedules: list[dict[str, Any]], enabled: bool, now: datetime) -> str:
+    """The mode to send a purifier that is on but reports none: Sleep inside the night part of its schedule, Auto otherwise."""
+    return mode_now(schedules, now) if enabled and schedules else "auto"

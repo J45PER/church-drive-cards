@@ -101,6 +101,20 @@ class Events(unittest.TestCase):
         self.assertEqual(ps.next_change(both, at(0, 7, 0, 30))["text"], "Sleep Mon 23:30")
         self.assertIsNone(ps.next_change([], at(0, 7, 0)))
 
+    def test_mode_now_is_the_latest_change(self):
+        both = [WEEKDAYS, WEEKEND]
+        self.assertEqual(ps.mode_now(both, at(0, 12, 0)), "auto")
+        self.assertEqual(ps.mode_now(both, at(0, 23, 45)), "sleep")
+        self.assertEqual(ps.mode_now(both, at(1, 3, 0)), "sleep")  # still the night before's Sleep
+        self.assertEqual(ps.mode_now(both, at(1, 7, 0)), "auto")
+        self.assertEqual(ps.mode_now([], at(0, 3, 0)), "auto")
+
+    def test_silent_mode(self):
+        self.assertEqual(ps.silent_mode([WEEKDAYS], True, at(0, 12, 0)), "auto")
+        self.assertEqual(ps.silent_mode([WEEKDAYS], True, at(0, 23, 50)), "sleep")
+        self.assertEqual(ps.silent_mode([WEEKDAYS], False, at(0, 23, 50)), "auto")  # schedule off: Auto
+        self.assertEqual(ps.silent_mode([], True, at(0, 23, 50)), "auto")
+
 
 if __name__ == "__main__":
     unittest.main()
