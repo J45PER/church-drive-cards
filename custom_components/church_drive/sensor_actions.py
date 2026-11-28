@@ -24,7 +24,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .sensor_logic import LIT_HOLD_OFF_S, LIT_HOLD_ON_S, MAX_SENSORS, clean_sensor, clean_sensors, lux_for_decision, pick_look, should_act_on_presence, snapshot_entities, summary
+from .sensor_logic import LIT_HOLD_OFF_S, LIT_HOLD_ON_S, MAX_SENSORS, clean_sensor, clean_sensors, expand_lights, light_snapshot, lux_for_decision, pick_look, restore_calls, should_act_on_presence, summary
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -55,7 +55,7 @@ class SensorActions:
         # Until when (monotonic seconds) the room counts as dark whatever its sensor reads: the light this action switched on raises that reading.
         self._dark_hold: dict[str, float] = {}
         # The scene that holds how an action's lights were before someone came in (action id -> scene entity), for the ones that go back to it.
-        self._snap: dict[str, str] = {}
+        self._snap: dict[str, dict[str, dict]] = {}
         self._migrated = False
         self._unsub_started: Callable[[], None] | None = None
 
@@ -289,22 +289,22 @@ class SensorActions:
         await self._async_present(item)
 
     async def _async_snapshot(self, item: dict[str, Any]) -> None:
-        """Keep each light's state, and the Hue scene its room or zone is showing, as a scene to go back to."""
-        # A room or zone is noted as its own lights (a group has one colour for all of them), plus the Hue scenes it and the zones inside it show.
+        """Keep how each light is (on or off, and its brightness and colour), to put it back when the action ends.
+
+        A room or zone is kept as its own lights: a group has only one colour for all of them, and putting that back (or a Hue scene on the
+        zone) gave the lights that had been off, or on a different colour, the strip's colour.
+        """
         members_of = {
             state.entity_id: list(state.attributes["entity_id"])
             for state in self.hass.states.async_all("light")
             if isinstance(state.attributes.get("entity_id"), (list, tuple)) and state.attributes["entity_id"]
         }
-        selects = {state.entity_id for state in self.hass.states.async_all("select")}
-        entities = snapshot_entities(list(item["lights"]), members_of, selects)
-        scene_id = f"church_drive_sensor_{item['id']}"
-        try:
-            async with asyncio.timeout(CALL_TIMEOUT):
-                await self.hass.services.async_call("scene", "create", {"scene_id": scene_id, "snapshot_entities": entities}, blocking=True)
-            self._snap[item["id"]] = f"scene.{scene_id}"
-        except Exception as err:  # noqa: BLE001 - without a snapshot the lights are simply left as they are
-            _LOGGER.warning("Sensor action %s: couldn't note how the lights were: %s", item["name"], err)
+        kept: dict[str, dict] = {}
+        for entity in expand_lights(list(item["lights"]), members_of):
+            state = self.hass.states.get(entity)
+            if state is not None and state.state not in ("unavailable", "unknown"):
+                kept[entity] = light_snapshot(state.state, dict(state.attributes))
+        self._snap[item["id"]] = kept
 
     async def _async_present(self, item: dict[str, Any]) -> None:
         now = dt_util.now()
@@ -336,9 +336,10 @@ class SensorActions:
         # A light that was already on when someone came in is left on, unless this action is set to switch it off anyway.
         if item["off_action"] == "restore":
             self._was_on.pop(item["id"], None)
-            scene = self._snap.pop(item["id"], None)
-            if scene is not None:  # no snapshot means the "someone's there" action never ran, so there is nothing to put back
-                await self._call("scene", "turn_on", {"entity_id": scene}, item)
+            kept = self._snap.pop(item["id"], None)
+            if kept is not None:  # no snapshot means the "someone's there" action never ran, so there is nothing to put back
+                for domain, service, data in restore_calls(kept):
+                    await self._call(domain, service, data, item)
                 self._note(item, f"put {self._light_names(item)} back as it was", item["lights"][0] if len(item["lights"]) == 1 else "")
             return
         if self._was_on.pop(item["id"], False) and not item["off_if_on"]:

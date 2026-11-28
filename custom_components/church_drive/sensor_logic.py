@@ -201,28 +201,47 @@ def summary(item: dict[str, Any]) -> str:
     return " · ".join(parts)
 
 
-def snapshot_entities(lights: list[str], members_of: dict[str, list[str]], selects: set[str]) -> list[str]:
-    """What to note before a "goes back to how it was" action plays a scene, so each light can be put back as it was.
+def expand_lights(lights: list[str], members_of: dict[str, list[str]]) -> list[str]:
+    """The individual lights behind [lights]: a room or zone (a Hue group such as light.garden) is replaced by its own lights.
 
-    A room or zone (a Hue group such as light.garden) reports only one colour for all its lights, so noting the group and putting that back would
-    give every light in it the same colour (the garden spotlight took the patio light strip's theme after motion). So a group is replaced by its
-    own lights, each noted separately. The Hue scene a room or zone is showing (its `select.<name>_scene`, which also keeps an animated scene
-    going) is noted too, for the groups made only of those lights: the sensor's own, and any smaller zone inside it (Patio Ambience).
-    [members_of] maps each group to its lights; [selects] is the select entities that exist.
+    A group reports one colour for all its lights, so putting a group "back as it was" gave every light in it the same colour (the garden
+    spotlight took the patio light strip's theme, and came on when it had been off). [members_of] maps each group to its lights; one level
+    inside a group is opened too, and nothing repeats.
     """
-    lights_out: list[str] = []
+    out: list[str] = []
     for light in lights:
         for member in members_of.get(light) or [light]:
-            # A group inside the group is opened too (one level is all a Hue room or zone goes), but never loops.
             for leaf in members_of.get(member) or [member]:
-                if leaf not in lights_out:
-                    lights_out.append(leaf)
-    inside = set(lights_out)
-    out = list(lights_out)
-    for group in [*lights, *sorted(g for g in members_of if g not in lights)]:
-        members = members_of.get(group)
-        if members and set(members) <= inside or group in lights:
-            select = f"select.{group.split('.', 1)[1]}_scene"
-            if select in selects and select not in out:
-                out.append(select)
+                if leaf not in out:
+                    out.append(leaf)
     return out
+
+
+def light_snapshot(state: str, attrs: dict) -> dict:
+    """What to keep of one light to put it back: on or off, and (when on) its brightness and its colour or white tone."""
+    keep: dict = {"state": "on" if state == "on" else "off"}
+    if keep["state"] == "on":
+        if attrs.get("brightness") is not None:
+            keep["brightness"] = attrs["brightness"]
+        mode = attrs.get("color_mode")
+        if mode == "color_temp" and attrs.get("color_temp_kelvin"):
+            keep["color_temp_kelvin"] = attrs["color_temp_kelvin"]
+        elif mode in ("xy", "hs", "rgb") and attrs.get("xy_color"):
+            keep["xy_color"] = list(attrs["xy_color"])
+    return keep
+
+
+def restore_calls(snapshot: dict[str, dict]) -> list[tuple[str, str, dict]]:
+    """The service calls that put each light back as it was: the ones that were off are switched off (whatever a scene did to them since),
+    the ones that were on get their brightness and colour back."""
+    calls: list[tuple[str, str, dict]] = []
+    for entity, keep in snapshot.items():
+        if keep.get("state") != "on":
+            calls.append(("light", "turn_off", {"entity_id": entity}))
+            continue
+        data: dict = {"entity_id": entity}
+        for key in ("brightness", "color_temp_kelvin", "xy_color"):
+            if keep.get(key) is not None:
+                data[key] = keep[key]
+        calls.append(("light", "turn_on", data))
+    return calls
