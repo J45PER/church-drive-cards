@@ -220,7 +220,20 @@ fun AirPurifierCard(config: JSONObject, entities: Map<String, EntityState>, call
     androidx.compose.runtime.LaunchedEffect(wanted) { if (wanted != null) { kotlinx.coroutines.delay(30_000); wanted = null } }
     androidx.compose.runtime.LaunchedEffect(on, preset) { if (wanted != null && ((wanted == "__off" && !on) || (on && preset == wanted))) wanted = null }
     val shownOn = when (wanted) { null -> on; "__off" -> false; else -> true }
-    val shownPreset = if (wanted != null && wanted != "__off") wanted else preset
+    // The mode it reports; when it reports none (the Philips purifier does for a while after something changes it), the last one it reported for
+    // ten minutes, and it is asked to report again every thirty seconds, as the fan card does.
+    var lastPreset by remember(id) { mutableStateOf<Pair<String, Long>?>(null) }
+    val nowMs = System.currentTimeMillis()
+    if (on && preset != null) lastPreset = preset to nowMs
+    val silent = on && enabled && preset == null
+    LaunchedEffect(id, silent) {
+        while (silent) {
+            call("homeassistant", "update_entity", id, data())
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
+    val heldPreset = preset ?: lastPreset?.takeIf { silent && nowMs - it.second <= FAN_SPEED_HOLD_MS }?.first
+    val shownPreset = if (wanted != null && wanted != "__off") wanted else heldPreset
     // The display (its backlight light): Off and a button for each step the display has (see PurifierDisplayData.kt; the dashboard card has the same row).
     val displayId = if (config.optBoolean("show_display", true)) displayEntityFor(config, id, entities) else null
     val displayLight = displayId?.let { entities[it] }

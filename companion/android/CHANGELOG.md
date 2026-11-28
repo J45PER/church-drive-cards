@@ -4,6 +4,12 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.199.3
+
+- The sidebar's rows are straight on the acrylic cards again, with no extra box on top.
+- The air purifier card holds the last mode it reported (up to ten minutes) and asks it to report again every 30 seconds when it reports none.
+- Watch: the car charger's four buttons sit inside the ring, clear of its edge.
+
 ## 0.199.2
 
 - No change in this app.

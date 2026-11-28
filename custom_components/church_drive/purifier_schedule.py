@@ -6,6 +6,7 @@ checks the purifier really changed mode and tries again (up to five times, a min
 the Philips purifier sometimes drops off the network and misses a command. If Home Assistant was off through a
 scheduled minute, the latest missed change (up to 30 minutes old) is sent when it starts again.
 
+A purifier that is on but reports no mode is asked every minute and, after three, sent Auto (Sleep inside the night part of its schedule).
 A purifier that is switched off is left off: a schedule changes its mode, it never turns it on. What's chosen is
 kept in .storage/church_drive.purifier_schedule and set from the Purifier schedule card (web and app).
 """
@@ -29,6 +30,7 @@ from .purifier_schedule_logic import (
     events_at,
     mode_for,
     next_change,
+    silent_mode,
     summary,
 )
 
@@ -41,6 +43,8 @@ WAIT_FOR_MODE = 30  # seconds to wait for the purifier to report the new mode
 BETWEEN_TRIES = 60
 CALL_TIMEOUT = 30
 CATCH_UP = 30 * 60  # seconds: a change missed by more than this while HA was off is not sent late
+SILENT_MINUTES = 3  # a purifier that is on but reports no mode for this many minutes (asked each minute) is sent one
+SILENT_RETRY = 30 * 60  # seconds before a silent purifier is sent a mode again
 
 
 class PurifierSchedule:
@@ -54,6 +58,8 @@ class PurifierSchedule:
         self._last_result: dict[str, Any] | None = None  # {"mode", "at", "ok", "tries"}
         self._unsub: list[Callable[[], None]] = []
         self._task: asyncio.Task | None = None
+        self._silent = 0  # minutes the purifier has been on and reported no mode
+        self._silent_sent: float | None = None  # monotonic time a mode was last sent for it
 
     # ---- life ------------------------------------------------------------
 
@@ -115,11 +121,32 @@ class PurifierSchedule:
     def _on_minute(self, now: Any) -> None:
         local = dt_util.as_local(now)
         self.hass.async_create_task(self._async_save(local))
+        self._check_silent(local)
         if not self._cfg["enabled"]:
             return
         mode = mode_for(events_at(self._cfg["schedules"], local.weekday(), local.strftime("%H:%M")))
         if mode:
             self._start(mode)
+
+    def _check_silent(self, local: Any) -> None:
+        """A purifier that is on but reports no mode (the Philips one does, sometimes for hours) is asked again every minute;
+        if it still says nothing after a few, it is sent Auto, or Sleep inside the schedule's night, so the apps have a mode to show."""
+        entity = self._cfg["entity"]
+        state = self.hass.states.get(entity)
+        if state is None or state.state != "on" or state.attributes.get("preset_mode") or state.attributes.get("percentage"):
+            self._silent = 0
+            return
+        self._silent += 1
+        self.hass.async_create_task(
+            self.hass.services.async_call("homeassistant", "update_entity", {"entity_id": entity}, blocking=False)
+        )
+        now = self.hass.loop.time()
+        if self._silent < SILENT_MINUTES or (self._silent_sent is not None and now - self._silent_sent < SILENT_RETRY) or (self._task and not self._task.done()):
+            return
+        self._silent_sent = now
+        mode = silent_mode(self._cfg["schedules"], self._cfg["enabled"], local)
+        _LOGGER.info("Purifier %s is on but reports no mode: sending %s", entity, mode)
+        self._start(mode)
 
     def _start(self, mode: str) -> None:
         # A newer change replaces one still trying (Sleep at night must not keep fighting a morning Auto).

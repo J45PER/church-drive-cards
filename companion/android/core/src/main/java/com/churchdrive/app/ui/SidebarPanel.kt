@@ -88,9 +88,8 @@ fun PanelRow(
         leadingContent = leading ?: { Icon(icon, contentDescription = null) },
         trailingContent = trailing,
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        // A row on a card is on the 10% wash with 18 dp corners (see UI-STANDARDS.md), with a little room between rows.
-        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp).heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)).let { if (onClick != null) it.clickable(onClick = onClick) else it },
+        // A row sits straight on its card, which is already the acrylic: no wash of its own on top.
+        modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
     )
 }
 

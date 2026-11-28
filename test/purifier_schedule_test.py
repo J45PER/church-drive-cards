@@ -76,6 +76,8 @@ class Hass:
         self.fan, self.calls, self.takes_after = State(state, preset), [], takes_after
         self.tasks = []
         self.bus = types.SimpleNamespace(async_fire=lambda *a, **k: None)
+        self.clock = 1000.0
+        self.loop = types.SimpleNamespace(time=lambda: self.clock)
 
     def async_create_task(self, coro):
         task = asyncio.ensure_future(coro)
@@ -84,7 +86,7 @@ class Hass:
 
     async def _call(self, domain, service, data, blocking=False):
         self.calls.append((domain, service, dict(data)))
-        if self.takes_after is not None and len(self.calls) >= self.takes_after:
+        if "preset_mode" in data and self.takes_after is not None and len(self.calls) >= self.takes_after:
             self.fan.attributes["preset_mode"] = data["preset_mode"]
 
 
@@ -166,6 +168,46 @@ class Running(unittest.TestCase):
 
         hass = run(go())
         self.assertEqual([c[2]["preset_mode"] for c in hass.calls], ["auto"])
+
+    def _silent_minutes(self, minutes, at, enabled=True):
+        async def go():
+            hass = Hass(preset=None)
+            sched = ps.PurifierSchedule(hass)
+            await sched.async_set({"enabled": enabled, "schedules": [{"id": "wk", "days": [0, 1, 2, 3, 4], "auto": "07:00", "sleep": "23:30"}]})
+            for i in range(minutes):
+                hass.clock += 60
+                sched._on_minute(at.replace(minute=at.minute + i))
+                await asyncio.gather(*hass.tasks)
+            return hass
+
+        return run(go())
+
+    def test_a_purifier_that_reports_no_mode_is_asked_then_sent_auto(self):
+        hass = self._silent_minutes(4, datetime(2026, 11, 2, 12, 10, tzinfo=timezone.utc))
+        self.assertEqual([c[1] for c in hass.calls].count("update_entity"), 3)
+        sent = [c[2]["preset_mode"] for c in hass.calls if c[1] == "set_preset_mode"]
+        self.assertEqual(sent[0], "auto")
+
+    def test_in_the_night_it_is_sent_sleep(self):
+        hass = self._silent_minutes(4, datetime(2026, 11, 2, 23, 40, tzinfo=timezone.utc))
+        sent = [c[2]["preset_mode"] for c in hass.calls if c[1] == "set_preset_mode"]
+        self.assertEqual(sent[0], "sleep")
+
+    def test_it_is_not_sent_a_mode_before_three_minutes(self):
+        hass = self._silent_minutes(2, datetime(2026, 11, 2, 12, 10, tzinfo=timezone.utc))
+        self.assertEqual([c for c in hass.calls if c[1] == "set_preset_mode"], [])
+
+    def test_a_purifier_that_reports_its_mode_is_left_alone(self):
+        async def go():
+            hass = Hass(preset="auto")
+            sched = ps.PurifierSchedule(hass)
+            for i in range(5):
+                hass.clock += 60
+                sched._on_minute(datetime(2026, 11, 2, 12, 10 + i, tzinfo=timezone.utc))
+                await asyncio.gather(*hass.tasks)
+            return hass
+
+        self.assertEqual(run(go()).calls, [])
 
     def test_nothing_happens_on_a_day_the_schedule_does_not_cover(self):
         async def go():
