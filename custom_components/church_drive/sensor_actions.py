@@ -24,7 +24,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .sensor_logic import LIT_HOLD_OFF_S, LIT_HOLD_ON_S, MAX_SENSORS, clean_sensor, clean_sensors, expand_lights, light_snapshot, lux_for_decision, pick_look, restore_calls, should_act_on_presence, summary
+from .sensor_logic import LIT_HOLD_OFF_S, LIT_HOLD_ON_S, MAX_SENSORS, clean_sensor, clean_sensors, expand_lights, hold_until, is_dark, light_snapshot, lux_for_decision, pick_look, restore_calls, should_act_on_presence, summary
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -54,6 +54,8 @@ class SensorActions:
         self._was_on: dict[str, bool] = {}
         # Until when (monotonic seconds) the room counts as dark whatever its sensor reads: the light this action switched on raises that reading.
         self._dark_hold: dict[str, float] = {}
+        # When (monotonic seconds) each action last saw its room really dark: a reading under the dark level with no hold on it. A hold never outlasts it for long.
+        self._dark_seen: dict[str, float] = {}
         # The scene that holds how an action's lights were before someone came in (action id -> scene entity), for the ones that go back to it.
         self._snap: dict[str, dict[str, dict]] = {}
         self._migrated = False
@@ -325,7 +327,10 @@ class SensorActions:
         if not should_act_on_presence(item, minutes, self._lux_now(item), self._sun_down()):
             return
         # It is dark enough to act: the light about to come on will lift the sensor's reading, so keep calling the room dark while it is lit.
-        self._dark_hold[item["id"]] = time.monotonic() + LIT_HOLD_ON_S
+        # Only a room seen really dark (the sensor's own reading, not the hold) starts or renews the hold: otherwise the hold kept itself going.
+        if is_dark(item, self._lux(item), self._sun_down()):
+            self._dark_seen[item["id"]] = time.monotonic()
+            self._dark_hold[item["id"]] = hold_until(time.monotonic(), self._dark_seen[item["id"]], LIT_HOLD_ON_S)
         look = pick_look(item, minutes)
         for light in item["lights"]:
             if look["on_action"] == "hybrid":
@@ -345,7 +350,7 @@ class SensorActions:
     async def _async_empty(self, item: dict[str, Any]) -> None:
         # The sensor is slow to read the light going out, so the next person in a moment is still coming into the dark.
         if item["id"] in self._dark_hold:
-            self._dark_hold[item["id"]] = time.monotonic() + LIT_HOLD_OFF_S
+            self._dark_hold[item["id"]] = hold_until(time.monotonic(), self._dark_seen.get(item["id"]), LIT_HOLD_OFF_S)
         # A light that was already on when someone came in is left on, unless this action is set to switch it off anyway.
         if item["off_action"] == "restore":
             self._was_on.pop(item["id"], None)

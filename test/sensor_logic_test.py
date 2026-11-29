@@ -157,6 +157,25 @@ class Snapshot(unittest.TestCase):
         self.assertEqual(calls[1], ("light", "turn_on", {"entity_id": "light.patio_light_strip", "brightness": 204, "xy_color": [0.2, 0.1]}))
 
 
+class DarkHold(unittest.TestCase):
+    def test_a_hold_runs_its_length_from_a_real_dark_reading(self):
+        self.assertEqual(sl.hold_until(1000.0, 1000.0, sl.LIT_HOLD_ON_S), 1000.0 + sl.LIT_HOLD_ON_S)
+        self.assertEqual(sl.hold_until(1100.0, 1000.0, sl.LIT_HOLD_OFF_S), 1100.0 + sl.LIT_HOLD_OFF_S)
+
+    def test_a_hold_never_outlasts_the_last_real_dark_reading_for_long(self):
+        ceiling = 1000.0 + sl.LIT_HOLD_ON_S + sl.LIT_HOLD_OFF_S
+        # Motion every few minutes in daylight used to keep renewing the hold for ever: it now stops at the ceiling.
+        t, hold = 1000.0, 0.0
+        for _ in range(200):
+            t += 60.0
+            hold = sl.hold_until(t, 1000.0, sl.LIT_HOLD_OFF_S)
+        self.assertLessEqual(hold, ceiling)
+        self.assertLess(hold, t)  # long expired
+
+    def test_with_no_real_dark_reading_there_is_no_hold(self):
+        self.assertLess(sl.hold_until(5000.0, None, sl.LIT_HOLD_OFF_S), 5000.0)
+
+
 if __name__ == "__main__":
     unittest.main()
 
