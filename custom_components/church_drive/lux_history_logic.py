@@ -59,11 +59,12 @@ def on_spans(changes: list[tuple[float, str]], now: float, window: float = WINDO
     return [[round((a - start) / window, 4), round((b - start) / window, 4)] for a, b in spans if b > start and b > a]
 
 
-def merge_spans(spans: list[list[float]]) -> list[list[float]]:
-    """Overlapping or touching stretches joined into one (several lights, one strip)."""
+def merge_spans(spans: list[list[float]], gap: float = 0.007) -> list[list[float]]:
+    """Overlapping stretches, or ones less than [gap] of the window apart (about ten minutes), joined into one: several lights, or a light that
+    keeps coming on for motion, make one strip, not a scatter of dots."""
     out: list[list[float]] = []
     for a, b in sorted(spans):
-        if out and a <= out[-1][1]:
+        if out and a - out[-1][1] <= gap:
             out[-1][1] = max(out[-1][1], b)
         else:
             out.append([a, b])
