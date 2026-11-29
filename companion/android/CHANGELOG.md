@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.200.1
+
+- Scenes are made and changed in the Scene Manager in Clive Admin. A light's settings no longer have a New scene tile or hold-to-edit; a light only chooses which scenes to play, and its brightness bar overrides a scene's.
+
 ## 0.200.0
 
 - Approval requests: when you are away and are not an Admin, changing the heating or a fan asks first (an acrylic pop-up), then shows Waiting for approval and the answer. An Admin gets the request as a pop-up (and a notification with Approve and Deny).

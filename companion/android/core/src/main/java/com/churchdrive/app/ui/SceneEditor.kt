@@ -40,7 +40,7 @@ private fun hexOfHs(c: Pair<Double, Double>): String = hsToRgb(c.first, c.second
 
 /**
  * Makes or changes a scene: a name, up to five colours (one look for the whole room), a brightness and whether Hue lights animate it.
- * Saved in the house's scene library (`church_drive/scene/save`), so it shows in every room's settings.
+ * Saved in the house's scene library (`church_drive/scene/save`), so it shows in every room's settings. Opened from the Scene Manager.
  */
 @Composable
 fun SceneEditorPage(initial: SceneDraft, onClose: () -> Unit) {
@@ -75,12 +75,14 @@ fun SceneEditorPage(initial: SceneDraft, onClose: () -> Unit) {
             tone, ink, perRow = 2,
         )
         HsWheel(hexToHs(draft.colours[at]) ?: (30.0 to 60.0)) { pick -> draft = draft.withColour(at, hexOfHs(pick)) }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Brightness", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            TileRow(listOf(TileItem("cd:minus", "Dimmer", false, false) { draft = draft.stepBrightness(-1) }), tone, ink, perRow = 1)
-            Text("${draft.brightness}%", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp))
-            TileRow(listOf(TileItem("cd:plus", "Brighter", false, false) { draft = draft.stepBrightness(1) }), tone, ink, perRow = 1)
-        }
+        val look = colourOf(draft.colours[at])
+        BarSlider(
+            "Default brightness", "${draft.brightness}%", draft.brightness / 100f,
+            androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(look.copy(alpha = 0.35f), look.copy(alpha = 0.9f))), thumbOnly = false,
+            snap = { f -> Math.round(f * 100).coerceIn(1, 100) / 100f }, valueOf = { f -> "${Math.round(f * 100).coerceIn(1, 100)}%" },
+            onSet = { f -> draft = draft.copy(brightness = Math.round(f * 100).coerceIn(1, 100)) },
+        )
+        Text("How bright the scene is when it plays. A light's own brightness bar overrides it.", style = MaterialTheme.typography.bodySmall, color = muted)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Animated on Hue lights", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             AppSwitch(draft.animated, { draft = draft.copy(animated = it) })

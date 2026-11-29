@@ -92,6 +92,9 @@ fun AdminPanel(panel: String?, onPanel: (String?) -> Unit, vm: AdminModel, acryl
             "savedcolours" -> SidebarSubPage("Saved colours", { onPanel(back(which)) }) {
                 com.churchdrive.app.ui.SavedColoursPage()
             }
+            "scenes" -> SidebarSubPage("Scene Manager", { onPanel(back(which)) }) {
+                com.churchdrive.app.ui.SceneManagerPage()
+            }
             "watch", "notifications", "cameras", "people" -> SidebarSubPage(when (which) { "watch" -> "Watch"; "cameras" -> "Camera links"; "people" -> "People"; else -> "Notifications" }, { onPanel(back(which)) }) {
                 val section = ManagerSections.forPage(vm.managerSections, which)
                 if (section == null) com.churchdrive.app.ui.LoadingNote("Loading this page from Home Assistant…")
@@ -139,6 +142,10 @@ private fun AccountPage(vm: AdminModel, onClose: () -> Unit, onOpen: (String) ->
             PanelRow(
                 CdVectors.Info, "Saved colours", "The colours kept for every light, the same on every phone",
                 onClick = { onOpen("savedcolours") }, leading = { com.churchdrive.app.ui.HaIcon("cd:eyedropper", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
+            )
+            PanelRow(
+                CdVectors.Info, "Scene Manager", "Make and change the scenes every light can play: colours and default brightness",
+                onClick = { onOpen("scenes") }, leading = { com.churchdrive.app.ui.HaIcon("cd:palette", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
             )
         }
         PanelCard { PanelRow(CdVectors.Info, "About", onClick = { onOpen("about") }) }
