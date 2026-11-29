@@ -71,7 +71,7 @@ import androidx.compose.ui.draw.alpha
 fun BarSlider(
     label: String, value: String, fraction: Float, fill: Brush, thumbOnly: Boolean, onSet: (Float) -> Unit,
     snap: ((Float) -> Float)? = null, valueOf: ((Float) -> String)? = null, height: androidx.compose.ui.unit.Dp = 60.dp, header: Boolean = true,
-    enabled: Boolean = true,
+    enabled: Boolean = true, behind: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)? = null,
 ) {
     var drag by remember(fraction) { mutableStateOf<Float?>(null) }
     val asked = rememberPending<Float>(fraction)
@@ -96,6 +96,7 @@ fun BarSlider(
                     ) { change, _ -> drag = at(change.position.x) }
                 },
         ) {
+            behind?.invoke(this)
             if (thumbOnly) Box(Modifier.fillMaxSize().background(fill))
             else Box(Modifier.fillMaxHeight().fillMaxWidth(shown).background(fill))
             Box(Modifier.align(Alignment.CenterStart).fillMaxWidth(shown.coerceAtLeast(0.04f)), contentAlignment = Alignment.CenterEnd) {

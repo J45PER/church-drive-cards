@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.201.0
+
+- Brightness tuning in a sensor's editor: "Dark is below" is a bar slider with the room's live brightness behind it and a "Use this reading" button.
+
 ## 0.200.3
 
 - No change in this app.

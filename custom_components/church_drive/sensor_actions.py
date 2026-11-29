@@ -138,6 +138,10 @@ class SensorActions:
                 "off_in": max(0, round(due - now)) if due is not None else None,
                 "delay": item["off_delay"] if item["off_action"] != "none" else 0,
                 "sensor": item["name"],
+                # The room's light sensors and the level below which it counts as dark, for the brightness bar on the card.
+                "lux": list(item["lux_sensors"]),
+                "dark_lux": item["dark_lux"],
+                "only_dark": bool(item["only_dark"]),
                 # What happens at the end of the countdown: it goes off ("off"), goes back to how it was ("restore"), or dims ("dim"); the card says which.
                 "then": item["off_action"],
                 # A motion detector (the Hue ones) only sees movement, so its card says "Motion detected" where a presence sensor says "Someone's in".

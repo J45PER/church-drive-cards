@@ -189,6 +189,7 @@ from .const import (
     WS_LIBRARY,
     WS_LIGHT_ROLE_SET,
     WS_PRESENCE,
+    WS_LUX_HISTORY,
     WS_PEOPLE,
     WS_PEOPLE_ASSIGN,
     WS_NOTICES_MISSED,
@@ -672,6 +673,48 @@ def ws_presence(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
     """For each light a presence sensor looks after: is someone there, and how long until it goes off."""
     actions = hass.data.get(DOMAIN, {}).get("sensor_actions")
     connection.send_result(msg["id"], {"lights": actions.presence() if actions is not None else {}})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_LUX_HISTORY,
+    vol.Required("sensors"): vol.All([cv.entity_id], vol.Length(max=8)),
+    vol.Optional("lights", default=[]): vol.All([cv.entity_id], vol.Length(max=12)),
+})
+@websocket_api.async_response
+async def ws_lux_history(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The last 24 hours of a room's light level (48 half-hour bars, the brightest reading in each) and when its lights were on."""
+    from datetime import timedelta
+
+    from homeassistant.components.recorder import get_instance, history
+
+    from .lux_history_logic import BUCKETS, WINDOW_S, bucket_levels, merge_spans, on_spans
+
+    now = dt_util.utcnow()
+    start = now - timedelta(seconds=WINDOW_S)
+    entities = list(msg["sensors"]) + list(msg["lights"])
+    if not entities:
+        connection.send_result(msg["id"], {"levels": [None] * BUCKETS, "on": []})
+        return
+    try:
+        states = await get_instance(hass).async_add_executor_job(
+            lambda: history.get_significant_states(
+                hass, start, now, entities, include_start_time_state=True, significant_changes_only=False, no_attributes=True
+            )
+        )
+    except Exception as err:  # noqa: BLE001 - no history (the recorder is off, say) is an answer, not an error
+        _LOGGER.debug("No brightness history: %s", err)
+        states = {}
+    t_now = now.timestamp()
+
+    def series(entity: str) -> list[tuple[float, str]]:
+        return [(s.last_changed.timestamp(), s.state) for s in states.get(entity, [])]
+
+    per_sensor = [bucket_levels(series(e), t_now) for e in msg["sensors"]]
+    levels = [max((lv[i] for lv in per_sensor if lv[i] is not None), default=None) for i in range(BUCKETS)]
+    spans: list[list[float]] = []
+    for light in msg["lights"]:
+        spans += on_spans(series(light), t_now)
+    connection.send_result(msg["id"], {"levels": levels, "on": merge_spans(spans)})
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_LIGHT_ROLE_SET, vol.Required("entity_id"): cv.entity_id, vol.Required("role"): cv.string})
@@ -2339,7 +2382,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             [StaticPathConfig(URL_BASE, str(FRONTEND_DIR), cache_headers=False)]
         )
         for command in (
-            ws_library, ws_saved_colours, ws_saved_colours_set, ws_light_scenes, ws_light_scenes_set, ws_approvals, ws_approvals_gate, ws_approvals_request, ws_approvals_answer, ws_approvals_cancel, ws_approvals_set, ws_layout, ws_layout_set, ws_hybrids, ws_hybrid_save, ws_hybrid_delete, ws_light_role_set, ws_presence, ws_icons, ws_icon_set, ws_watch, ws_watch_set, ws_colours, ws_colours_set, ws_manager_whoami, ws_manager_propose, ws_manager_proposals, ws_manager_resolve, ws_manager_versions, ws_manager_design, ws_manager_groups_set, ws_scene_save, ws_scene_look, ws_scene_delete, ws_scene_preview, ws_people, ws_people_assign, ws_people_icon, ws_people_mine, ws_notices_missed, ws_people_phone,
+            ws_library, ws_saved_colours, ws_saved_colours_set, ws_light_scenes, ws_light_scenes_set, ws_approvals, ws_approvals_gate, ws_approvals_request, ws_approvals_answer, ws_approvals_cancel, ws_approvals_set, ws_layout, ws_layout_set, ws_hybrids, ws_hybrid_save, ws_hybrid_delete, ws_light_role_set, ws_presence, ws_lux_history, ws_icons, ws_icon_set, ws_watch, ws_watch_set, ws_colours, ws_colours_set, ws_manager_whoami, ws_manager_propose, ws_manager_proposals, ws_manager_resolve, ws_manager_versions, ws_manager_design, ws_manager_groups_set, ws_scene_save, ws_scene_look, ws_scene_delete, ws_scene_preview, ws_people, ws_people_assign, ws_people_icon, ws_people_mine, ws_notices_missed, ws_people_phone,
             ws_people_places, ws_people_cars, ws_people_access, ws_people_tracking, ws_people_settings, ws_camera_events, ws_camera_settings, ws_camera_links, ws_camera_link_set, ws_camera_alert_set, ws_maps, ws_maps_search, ws_assist_info,
             ws_inbox, ws_inbox_submit, ws_inbox_confirm, ws_inbox_dismiss, ws_reminders, ws_reminder_set, ws_task_alerts, ws_task_alert_set,
             ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,

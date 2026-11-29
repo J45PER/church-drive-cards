@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.201.0
+
+- Brightness tuning: a sensor's "Dark is below" is a bar slider with the room's live brightness behind it and a "Use this reading" button. A light's card shows the room's brightness as a mini 24-hour histogram under "No motion", which opens into the full graph with the card.
+
 ## 0.200.3
 
 - No change in this app.
