@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.200.2
+
+- A scene tile uses the icon and icon colour chosen for it in the Scene Manager.
+
 ## 0.200.1
 
 - Scenes are made and changed in the Scene Manager in Clive Admin. A light's settings no longer have a New scene tile or hold-to-edit; a light only chooses which scenes to play, and its brightness bar overrides a scene's.

@@ -26,6 +26,9 @@ data class LibraryScene(
     val custom: Boolean = false,
     /** Brightness as a percentage, for a colour scene. */
     val brightnessPct: Int? = null,
+    /** The icon someone chose for the scene (it wins over a dashboard style's), and its colour: "white" or "black", or null for automatic. */
+    val lookIcon: String? = null,
+    val ink: String? = null,
 )
 
 /**
@@ -55,7 +58,10 @@ class SceneLooks(val library: Map<String, LibraryScene>, val styles: Map<String,
     /** Whether the scene plays animated (a dynamic Hue scene) rather than a still look. */
     fun isDynamic(key: String, name: String): Boolean = lookup(key, name)?.dynamic == true
 
-    fun icon(key: String, name: String): String? = styles[sceneKey(name)]?.icon ?: lookup(key, name)?.icon
+    fun icon(key: String, name: String): String? = lookup(key, name)?.lookIcon ?: styles[sceneKey(name)]?.icon ?: lookup(key, name)?.icon
+
+    /** Whether a scene's icon and name are dark (true) or white (false) because someone chose it, or null to pick by the colours. */
+    fun darkInk(key: String, name: String): Boolean? = when (lookup(key, name)?.ink) { "black" -> true; "white" -> false; else -> null }
 
     companion object {
         val Empty = SceneLooks(emptyMap(), emptyMap())
@@ -82,6 +88,8 @@ class SceneLooks(val library: Map<String, LibraryScene>, val styles: Map<String,
                 dynamic = o.optBoolean("dynamic", false),
                 custom = o.optBoolean("custom", false),
                 brightnessPct = if (o.has("brightness")) (o.optInt("brightness") * 100 / 255.0).toInt().coerceIn(1, 100) else null,
+                lookIcon = o.text("look_icon"),
+                ink = o.text("ink")?.takeIf { it == "white" || it == "black" },
             )
         }
 
