@@ -120,9 +120,11 @@ fun LightRoomCard(room: LightRoom, entities: Map<String, EntityState>, areaNames
     val collapsed = state
     val open = !collapsed.value && expandable
     // Cells from the top: the bar is 0.7 of a cell folded and three times that open; what follows starts a little below it (as it does below the presence line).
-    val barY = if (presence != null) 2.4f else 1.6f
+    // The fold arrow sits in the card's top-right corner, as on the other cards, so a card that folds starts its first row a little lower, and every row then spans the card's full width.
+    val dy = if (expandable) 0.4f else 0f
+    val barY = (if (presence != null) 2.4f else 1.6f) + dy
     val barH = if (luxNow == null) 0f else if (open) 2.1f else 0.7f
-    val top = if (luxNow != null) barY + barH + 0.45f else if (presence != null) 2.75f else 2f
+    val top = if (luxNow != null) barY + barH + 0.45f else if (presence != null) 2.75f + dy else 2f + dy
     val hintContext = LocalContext.current
     val showHint = opensSettings(head) && remember(room.head) { LightHoldHint.wants(hintContext, room.head) }
     val lightsEnd = top + 1.5f * (if (open) rowsShown.size else 0)
@@ -133,26 +135,26 @@ fun LightRoomCard(room: LightRoom, entities: Map<String, EntityState>, areaNames
     val scenesEnd = lightsEnd + 1f + 1.25f * sceneRows.size - 0.25f
     val hybridTop = scenesEnd + 0.25f
     val rows = when {
-        !open -> if (luxNow != null) top else if (presence != null) 2.75f else if (showHint) 2.5f else 2f
+        !open -> if (luxNow != null) top else if (presence != null) 2.75f + dy else if (showHint) 2.5f + dy else 2f + dy
         sceneRows.isEmpty() -> lightsEnd + 0.5f
         hybridRows.isEmpty() -> scenesEnd + 0.5f
         else -> hybridTop + 0.75f + 1.25f * hybridRows.size - 0.25f + 0.5f
     }
     GridCard(
-        tone.container, tone.onContainer, rows, "", deviceEntity = room.head, fold = if (expandable) collapsed else null, arrowTop = 0.5f,
+        tone.container, tone.onContainer, rows, "", deviceEntity = room.head, fold = if (expandable) collapsed else null,
         onHold = if (opensSettings(head)) ({ cardSettings = true }) else null,
     ) {
-        LightPill(head, room.head, roomTitle(room, head, areaNames), tone, call, Modifier.at(0.5f, 0.5f, if (expandable) 6.5f else 7f, 1f), entities,
+        LightPill(head, room.head, roomTitle(room, head, areaNames), tone, call, Modifier.at(0.5f, 0.5f + dy, 7f, 1f), entities,
             tintFrom = tintLights, pillHeight = cell, scenes = sceneList)
         if (presence != null) {
-            PresenceBar(presenceFraction(presence, remaining), presenceLine(presence, remaining), tone.onContainer, Modifier.at(0.5f, 1.6f, if (expandable) 6.5f else 7f, 0.7f))
+            PresenceBar(presenceFraction(presence, remaining), presenceLine(presence, remaining), tone.onContainer, Modifier.at(0.5f, 1.6f + dy, 7f, 0.7f))
         } else if (!open && showHint && luxNow == null) {
-            Text("Hold for colours", style = MaterialTheme.typography.labelSmall, modifier = Modifier.at(0.5f, 1.55f, 7f, 0.5f), color = tone.onContainer.copy(alpha = 0.7f))
+            Text("Hold for colours", style = MaterialTheme.typography.labelSmall, modifier = Modifier.at(0.5f, 1.55f + dy, 7f, 0.5f), color = tone.onContainer.copy(alpha = 0.7f))
         }
         if (luxNow != null && presence != null) {
             LuxHistoryBar(
                 luxNow, presence.darkLux, history, open, tone.onContainer, if (expandable) ({ collapsed.value = !collapsed.value }) else null,
-                Modifier.at(0.5f, barY, if (open || !expandable) 7f else 6.5f, barH),
+                Modifier.at(0.5f, barY, 7f, barH),
             )
         }
         if (open) {
