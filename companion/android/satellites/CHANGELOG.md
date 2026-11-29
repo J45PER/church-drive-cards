@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 0.200.2
+
+- No change in this app.
+
 ## 0.200.1
 
 - No change in this app.

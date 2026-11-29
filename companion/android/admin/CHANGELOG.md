@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.200.2
+
+- The Scene Manager's rows have a pill on the right with the scene's icon on its colours.
+
 ## 0.200.1
 
 - New **Scene Manager** in the side panel: every scene in the library, make and change your own (name, colours, a default brightness bar, animated), delete them.

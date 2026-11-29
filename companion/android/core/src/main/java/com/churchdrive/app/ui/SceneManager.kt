@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,7 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 
@@ -66,22 +68,29 @@ fun SceneManagerPage() {
     }
 }
 
+/** A scene's pill: its colours (one, or a blend of them) with its icon on it, in a colour that reads on them. */
+@Composable
+private fun ScenePill(scene: LibraryScene) {
+    val colours = scene.hex.take(5).ifEmpty { listOf(0xFF9AA0A6.toInt()) }.map { Color(it) }
+    val brush = if (colours.size == 1) Brush.horizontalGradient(listOf(colours[0], colours[0])) else Brush.horizontalGradient(colours)
+    val ink = if (colours.map { it.luminance() }.average() > 0.45) Color(0xFF1B1E24) else Color.White
+    Box(Modifier.width(72.dp).height(40.dp).clip(RoundedCornerShape(50)).background(brush), contentAlignment = Alignment.Center) {
+        HaIcon(scene.icon ?: "cd:palette", CdVectors.Info, ink, 22.dp)
+    }
+}
+
 @Composable
 private fun SceneRow(scene: LibraryScene, onClick: (() -> Unit)?) {
-    val colours = scene.hex.take(5).ifEmpty { listOf(0xFF9AA0A6.toInt()) }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
             .let { if (onClick != null) it.clickable(onClickLabel = "Change ${scene.name}", onClick = onClick) else it }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
-            colours.forEach { c -> Box(Modifier.size(28.dp).clip(CircleShape).background(Color(c))) }
-        }
         Column(Modifier.weight(1f)) {
             Text(scene.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
             Text(sceneSummary(scene), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (onClick != null) HaIcon("cd:pencil", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 20.dp)
+        ScenePill(scene)
     }
 }
