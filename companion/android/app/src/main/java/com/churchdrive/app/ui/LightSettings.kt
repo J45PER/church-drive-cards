@@ -338,13 +338,12 @@ private fun SceneGrid(
 }
 
 /**
- * The Scenes block of a light's or room's settings: its scenes, then the ones made in the app (yours), and for an administrator a New scene tile.
- * Pressing and holding one of yours changes or deletes it.
+ * The Scenes block of a light's or room's settings: its scenes, then the ones made in the Scene Manager (yours). Scenes are made, changed and deleted
+ * in the Scene Manager in Clive Admin, once for every light; a light only chooses which to play. Its brightness bar still overrides a scene's own.
  */
 @Composable
 private fun ScenesSection(scenes: List<LightScene>, target: String, tint: Color, call: CallService, summary: String? = null, chooseFor: String? = null) {
     val looks = LocalSceneLooks.current
-    val admin = LocalIsAdmin.current
     val mine = looks.library.values.filter { it.custom }.sortedBy { it.name }
     val everything = scenes + mine.filter { m -> scenes.none { it.key == m.key } }.map { LightScene(it.key, target) }
     // An individual light shows the scenes chosen for it (all of them until someone hides some).
@@ -352,27 +351,10 @@ private fun ScenesSection(scenes: List<LightScene>, target: String, tint: Color,
     val hiddenHere = if (chooseFor != null) choices.hiddenOn(chooseFor) else emptySet()
     val all = withoutHidden(everything, hiddenHere) { it.key }
     var choosing by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<SceneDraft?>(null) }
-    var menu by remember { mutableStateOf<LibraryScene?>(null) }
     val tone = toneColors(Tone.Lights)
     val ink = MaterialTheme.colorScheme.onSurface
     LightSection("cd:palette", "Scenes", summary ?: "${all.size} for this room${if (mine.isNotEmpty()) " · ${mine.size} yours" else ""}", tint) {
-        SceneGrid(
-            all, call,
-            holdable = if (admin) mine.map { it.key }.toSet() else emptySet(),
-            onHold = { sc -> menu = mine.firstOrNull { it.key == sc.key } },
-            extra = if (admin) (@Composable { m: Modifier ->
-                Box(
-                    m.height(Ui.TallTileHeight).clip(RoundedCornerShape(18.dp)).background(ink.copy(alpha = 0.10f)).clickable(onClickLabel = "Make a new scene") { editing = newSceneDraft() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        HaIcon("cd:plus", CdVectors.Bulb, ink, 20.dp)
-                        CentredText("New scene", ink, 10.sp, Modifier.padding(horizontal = 3.dp), lineHeight = 12.sp)
-                    }
-                }
-            }) else null,
-        )
+        SceneGrid(all, call)
         if (chooseFor != null) {
             TileRow(
                 listOf(TileItem("cd:sliders", if (hiddenHere.isEmpty()) "Choose scenes" else "Choose scenes (${hiddenHere.size} hidden)", false) { choosing = true }),
@@ -380,21 +362,7 @@ private fun ScenesSection(scenes: List<LightScene>, target: String, tint: Color,
             )
             if (choosing) SceneChooserDialog(everything, hiddenHere, { hidden -> choices.set(chooseFor, hidden) }, { choosing = false })
         }
-        val m = menu
-        if (m != null) {
-            Text(m.name, style = MaterialTheme.typography.titleSmall)
-            TileRow(
-                listOf(
-                    TileItem("cd:pencil", "Change", false) { editing = draftOf(m); menu = null },
-                    TileItem("cd:close", "Close", false) { menu = null },
-                ),
-                tone, ink, perRow = 2,
-            )
-        } else if (admin && mine.isNotEmpty()) {
-            Text("Press and hold one of yours to change or delete it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
-    editing?.let { SceneEditorPage(it) { editing = null } }
 }
 
 /** The White, Colour and (for a gradient light) Gradient tabs and what each shows. [colourTab] is 0 white, 1 colour, 2 gradient. */
@@ -512,38 +480,6 @@ private fun ColourPanel(light: EntityState, call: CallService, tone: ToneColors)
 private fun ColourWheel(light: EntityState, call: CallService) {
     val current = light.attributes.optJSONArray("hs_color")?.let { it.optDouble(0) to it.optDouble(1) } ?: (30.0 to 60.0)
     HsWheel(current) { pick -> call("light", "turn_on", light.entityId, data("hs_color" to JSONArray(listOf(pick.first, pick.second)))) }
-}
-
-/** A hue and saturation wheel: drag or tap to pick a colour; [onPick] is called when you let go. It starts on [initial] and follows it when that changes. */
-@Composable
-internal fun HsWheel(initial: Pair<Double, Double>, onPick: (Pair<Double, Double>) -> Unit) {
-    var pick by remember(initial) { mutableStateOf(initial) }
-    var sizePx by remember { mutableStateOf(1f) }
-    fun at(o: Offset): Pair<Double, Double> {
-        val r = sizePx / 2.0
-        return wheelHueSat(o.x - r, o.y - r, r)
-    }
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Canvas(
-            modifier = Modifier.size(260.dp)
-                .onSizeChanged { sizePx = it.width.toFloat().coerceAtLeast(1f) }
-                .pointerInput(Unit) { detectTapGestures { pick = at(it); onPick(pick) } }
-                .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragStart = { pick = at(it) },
-                        onDragEnd = { onPick(pick) },
-                    ) { change, _ -> pick = at(change.position) }
-                },
-        ) {
-            val r = size.minDimension / 2f
-            drawCircle(Brush.sweepGradient((0..6).map { Color.hsv((it * 60f) % 360f, 1f, 1f) }, center))
-            drawCircle(Brush.radialGradient(listOf(Color.White, Color.Transparent), center = center, radius = r))
-            val (px, py) = wheelPoint(pick.first, pick.second)
-            val at = Offset(center.x + (px * r).toFloat(), center.y + (py * r).toFloat())
-            drawCircle(rgbColour(hsToRgb(pick.first, pick.second)), radius = 16.dp.toPx(), center = at)
-            drawCircle(Color.White, radius = 16.dp.toPx(), center = at, style = Stroke(width = 3.dp.toPx()))
-        }
-    }
 }
 
 /** One light inside a group: its icon in its own colour, name and state, its switch, and its sliders icon that shows its settings under the list. */

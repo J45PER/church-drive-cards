@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.200.1
+
+- New **Scene Manager** in the side panel: every scene in the library, make and change your own (name, colours, a default brightness bar, animated), delete them.
+
 ## 0.200.0
 
 - The Manager has an Approvals section: which controls need an Admin's approval when a person is away, and how long a request lasts.
