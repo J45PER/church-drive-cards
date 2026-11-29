@@ -55,6 +55,9 @@ class Spans(unittest.TestCase):
     def test_overlapping_lights_join_up(self):
         self.assertEqual(lh.merge_spans([[0.5, 0.7], [0.6, 0.8], [0.9, 1.0]]), [[0.5, 0.8], [0.9, 1.0]])
 
+    def test_a_light_that_keeps_coming_on_makes_one_stretch(self):
+        self.assertEqual(lh.merge_spans([[0.50, 0.501], [0.504, 0.505], [0.52, 0.521]]), [[0.5, 0.505], [0.52, 0.521]])
+
 
 if __name__ == "__main__":
     unittest.main()
