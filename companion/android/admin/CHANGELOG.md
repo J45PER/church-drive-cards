@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.200.3
+
+- No change in this app.
+
 ## 0.200.2
 
 - The Scene Manager's rows have the scene's button on the right (its colours with its icon on them, the height of the row).

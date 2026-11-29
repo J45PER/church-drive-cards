@@ -154,6 +154,14 @@ LIT_HOLD_ON_S = 600
 LIT_HOLD_OFF_S = 240
 
 
+def hold_until(now: float, dark_seen: float | None, extend: float) -> float:
+    """When the "still dark" hold ends if it is extended by [extend] seconds from [now]. A hold only covers the lag in a sensor's reading, so it can
+    never run past the time the room was last seen really dark ([dark_seen], a reading under the dark level taken with no hold on it) plus what an
+    on and an off hold add up to. Without that, motion every few minutes kept renewing the hold, and the lights came on in broad daylight."""
+    ceiling = (dark_seen if dark_seen is not None else float("-inf")) + LIT_HOLD_ON_S + LIT_HOLD_OFF_S
+    return min(now + extend, ceiling)
+
+
 def lux_for_decision(lux: float | None, held: bool) -> float | None:
     """The light level to decide "is it dark" from: nothing brighter than the dark level while the action's own light is, or has just been, on."""
     return 0.0 if held else lux
