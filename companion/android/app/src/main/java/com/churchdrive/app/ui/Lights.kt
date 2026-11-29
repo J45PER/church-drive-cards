@@ -207,7 +207,7 @@ internal fun SceneTile(scene: LightScene, active: Boolean, dimmed: Boolean, modi
     // from a white scene's colour temperature; and last, a colour made from its name so tiles aren't all alike.
     val colours = sceneColours(scene, looks)
     // Dark or white text, whichever has the better contrast on this tile's colours.
-    val ink = if (SceneLooks.darkInkOn(colours.map { it.toArgb() })) Color(0xFF202124) else Color.White
+    val ink = if (looks.darkInk(scene.key, scene.name) ?: SceneLooks.darkInkOn(colours.map { it.toArgb() })) Color(0xFF202124) else Color.White
     val shape = RoundedCornerShape(18.dp)
     Box(
         modifier = modifier

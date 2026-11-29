@@ -6,7 +6,7 @@ with the APK, so there is a record of what shipped. Newest first.
 
 ## 0.200.2
 
-- No change in this app.
+- A scene tile uses the icon and icon colour chosen for it in the Scene Manager.
 
 ## 0.200.1
 

@@ -67,6 +67,8 @@ COLOUR: dict[str, dict] = {
 }
 
 STORE_KEY = "church_drive.scenes"
+INKS = ("white", "black")
+ICON_NAME = re.compile(r"^[a-z]{1,10}:[a-z0-9_-]{1,48}$")
 
 
 def hex_to_xy(value: str) -> tuple[float, float]:
@@ -110,13 +112,28 @@ class Library:
     def __init__(self, hass: HomeAssistant) -> None:
         self._store: Store[dict] = Store(hass, 1, STORE_KEY)
         self.custom: list[dict] = []
+        # A scene's look as someone chose it (icon, and whether the icon is white or black), for built-in scenes too: key -> {"icon", "ink"}.
+        self.looks: dict[str, dict[str, str]] = {}
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
         self.custom = data.get("scenes", [])
+        self.looks = clean_looks(data.get("looks"))
 
     async def _async_save(self) -> None:
-        await self._store.async_save({"scenes": self.custom})
+        await self._store.async_save({"scenes": self.custom, "looks": self.looks})
+
+    async def async_set_look(self, key: str, icon: Any, ink: Any) -> dict[str, str]:
+        """Choose a scene's icon and icon colour ("white" or "black"; anything else is automatic). Both empty puts the look back to the default."""
+        if key not in self.all():
+            raise ValueError("No such scene")
+        look = clean_looks({key: {"icon": icon, "ink": ink}}).get(key, {})
+        if look:
+            self.looks[key] = look
+        else:
+            self.looks.pop(key, None)
+        await self._async_save()
+        return look
 
     def all(self) -> dict[str, dict]:
         """Every scene, keyed, as normalised specs."""
@@ -173,7 +190,7 @@ class Library:
 
     def as_list(self) -> list[dict[str, Any]]:
         """The library for the frontend."""
-        return [frontend(key, spec) for key, spec in self.all().items()]
+        return [with_look(frontend(key, spec), self.looks.get(key)) for key, spec in self.all().items()]
 
 
 def normalise(scene: dict) -> dict:
@@ -186,6 +203,8 @@ def normalise(scene: dict) -> dict:
     }
     if scene.get("icon"):
         spec["icon"] = scene["icon"]
+    if scene.get("ink") in INKS:
+        spec["ink"] = scene["ink"]
     if spec["kind"] == "colour":
         spec["colors"] = [hex_to_xy(h) for h in scene.get("colors", [])] or [(0.3127, 0.329)]
         spec["dynamic"] = bool(scene.get("dynamic", False))
@@ -217,6 +236,9 @@ def frontend(key: str, spec: dict) -> dict[str, Any]:
     }
     if spec.get("icon"):
         out["icon"] = spec["icon"]
+        out["look_icon"] = spec["icon"]
+    if spec.get("ink") in INKS:
+        out["ink"] = spec["ink"]
     if spec["kind"] == "colour":
         out.update(
             brightness=max(1, round(spec["brightness"] * 255 / 100)),
@@ -227,4 +249,36 @@ def frontend(key: str, spec: dict) -> dict[str, Any]:
         )
     else:
         out.update(turn_on_data(spec))
+    return out
+
+
+def clean_looks(value: Any) -> dict[str, dict[str, str]]:
+    """The chosen looks, cleaned: an icon is "prefix:name", an ink is "white" or "black"; a scene with neither is left out."""
+    out: dict[str, dict[str, str]] = {}
+    if not isinstance(value, dict):
+        return out
+    for key, look in value.items():
+        if not isinstance(key, str) or not isinstance(look, dict):
+            continue
+        clean: dict[str, str] = {}
+        icon = look.get("icon")
+        if isinstance(icon, str) and ICON_NAME.match(icon.strip().lower()):
+            clean["icon"] = icon.strip().lower()
+        if look.get("ink") in INKS:
+            clean["ink"] = look["ink"]
+        if clean:
+            out[key] = clean
+    return out
+
+
+def with_look(scene: dict[str, Any], look: dict[str, str] | None) -> dict[str, Any]:
+    """A scene as the cards see it with its chosen look on top (a built-in scene's icon and ink, or a custom scene's own, which the chosen look replaces)."""
+    if not look:
+        return scene
+    out = dict(scene)
+    if look.get("icon"):
+        out["icon"] = look["icon"]
+        out["look_icon"] = look["icon"]
+    if look.get("ink"):
+        out["ink"] = look["ink"]
     return out

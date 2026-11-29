@@ -2,7 +2,8 @@
 
 ## 0.200.2
 
-- The Scene Manager's rows have a pill on the right with the scene's icon on its colours.
+- The Scene Manager's rows have the scene's button on the right (its colours with its icon on them, the height of the row).
+- Pick a scene's icon and the icon's colour (Automatic, White, Black); built-in scenes open a Scene look page for just those.
 
 ## 0.200.1
 
