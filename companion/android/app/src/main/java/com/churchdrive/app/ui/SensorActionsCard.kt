@@ -314,7 +314,7 @@ fun SensorEditorCard(sensor: SensorInfo, action: SensorAction?, entities: Map<St
             SwitchLine("When it's dark", onlyDark, ink) { onlyDark = it }
             if (onlyDark) {
                 if (luxEntity != null) {
-                    StepLine("Dark is below", "$darkLux lx", ink, tone, { darkLux = (darkLux - 5).coerceAtLeast(5) }, { darkLux = (darkLux + 5).coerceAtMost(2000) })
+                    DarkLevelBar(darkLux.coerceIn(LuxScale.STEP, LuxScale.MAX.toInt()), luxReading(entities, luxSensors), ink, tone) { darkLux = it }
                 } else {
                     Text("This sensor has no light reading, so dark means the sun is down.", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f))
                 }

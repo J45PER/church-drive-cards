@@ -31,7 +31,9 @@ import org.json.JSONObject
  * What a presence sensor says about a light it looks after: whether someone is there and, once the room has emptied, how long until the light goes off
  * ([offIn] seconds when the house answered, at [receivedAt], a [SystemClock.elapsedRealtime] reading).
  */
-data class Presence(val present: Boolean, val offIn: Int?, val delay: Int, val sensor: String, val receivedAt: Long = 0L, val motion: Boolean = false, val then: String = "off") {
+data class Presence(val present: Boolean, val offIn: Int?, val delay: Int, val sensor: String, val receivedAt: Long = 0L, val motion: Boolean = false, val then: String = "off",
+    val lux: List<String> = emptyList(), val darkLux: Int = 30, val onlyDark: Boolean = false,
+) {
     /** Seconds left until the light goes off at [now], or null when nobody has left. */
     fun remaining(now: Long): Int? = offIn?.let { (it - (now - receivedAt) / 1000).toInt().coerceAtLeast(0) }
 }
@@ -44,6 +46,7 @@ fun parsePresence(result: Any?, receivedAt: Long): Map<String, Presence>? {
         k to Presence(
             o.optBoolean("present"), if (o.isNull("off_in")) null else o.optInt("off_in"), o.optInt("delay"), o.optString("sensor"), receivedAt, o.optBoolean("motion"),
             o.optString("then").ifBlank { "off" },
+            o.optJSONArray("lux")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }.orEmpty(), o.optInt("dark_lux", 30), o.optBoolean("only_dark"),
         )
     }.toMap()
 }

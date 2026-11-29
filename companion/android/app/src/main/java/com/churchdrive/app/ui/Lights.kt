@@ -107,7 +107,9 @@ fun LightRoomCard(room: LightRoom, entities: Map<String, EntityState>, areaNames
     // A light a presence sensor looks after says whether someone is in and counts down to switching it off; its line and bar are always there, so the card never changes size.
     val presence = presenceFor(head, device, entities, LocalPresence.current)
     val remaining = rememberRemaining(presence)
-    val top = if (presence != null) 2.75f else 2f
+    // The room's brightness, when a sensor looking after it reads one: a bar under the presence line that opens into the last 24 hours with the card.
+    val luxNow = presence?.let { luxReading(entities, it.lux) }
+    val history = rememberLuxHistory(LocalHaApi.current, if (luxNow != null) presence?.lux.orEmpty() else emptyList(), listOfNotNull(room.head, device?.entityId).distinct())
     val expandable = rowsShown.isNotEmpty() || sceneList.isNotEmpty()
     // Pressing and holding the card (not just its slider) opens the room's light details, as the slider does; a light with nothing to set keeps its device page.
     var cardSettings by remember { mutableStateOf(false) }
@@ -117,6 +119,10 @@ fun LightRoomCard(room: LightRoom, entities: Map<String, EntityState>, areaNames
     val state = rememberFold("lights|${room.head}", true)
     val collapsed = state
     val open = !collapsed.value && expandable
+    // Cells from the top: the bar is 0.7 of a cell folded and three times that open; what follows starts a little below it (as it does below the presence line).
+    val barY = if (presence != null) 2.4f else 1.6f
+    val barH = if (luxNow == null) 0f else if (open) 2.1f else 0.7f
+    val top = if (luxNow != null) barY + barH + 0.45f else if (presence != null) 2.75f else 2f
     val hintContext = LocalContext.current
     val showHint = opensSettings(head) && remember(room.head) { LightHoldHint.wants(hintContext, room.head) }
     val lightsEnd = top + 1.5f * (if (open) rowsShown.size else 0)
@@ -127,7 +133,7 @@ fun LightRoomCard(room: LightRoom, entities: Map<String, EntityState>, areaNames
     val scenesEnd = lightsEnd + 1f + 1.25f * sceneRows.size - 0.25f
     val hybridTop = scenesEnd + 0.25f
     val rows = when {
-        !open -> if (presence != null) 2.75f else if (showHint) 2.5f else 2f
+        !open -> if (luxNow != null) top else if (presence != null) 2.75f else if (showHint) 2.5f else 2f
         sceneRows.isEmpty() -> lightsEnd + 0.5f
         hybridRows.isEmpty() -> scenesEnd + 0.5f
         else -> hybridTop + 0.75f + 1.25f * hybridRows.size - 0.25f + 0.5f
@@ -140,8 +146,14 @@ fun LightRoomCard(room: LightRoom, entities: Map<String, EntityState>, areaNames
             tintFrom = tintLights, pillHeight = cell, scenes = sceneList)
         if (presence != null) {
             PresenceBar(presenceFraction(presence, remaining), presenceLine(presence, remaining), tone.onContainer, Modifier.at(0.5f, 1.6f, if (expandable) 6.5f else 7f, 0.7f))
-        } else if (!open && showHint) {
+        } else if (!open && showHint && luxNow == null) {
             Text("Hold for colours", style = MaterialTheme.typography.labelSmall, modifier = Modifier.at(0.5f, 1.55f, 7f, 0.5f), color = tone.onContainer.copy(alpha = 0.7f))
+        }
+        if (luxNow != null && presence != null) {
+            LuxHistoryBar(
+                luxNow, presence.darkLux, history, open, tone.onContainer, if (expandable) ({ collapsed.value = !collapsed.value }) else null,
+                Modifier.at(0.5f, barY, if (open || !expandable) 7f else 6.5f, barH),
+            )
         }
         if (open) {
             rowsShown.forEachIndexed { k, row ->
