@@ -115,7 +115,7 @@ fun airerTone(state: String): Tone = when (state) { "on" -> Tone.Heating; "cooli
 class AirerController(
     val status: AirerStatus?, val rateAsk: AirerRateAsk?, val elapsedSeconds: () -> Int,
     val start: () -> Unit, val stop: () -> Unit, val duration: (Int) -> Unit, val set: (JSONObject) -> Unit, val answer: (Int) -> Unit,
-    val dismissTrip: () -> Unit, val startAnyway: () -> Unit, val waitCheap: () -> Unit, val cancelRate: () -> Unit,
+    val dismissTrip: () -> Unit, val resetCooldown: () -> Unit, val startAnyway: () -> Unit, val waitCheap: () -> Unit, val cancelRate: () -> Unit,
 )
 
 /** The airer's state from the house, kept up to date (an event, and every ten seconds while the app is on screen), with the actions on it. */
@@ -159,6 +159,7 @@ fun rememberAirer(api: HaApi?): AirerController {
         set = { body -> call("church_drive/airer/set", body) },
         answer = { m -> call("church_drive/airer/answer", JSONObject().put("minutes", m)) },
         dismissTrip = { call("church_drive/airer/dismiss") },
+        resetCooldown = { call("church_drive/airer/reset_cooldown") },
         startAnyway = { val m = rateAsk?.minutes ?: (status?.minutes ?: 120); rateAsk = null; startWith(m, true, false) },
         waitCheap = { val m = rateAsk?.minutes ?: (status?.minutes ?: 120); rateAsk = null; startWith(m, false, true) },
         cancelRate = { rateAsk = null },
@@ -250,6 +251,17 @@ private fun AirerSwitch(label: String, sub: String?, checked: Boolean, enabled: 
     }
 }
 
+/** Lets it start again now: two taps (the first arms it for a few seconds), as the Parts reset does, because the rest period is a safety rule. */
+@Composable
+private fun AirerResetCooldown(ctl: AirerController, tone: ToneColors) {
+    var armed by remember { mutableStateOf(false) }
+    LaunchedEffect(armed) { if (armed) { delay(4_000); armed = false } }
+    TileRow(
+        listOf(TileItem("cd:power-unavailable", if (armed) "Tap again to start it again now" else "Reset cool-down", armed) { if (armed) { armed = false; ctl.resetCooldown() } else armed = true }),
+        tone, tone.onContainer, perRow = 1,
+    )
+}
+
 @Composable
 private fun AirerFixed(label: String, sub: String, tone: ToneColors) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -334,6 +346,7 @@ private fun AirerPlugCard(st: AirerStatus, ctl: AirerController) {
             )
             Text("Switches the plug off if it draws more than this for 10 seconds", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.75f))
             AirerFixed("Cool-down: 30 min", "After it has run 1½ h or more within 2 h. A short test needs none", tone)
+            if (st.state == "cooling" && admin) AirerResetCooldown(ctl, tone)
             AirerFixed("Longest run: 3 h", "Always off after 3 h, even if a timer is lost", tone)
             AirerSwitch("Tell me if it isn't heating", "On but under 20 W for 5 minutes", st.notHeating, admin, tone) { ctl.set(JSONObject().put("not_heating", it)) }
             AirerSwitch("Off if the plug drops out", "Tells you, and makes sure it is off on return", st.dropout, admin, tone) { ctl.set(JSONObject().put("dropout", it)) }

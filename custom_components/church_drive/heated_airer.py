@@ -303,6 +303,14 @@ class HeatedAirer:
         self._changed()
         return self.status()
 
+    async def async_reset_cooldown(self) -> dict[str, Any]:
+        """Let it start again now: forget the runs that made it cool down (an administrator's call; the rest period is a safety rule)."""
+        self._state["last_end"] = None
+        self._state["runs"] = []
+        await self._async_save()
+        self._changed()
+        return self.status()
+
     async def async_dismiss_trip(self) -> None:
         self._state["trip"] = None
         await self._async_save()

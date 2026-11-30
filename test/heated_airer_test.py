@@ -152,6 +152,17 @@ class Manual(unittest.TestCase):
         run(a.async_stop_run())
         self.assertEqual(a.status()["state"], "cooling")
 
+    def test_an_administrator_can_clear_a_cooldown(self):
+        a, hass, _, clock = make()
+        cheap(hass, True, clock)
+        run(a.async_start_run(120))
+        clock.advance(minutes=100)
+        run(a.async_stop_run())
+        self.assertEqual(a.status()["state"], "cooling")
+        run(a.async_reset_cooldown())
+        self.assertEqual(a.status()["state"], "off")
+        self.assertTrue(run(a.async_start_run(60))["ok"])
+
     def test_it_cannot_start_again_for_thirty_minutes_after_a_long_run(self):
         a, hass, _, clock = make()
         cheap(hass, True, clock)
