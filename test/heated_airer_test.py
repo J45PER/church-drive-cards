@@ -334,6 +334,35 @@ class Daily(unittest.TestCase):
         self.assertEqual(len(asks), 1)
         self.assertEqual(a.status()["ask"]["minutes"], [60, 120, 180])
 
+    def test_answering_says_when_it_will_start_and_how_long(self):
+        a, hass, people, clock = self.setup()
+        clock.advance(minutes=2)
+        run(a.async_tick())
+        run(a.async_answer(120))
+        sent = [p for p in people.sent if p[0] == "airer_scheduled"]
+        self.assertEqual(len(sent), 1)
+        self.assertIn("start at 00:30", sent[0][2])
+        self.assertIn("run for 2 h", sent[0][2])
+        self.assertIn("until 02:30", sent[0][2])
+
+    def test_a_run_that_would_pass_the_cheap_end_says_so(self):
+        a, hass, people, clock = self.setup()
+        run(a.async_set_settings({"time": "05:00"}))
+        clock.local = datetime(2026, 11, 30, 21, 1, tzinfo=UTC)
+        cheap(hass, True, clock)
+        run(a.async_tick())
+        run(a.async_answer(180))
+        text = [p for p in people.sent if p[0] == "airer_scheduled"][-1][2]
+        self.assertIn("stopping at 05:30 when the cheap rate ends", text)
+
+    def test_skipping_is_confirmed_too(self):
+        a, hass, people, clock = self.setup()
+        clock.advance(minutes=2)
+        run(a.async_tick())
+        run(a.async_answer(0))
+        sent = [p for p in people.sent if p[0] == "airer_scheduled"]
+        self.assertIn("won't start at 00:30", sent[0][2])
+
     def test_answered_it_starts_at_the_set_time_for_that_long(self):
         a, hass, people, clock = self.setup()
         clock.advance(minutes=2)

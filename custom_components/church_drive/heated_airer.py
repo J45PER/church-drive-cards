@@ -291,11 +291,30 @@ class HeatedAirer:
             raise ValueError("Choose 1, 2 or 3 hours")
         ask["answer"] = int(minutes)
         at = _iso_ts(ask["for"]) or now
+        await self._confirm(ask, int(minutes), now, at)
         if minutes and now >= at:
             await self._schedule(now)  # a late answer starts it now
         await self._async_save()
         self._changed()
         return self.status()
+
+    async def _confirm(self, ask: dict[str, Any], minutes: int, now: float, at: float) -> None:
+        """Say back what was chosen: when it will start and how long it will run (or that tonight is skipped)."""
+        start = datetime.fromisoformat(ask["for"])
+        clock = start.strftime("%H:%M")
+        if not minutes:
+            await self._notify("airer_scheduled", "Heated airer skipped", f"The heated airer won't start at {clock}.", ASK_TAG)
+            return
+        cheap = self._cheap()
+        end_ts, why = run_end(at, minutes, self._settings["cheap"], _iso_ts(cheap["end"]) if cheap["on"] or at > now else None)
+        end = datetime.fromtimestamp(end_ts, start.tzinfo).strftime("%H:%M")
+        length = words_duration(minutes * 60)
+        until = f", stopping at {end} when the cheap rate ends" if why == "cheap" else f", until {end}"
+        if now >= at:
+            text = f"The heated airer is starting now and will run for {length}{until}."
+        else:
+            text = f"The heated airer will start at {clock} and run for {length}{until}."
+        await self._notify("airer_scheduled", "Heated airer confirmed", text, ASK_TAG)
 
     async def async_set_settings(self, change: dict[str, Any]) -> dict[str, Any]:
         self._settings = clean_settings(change, self._settings)
