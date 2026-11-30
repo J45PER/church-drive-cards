@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.202.2
+
+- No change in this app.
+
 ## 0.202.1
 
 - No change in this app.

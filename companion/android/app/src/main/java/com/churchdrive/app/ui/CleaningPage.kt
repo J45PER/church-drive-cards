@@ -84,7 +84,7 @@ fun partColour(fraction: Float, blue: Color, green: Color, yellow: Color, red: C
  * as they near the end) and his switches. The cleaning tasks come first, then everything about Gregg in one section whose cards each have their title.
  */
 @Composable
-fun CleaningPage(entities: Map<String, EntityState>, call: CallService) {
+fun CleaningPage(entities: Map<String, EntityState>, call: CallService, sections: List<String> = CLEANING_SECTIONS) {
     val vac = entities[VACUUM_ENTITY]
     val battery = entities[VACUUM_BATTERY]
     val tone = toneColors(vacuumTone(vac))
@@ -103,17 +103,17 @@ fun CleaningPage(entities: Map<String, EntityState>, call: CallService) {
     fun press(id: String) = call("button", "press", id, data())
     fun pick(id: String, option: String) = call("select", "select_option", id, data("option" to option))
 
-    // ---- Cleaning tasks: the cleaning to-do list, above Gregg
-    if (entities["todo.cleaning"] != null) {
+    // The sections in the order this person has them (a customised page can move or hide each): the cleaning tasks, Gregg and the heated airer.
+    sections.forEach { section -> when (section) {
+    "Cleaning tasks" -> if (entities["todo.cleaning"] != null) {
         SectionPanel("Cleaning tasks", iconName = "cd:broom", tone = Tone.Gregg) {
             TaskListCard(org.json.JSONObject().put("entity", "todo.cleaning"), entities, call)
         }
     }
-
-    // ---- The heated airer: its control and its plug and safety, when the house has one
-    AirerSection()
-
-    // ---- Gregg: everything about him in one section, as separate cards: what he is doing, his settings, the dock, parts and switches
+    // The heated airer: its control and its plug and safety, when the house has one.
+    "Heated Airer" -> AirerSection()
+    // Gregg: everything about him in one section, as separate cards: what he is doing, his settings, parts and switches (the dock is on his own card).
+    "Gregg" ->
     SectionPanel("Gregg", tone = Tone.Gregg, summary = vacuumSummary(vac, battery), iconSlot = { GreggIcon(GreggState.Idle, it.accent, 36.dp) }) {
         // The same card as on the Home screen.
         VacuumCard(vac, battery, call, entities)
@@ -198,9 +198,12 @@ fun CleaningPage(entities: Map<String, EntityState>, call: CallService) {
             }
         }
     }
-
     }
+    } }
 }
+
+/** The Cleaning page's sections, in the order they start in (a person can move or hide each from Customise this page). */
+val CLEANING_SECTIONS = listOf("Cleaning tasks", "Gregg", "Heated Airer")
 
 /** A card's heading inside the Gregg section: its title and, on the right, a short status. */
 @Composable

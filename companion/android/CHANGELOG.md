@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.202.2
+
+- Cleaning: Gregg comes first after the tasks, with the Heated Airer after him, and the page has Customise this page (order and hide each section).
+
 ## 0.202.1
 
 - Fix: the Heated Airer's Start at the normal rate now shows its "Normal rate" question (Start anyway or Wait for cheap); it never appeared. The cool-down now only follows a run of 1½ hours or more within 2 hours.
