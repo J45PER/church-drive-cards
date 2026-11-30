@@ -35,6 +35,8 @@ SAMPLES: dict[str, tuple[str, str, str]] = {
     "backup": ("Backup missing", "There has been no backup for 3 days.", ""),
     "remote_access": ("Remote access down", "Home Assistant Cloud can't be reached.", ""),
     "left_on": ("Everyone's out", "Everyone's out and the Kitchen lights are on.", ""),
+    "airer_confirm": ("Heated airer tonight?", "The heated airer is set to start at 00:30. Tap how long to run it. No answer skips it.", ""),
+    "airer_alert": ("The heated airer was switched off", "It drew 1700 W, over the 1500 W limit, so the plug was switched off. Check the airer before using it again.", ""),
     "approval_request": ("Approval request", "Ian: Upstairs heating to 23°", ""),
     "approval_result": ("Approved", "Upstairs heating to 23° is done.", ""),
     "device_stale": ("A device is unresponsive", "Living Room Fan hasn't answered for 6 hours.", ""),

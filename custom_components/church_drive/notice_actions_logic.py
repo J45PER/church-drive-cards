@@ -21,7 +21,7 @@ PREFIX = "CD_"
 NOT_REAL = re.compile(r"backlight|display|indicator|status|purifier")
 
 # Buttons that change something in the house.
-HOUSE_VERBS = ("lights_on", "dock", "all_off", "car_now", "car_pause", "backup", "clive_resume", "approve", "deny")
+HOUSE_VERBS = ("lights_on", "dock", "all_off", "car_now", "car_pause", "backup", "clive_resume", "approve", "deny", "airer")
 # Buttons the Church Drive app handles on the phone: hide this kind for a while, or bring this one back later.
 PHONE_VERBS = ("mute", "snooze")
 
@@ -39,6 +39,7 @@ KIND_PAGES = {
     "door_left_open": "security", "alarm_mode": "security", "tamper": "security", "doorbell": "security",
     "night_motion": "security", "vacuum": "cleaning", "damp": "climate", "frost": "climate", "left_on": "lighting",
     "shopping_offer": "todo", "todo_new": "todo", "todo_summary": "todo", "todo_due": "todo", "todo_overdue": "todo", "clive_actions": "climate",
+    "airer_confirm": "cleaning", "airer_alert": "cleaning",
 }
 # Kinds about a device's own health: tapping one opens the app's Device Health page (the device's page when it is known).
 HEALTH_KINDS = ("battery_report", "device_stale", "low_batteries", "devices_not_responding")
@@ -116,6 +117,13 @@ def actions_for(
         if rid.isdigit():
             out.append(verb("approve", "Approve", int(rid)))
             out.append(verb("deny", "Deny", int(rid)))
+        return out
+    if kind == "airer_confirm":
+        # Three buttons are all Android shows: how long to run it. Doing nothing skips it.
+        out += [verb("airer", "1 hour", 60), verb("airer", "2 hours", 120), verb("airer", "3 hours", 180)]
+        return out
+    if kind == "airer_alert":
+        out.append(link("Open Cleaning", page_uri("cleaning")))
         return out
     if kind in ("smoke", "heat"):
         view()

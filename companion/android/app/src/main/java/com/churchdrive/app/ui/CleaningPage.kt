@@ -110,12 +110,15 @@ fun CleaningPage(entities: Map<String, EntityState>, call: CallService) {
         }
     }
 
+    // ---- The heated airer: its control and its plug and safety, when the house has one
+    AirerSection()
+
     // ---- Gregg: everything about him in one section, as separate cards: what he is doing, his settings, the dock, parts and switches
     SectionPanel("Gregg", tone = Tone.Gregg, summary = vacuumSummary(vac, battery), iconSlot = { GreggIcon(GreggState.Idle, it.accent, 36.dp) }) {
         // The same card as on the Home screen.
         VacuumCard(vac, battery, call, entities)
 
-    // ---- Cleaning settings: one drop-down for each
+    // ---- Settings: the cleaning drop-downs and the switches in one card, folded to a one-line summary
     val settings = listOf(
         "Mode" to "select.gregg_cleaning_mode",
         "Suction" to "select.gregg_suction_level",
@@ -123,38 +126,23 @@ fun CleaningPage(entities: Map<String, EntityState>, call: CallService) {
         "Cleaning intensity" to "select.gregg_cleaning_intensity",
         "Mop intensity" to "select.gregg_mop_intensity",
     ).filter { (_, id) -> entities[id]?.options()?.isNotEmpty() == true }
-    if (settings.isNotEmpty()) {
-        GridCard(blue.container, blue.onContainer, 1.25f * settings.size + 1.25f, "Cleaning Settings") {
-            settings.forEachIndexed { k, (label, id) ->
-                val e = entities.getValue(id)
-                PickRow(label, e.options(), e.state, { o -> greggLevelIcon(id, o) }, blue, e.available, Modifier.at(0.5f, 1f + 1.25f * k, 7f, 1f)) { pick(id, it) }
-            }
-        }
-    }
-
-    // ---- The dock: its four actions, two to a row
-    val find = entities["switch.gregg_find_robot"]
-    val dockButtons = listOf("button.gregg_empty_dust_bin", "button.gregg_wash_mop", "button.gregg_dry_mop", "button.gregg_stop_dry_mop")
-    if (dockButtons.any { entities[it] != null } || find != null) {
-        val status = entities["sensor.gregg_dock_status"]?.state?.takeIf { it != "unknown" && it != "unavailable" }.orEmpty()
-        val doing = status.lowercase()
-        run {
-            val drying = doing.contains("dry") && entities["button.gregg_stop_dry_mop"] != null
-            val tiles = buildList {
-                if (entities["button.gregg_empty_dust_bin"] != null) add(TileItem("cd:empty", "Empty dust bin", doing.contains("empty") || doing.contains("dust")) { press("button.gregg_empty_dust_bin") })
-                if (entities["button.gregg_wash_mop"] != null) add(TileItem("cd:wash", "Wash mop", doing.contains("wash")) { press("button.gregg_wash_mop") })
-                // While the mop is drying the same place stops it.
-                if (drying) add(TileItem("cd:stop", "Stop drying", true) { press("button.gregg_stop_dry_mop") })
-                else if (entities["button.gregg_dry_mop"] != null) add(TileItem("cd:dry", "Dry mop", false) { press("button.gregg_dry_mop") })
-                if (find != null) add(TileItem("cd:find", "Find Gregg", find.state == "on") { call("switch", "toggle", find.entityId, data()) })
-            }
-            val lines = tiles.chunked(2)
-            GridCard(blue.container, blue.onContainer, 1f + 1.25f * lines.size + 0.25f, "Dock") {
-                if (status.isNotBlank()) Box(Modifier.at(4f, 0.25f, 3.5f, 0.5f), contentAlignment = Alignment.CenterEnd) { StatusPill(status, blue) }
-                lines.forEachIndexed { r, line ->
-                    line.forEachIndexed { c, t ->
-                        val w = if (line.size == 1) 7f else 3.25f
-                        GridButton(t, blue, blue.onContainer, true, false, Modifier.at(0.5f + c * 3.75f, 1f + 1.25f * r, w, 1f))
+    val switches = CLEANING_SWITCHES.filter { entities[it.second]?.available == true }
+    if (settings.isNotEmpty() || switches.isNotEmpty()) {
+        val fold = rememberFold("grid-fold|gregg-settings", true)
+        val summary = listOf("select.gregg_cleaning_mode", "select.gregg_suction_level", "select.gregg_water_level").mapNotNull { entities[it]?.state?.takeIf { s -> s != "unknown" && s != "unavailable" } }.joinToString(" · ")
+        val rows = settings.size + switches.size
+        GridCard(blue.container, blue.onContainer, if (fold.value) 1.25f else 1.25f * rows + 1.5f, "Settings", fold = fold) {
+            if (summary.isNotBlank() && fold.value) Box(Modifier.at(3f, 0.25f, 4f, 0.5f), contentAlignment = Alignment.CenterEnd) { StatusPill(summary, blue) }
+            if (!fold.value) {
+                settings.forEachIndexed { k, (label, id) ->
+                    val e = entities.getValue(id)
+                    PickRow(label, e.options(), e.state, { o -> greggLevelIcon(id, o) }, blue, e.available, Modifier.at(0.5f, 1f + 1.25f * k, 7f, 1f)) { pick(id, it) }
+                }
+                switches.forEachIndexed { k, (label, id) ->
+                    val on = entities[id]?.state == "on"
+                    Row(Modifier.at(0.5f, 1f + 1.25f * (settings.size + k), 7f, 1f), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        AppSwitch(checked = on, onCheckedChange = { call("switch", if (it) "turn_on" else "turn_off", id, data()) }, tone = blue)
                     }
                 }
             }
@@ -165,9 +153,18 @@ fun CleaningPage(entities: Map<String, EntityState>, call: CallService) {
     val parts = CLEANING_PARTS.filter { entities[it.sensor] != null }
     if (parts.isNotEmpty()) {
         run {
-            GridCard(blue.container, blue.onContainer, 1.5f * parts.size + 1.5f, "Parts") {
-                Box(Modifier.at(4f, 0.25f, 3.5f, 0.5f), contentAlignment = Alignment.CenterEnd) { StatusPill("Time left", blue) }
-                parts.forEachIndexed { k, p ->
+            val fold = rememberFold("grid-fold|gregg-parts", true)
+            // The part with the least life left, as the folded summary: its name, the hours left, in the colour of how worn it is.
+            val worst = parts.minByOrNull { p -> partLifeLeft(entities[p.sensor]?.state?.toDoubleOrNull(), p.lifeHours) }
+            val worstLeft = worst?.let { entities[it.sensor]?.state?.toDoubleOrNull() }
+            val worstColour = worst?.let { partColour(partLifeLeft(worstLeft, it.lifeHours), blue.accent, green.accent, yellow.accent, red.accent) } ?: blue.accent
+            GridCard(blue.container, blue.onContainer, if (fold.value) 1.25f else 1.5f * parts.size + 1.5f, "Parts", fold = fold) {
+                if (fold.value && worst != null && worstLeft != null) Box(Modifier.at(3f, 0.25f, 4f, 0.5f), contentAlignment = Alignment.CenterEnd) {
+                    Text("${worst.name} ${Math.round(worstLeft)} ${entities[worst.sensor]?.str("unit_of_measurement") ?: "h"} left", style = MaterialTheme.typography.labelMedium, color = worstColour, maxLines = 1,
+                        modifier = Modifier.background(worstColour.copy(alpha = 0.18f), CircleShape).padding(horizontal = 10.dp, vertical = 3.dp))
+                }
+                if (!fold.value) Box(Modifier.at(4f, 0.25f, 3.5f, 0.5f), contentAlignment = Alignment.CenterEnd) { StatusPill("Time left", blue) }
+                if (!fold.value) parts.forEachIndexed { k, p ->
                     val e = entities[p.sensor]
                     val leftText = e?.state?.takeIf { it != "unknown" && it != "unavailable" }
                     val left = leftText?.toDoubleOrNull()
@@ -202,23 +199,6 @@ fun CleaningPage(entities: Map<String, EntityState>, call: CallService) {
         }
     }
 
-    // ---- Switches
-    val switches = CLEANING_SWITCHES.filter { entities[it.second]?.available == true }
-    if (switches.isNotEmpty()) {
-        run {
-            GridCard(blue.container, blue.onContainer, 1.25f * switches.size + 1.25f, "Settings") {
-                switches.forEachIndexed { k, (label, id) ->
-                    val on = entities[id]?.state == "on"
-                    Row(Modifier.at(0.5f, 1f + 1.25f * k, 7f, 1f), verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        AppSwitch(
-                            checked = on, onCheckedChange = { call("switch", if (it) "turn_on" else "turn_off", id, data()) }, tone = blue,
-                        )
-                    }
-                }
-            }
-        }
-    }
     }
 }
 
@@ -256,5 +236,21 @@ private fun PickRow(label: String, options: List<String>, selected: String, icon
             Icon(CdVectors.ChevronDown, contentDescription = null, tint = tone.onContainer)
         }
         if (open) PickDialog(label, options, selected, nice, { open = false }, onPick)
+    }
+}
+
+/** The dock's actions as tiles: empty the dust bin, wash and dry the mop (stop drying while it dries) and find Gregg; none when the house has none of them. */
+internal fun dockTiles(entities: Map<String, EntityState>, call: CallService): List<TileItem> {
+    fun press(id: String) = call("button", "press", id, data())
+    val find = entities["switch.gregg_find_robot"]
+    val doing = entities["sensor.gregg_dock_status"]?.state?.takeIf { it != "unknown" && it != "unavailable" }.orEmpty().lowercase()
+    val drying = doing.contains("dry") && entities["button.gregg_stop_dry_mop"] != null
+    return buildList {
+        if (entities["button.gregg_empty_dust_bin"] != null) add(TileItem("cd:empty", "Empty dust bin", doing.contains("empty") || doing.contains("dust")) { press("button.gregg_empty_dust_bin") })
+        if (entities["button.gregg_wash_mop"] != null) add(TileItem("cd:wash", "Wash mop", doing.contains("wash")) { press("button.gregg_wash_mop") })
+        // While the mop is drying the same place stops it.
+        if (drying) add(TileItem("cd:stop", "Stop drying", true) { press("button.gregg_stop_dry_mop") })
+        else if (entities["button.gregg_dry_mop"] != null) add(TileItem("cd:dry", "Dry mop", false) { press("button.gregg_dry_mop") })
+        if (find != null) add(TileItem("cd:find", "Find Gregg", find.state == "on") { call("switch", "toggle", find.entityId, data()) })
     }
 }

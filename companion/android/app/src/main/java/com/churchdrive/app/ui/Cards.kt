@@ -649,7 +649,9 @@ fun VacuumCard(vacuum: EntityState?, battery: EntityState?, call: CallService, e
         }
         return
     }
-    GridCard(tone.container, ink, 5f, name, deviceEntity = vacuum?.entityId, fold = fold) {
+    // Opened, the dock's actions are on this card too (where the house has them), two to a row under the buttons.
+    val dockLines = if (entities.isEmpty()) emptyList() else dockTiles(entities, call).chunked(2)
+    GridCard(tone.container, ink, 5f + if (dockLines.isEmpty()) 0f else 0.25f + 1.25f * dockLines.size, name, deviceEntity = vacuum?.entityId, fold = fold) {
         // The icon takes the place and size of the alarm's ring.
         Box(Modifier.atCentre(1.25f, 2f, 1.7f, 1.7f), contentAlignment = Alignment.Center) { GreggIcon(greggState(vacuum, battery), tone.accent, cell * 1.668f, pct) }
         Column(Modifier.at(2.5f, 1f, 5f, 2f), verticalArrangement = Arrangement.Center) {
@@ -660,6 +662,12 @@ fun VacuumCard(vacuum: EntityState?, battery: EntityState?, call: CallService, e
         }
         if (pct != null) LevelBar((pct / 100.0).toFloat(), levelFade((pct / 100.0).toFloat()), ink, Modifier.at(0.5f, 3f, 7f, 0.25f).wrapContentHeight(Alignment.CenterVertically))
         buttons.forEachIndexed { i, b -> GridButton(b, tone, ink, enabled, false, Modifier.at(0.5f + i * 2.5f, 3.5f, 2f, 1f)) }
+        dockLines.forEachIndexed { r, line ->
+            line.forEachIndexed { c, tile ->
+                val w = if (line.size == 1) 7f else 3.25f
+                GridButton(tile, tone, ink, true, false, Modifier.at(0.5f + c * 3.75f, 4.75f + 1.25f * r, w, 1f))
+            }
+        }
     }
 }
 

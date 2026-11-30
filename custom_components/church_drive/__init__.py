@@ -189,6 +189,13 @@ from .const import (
     WS_LIBRARY,
     WS_LIGHT_ROLE_SET,
     WS_PRESENCE,
+    WS_AIRER,
+    WS_AIRER_START,
+    WS_AIRER_STOP,
+    WS_AIRER_DURATION,
+    WS_AIRER_ANSWER,
+    WS_AIRER_SET,
+    WS_AIRER_DISMISS,
     WS_LUX_HISTORY,
     WS_PEOPLE,
     WS_PEOPLE_ASSIGN,
@@ -218,6 +225,7 @@ from .hue import async_light_abilities, async_sync
 from .hybrid import Hybrids
 from .light_roles import LightRoles
 from .approvals import Approvals
+from .heated_airer import HeatedAirer
 from .light_scenes import LightScenes
 from .saved_colours import SavedColours
 from .layouts import Layouts
@@ -392,6 +400,10 @@ def _light_scenes(hass: HomeAssistant) -> LightScenes:
 
 def _approvals(hass: HomeAssistant) -> Approvals:
     return hass.data[DOMAIN]["approvals"]
+
+
+def _airer(hass: HomeAssistant) -> HeatedAirer:
+    return hass.data[DOMAIN]["airer"]
 def _layouts(hass: HomeAssistant) -> Layouts:
     return hass.data[DOMAIN]["layouts"]
 
@@ -570,6 +582,70 @@ def ws_light_scenes(hass: HomeAssistant, connection: websocket_api.ActiveConnect
 async def ws_light_scenes_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Replace the scenes hidden on one light (anyone signed in: they are the choices a light's settings keep)."""
     connection.send_result(msg["id"], await _light_scenes(hass).async_set(msg["light"], msg["hidden"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_AIRER})
+@callback
+def ws_airer(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The heated airer: its state, run, cool-down, next start, the evening question, the cheap rate, the plug's power and the settings."""
+    connection.send_result(msg["id"], _airer(hass).status())
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_AIRER_START, vol.Optional("minutes"): vol.Coerce(int), vol.Optional("normal_ok", default=False): bool, vol.Optional("wait_cheap", default=False): bool,
+})
+@websocket_api.async_response
+async def ws_airer_start(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Start the heated airer now (it answers with a reason instead if it is cooling down or the rate is normal)."""
+    try:
+        connection.send_result(msg["id"], await _airer(hass).async_start_run(msg.get("minutes"), msg["normal_ok"], msg["wait_cheap"]))
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_AIRER_STOP})
+@websocket_api.async_response
+async def ws_airer_stop(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Stop the heated airer now."""
+    connection.send_result(msg["id"], await _airer(hass).async_stop_run())
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_AIRER_DURATION, vol.Required("minutes"): vol.Coerce(int)})
+@websocket_api.async_response
+async def ws_airer_duration(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Choose how long it runs: 60, 120 or 180 minutes (for a manual start and the daily one)."""
+    connection.send_result(msg["id"], await _airer(hass).async_set_settings({"minutes": msg["minutes"]}))
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_AIRER_ANSWER, vol.Required("minutes"): vol.Coerce(int)})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_airer_answer(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Answer the evening question: 60, 120 or 180 minutes, or 0 to skip tonight (administrators)."""
+    try:
+        connection.send_result(msg["id"], await _airer(hass).async_answer(msg["minutes"]))
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_AIRER_SET, vol.Optional("daily"): bool, vol.Optional("time"): str, vol.Optional("ask"): str, vol.Optional("cheap"): bool,
+    vol.Optional("limit"): vol.Coerce(int), vol.Optional("not_heating"): bool, vol.Optional("dropout"): bool,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_airer_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Change the heated airer's daily start, ask time, cheap-rate link and protections (administrators)."""
+    change = {k: v for k, v in msg.items() if k not in ("id", "type")}
+    connection.send_result(msg["id"], await _airer(hass).async_set_settings(change))
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_AIRER_DISMISS})
+@websocket_api.async_response
+async def ws_airer_dismiss(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Close the heated airer's protection pop-up for everyone."""
+    await _airer(hass).async_dismiss_trip()
+    connection.send_result(msg["id"], {})
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_APPROVALS})
@@ -2382,7 +2458,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             [StaticPathConfig(URL_BASE, str(FRONTEND_DIR), cache_headers=False)]
         )
         for command in (
-            ws_library, ws_saved_colours, ws_saved_colours_set, ws_light_scenes, ws_light_scenes_set, ws_approvals, ws_approvals_gate, ws_approvals_request, ws_approvals_answer, ws_approvals_cancel, ws_approvals_set, ws_layout, ws_layout_set, ws_hybrids, ws_hybrid_save, ws_hybrid_delete, ws_light_role_set, ws_presence, ws_lux_history, ws_icons, ws_icon_set, ws_watch, ws_watch_set, ws_colours, ws_colours_set, ws_manager_whoami, ws_manager_propose, ws_manager_proposals, ws_manager_resolve, ws_manager_versions, ws_manager_design, ws_manager_groups_set, ws_scene_save, ws_scene_look, ws_scene_delete, ws_scene_preview, ws_people, ws_people_assign, ws_people_icon, ws_people_mine, ws_notices_missed, ws_people_phone,
+            ws_library, ws_saved_colours, ws_saved_colours_set, ws_light_scenes, ws_light_scenes_set, ws_approvals, ws_approvals_gate, ws_approvals_request, ws_approvals_answer, ws_approvals_cancel, ws_approvals_set, ws_layout, ws_layout_set, ws_hybrids, ws_hybrid_save, ws_hybrid_delete, ws_light_role_set, ws_presence, ws_lux_history, ws_airer, ws_airer_start, ws_airer_stop, ws_airer_duration, ws_airer_answer, ws_airer_set, ws_airer_dismiss, ws_icons, ws_icon_set, ws_watch, ws_watch_set, ws_colours, ws_colours_set, ws_manager_whoami, ws_manager_propose, ws_manager_proposals, ws_manager_resolve, ws_manager_versions, ws_manager_design, ws_manager_groups_set, ws_scene_save, ws_scene_look, ws_scene_delete, ws_scene_preview, ws_people, ws_people_assign, ws_people_icon, ws_people_mine, ws_notices_missed, ws_people_phone,
             ws_people_places, ws_people_cars, ws_people_access, ws_people_tracking, ws_people_settings, ws_camera_events, ws_camera_settings, ws_camera_links, ws_camera_link_set, ws_camera_alert_set, ws_maps, ws_maps_search, ws_assist_info,
             ws_inbox, ws_inbox_submit, ws_inbox_confirm, ws_inbox_dismiss, ws_reminders, ws_reminder_set, ws_task_alerts, ws_task_alert_set,
             ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
@@ -2419,6 +2495,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     approvals.async_start()
     entry.async_on_unload(approvals.async_stop)
     data["approvals"] = approvals
+    airer = HeatedAirer(hass, lambda: hass.data.get(DOMAIN, {}).get("people"))
+    await airer.async_load()
+    airer.async_start()
+    entry.async_on_unload(airer.async_stop)
+    data["airer"] = airer
     layouts = Layouts(hass)
     await layouts.async_load()
     data["layouts"] = layouts
@@ -2489,7 +2570,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.async_on_unload(people.async_stop)
         data["people"] = people
         # What a notification's buttons ask for in the house (lights on, vacuum to dock, car charging...).
-        notice_actions = NoticeActions(hass, approvals)
+        notice_actions = NoticeActions(hass, approvals, airer)
         notice_actions.async_start()
         entry.async_on_unload(notice_actions.async_stop)
 
