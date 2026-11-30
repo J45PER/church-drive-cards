@@ -6,7 +6,7 @@ with the APK, so there is a record of what shipped. Newest first.
 
 ## 0.202.1
 
-- Fix: the Heated Airer's Start at the normal rate now shows its "Normal rate" question (Start anyway or Wait for cheap); it never appeared.
+- Fix: the Heated Airer's Start at the normal rate now shows its "Normal rate" question (Start anyway or Wait for cheap); it never appeared. The cool-down now only follows a run of 1½ hours or more within 2 hours.
 
 ## 0.202.0
 

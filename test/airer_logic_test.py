@@ -40,6 +40,24 @@ class Rest(unittest.TestCase):
         self.assertEqual(al.cooldown_left(1000 + 5000, 1000), 0)
 
 
+class LongEnough(unittest.TestCase):
+    def test_a_short_test_needs_no_rest(self):
+        self.assertFalse(al.needs_cooldown([[1000, 1060]], 1060))
+        self.assertFalse(al.needs_cooldown([[0, 89 * 60]], 89 * 60))
+
+    def test_ninety_minutes_in_two_hours_needs_a_rest(self):
+        self.assertTrue(al.needs_cooldown([[0, 90 * 60]], 90 * 60))
+        self.assertTrue(al.needs_cooldown([[0, 3 * 3600]], 3 * 3600))
+
+    def test_several_runs_in_the_window_add_up(self):
+        self.assertTrue(al.needs_cooldown([[0, 50 * 60], [55 * 60, 100 * 60]], 100 * 60))
+        self.assertFalse(al.needs_cooldown([[0, 30 * 60], [60 * 60, 90 * 60]], 90 * 60))
+
+    def test_old_runs_fall_out_of_the_window(self):
+        self.assertFalse(al.needs_cooldown([[0, 80 * 60]], 80 * 60 + 3 * 3600))
+        self.assertEqual(al.heated_seconds([[0, 3600]], 3600 + 7200 - 1800), 1800)
+
+
 class Ends(unittest.TestCase):
     def test_a_run_ends_when_its_time_is_up(self):
         self.assertEqual(al.run_end(0, 120, True, None), (7200, "done"))

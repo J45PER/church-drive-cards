@@ -333,7 +333,7 @@ private fun AirerPlugCard(st: AirerStatus, ctl: AirerController) {
                 behind = { Box(Modifier.fillMaxHeight().fillMaxWidth(((watts ?: 0.0) / AIRER_LIMIT_MAX).toFloat().coerceIn(0f, 1f)).background(ink.copy(alpha = 0.18f))) },
             )
             Text("Switches the plug off if it draws more than this for 10 seconds", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.75f))
-            AirerFixed("Cool-down: 30 min", "Won't start again until 30 minutes after it stops", tone)
+            AirerFixed("Cool-down: 30 min", "After it has run 1½ h or more within 2 h. A short test needs none", tone)
             AirerFixed("Longest run: 3 h", "Always off after 3 h, even if a timer is lost", tone)
             AirerSwitch("Tell me if it isn't heating", "On but under 20 W for 5 minutes", st.notHeating, admin, tone) { ctl.set(JSONObject().put("not_heating", it)) }
             AirerSwitch("Off if the plug drops out", "Tells you, and makes sure it is off on return", st.dropout, admin, tone) { ctl.set(JSONObject().put("dropout", it)) }

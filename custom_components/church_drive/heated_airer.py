@@ -17,8 +17,8 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
 from .airer_logic import (
-    COOLDOWN_S, DURATIONS, LATE_ANSWER_S, MAX_RUN_S, ask_time_for, check_not_heating, check_overpower, clean_settings, cooldown_left,
-    default_settings, next_occurrence, question_due, run_end, words_duration,
+    COOLDOWN_S, COOLDOWN_WINDOW_S, DURATIONS, LATE_ANSWER_S, MAX_RUN_S, ask_time_for, check_not_heating, check_overpower, clean_settings, cooldown_left,
+    default_settings, needs_cooldown, next_occurrence, question_due, run_end, words_duration,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -71,7 +71,7 @@ class HeatedAirer:
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
         self._settings = clean_settings(data.get("settings"))
-        self._state = {k: data.get(k) for k in ("run", "last_end", "asked_for", "ask", "waiting", "trip", "dropped") if data.get(k) is not None}
+        self._state = {k: data.get(k) for k in ("run", "last_end", "runs", "asked_for", "ask", "waiting", "trip", "dropped") if data.get(k) is not None}
 
     def async_start(self) -> None:
         self._unsub = async_track_time_interval(self.hass, self._on_tick, timedelta(seconds=TICK_S))
@@ -226,8 +226,16 @@ class HeatedAirer:
         await self._finish(now)
 
     async def _finish(self, now: float) -> None:
-        self._state["run"] = None
-        self._state["last_end"] = now
+        """A run is over. It only has to cool down if it (with any others in the last two hours) was on for 1 hour 30 minutes or more."""
+        st = self._state
+        run = st.get("run")
+        runs = [r for r in (st.get("runs") or []) if r[1] > now - COOLDOWN_WINDOW_S]
+        if run:
+            runs.append([run["start"], now])
+        st["runs"] = runs
+        if needs_cooldown(runs, now):
+            st["last_end"] = now
+        st["run"] = None
         self._over = self._low = None
 
     # ---- what people do --------------------------------------------------------------
