@@ -282,10 +282,16 @@ class HeatedAirer:
         return {"ok": True}
 
     async def async_answer(self, minutes: int) -> dict[str, Any]:
-        """The evening question: 60, 120 or 180 minutes to start at the set time, or 0 to skip."""
+        """The evening question: 60, 120 or 180 minutes to start at the set time, or 0 to skip. An answer can be changed until the start."""
         now = self._clock()
-        ask = self._state.get("ask")
-        if not ask or ask["answer"] is not None:
+        st = self._state
+        ask = st.get("ask")
+        if ask is None and self._settings["daily"]:
+            # Answered before the question was asked (or after it lapsed): this settles the next start, and it is not asked again.
+            start = next_occurrence(self._local_now(), self._settings["time"])
+            ask = st["ask"] = {"for": start.isoformat(), "answer": None, "sent": now}
+            st["asked_for"] = start.isoformat()
+        if not ask:
             raise ValueError("There is nothing to answer")
         if minutes and minutes not in DURATIONS:
             raise ValueError("Choose 1, 2 or 3 hours")

@@ -355,6 +355,39 @@ class Daily(unittest.TestCase):
         text = [p for p in people.sent if p[0] == "airer_scheduled"][-1][2]
         self.assertIn("stopping at 05:30 when the cheap rate ends", text)
 
+    def test_an_answer_can_be_changed_until_the_start(self):
+        a, hass, people, clock = self.setup()
+        clock.advance(minutes=2)
+        run(a.async_tick())
+        run(a.async_answer(60))
+        run(a.async_answer(180))
+        self.assertEqual(a.status()["next"]["answered"], 180)
+        self.assertEqual(len([p for p in people.sent if p[0] == "airer_scheduled"]), 2)
+        clock.local = datetime(2026, 12, 1, 0, 31, tzinfo=UTC)
+        cheap(hass, True, clock)
+        run(a.async_tick())
+        self.assertEqual(a.status()["run"]["minutes"], 180)
+
+    def test_a_skip_can_be_taken_back(self):
+        a, hass, people, clock = self.setup()
+        clock.advance(minutes=2)
+        run(a.async_tick())
+        run(a.async_answer(0))
+        run(a.async_answer(120))
+        clock.local = datetime(2026, 12, 1, 0, 31, tzinfo=UTC)
+        cheap(hass, True, clock)
+        run(a.async_tick())
+        self.assertEqual(a.status()["state"], "on")
+
+    def test_tonight_can_be_settled_before_the_question_is_asked(self):
+        a, hass, people, clock = self.setup()
+        clock.local = datetime(2026, 11, 30, 18, 0, tzinfo=UTC)
+        run(a.async_answer(0))
+        self.assertEqual(a.status()["next"]["answered"], 0)
+        clock.local = datetime(2026, 11, 30, 21, 5, tzinfo=UTC)
+        run(a.async_tick())
+        self.assertEqual([p for p in people.sent if p[0] == "airer_confirm"], [])
+
     def test_skipping_is_confirmed_too(self):
         a, hass, people, clock = self.setup()
         clock.advance(minutes=2)

@@ -326,6 +326,16 @@ private fun AirerControlCard(st: AirerStatus, ctl: AirerController, ringFraction
         PresenceBar(barFraction, barText, ink, Modifier.height(38.dp))
         if (!fold.value) {
             AirerSwitch("Daily start", "Asks you the evening before${if (cooling) ". If it falls in a cool-down it starts when that ends" else ""}", st.daily, admin, tone) { ctl.set(JSONObject().put("daily", it)) }
+            // Tonight's answer, with the choice to change it until it starts (the question's own buttons, kept on the card).
+            val nx = st.next
+            if (st.daily && nx != null && admin) {
+                Text("${nx.day.replaceFirstChar { it.uppercase() }} at ${nx.time}", style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = 0.85f))
+                TileRow(
+                    listOf(TileItem("cd:close", "Skip", nx.answered == 0 || nx.skipped) { ctl.answer(0) }) +
+                        listOf(60, 120, 180).map { m -> TileItem("cd:clock", AirerWords.hours(m), nx.answered == m) { ctl.answer(m) } },
+                    tone, ink, perRow = 4,
+                )
+            }
             if (st.daily) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.weight(1f)) { ScheduleTime("Starts", st.time, false, ink) { t -> if (t != null && admin) ctl.set(JSONObject().put("time", t)) } }
                 Box(Modifier.weight(1f)) { ScheduleTime("Asks at", st.ask, false, ink) { t -> if (t != null && admin) ctl.set(JSONObject().put("ask", t)) } }
