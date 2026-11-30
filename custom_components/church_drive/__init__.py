@@ -196,6 +196,7 @@ from .const import (
     WS_AIRER_ANSWER,
     WS_AIRER_SET,
     WS_AIRER_DISMISS,
+    WS_AIRER_RESET,
     WS_LUX_HISTORY,
     WS_PEOPLE,
     WS_PEOPLE_ASSIGN,
@@ -638,6 +639,14 @@ async def ws_airer_set(hass: HomeAssistant, connection: websocket_api.ActiveConn
     """Change the heated airer's daily start, ask time, cheap-rate link and protections (administrators)."""
     change = {k: v for k, v in msg.items() if k not in ("id", "type")}
     connection.send_result(msg["id"], await _airer(hass).async_set_settings(change))
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_AIRER_RESET})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_airer_reset(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Clear the heated airer's cool-down so it can start again now (administrators)."""
+    connection.send_result(msg["id"], await _airer(hass).async_reset_cooldown())
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_AIRER_DISMISS})
@@ -2458,7 +2467,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             [StaticPathConfig(URL_BASE, str(FRONTEND_DIR), cache_headers=False)]
         )
         for command in (
-            ws_library, ws_saved_colours, ws_saved_colours_set, ws_light_scenes, ws_light_scenes_set, ws_approvals, ws_approvals_gate, ws_approvals_request, ws_approvals_answer, ws_approvals_cancel, ws_approvals_set, ws_layout, ws_layout_set, ws_hybrids, ws_hybrid_save, ws_hybrid_delete, ws_light_role_set, ws_presence, ws_lux_history, ws_airer, ws_airer_start, ws_airer_stop, ws_airer_duration, ws_airer_answer, ws_airer_set, ws_airer_dismiss, ws_icons, ws_icon_set, ws_watch, ws_watch_set, ws_colours, ws_colours_set, ws_manager_whoami, ws_manager_propose, ws_manager_proposals, ws_manager_resolve, ws_manager_versions, ws_manager_design, ws_manager_groups_set, ws_scene_save, ws_scene_look, ws_scene_delete, ws_scene_preview, ws_people, ws_people_assign, ws_people_icon, ws_people_mine, ws_notices_missed, ws_people_phone,
+            ws_library, ws_saved_colours, ws_saved_colours_set, ws_light_scenes, ws_light_scenes_set, ws_approvals, ws_approvals_gate, ws_approvals_request, ws_approvals_answer, ws_approvals_cancel, ws_approvals_set, ws_layout, ws_layout_set, ws_hybrids, ws_hybrid_save, ws_hybrid_delete, ws_light_role_set, ws_presence, ws_lux_history, ws_airer, ws_airer_start, ws_airer_stop, ws_airer_duration, ws_airer_answer, ws_airer_set, ws_airer_dismiss, ws_airer_reset, ws_icons, ws_icon_set, ws_watch, ws_watch_set, ws_colours, ws_colours_set, ws_manager_whoami, ws_manager_propose, ws_manager_proposals, ws_manager_resolve, ws_manager_versions, ws_manager_design, ws_manager_groups_set, ws_scene_save, ws_scene_look, ws_scene_delete, ws_scene_preview, ws_people, ws_people_assign, ws_people_icon, ws_people_mine, ws_notices_missed, ws_people_phone,
             ws_people_places, ws_people_cars, ws_people_access, ws_people_tracking, ws_people_settings, ws_camera_events, ws_camera_settings, ws_camera_links, ws_camera_link_set, ws_camera_alert_set, ws_maps, ws_maps_search, ws_assist_info,
             ws_inbox, ws_inbox_submit, ws_inbox_confirm, ws_inbox_dismiss, ws_reminders, ws_reminder_set, ws_task_alerts, ws_task_alert_set,
             ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,

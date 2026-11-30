@@ -115,7 +115,7 @@ fun airerTone(state: String): Tone = when (state) { "on" -> Tone.Heating; "cooli
 class AirerController(
     val status: AirerStatus?, val rateAsk: AirerRateAsk?, val elapsedSeconds: () -> Int,
     val start: () -> Unit, val stop: () -> Unit, val duration: (Int) -> Unit, val set: (JSONObject) -> Unit, val answer: (Int) -> Unit,
-    val dismissTrip: () -> Unit, val startAnyway: () -> Unit, val waitCheap: () -> Unit, val cancelRate: () -> Unit,
+    val dismissTrip: () -> Unit, val resetCooldown: () -> Unit, val startAnyway: () -> Unit, val waitCheap: () -> Unit, val cancelRate: () -> Unit,
 )
 
 /** The airer's state from the house, kept up to date (an event, and every ten seconds while the app is on screen), with the actions on it. */
@@ -159,6 +159,7 @@ fun rememberAirer(api: HaApi?): AirerController {
         set = { body -> call("church_drive/airer/set", body) },
         answer = { m -> call("church_drive/airer/answer", JSONObject().put("minutes", m)) },
         dismissTrip = { call("church_drive/airer/dismiss") },
+        resetCooldown = { call("church_drive/airer/reset_cooldown") },
         startAnyway = { val m = rateAsk?.minutes ?: (status?.minutes ?: 120); rateAsk = null; startWith(m, true, false) },
         waitCheap = { val m = rateAsk?.minutes ?: (status?.minutes ?: 120); rateAsk = null; startWith(m, false, true) },
         cancelRate = { rateAsk = null },
@@ -192,8 +193,33 @@ private fun AirerStatus.summary(ctl: AirerController): String {
         state == "on" && run != null -> AirerWords.left((run.remaining - gone).coerceAtLeast(0)) + " left"
         state == "cooling" && cool != null -> "Ready in " + AirerWords.left((cool.left - gone).coerceAtLeast(0))
         state == "unavailable" -> "Plug not answering"
-        daily && next != null -> "${next.day.replaceFirstChar { it.uppercase() }} ${next.time} · ${AirerWords.hours(next.minutes)}" + if (next.skipped) " (skipped)" else ""
+        daily && next != null -> nextSummary()
         else -> "Off"
+    }
+}
+
+/** Tonight's start as the card says it: waiting for the answer, confirmed (and for how long), skipped, or just when it will ask. */
+private fun AirerStatus.nextSummary(): String {
+    val n = next ?: return "Off"
+    val day = n.day.replaceFirstChar { it.uppercase() }
+    return when {
+        n.answered == 0 || n.skipped -> "$day ${n.time} skipped"
+        n.answered != null -> "$day ${n.time} · ${AirerWords.hours(n.answered)} confirmed"
+        pending != null -> "$day ${n.time} · waiting for your answer"
+        else -> "$day ${n.time} · ${AirerWords.hours(n.minutes)}"
+    }
+}
+
+/** The bar under the tiles when it is idle: what will happen at the next start, in a sentence. */
+private fun AirerStatus.nextBar(): String {
+    val n = next ?: return "No start set"
+    val cheapNote = if (cheapLink) ", cheap rate" else ""
+    return when {
+        n.answered == 0 -> "Skipped ${n.day} (${n.time})"
+        n.skipped -> "Skipped ${n.day} (${n.time}): no answer to the question"
+        n.answered != null -> "Will run ${n.day} at ${n.time} for ${AirerWords.hours(n.answered)}$cheapNote"
+        pending != null -> "Waiting for your answer: ${n.day} at ${n.time}. No answer skips"
+        else -> "${n.day.replaceFirstChar { it.uppercase() }} ${n.time}, ${AirerWords.hours(n.minutes)}$cheapNote. Asks at $ask"
     }
 }
 
@@ -250,6 +276,17 @@ private fun AirerSwitch(label: String, sub: String?, checked: Boolean, enabled: 
     }
 }
 
+/** Lets it start again now: two taps (the first arms it for a few seconds), as the Parts reset does, because the rest period is a safety rule. */
+@Composable
+private fun AirerResetCooldown(ctl: AirerController, tone: ToneColors) {
+    var armed by remember { mutableStateOf(false) }
+    LaunchedEffect(armed) { if (armed) { delay(4_000); armed = false } }
+    TileRow(
+        listOf(TileItem("cd:power-unavailable", if (armed) "Tap again to start it again now" else "Reset cool-down", armed) { if (armed) { armed = false; ctl.resetCooldown() } else armed = true }),
+        tone, tone.onContainer, perRow = 1,
+    )
+}
+
 @Composable
 private fun AirerFixed(label: String, sub: String, tone: ToneColors) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -276,19 +313,29 @@ private fun AirerControlCard(st: AirerStatus, ctl: AirerController, ringFraction
         val actionLabel = when { on -> "Stop"; cooling -> AirerWords.left(((st.cool?.left ?: 0) - gone).coerceAtLeast(0)); else -> "Start" }
         TileRow(
             listOf(60, 120, 180).map { m -> TileItem("cd:clock", AirerWords.hours(m), st.minutes == m) { ctl.duration(m) } } +
-                TileItem(if (on) "cd:stop" else if (cooling) "cd:clock" else "cd:play", actionLabel, on) { if (on) ctl.stop() else if (!cooling) ctl.start() },
+                TileItem(if (on) "cd:stop" else if (cooling) "cd:power-unavailable" else "cd:play", actionLabel, on) { if (on) ctl.stop() else if (!cooling) ctl.start() },
             tone, ink, perRow = 4,
         )
         val barText = when {
             on && st.run != null -> if (st.run.why == "cheap") "Stops when the cheap rate ends${AirerWords.clock(st.cheap.end)?.let { " ($it)" } ?: ""}" else "Runs for ${AirerWords.hours(st.run.minutes)}"
             cooling && st.cool != null -> "Can start again in ${AirerWords.left(((st.cool.left - gone)).coerceAtLeast(0))}"
-            st.daily && st.next != null -> if (st.next.skipped) "Skipped; next ask ${st.ask}" else "Next: ${st.next.day} ${st.next.time}, ${AirerWords.hours(st.next.minutes)}" + if (st.cheapLink) ", cheap rate" else ""
+            st.daily && st.next != null -> st.nextBar()
             else -> "No start set"
         }
         val barFraction = when { on -> ringFraction; cooling -> ringFraction; else -> 0f }
         PresenceBar(barFraction, barText, ink, Modifier.height(38.dp))
         if (!fold.value) {
             AirerSwitch("Daily start", "Asks you the evening before${if (cooling) ". If it falls in a cool-down it starts when that ends" else ""}", st.daily, admin, tone) { ctl.set(JSONObject().put("daily", it)) }
+            // Tonight's answer, with the choice to change it until it starts (the question's own buttons, kept on the card).
+            val nx = st.next
+            if (st.daily && nx != null && admin) {
+                Text("${nx.day.replaceFirstChar { it.uppercase() }} at ${nx.time}", style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = 0.85f))
+                TileRow(
+                    listOf(TileItem("cd:close", "Skip", nx.answered == 0 || nx.skipped) { ctl.answer(0) }) +
+                        listOf(60, 120, 180).map { m -> TileItem("cd:clock", AirerWords.hours(m), nx.answered == m) { ctl.answer(m) } },
+                    tone, ink, perRow = 4,
+                )
+            }
             if (st.daily) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.weight(1f)) { ScheduleTime("Starts", st.time, false, ink) { t -> if (t != null && admin) ctl.set(JSONObject().put("time", t)) } }
                 Box(Modifier.weight(1f)) { ScheduleTime("Asks at", st.ask, false, ink) { t -> if (t != null && admin) ctl.set(JSONObject().put("ask", t)) } }
@@ -334,6 +381,7 @@ private fun AirerPlugCard(st: AirerStatus, ctl: AirerController) {
             )
             Text("Switches the plug off if it draws more than this for 10 seconds", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.75f))
             AirerFixed("Cool-down: 30 min", "After it has run 1½ h or more within 2 h. A short test needs none", tone)
+            if (st.state == "cooling" && admin) AirerResetCooldown(ctl, tone)
             AirerFixed("Longest run: 3 h", "Always off after 3 h, even if a timer is lost", tone)
             AirerSwitch("Tell me if it isn't heating", "On but under 20 W for 5 minutes", st.notHeating, admin, tone) { ctl.set(JSONObject().put("not_heating", it)) }
             AirerSwitch("Off if the plug drops out", "Tells you, and makes sure it is off on return", st.dropout, admin, tone) { ctl.set(JSONObject().put("dropout", it)) }

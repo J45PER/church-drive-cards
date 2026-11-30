@@ -321,8 +321,11 @@ fun HomeScreen(
                 // The TVs and speakers this person may use (DeviceAccess); the devices and services are in Clive Admin.
                 com.churchdrive.app.ui.MediaCard(org.json.JSONObject(), entities, registry, call)
             } else if (page == Page.Cleaning && entities[VACUUM_ENTITY] != null) {
-                // Gregg's page is drawn by the app from his own entities, so every part of it looks the same.
-                CleaningPage(entities, call)
+                // Gregg's page is drawn by the app from his own entities, so every part of it looks the same. Its sections (the cleaning tasks, Gregg and the
+                // heated airer) are put in this person's order by Customise this page, which only moves and hides them (their cards are the app's own).
+                val sections = CLEANING_SECTIONS.filter { s -> when (s) { "Cleaning tasks" -> entities["todo.cleaning"] != null; "Heated Airer" -> entities["switch.heated_airer_plug"] != null; else -> true } }
+                    .map { PanelSpec(it, null, null, null, null, emptyList()) }
+                CustomisablePage("cleaning-app", "Cleaning", sections, entities, editCards = false) { shown -> CleaningPage(entities, call, shown.map { it.title }) }
             } else {
                 val key = when (page) {
                     Page.Climate -> "climate"

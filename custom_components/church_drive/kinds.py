@@ -89,6 +89,8 @@ KINDS: list[dict[str, Any]] = [
     # The heated airer: the evening question (with 1, 2 and 3 hour buttons) and anything that switched it off or went wrong.
     {"key": "airer_confirm", "group": "Cleaning", "name": "Heated airer: start tonight?", "note": "The evening question; no answer skips it", "default": "admins",
      "needs": [("domain", "switch")]},
+    {"key": "airer_scheduled", "group": "Cleaning", "name": "Heated airer: start confirmed", "note": "When it will start and how long it will run, after you answer the evening question", "default": "admins",
+     "needs": [("domain", "switch")]},
     {"key": "airer_alert", "group": "Cleaning", "name": "Heated airer switched off or not heating", "note": "Too much power, lost contact, not heating", "default": "admins",
      "needs": [("domain", "switch")]},
     # To-dos.

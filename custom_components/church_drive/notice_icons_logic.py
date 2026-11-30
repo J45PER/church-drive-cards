@@ -53,6 +53,7 @@ DEFAULT_ICONS: dict[str, str] = {
     "updates": "update",
     "left_on": "home-alert",
     "airer_confirm": "airer",
+    "airer_scheduled": "airer",
     "airer_alert": "fire-alert",
     "approval_request": "shield-check",
     "approval_result": "check-circle",

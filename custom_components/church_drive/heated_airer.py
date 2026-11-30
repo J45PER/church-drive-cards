@@ -282,23 +282,56 @@ class HeatedAirer:
         return {"ok": True}
 
     async def async_answer(self, minutes: int) -> dict[str, Any]:
-        """The evening question: 60, 120 or 180 minutes to start at the set time, or 0 to skip."""
+        """The evening question: 60, 120 or 180 minutes to start at the set time, or 0 to skip. An answer can be changed until the start."""
         now = self._clock()
-        ask = self._state.get("ask")
-        if not ask or ask["answer"] is not None:
+        st = self._state
+        ask = st.get("ask")
+        if ask is None and self._settings["daily"]:
+            # Answered before the question was asked (or after it lapsed): this settles the next start, and it is not asked again.
+            start = next_occurrence(self._local_now(), self._settings["time"])
+            ask = st["ask"] = {"for": start.isoformat(), "answer": None, "sent": now}
+            st["asked_for"] = start.isoformat()
+        if not ask:
             raise ValueError("There is nothing to answer")
         if minutes and minutes not in DURATIONS:
             raise ValueError("Choose 1, 2 or 3 hours")
         ask["answer"] = int(minutes)
         at = _iso_ts(ask["for"]) or now
+        await self._confirm(ask, int(minutes), now, at)
         if minutes and now >= at:
             await self._schedule(now)  # a late answer starts it now
         await self._async_save()
         self._changed()
         return self.status()
 
+    async def _confirm(self, ask: dict[str, Any], minutes: int, now: float, at: float) -> None:
+        """Say back what was chosen: when it will start and how long it will run (or that tonight is skipped)."""
+        start = datetime.fromisoformat(ask["for"])
+        clock = start.strftime("%H:%M")
+        if not minutes:
+            await self._notify("airer_scheduled", "Heated airer skipped", f"The heated airer won't start at {clock}.", ASK_TAG)
+            return
+        cheap = self._cheap()
+        end_ts, why = run_end(at, minutes, self._settings["cheap"], _iso_ts(cheap["end"]) if cheap["on"] or at > now else None)
+        end = datetime.fromtimestamp(end_ts, start.tzinfo).strftime("%H:%M")
+        length = words_duration(minutes * 60)
+        until = f", stopping at {end} when the cheap rate ends" if why == "cheap" else f", until {end}"
+        if now >= at:
+            text = f"The heated airer is starting now and will run for {length}{until}."
+        else:
+            text = f"The heated airer will start at {clock} and run for {length}{until}."
+        await self._notify("airer_scheduled", "Heated airer confirmed", text, ASK_TAG)
+
     async def async_set_settings(self, change: dict[str, Any]) -> dict[str, Any]:
         self._settings = clean_settings(change, self._settings)
+        await self._async_save()
+        self._changed()
+        return self.status()
+
+    async def async_reset_cooldown(self) -> dict[str, Any]:
+        """Let it start again now: forget the runs that made it cool down (an administrator's call; the rest period is a safety rule)."""
+        self._state["last_end"] = None
+        self._state["runs"] = []
         await self._async_save()
         self._changed()
         return self.status()
