@@ -276,7 +276,7 @@ private fun AirerControlCard(st: AirerStatus, ctl: AirerController, ringFraction
         val actionLabel = when { on -> "Stop"; cooling -> AirerWords.left(((st.cool?.left ?: 0) - gone).coerceAtLeast(0)); else -> "Start" }
         TileRow(
             listOf(60, 120, 180).map { m -> TileItem("cd:clock", AirerWords.hours(m), st.minutes == m) { ctl.duration(m) } } +
-                TileItem(if (on) "cd:stop" else if (cooling) "cd:clock" else "cd:play", actionLabel, on) { if (on) ctl.stop() else if (!cooling) ctl.start() },
+                TileItem(if (on) "cd:stop" else if (cooling) "cd:power-unavailable" else "cd:play", actionLabel, on) { if (on) ctl.stop() else if (!cooling) ctl.start() },
             tone, ink, perRow = 4,
         )
         val barText = when {
