@@ -193,8 +193,33 @@ private fun AirerStatus.summary(ctl: AirerController): String {
         state == "on" && run != null -> AirerWords.left((run.remaining - gone).coerceAtLeast(0)) + " left"
         state == "cooling" && cool != null -> "Ready in " + AirerWords.left((cool.left - gone).coerceAtLeast(0))
         state == "unavailable" -> "Plug not answering"
-        daily && next != null -> "${next.day.replaceFirstChar { it.uppercase() }} ${next.time} · ${AirerWords.hours(next.minutes)}" + if (next.skipped) " (skipped)" else ""
+        daily && next != null -> nextSummary()
         else -> "Off"
+    }
+}
+
+/** Tonight's start as the card says it: waiting for the answer, confirmed (and for how long), skipped, or just when it will ask. */
+private fun AirerStatus.nextSummary(): String {
+    val n = next ?: return "Off"
+    val day = n.day.replaceFirstChar { it.uppercase() }
+    return when {
+        n.answered == 0 || n.skipped -> "$day ${n.time} skipped"
+        n.answered != null -> "$day ${n.time} · ${AirerWords.hours(n.answered)} confirmed"
+        pending != null -> "$day ${n.time} · waiting for your answer"
+        else -> "$day ${n.time} · ${AirerWords.hours(n.minutes)}"
+    }
+}
+
+/** The bar under the tiles when it is idle: what will happen at the next start, in a sentence. */
+private fun AirerStatus.nextBar(): String {
+    val n = next ?: return "No start set"
+    val cheapNote = if (cheapLink) ", cheap rate" else ""
+    return when {
+        n.answered == 0 -> "Skipped ${n.day} (${n.time})"
+        n.skipped -> "Skipped ${n.day} (${n.time}): no answer to the question"
+        n.answered != null -> "Will run ${n.day} at ${n.time} for ${AirerWords.hours(n.answered)}$cheapNote"
+        pending != null -> "Waiting for your answer: ${n.day} at ${n.time}. No answer skips"
+        else -> "${n.day.replaceFirstChar { it.uppercase() }} ${n.time}, ${AirerWords.hours(n.minutes)}$cheapNote. Asks at $ask"
     }
 }
 
@@ -294,7 +319,7 @@ private fun AirerControlCard(st: AirerStatus, ctl: AirerController, ringFraction
         val barText = when {
             on && st.run != null -> if (st.run.why == "cheap") "Stops when the cheap rate ends${AirerWords.clock(st.cheap.end)?.let { " ($it)" } ?: ""}" else "Runs for ${AirerWords.hours(st.run.minutes)}"
             cooling && st.cool != null -> "Can start again in ${AirerWords.left(((st.cool.left - gone)).coerceAtLeast(0))}"
-            st.daily && st.next != null -> if (st.next.skipped) "Skipped; next ask ${st.ask}" else "Next: ${st.next.day} ${st.next.time}, ${AirerWords.hours(st.next.minutes)}" + if (st.cheapLink) ", cheap rate" else ""
+            st.daily && st.next != null -> st.nextBar()
             else -> "No start set"
         }
         val barFraction = when { on -> ringFraction; cooling -> ringFraction; else -> 0f }

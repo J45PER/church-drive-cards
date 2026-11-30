@@ -6,7 +6,7 @@ with the APK, so there is a record of what shipped. Newest first.
 
 ## 0.202.2
 
-- Cleaning: Gregg comes first after the tasks, with the Heated Airer after him, and the page has Customise this page (order and hide each section). While the airer cools down, its Start tile shows a not-available power icon instead of a clock; admins get a Reset cool-down (two taps) in Plug and safety while it cools down.
+- Cleaning: Gregg comes first after the tasks, with the Heated Airer after him, and the page has Customise this page (order and hide each section). While the airer cools down, its Start tile shows a not-available power icon instead of a clock; admins get a Reset cool-down (two taps) in Plug and safety while it cools down. The Heated Airer card says where tonight stands: waiting for your answer, confirmed (and for how long) or skipped.
 
 ## 0.202.1
 
