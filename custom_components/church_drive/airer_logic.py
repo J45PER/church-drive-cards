@@ -2,7 +2,8 @@
 
 A heated airer on a smart plug is switched on for a chosen time (1, 2 or 3 hours), by hand or by a daily start that asks first the evening
 before. It stops when its time is up, when the cheap electricity rate ends (if the link is on), or when a protection trips: the plug draws too
-much, it has been on too long, or it lost contact. After any run it must cool down for at least 30 minutes before it can start again.
+much, it has been on too long, or it lost contact. Once it has run 1 hour 30 minutes or more within two hours it must cool down for at least
+30 minutes before it can start again (a short test does not count).
 """
 
 from __future__ import annotations
@@ -13,7 +14,9 @@ from typing import Any
 
 DURATIONS = (60, 120, 180)  # minutes
 DEFAULT_MINUTES = 120
-COOLDOWN_S = 30 * 60  # the least rest between the end of one run and the start of the next
+COOLDOWN_S = 30 * 60  # the least rest between the end of one run and the start of the next, once it has run long enough (below)
+COOLDOWN_AFTER_S = 90 * 60  # it only has to cool down after running this long ...
+COOLDOWN_WINDOW_S = 2 * 3600  # ... within this long, so a test of a few seconds or minutes starts the next at once
 MAX_RUN_S = 3 * 3600  # never on longer than this, even if a timer is lost
 OVERPOWER_S = 10  # drawing more than the limit for this long switches it off
 NOT_HEATING_W = 20  # on but under this for NOT_HEATING_S is "not heating"
@@ -57,6 +60,17 @@ def clean_settings(value: Any, current: dict[str, Any] | None = None) -> dict[st
         except (TypeError, ValueError):
             pass
     return out
+
+
+def heated_seconds(runs: list[list[float]], now: float) -> float:
+    """How long it was on in the last two hours: [[start, end], ...] clipped to the window."""
+    lo = now - COOLDOWN_WINDOW_S
+    return sum(max(0.0, min(end, now) - max(start, lo)) for start, end in runs)
+
+
+def needs_cooldown(runs: list[list[float]], now: float) -> bool:
+    """Has it run 1 hour 30 minutes or more in the last two hours? Then it rests for 30 minutes."""
+    return heated_seconds(runs, now) >= COOLDOWN_AFTER_S
 
 
 def cooldown_left(now: float, last_end: float | None) -> int:

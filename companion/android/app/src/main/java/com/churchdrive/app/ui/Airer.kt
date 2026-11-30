@@ -220,6 +220,7 @@ fun AirerSection() {
         AirerControlCard(st, ctl, ringFraction)
         AirerPlugCard(st, ctl)
     }
+    AirerRateDialog(ctl)
 }
 
 @Composable
@@ -332,11 +333,28 @@ private fun AirerPlugCard(st: AirerStatus, ctl: AirerController) {
                 behind = { Box(Modifier.fillMaxHeight().fillMaxWidth(((watts ?: 0.0) / AIRER_LIMIT_MAX).toFloat().coerceIn(0f, 1f)).background(ink.copy(alpha = 0.18f))) },
             )
             Text("Switches the plug off if it draws more than this for 10 seconds", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.75f))
-            AirerFixed("Cool-down: 30 min", "Won't start again until 30 minutes after it stops", tone)
+            AirerFixed("Cool-down: 30 min", "After it has run 1½ h or more within 2 h. A short test needs none", tone)
             AirerFixed("Longest run: 3 h", "Always off after 3 h, even if a timer is lost", tone)
             AirerSwitch("Tell me if it isn't heating", "On but under 20 W for 5 minutes", st.notHeating, admin, tone) { ctl.set(JSONObject().put("not_heating", it)) }
             AirerSwitch("Off if the plug drops out", "Tells you, and makes sure it is off on return", st.dropout, admin, tone) { ctl.set(JSONObject().put("dropout", it)) }
         }
+    }
+}
+
+/** The normal-rate question after a manual Start: shown by the card that asked (it owns the answer), so it is a separate composable from [AirerHost]. */
+@Composable
+private fun AirerRateDialog(ctl: AirerController) {
+    val ask = ctl.rateAsk ?: return
+    val cheapAt = AirerWords.clock(ask.cheapAt)
+    AirerDialog(
+        Tone.Amber, "cd:pound", "Normal rate",
+        "Electricity is at the normal rate (${AirerWords.pence(ask.ratePence)})${cheapAt?.let { " until $it" } ?: ""}. Start the heated airer for ${AirerWords.hours(ask.minutes)} anyway?",
+        onDismiss = ctl.cancelRate,
+    ) { t ->
+        TileRow(
+            listOf(TileItem("cd:clock", "Wait for cheap", false) { ctl.waitCheap() }, TileItem("cd:play", "Start anyway", true) { ctl.startAnyway() }),
+            t, t.onContainer, perRow = 2,
+        )
     }
 }
 
@@ -356,7 +374,7 @@ private fun AirerDialog(tone: Tone, icon: String, title: String, text: String, o
 
 /**
  * The airer's pop-ups, wherever the person is in the app: the evening question for an administrator (Skip, or 1, 2 or 3 hours; closing it leaves it
- * waiting, and with no answer it skips), the normal-rate question after a manual start, and a protection trip for everyone.
+ * waiting, and with no answer it skips) and a protection trip for everyone. (The normal-rate question is shown by the card that asks.)
  */
 @Composable
 fun AirerHost(isAdmin: Boolean) {
@@ -364,20 +382,6 @@ fun AirerHost(isAdmin: Boolean) {
     val ctl = rememberAirer(api)
     val st = ctl.status ?: return
     var seen by remember { mutableStateOf(setOf<String>()) }
-    ctl.rateAsk?.let { ask ->
-        val cheapAt = AirerWords.clock(ask.cheapAt)
-        AirerDialog(
-            Tone.Amber, "cd:pound", "Normal rate",
-            "Electricity is at the normal rate (${AirerWords.pence(ask.ratePence)})${cheapAt?.let { " until $it" } ?: ""}. Start the heated airer for ${AirerWords.hours(ask.minutes)} anyway?",
-            onDismiss = ctl.cancelRate,
-        ) { t ->
-            TileRow(
-                listOf(TileItem("cd:clock", "Wait for cheap", false) { ctl.waitCheap() }, TileItem("cd:play", "Start anyway", true) { ctl.startAnyway() }),
-                t, t.onContainer, perRow = 2,
-            )
-        }
-        return
-    }
     st.trip?.let { trip ->
         AirerDialog(Tone.Red, "cd:fire-alert", trip.title, trip.text, onDismiss = ctl.dismissTrip) { t ->
             TileRow(listOf(TileItem("cd:check", "OK", true) { ctl.dismissTrip() }), t, t.onContainer, perRow = 1)

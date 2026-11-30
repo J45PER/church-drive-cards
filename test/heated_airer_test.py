@@ -119,10 +119,10 @@ class Manual(unittest.TestCase):
     def test_start_runs_for_the_chosen_time_then_stops_and_cools_down(self):
         a, hass, people, clock = make()
         cheap(hass, True, clock)
-        self.assertEqual(run(a.async_start_run(60))["ok"], True)
+        self.assertEqual(run(a.async_start_run(120))["ok"], True)
         self.assertEqual(hass.calls[-1], ("switch", "turn_on", ha.SWITCH))
         self.assertEqual(a.status()["state"], "on")
-        clock.advance(minutes=59)
+        clock.advance(minutes=119)
         run(a.async_tick())
         self.assertEqual(a.status()["state"], "on")
         clock.advance(minutes=2)
@@ -131,10 +131,32 @@ class Manual(unittest.TestCase):
         self.assertEqual(a.status()["state"], "cooling")
         self.assertEqual(a.status()["cooldown"]["left"] // 60, 30)
 
-    def test_it_cannot_start_again_for_thirty_minutes(self):
+    def test_a_short_run_does_not_need_to_cool_down(self):
         a, hass, _, clock = make()
         cheap(hass, True, clock)
-        run(a.async_start_run(60))
+        run(a.async_start_run(120))
+        clock.advance(minutes=3)
+        run(a.async_stop_run())
+        self.assertEqual(a.status()["state"], "off")
+        self.assertTrue(run(a.async_start_run(60))["ok"])
+
+    def test_an_hour_does_not_need_to_cool_down_but_ninety_minutes_does(self):
+        a, hass, _, clock = make()
+        cheap(hass, True, clock)
+        run(a.async_start_run(120))
+        clock.advance(minutes=60)
+        run(a.async_stop_run())
+        self.assertEqual(a.status()["state"], "off")
+        run(a.async_start_run(120))
+        clock.advance(minutes=45)  # 60 + 45 in under two hours
+        run(a.async_stop_run())
+        self.assertEqual(a.status()["state"], "cooling")
+
+    def test_it_cannot_start_again_for_thirty_minutes_after_a_long_run(self):
+        a, hass, _, clock = make()
+        cheap(hass, True, clock)
+        run(a.async_start_run(120))
+        clock.advance(minutes=100)
         run(a.async_stop_run())
         r = run(a.async_start_run(60))
         self.assertEqual((r["ok"], r["reason"]), (False, "cooldown"))
@@ -175,7 +197,7 @@ class Manual(unittest.TestCase):
         clock.advance(minutes=91)
         cheap(hass, False, clock)
         run(a.async_tick())
-        self.assertEqual(a.status()["state"], "cooling")
+        self.assertEqual(a.status()["state"], "cooling")  # it ran 91 minutes
 
     def test_without_the_link_it_runs_its_time(self):
         a, hass, _, clock = make(datetime(2026, 12, 1, 4, 0, tzinfo=UTC))
@@ -194,7 +216,8 @@ class Manual(unittest.TestCase):
         hass.put(ha.SWITCH, "off")
         clock.advance(seconds=10)
         run(a.async_tick())
-        self.assertEqual(a.status()["state"], "cooling")
+        self.assertEqual(a.status()["state"], "off")
+        self.assertIsNone(a.status()["run"])
 
 
 class Protection(unittest.TestCase):
@@ -279,7 +302,7 @@ class Protection(unittest.TestCase):
         clock.advance(seconds=30)
         run(a.async_tick())
         self.assertEqual(hass.calls[-1], ("switch", "turn_off", ha.SWITCH))
-        self.assertEqual(a.status()["state"], "cooling")
+        self.assertEqual(a.status()["state"], "off")  # it had run for under a minute and a half
 
 
 class Daily(unittest.TestCase):
