@@ -24,6 +24,7 @@ import { kitScrub, kitSmooth, kitPath, kitHealthBanner, KIT_HEALTH_CSS, kitCompa
 import { CZ_TYPES } from './climate-zone-card.js';
 import { iconFor, watchIcons } from './icon-library.js';
 import { quickPlan } from './climate-quick.js';
+import { openHeatingGuard, visibleQuick, guardApplies, guardActionFor, parseGuard, reasonBody, GUARD_WS, GUARD_REASON_WS } from './heating-guard.js';
 
 const CC_MAX_QUICK = 5;
 const CC_RING = 84;
@@ -300,7 +301,33 @@ export class ClimateCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     watchIcons(this, hass);
+    this._askGuard();
     this._render();
+  }
+
+  // ---- Heating guard (heating-guard.js): who sees Off, and asking before a thermostat Clive looks after is turned down or off.
+  // What the house says about this person is asked for now and then; an older house has none and nothing is hidden or asked.
+  _askGuard() {
+    const now = Date.now();
+    if (this._demo || !this._hass || !this._hass.callWS || (this._guardAt && now - this._guardAt < 60000)) return;
+    this._guardAt = now;
+    this._hass.callWS({ type: GUARD_WS }).then((r) => { this._guard = parseGuard(r); }).catch(() => { this._guard = null; });
+  }
+
+  // Runs [go] now, or after the pop-up asks (and the reason is given). Just checking changes nothing.
+  _guarded(action, go) {
+    const zone = !this._demo && this._hass ? zoneControl(this._hass.states, this.config.entity) : null;
+    const st = this._state();
+    if (!zone || !guardApplies(zone, st && st.state)) return go();
+    const name = (this._hass.states['sensor.church_drive_assistant'] || {}).state;
+    const title = zone.zone.charAt(0).toUpperCase() + zone.zone.slice(1);
+    openHeatingGuard(this, this._hass, {
+      title, zone, climate: st, action, name: name && !['unknown', 'unavailable'].includes(name) ? name : 'Clive',
+      onChoose: (reason) => {
+        if (reason.applies) go();
+        this._hass.callWS({ type: GUARD_REASON_WS, ...reasonBody(zone.zone, reason, action, st.state, null) }).catch(() => {});
+      },
+    });
   }
 
   disconnectedCallback() {
@@ -702,8 +729,8 @@ export class ClimateCard extends HTMLElement {
     if (row(cfg, 'show_mode') && (a.hvac_modes || []).length > 1) {
       defs.push({
         key: 'mode', label: 'Mode', value: v.mode,
-        options: a.hvac_modes.map((m) => ({ value: m, name: (CC_MODES[m] || {}).name || cap(m), icon: ccModeIcon(m), color: (CC_MODES[m] || {}).color })),
-        set: (val) => this._set('set_hvac_mode', { hvac_mode: val }, () => { this._demo.state = val; }),
+        options: a.hvac_modes.filter((m) => !(m === 'off' && this._guard && this._guard.canTurnOff === false)).map((m) => ({ value: m, name: (CC_MODES[m] || {}).name || cap(m), icon: ccModeIcon(m), color: (CC_MODES[m] || {}).color })),
+        set: (val) => { const go = () => this._set('set_hvac_mode', { hvac_mode: val }, () => { this._demo.state = val; }); return val === 'off' ? this._guarded('off', go) : go(); },
       });
     }
     if (row(cfg, 'show_preset') && (a.preset_modes || []).length) {
@@ -802,7 +829,7 @@ export class ClimateCard extends HTMLElement {
   _quickList(st) {
     if (!row(this.config, 'show_quick')) return [];
     const list = Array.isArray(this.config.quick_settings) ? this.config.quick_settings : ccDefaultQuick(st, this.config);
-    return list.filter((q) => q && q.name).slice(0, CC_MAX_QUICK);
+    return visibleQuick(list.filter((q) => q && q.name), this._guard).slice(0, CC_MAX_QUICK);
   }
 
   _matches(q, v) {
@@ -894,6 +921,12 @@ export class ClimateCard extends HTMLElement {
   }
 
   async _applyQuick(q) {
+    const action = guardActionFor(q, (this._state().attributes || {}).preset_mode === 'eco');
+    if (action) return this._guarded(action, () => this._runQuick(q));
+    return this._runQuick(q);
+  }
+
+  async _runQuick(q) {
     const st = this._state();
     const a = st.attributes;
     if (this._demo) {
@@ -912,6 +945,11 @@ export class ClimateCard extends HTMLElement {
 
   // − / + change the target locally and send it once tapping stops.
   _step(dir) {
+    if (dir < 0) return this._guarded('down', () => this._doStep(dir));
+    return this._doStep(dir);
+  }
+
+  _doStep(dir) {
     const st = this._state();
     if (!st) return;
     const a = st.attributes;

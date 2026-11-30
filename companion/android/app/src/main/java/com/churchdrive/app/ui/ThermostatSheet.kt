@@ -47,6 +47,10 @@ class ZoneControl(
     val note: EntityState?,
     /** How long the assistant leaves a thermostat alone after somebody changes it (one number for the whole house), or null when the house has none. */
     val pause: EntityState? = null,
+    /** The house's overnight heating setting (Smart, Eco or Off) and its two times, which the heating guard's pop-up tells people about. */
+    val overnightMode: String = "Smart",
+    val overnightStart: String? = null,
+    val overnightEnd: String? = null,
 ) {
     /** "downstairs" for climate.downstairs. */
     val zone: String get() = climateId.removePrefix("climate.")
@@ -71,6 +75,9 @@ fun zoneControl(entities: Map<String, EntityState>, climateId: String): ZoneCont
         entities["input_datetime.clive_climate_${zone}_resume"],
         entities["input_text.clive_climate_${zone}_note"]?.takeIf { it.available && it.state.isNotBlank() },
         entities[PAUSE_MINUTES_ENTITY]?.takeIf { it.available },
+        overnightModeOf(entities[OVERNIGHT_MODE_ENTITY]?.takeIf { it.available }?.state),
+        entities[OVERNIGHT_START_ENTITY]?.takeIf { it.available }?.state,
+        entities[OVERNIGHT_END_ENTITY]?.takeIf { it.available }?.state,
     )
 }
 
