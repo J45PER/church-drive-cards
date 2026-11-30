@@ -267,6 +267,7 @@ class MainActivity : ComponentActivity() {
                                     onDeviceHealth = { openDevice = null; deviceHealthOpen = true },
                                 )
                                 com.churchdrive.app.ui.ApprovalHost(approvals, isAdmin)
+                                com.churchdrive.app.ui.AirerHost(isAdmin)
                                 androidx.compose.runtime.LaunchedEffect(openHouseTask, statesLoaded) {
                                     val task = openHouseTask
                                     if (task != null && statesLoaded) {

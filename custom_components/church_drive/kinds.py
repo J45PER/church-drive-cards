@@ -86,6 +86,11 @@ KINDS: list[dict[str, Any]] = [
     # Approvals: a person who is away asks an administrator before changing some controls.
     {"key": "approval_request", "group": "Approvals", "name": "A request waits for approval", "default": "admins", "needs": []},
     {"key": "approval_result", "group": "Approvals", "name": "Your request is answered", "default": "all", "needs": []},
+    # The heated airer: the evening question (with 1, 2 and 3 hour buttons) and anything that switched it off or went wrong.
+    {"key": "airer_confirm", "group": "Cleaning", "name": "Heated airer: start tonight?", "note": "The evening question; no answer skips it", "default": "admins",
+     "needs": [("domain", "switch")]},
+    {"key": "airer_alert", "group": "Cleaning", "name": "Heated airer switched off or not heating", "note": "Too much power, lost contact, not heating", "default": "admins",
+     "needs": [("domain", "switch")]},
     # To-dos.
     {"key": "todo_summary", "group": "To-dos", "name": "To-do summary", "note": "Day and time below", "default": "all",
      "needs": []},
