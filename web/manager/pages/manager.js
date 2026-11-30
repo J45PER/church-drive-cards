@@ -61,6 +61,9 @@ export async function renderManager(el, ctx, helpers, title) {
   // Who can use each TV and speaker sits with Locations and Watch.
   const places = groups.find((g) => g.name === 'Places and devices'); const devs = { title: 'Devices', icon: 'cd:television-play', cards: [{ type: 'church:device-access' }] };
   if (places) places.sections.unshift(devs); else groups.splice(groups.length - 1, 0, { name: 'Places and devices', sections: [devs] });
+  // Who can turn the heating off sits with the people.
+  const heat = { title: 'Heating', icon: 'cd:thermostat', cards: [{ type: 'church:heating-off' }] };
+  const folk = groups.find((g) => g.name === 'People'); if (folk) folk.sections.push(heat); else groups.splice(0, 0, { name: 'People', icon: 'cd:people', sections: [heat] });
   const all = groups.flatMap((g) => g.sections);
   const current = all.find((s) => s.title === title) || all[0];
   // The sections are the dock's second bar (as on Design and Clive); the page is the chosen section.
@@ -116,6 +119,25 @@ function noticeIconsGroup(kinds, send) {
 }
 
 const CARDS = {
+  // Who sees the Off button on a thermostat Clive looks after (administrators always do), and why people changed it by hand.
+  'church:heating-off': async (slot, ctx) => {
+    const draw = async () => {
+      let d;
+      try { d = await ctx.ha.call('church_drive/heating_guard'); } catch (e) { slot.replaceChildren(group('Heating', h('p', { class: 'err', role: 'alert' }, `Could not read it: ${e.message}`))); return; }
+      const set = async (person, allowed) => { try { await ctx.ha.call('church_drive/heating_guard/set_off', { person, allowed }); } catch (e) { slot.prepend(h('p', { class: 'err', role: 'alert' }, e.message)); return; } draw(); };
+      const people = d.people || [], others = people.filter((p) => !p.admin);
+      const words = { too_cold: 'too cold', too_hot: 'too hot', just_checking: 'just checking' };
+      const when = (ts) => new Date(ts * 1000).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+      slot.replaceChildren(
+        group('Who can turn the heating off', soft('Administrators always can. Anyone else can be switched off here: their Off button is hidden in the app and on the dashboard, and changing the target or the mode asks them first. This is for people who turn the heating off at night by mistake.'),
+          others.length ? others.map((p) => h('div', { class: 'kind' }, h('p', { class: 'row-title' }, p.name || p.person, h('span', { class: 'sub' }, p.can_turn_off ? '' : ' · Off button hidden')),
+            chips([['Can turn heating off', p.can_turn_off, () => set(p.person, !p.can_turn_off)]]))) : soft('There is nobody but administrators yet.')),
+        group('Why it was changed by hand', soft('What people said when they were asked. Just checking means they changed nothing.'),
+          (d.log || []).length ? (d.log || []).slice(0, 12).map((l) => h('p', { class: 'row-title' }, `${l.who || 'Someone'} · ${l.zone} · ${words[l.reason] || l.reason}`, h('span', { class: 'sub' }, ` · ${when(l.ts)}`))) : soft('Nobody has been asked yet.')));
+    };
+    await draw();
+  },
+
   // Who can use each TV and speaker: administrators always, and the people it is given to. A TV or speaker nobody has been given to is for administrators only.
   'church:device-access': async (slot, ctx) => {
     const draw = async () => {

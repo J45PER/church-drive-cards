@@ -65,6 +65,8 @@ from .alarm_lights import AlarmLights
 from .alarm_lights_logic import KINDS as ALARM_LIGHT_TESTS, METHODS as ALARM_LIGHT_METHODS, RULES as ALARM_LIGHT_RULES, WHEN as ALARM_LIGHT_WHEN
 from .apply import async_apply
 from .blind_schedule import BlindSchedule
+from .heating_guard import HeatingGuard
+from .heating_guard_logic import REASONS as GUARD_REASONS
 from .routines import Routines
 from .upcoming_logic import build as build_upcoming
 from homeassistant.util.yaml import load_yaml
@@ -169,6 +171,9 @@ from .const import (
     WS_CLIVE_DEVICES,
     WS_ALARM_LIGHTS_TEST,
     WS_BLIND_SCHEDULE,
+    WS_HEATING_GUARD,
+    WS_HEATING_GUARD_SET,
+    WS_HEATING_GUARD_REASON,
     WS_ROUTINES,
     WS_SCHEDULES,
     WS_UPCOMING,
@@ -1752,6 +1757,64 @@ async def ws_blind_schedule_set(hass: HomeAssistant, connection: websocket_api.A
         connection.send_error(msg["id"], "invalid_format", str(err))
 
 
+def _heating_guard(hass: HomeAssistant) -> HeatingGuard | None:
+    return hass.data.get(DOMAIN, {}).get("heating_guard")
+
+
+def _guard_person(hass: HomeAssistant, connection: websocket_api.ActiveConnection) -> str:
+    people = hass.data.get(DOMAIN, {}).get("people")
+    return people.person_for_user(connection.user.id) if people is not None else ""
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_HEATING_GUARD})
+@callback
+def ws_heating_guard(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Whether the caller sees the Off button on a thermostat, and which zones were switched off on purpose. An administrator also gets everyone's setting and the reasons given."""
+    guard = _heating_guard(hass)
+    if guard is None:
+        connection.send_error(msg["id"], "not_ready", "The heating guard isn't running")
+        return
+    out = guard.status_for(_guard_person(hass, connection), connection.user.is_admin)
+    if connection.user.is_admin:
+        people = hass.data.get(DOMAIN, {}).get("people")
+        out.update(guard.admin_view(people.people() if people is not None else []))
+    connection.send_result(msg["id"], out)
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_HEATING_GUARD_SET, vol.Required("person"): cv.entity_id, vol.Required("allowed"): bool})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_heating_guard_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """An administrator lets a person turn the heating off, or hides the Off button from them."""
+    guard = _heating_guard(hass)
+    if guard is None:
+        connection.send_error(msg["id"], "not_ready", "The heating guard isn't running")
+        return
+    await guard.async_set_allowed(msg["person"], msg["allowed"])
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_HEATING_GUARD_REASON,
+        vol.Required("zone"): cv.slug,
+        vol.Required("reason"): vol.In(GUARD_REASONS),
+        vol.Required("action"): cv.string,
+        vol.Optional("mode"): cv.string,
+        vol.Optional("target"): vol.Coerce(float),
+    }
+)
+@websocket_api.async_response
+async def ws_heating_guard_reason(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Keep why somebody changed (or looked at changing) a thermostat by hand: too cold, too hot or just checking."""
+    guard = _heating_guard(hass)
+    if guard is None:
+        connection.send_error(msg["id"], "not_ready", "The heating guard isn't running")
+        return
+    await guard.async_record(msg["zone"], msg["reason"], msg["action"], connection.user.id, msg.get("mode", ""), msg.get("target"))
+    connection.send_result(msg["id"], {"ok": True})
+
+
 def _routines(hass: HomeAssistant) -> Routines | None:
     return hass.data.get(DOMAIN, {}).get("routines")
 
@@ -2472,7 +2535,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_inbox, ws_inbox_submit, ws_inbox_confirm, ws_inbox_dismiss, ws_reminders, ws_reminder_set, ws_task_alerts, ws_task_alert_set,
             ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
-            ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_alarm_tests, ws_alarm_tests_set,
+            ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_alarm_tests, ws_alarm_tests_set,
         ):
             websocket_api.async_register_command(hass, command)
     # The version in the URL makes browsers fetch the new bundle after an
@@ -2758,6 +2821,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception:  # noqa: BLE001
         _LOGGER.exception("The blind schedule couldn't start; everything else still works")
         data["blind_schedule"] = None
+
+    # Heating guard: who may turn the heating off, why it was changed by hand, and a zone turned off at the Nest put back.
+    people_obj = data.get("people")
+    if people_obj is not None:
+        try:
+            heating_guard = HeatingGuard(hass, people_obj.async_notify, first_name_for_user, lambda: assistant_name(hass))
+            await heating_guard.async_start()
+            entry.async_on_unload(heating_guard.async_stop)
+            data["heating_guard"] = heating_guard
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("The heating guard couldn't start; everything else still works")
+            data["heating_guard"] = None
+    else:
+        data["heating_guard"] = None
 
     # Nor must the monthly alarm tests (they tell everyone home before each one, through People).
     alarm_tests = AlarmTests(hass, data.get("people"))

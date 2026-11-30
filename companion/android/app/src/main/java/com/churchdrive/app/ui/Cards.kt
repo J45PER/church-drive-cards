@@ -410,6 +410,9 @@ fun quickSettings(config: JSONObject): List<QuickSetting>? {
     return list.ifEmpty { null }
 }
 
+/** A change waiting for an answer from the heating guard's pop-up: what it was and how to make it. */
+private class GuardAsk(val action: GuardAction, val run: () -> Unit)
+
 @Composable
 fun ClimateCard(
     climate: EntityState?,
@@ -425,6 +428,9 @@ fun ClimateCard(
 ) {
     val tone = climateCardTone(climate)
     var sheetOpen by remember { mutableStateOf(false) }
+    // The heating guard: a change that would turn the heating down or off while he looks after it is asked about first.
+    val guard by rememberGuardStatus()
+    var asked by remember { mutableStateOf<GuardAsk?>(null) }
     val enabled = climate?.available == true
     val target = climate?.num("temperature")
     val step = climate?.num("target_temp_step") ?: 0.5
@@ -459,7 +465,10 @@ fun ClimateCard(
         q.presetMode != null -> climate?.str("preset_mode") == q.presetMode && climate?.state != "off"
         else -> false
     }
-    fun applyQuick(q: QuickSetting) {
+    fun guarded(action: GuardAction, run: () -> Unit) {
+        if (guardApplies(zone, climate?.state, System.currentTimeMillis())) asked = GuardAsk(action, run) else run()
+    }
+    fun runQuick(q: QuickSetting) {
         val steps = quickSteps(climate, q)
         scope.launch {
             steps.forEachIndexed { i, step ->
@@ -475,11 +484,16 @@ fun ClimateCard(
             }
         }
     }
+    fun applyQuick(q: QuickSetting) {
+        val action = guardActionFor(q, eco)
+        if (action == null) runQuick(q) else guarded(action) { runQuick(q) }
+    }
     val cur = climate?.num("current_temperature")
     val off = climate == null || climate.state == "off"
     val title = zone?.zone?.replaceFirstChar { it.uppercase() } ?: climate?.friendlyName ?: "Thermostat"
     val fold = rememberFold("grid-fold|$id")
-    val items = (quick ?: DEFAULT_QUICK).map { q -> TileItem(quickSettingIcon(q), q.name, isSelected(q)) { applyQuick(q) } }
+    val shownQuick = visibleQuick(quick ?: DEFAULT_QUICK, guard)
+    val items = shownQuick.map { q -> TileItem(quickSettingIcon(q), q.name, isSelected(q)) { applyQuick(q) } }
     val lo = climate?.num("min_temp") ?: 5.0
     val hi = climate?.num("max_temp") ?: 30.0
     val ink = tone.onContainer
@@ -524,7 +538,7 @@ fun ClimateCard(
             Column(Modifier.at(2f, 0.9f, firstBtn - 2f - 0.5f, 1.2f), verticalArrangement = Arrangement.Center) {
                 Text("${temp(cur)}° room", style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 1)
             }
-            (quick ?: DEFAULT_QUICK).forEachIndexed { i, q ->
+            shownQuick.forEachIndexed { i, q ->
                 SmallModeButton(quickSettingIcon(q), isSelected(q), tone, ink, false, Modifier.atCentre(firstBtn + i, 1.5f, 0.8f, 0.8f), enabled, q.name) { applyQuick(q) }
             }
         }
@@ -557,12 +571,22 @@ fun ClimateCard(
             Text("room", style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = 0.8f))
         }
         // Lower and Raise: 3.25 cells wide, a cell tall, starting on the line between rows 3 and 4.
-        GridButton(TileItem("mdi:minus", "Lower", false, false) { nudge(-step) }, tone, ink, enabled && !off, false, Modifier.at(0.5f, 3f, 3.25f, 1f))
+        GridButton(TileItem("mdi:minus", "Lower", false, false) { guarded(GuardAction.Down) { nudge(-step) } }, tone, ink, enabled && !off, false, Modifier.at(0.5f, 3f, 3.25f, 1f))
         GridButton(TileItem("mdi:plus", "Raise", false, false) { nudge(step) }, tone, ink, enabled && !off, false, Modifier.at(4.25f, 3f, 3.25f, 1f))
         GridTiles(items, 4.5f, 1.5f, tone, ink, enabled, stacked = true)
         if (zone != null) {
             Box(Modifier.at(0.5f, zoneY, 7f, 1f)) { ZoneStatusLine(zone, tone) { sheetOpen = true } }
             if (sheetOpen) ThermostatSheet(zone.zone.replaceFirstChar { it.uppercase() }, zone, tone, call) { sheetOpen = false }
+        }
+        asked?.let { ask ->
+            if (zone != null) {
+                val api = LocalHaApi.current
+                HeatingGuardDialog(title, zone, climate, ask.action, tone, onLeave = { asked = null }) { reason ->
+                    asked = null
+                    if (reason.applies) ask.run()
+                    scope.launch { api?.ask("church_drive/heating_guard/reason", guardReasonBody(zone.zone, reason, ask.action, climate?.state, null)) }
+                }
+            }
         }
         if (below != null) Box(Modifier.at(0.5f, belowY, 7f, 2f)) { androidx.compose.runtime.CompositionLocalProvider(LocalGraphFill provides true) { below() } }
     }
