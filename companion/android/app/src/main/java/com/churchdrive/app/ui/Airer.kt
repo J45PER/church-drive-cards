@@ -220,6 +220,7 @@ fun AirerSection() {
         AirerControlCard(st, ctl, ringFraction)
         AirerPlugCard(st, ctl)
     }
+    AirerRateDialog(ctl)
 }
 
 @Composable
@@ -340,6 +341,23 @@ private fun AirerPlugCard(st: AirerStatus, ctl: AirerController) {
     }
 }
 
+/** The normal-rate question after a manual Start: shown by the card that asked (it owns the answer), so it is a separate composable from [AirerHost]. */
+@Composable
+private fun AirerRateDialog(ctl: AirerController) {
+    val ask = ctl.rateAsk ?: return
+    val cheapAt = AirerWords.clock(ask.cheapAt)
+    AirerDialog(
+        Tone.Amber, "cd:pound", "Normal rate",
+        "Electricity is at the normal rate (${AirerWords.pence(ask.ratePence)})${cheapAt?.let { " until $it" } ?: ""}. Start the heated airer for ${AirerWords.hours(ask.minutes)} anyway?",
+        onDismiss = ctl.cancelRate,
+    ) { t ->
+        TileRow(
+            listOf(TileItem("cd:clock", "Wait for cheap", false) { ctl.waitCheap() }, TileItem("cd:play", "Start anyway", true) { ctl.startAnyway() }),
+            t, t.onContainer, perRow = 2,
+        )
+    }
+}
+
 /** One airer pop-up: an acrylic card with the state's colour on the icon, title and buttons only. */
 @Composable
 private fun AirerDialog(tone: Tone, icon: String, title: String, text: String, onDismiss: () -> Unit, buttons: @Composable (ToneColors) -> Unit) {
@@ -356,7 +374,7 @@ private fun AirerDialog(tone: Tone, icon: String, title: String, text: String, o
 
 /**
  * The airer's pop-ups, wherever the person is in the app: the evening question for an administrator (Skip, or 1, 2 or 3 hours; closing it leaves it
- * waiting, and with no answer it skips), the normal-rate question after a manual start, and a protection trip for everyone.
+ * waiting, and with no answer it skips) and a protection trip for everyone. (The normal-rate question is shown by the card that asks.)
  */
 @Composable
 fun AirerHost(isAdmin: Boolean) {
@@ -364,20 +382,6 @@ fun AirerHost(isAdmin: Boolean) {
     val ctl = rememberAirer(api)
     val st = ctl.status ?: return
     var seen by remember { mutableStateOf(setOf<String>()) }
-    ctl.rateAsk?.let { ask ->
-        val cheapAt = AirerWords.clock(ask.cheapAt)
-        AirerDialog(
-            Tone.Amber, "cd:pound", "Normal rate",
-            "Electricity is at the normal rate (${AirerWords.pence(ask.ratePence)})${cheapAt?.let { " until $it" } ?: ""}. Start the heated airer for ${AirerWords.hours(ask.minutes)} anyway?",
-            onDismiss = ctl.cancelRate,
-        ) { t ->
-            TileRow(
-                listOf(TileItem("cd:clock", "Wait for cheap", false) { ctl.waitCheap() }, TileItem("cd:play", "Start anyway", true) { ctl.startAnyway() }),
-                t, t.onContainer, perRow = 2,
-            )
-        }
-        return
-    }
     st.trip?.let { trip ->
         AirerDialog(Tone.Red, "cd:fire-alert", trip.title, trip.text, onDismiss = ctl.dismissTrip) { t ->
             TileRow(listOf(TileItem("cd:check", "OK", true) { ctl.dismissTrip() }), t, t.onContainer, perRow = 1)

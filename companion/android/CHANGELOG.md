@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.202.1
+
+- Fix: the Heated Airer's Start at the normal rate now shows its "Normal rate" question (Start anyway or Wait for cheap); it never appeared.
+
 ## 0.202.0
 
 - Heated Airer: two cards on the Cleaning page (the control and the plug with its safety), an icon with a ring that is the timer, and the evening, normal-rate and protection pop-ups. Gregg's cards: the dock buttons are on his main card when it is open, the two settings cards are one, and Settings and Parts fold to a one-line summary.
