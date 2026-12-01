@@ -213,10 +213,18 @@ class HeatedAirer:
         cheap = self._cheap()
         cheap_on = bool(cheap["on"])
         end, why = run_end(now, minutes, s["cheap"], _iso_ts(cheap["end"]) if cheap_on else None)
-        await self.hass.services.async_call("switch", "turn_on", {"entity_id": SWITCH}, blocking=True)
+        # The end time is written down BEFORE the plug goes on, so if Home Assistant dies at that moment the run is still known when it
+        # comes back, and the plug is switched off at the right time (not the longest-run limit from the restart).
         st["run"] = {"start": now, "end": end, "minutes": minutes, "by": by, "why": why, "cheap_start": cheap_on}
         st["dropped"] = False
         self._over = self._low = None
+        await self._async_save()
+        try:
+            await self.hass.services.async_call("switch", "turn_on", {"entity_id": SWITCH}, blocking=True)
+        except Exception:
+            st["run"] = None
+            await self._async_save()
+            raise
 
     async def _stop(self, now: float, why: str) -> None:
         try:
