@@ -92,6 +92,9 @@ fun AdminPanel(panel: String?, onPanel: (String?) -> Unit, vm: AdminModel, acryl
             "savedcolours" -> SidebarSubPage("Saved colours", { onPanel(back(which)) }) {
                 com.churchdrive.app.ui.SavedColoursPage()
             }
+            "heating" -> SidebarSubPage("Heating", { onPanel(back(which)) }) {
+                com.churchdrive.app.ui.HeatingAccessPage()
+            }
             "scenes" -> SidebarSubPage("Scene Manager", { onPanel(back(which)) }) {
                 com.churchdrive.app.ui.SceneManagerPage()
             }
@@ -122,6 +125,10 @@ private fun AccountPage(vm: AdminModel, onClose: () -> Unit, onOpen: (String) ->
             if (ManagerSections.forPage(vm.managerSections, "people") != null) PanelRow(
                 CdVectors.Info, "People", "Each person's phones, places, cars and the alerts they get",
                 onClick = { onOpen("people") }, leading = { com.churchdrive.app.ui.HaIcon("mdi:account-cog", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
+            )
+            PanelRow(
+                CdVectors.Info, "Heating", "Who can turn the heating off, and why people changed it by hand",
+                onClick = { onOpen("heating") }, leading = { com.churchdrive.app.ui.HaIcon("cd:thermostat", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
             )
             if (ManagerSections.forPage(vm.managerSections, "cameras") != null) PanelRow(
                 CdVectors.Info, "Camera links", "Where each camera's links go, by alarm mode",

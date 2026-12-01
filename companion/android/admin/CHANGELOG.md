@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.203.1
+
+- Heating page in the account panel: who can turn the heating off (tap a name to hide or allow the Off button; administrators always can) and the reasons people gave when they changed it by hand.
+
 ## 0.203.0
 
 - No change in this app.
