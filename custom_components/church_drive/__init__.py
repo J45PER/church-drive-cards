@@ -2617,7 +2617,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.exception("The Manager proposals couldn't load; the website's editors are off")
 
     # The Firestore copy of the design data (only when its key file is in the config folder); Home Assistant stays the source of truth.
-    mirror = Mirror(hass, data, _version())
+    mirror = Mirror(hass, data, version)  # read once above, in a worker thread (reading manifest.json here would block Home Assistant's loop)
     try:
         await mirror.async_start()
         entry.async_on_unload(mirror.async_stop)
