@@ -302,6 +302,33 @@ class Protection(unittest.TestCase):
         run(b.async_tick())
         self.assertEqual(hass.calls[-1], ("switch", "turn_off", ha.SWITCH))
 
+    def test_the_end_time_is_saved_before_the_plug_goes_on(self):
+        """If Home Assistant dies the instant the plug is switched on, the run (and its end time) is already on disk."""
+        a, hass, _, clock = make()
+        cheap(hass, True, clock)
+        seen = []
+        real = hass._call
+
+        async def spy(domain, service, data, blocking=False):
+            if service == "turn_on":
+                seen.append((ha.Store.saved or {}).get("run"))
+            return await real(domain, service, data, blocking)
+
+        hass.services.async_call = spy
+        run(a.async_start_run(60))
+        self.assertEqual(len(seen), 1)
+        self.assertIsNotNone(seen[0])
+        self.assertAlmostEqual(seen[0]["end"] - seen[0]["start"], 3600, delta=1)
+
+    def test_a_failed_switch_on_leaves_no_run_behind(self):
+        a, hass, _, clock = make()
+        cheap(hass, True, clock)
+        hass.fail = True
+        with self.assertRaises(RuntimeError):
+            run(a.async_start_run(60))
+        self.assertIsNone(ha.Store.saved.get("run"))
+        self.assertEqual(a.status()["state"], "off")
+
     def test_losing_the_plug_while_on_tells_you_and_it_is_off_on_return(self):
         a, hass, people, clock = make()
         cheap(hass, True, clock)
