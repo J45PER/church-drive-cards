@@ -62,6 +62,9 @@ SERVICE_LOG_LOGO_REQUEST = "log_logo_request"
 SERVICE_SET_PALETTE = "set_palette"
 SERVICE_SET_ASSISTANT_DATA = "set_assistant_data"
 SIGNAL_HEALTH = "church_drive_health"
+# A pull-down in an app asks the house to re-check its devices now and then sweep the automatic to-do tasks (tasks_recheck_logic.py).
+WS_TASKS_RECHECK = "church_drive/tasks/recheck"
+EVENT_TASKS_RECHECK = "church_drive_tasks_recheck"  # the "Church Drive: automatic to-do tasks" automation sweeps when this fires
 
 # People and notifications.
 SERVICE_NOTIFY = "notify"

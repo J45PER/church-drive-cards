@@ -82,6 +82,15 @@ HACS as an integration. It does two jobs:
     `admin_only` kinds (energy cost) go to admins only (Jamie, Hayley).
     `sensor.church_drive_people` (`assign`, `everyone`, `people`) feeds templates;
     `church_drive_todo_changed` fires for every to-do list's count change.
+  - **Pull-down re-check (0.204.0, 2026-12-02, Jamie's choices: all four apps; re-check devices then sweep).** A "not responding" task for a device
+    that was back could wait up to 15 minutes, because the "Church Drive: automatic to-do tasks" automation only sweeps every 15 minutes (Device
+    Health itself re-checks every minute). Pulling down in the phone app, To-Do, Clive Admin or Satellites now calls
+    `HaClient.recheckTasks()` (from each app's `refresh()`, not from the timed `Freshness` refresh), which sends the websocket command
+    **`church_drive/tasks/recheck`** (any signed-in user). The house runs `DeviceHealth.recheck()` (the minute check, now), waits 1.5 s for the
+    health sensor to publish, then fires **`church_drive_tasks_recheck`**; the automation has a trigger on that event and sweeps. It answers at
+    once, and a request within 20 seconds of the last one that ran is ignored (`tasks_recheck_logic.py`, tested in
+    `test/tasks_recheck_logic_test.py`). The event trigger lives in the automation in Home Assistant (not in the repo), added with
+    `python_transform`; if the automation is ever rebuilt, keep `{"trigger": "event", "event_type": "church_drive_tasks_recheck"}` in its triggers.
   - Manager: a **Notifications** panel (`notifications-card`: kinds × people table with
     All, phones as chips) plus the summary day/time and house-job thresholds. The old
     `input_boolean.to_do_*` switches and `script.church_drive_notify_person` were carried

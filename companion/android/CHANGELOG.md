@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.204.0
+
+- Pull down also asks the house to re-check its devices and sweep the automatic to-do tasks, so a "Check ... (not responding)" task for a device that is back clears at once and not at the next quarter-hour sweep. A repeat pull within 20 seconds does nothing.
+
 ## 0.203.3
 
 - No change in this app.

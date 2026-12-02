@@ -47,6 +47,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (client.connection.value != ConnectionState.Connected) {
             startSession()
         } else {
+            client.recheckTasks()
             client.refreshStates { alive -> if (!alive && session.signedIn) startSession() }
         }
     }

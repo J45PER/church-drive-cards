@@ -91,6 +91,7 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
     fun refresh() {
         if (!signedIn) return
         if (!connected) { connect(); return }
+        client.recheckTasks()
         client.refreshStates { alive -> if (!alive) connect() else refreshAll() }
     }
 
