@@ -290,6 +290,14 @@ class HaClient(private val scope: CoroutineScope) {
         }
     }
 
+    /**
+     * Pull down also asks the house to look at its devices again and sweep the automatic to-do tasks, so a "not responding" task for a device
+     * that is back clears now and not at the next quarter-hour sweep. The house answers at once and ignores a repeat within 20 seconds.
+     */
+    fun recheckTasks() {
+        request("church_drive/tasks/recheck", timeoutMs = 8_000L) { }
+    }
+
     /** Shows what was known last time until the live states arrive (and only until then). */
     fun seed(states: Map<String, EntityState>) {
         if (!_statesLoaded.value && _entities.value.isEmpty()) _entities.value = states

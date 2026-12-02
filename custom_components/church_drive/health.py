@@ -225,6 +225,12 @@ class DeviceHealth:
         self._tick()
 
     @callback
+    def recheck(self) -> None:
+        """Look at every watched device now (a pull-down in an app), not at the next minute's check. A device that has come back is marked
+        responding at once, and the status the to-do tasks follow is published."""
+        self._tick()
+
+    @callback
     def _tick(self, _now=None) -> None:
         now = time.time()
         for entity_id in self.entity_ids:
