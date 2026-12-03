@@ -102,6 +102,10 @@ class BlindSchedule:
 
     # ---- what's set --------------------------------------------------------
 
+    def config(self) -> dict[str, dict[str, Any]]:
+        """Each scheduled device's stored schedules (for the house check)."""
+        return self._cfg
+
     def status(self, entity: str) -> dict[str, Any]:
         blind = self._cfg.get(entity) or clean_blind(None)
         words = words_for(entity)

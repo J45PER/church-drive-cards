@@ -82,6 +82,7 @@ HACS as an integration. It does two jobs:
     `admin_only` kinds (energy cost) go to admins only (Jamie, Hayley).
     `sensor.church_drive_people` (`assign`, `everyone`, `people`) feeds templates;
     `church_drive_todo_changed` fires for every to-do list's count change.
+- **House check (0.205.0, `house_check.py` + `house_check_logic.py`):** on the hour at :00:30 and from Clive Admin's "Check the house now" row, compares each repeating routine, blind/fan schedule and presence-sensor room with its device and puts right a mismatch (calls the same services the schedule uses). A change made by hand after the schedule's moment and under 3 h ago is left alone. Fixes are Activity lines ("House check"); last result kept in `.storage/church_drive.house_check`. Purifier modes, themes and brightness are not checked.
   - **Pull-down re-check (0.204.0, 2026-12-02, Jamie's choices: all four apps; re-check devices then sweep).** A "not responding" task for a device
     that was back could wait up to 15 minutes, because the "Church Drive: automatic to-do tasks" automation only sweeps every 15 minutes (Device
     Health itself re-checks every minute). Pulling down in the phone app, To-Do, Clive Admin or Satellites now calls

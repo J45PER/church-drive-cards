@@ -65,6 +65,9 @@ SIGNAL_HEALTH = "church_drive_health"
 # A pull-down in an app asks the house to re-check its devices now and then sweep the automatic to-do tasks (tasks_recheck_logic.py).
 WS_TASKS_RECHECK = "church_drive/tasks/recheck"
 EVENT_TASKS_RECHECK = "church_drive_tasks_recheck"  # the "Church Drive: automatic to-do tasks" automation sweeps when this fires
+# The house check (house_check.py): on the hour, and when an administrator asks, put right what does not match its schedules.
+WS_HOUSE_CHECK = "church_drive/house_check"
+WS_HOUSE_CHECK_RUN = "church_drive/house_check/run"
 
 # People and notifications.
 SERVICE_NOTIFY = "notify"

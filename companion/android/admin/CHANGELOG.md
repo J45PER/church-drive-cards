@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.205.0
+
+- The house is checked against its schedules on the hour (1am, 2am and so on), and the account panel has a **Check the house now** row for an extra check by hand. It shows when the last check ran and what it put right or left alone.
+
 ## 0.204.0
 
 - Pull down also asks the house to re-check its devices and sweep the automatic to-do tasks, so a "Check ... (not responding)" task for a device that is back clears at once and not at the next quarter-hour sweep. A repeat pull within 20 seconds does nothing.

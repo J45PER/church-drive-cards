@@ -76,6 +76,7 @@ from .sensor_actions import SensorActions
 from .purifier_display import PurifierDisplay
 from .alarm_tests import AlarmTests
 from .purifier_schedule import PurifierSchedule
+from .house_check import HouseCheck
 from .tasks_recheck_logic import SETTLE_S as TASKS_RECHECK_SETTLE_S, should_run as tasks_recheck_should_run
 from .const import (
     CONF_ASSISTANT_NAME,
@@ -194,6 +195,8 @@ from .const import (
     WS_REMINDERS,
     WS_LIBRARY,
     WS_TASKS_RECHECK,
+    WS_HOUSE_CHECK,
+    WS_HOUSE_CHECK_RUN,
     EVENT_TASKS_RECHECK,
     WS_LIGHT_ROLE_SET,
     WS_PRESENCE,
@@ -586,6 +589,30 @@ async def ws_tasks_recheck(hass: HomeAssistant, connection: websocket_api.Active
             _LOGGER.exception("The device re-check from a pull-down failed")
     await asyncio.sleep(TASKS_RECHECK_SETTLE_S)  # let the health sensor publish before the sweep reads it
     hass.bus.async_fire(EVENT_TASKS_RECHECK, {})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_HOUSE_CHECK})
+@callback
+def ws_house_check(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """When the house was last checked against its schedules, and what it fixed."""
+    check = hass.data.get(DOMAIN, {}).get("house_check")
+    if check is None:
+        connection.send_error(msg["id"], "not_ready", "The house check isn't running")
+        return
+    connection.send_result(msg["id"], check.status())
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_HOUSE_CHECK_RUN})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_house_check_run(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Check the house now (an extra to the hourly check) and say what it found."""
+    check = hass.data.get(DOMAIN, {}).get("house_check")
+    if check is None:
+        connection.send_error(msg["id"], "not_ready", "The house check isn't running")
+        return
+    user = connection.user.name.split(" ")[0] if connection.user and connection.user.name else "an administrator"
+    connection.send_result(msg["id"], await check.async_run(f"{user}'s button"))
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_SAVED_COLOURS})
@@ -2556,7 +2583,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             [StaticPathConfig(URL_BASE, str(FRONTEND_DIR), cache_headers=False)]
         )
         for command in (
-            ws_tasks_recheck, ws_library, ws_saved_colours, ws_saved_colours_set, ws_light_scenes, ws_light_scenes_set, ws_approvals, ws_approvals_gate, ws_approvals_request, ws_approvals_answer, ws_approvals_cancel, ws_approvals_set, ws_layout, ws_layout_set, ws_hybrids, ws_hybrid_save, ws_hybrid_delete, ws_light_role_set, ws_presence, ws_lux_history, ws_airer, ws_airer_start, ws_airer_stop, ws_airer_duration, ws_airer_answer, ws_airer_set, ws_airer_dismiss, ws_airer_reset, ws_icons, ws_icon_set, ws_watch, ws_watch_set, ws_colours, ws_colours_set, ws_manager_whoami, ws_manager_propose, ws_manager_proposals, ws_manager_resolve, ws_manager_versions, ws_manager_design, ws_manager_groups_set, ws_scene_save, ws_scene_look, ws_scene_delete, ws_scene_preview, ws_people, ws_people_assign, ws_people_icon, ws_people_mine, ws_notices_missed, ws_people_phone,
+            ws_tasks_recheck, ws_house_check, ws_house_check_run, ws_library, ws_saved_colours, ws_saved_colours_set, ws_light_scenes, ws_light_scenes_set, ws_approvals, ws_approvals_gate, ws_approvals_request, ws_approvals_answer, ws_approvals_cancel, ws_approvals_set, ws_layout, ws_layout_set, ws_hybrids, ws_hybrid_save, ws_hybrid_delete, ws_light_role_set, ws_presence, ws_lux_history, ws_airer, ws_airer_start, ws_airer_stop, ws_airer_duration, ws_airer_answer, ws_airer_set, ws_airer_dismiss, ws_airer_reset, ws_icons, ws_icon_set, ws_watch, ws_watch_set, ws_colours, ws_colours_set, ws_manager_whoami, ws_manager_propose, ws_manager_proposals, ws_manager_resolve, ws_manager_versions, ws_manager_design, ws_manager_groups_set, ws_scene_save, ws_scene_look, ws_scene_delete, ws_scene_preview, ws_people, ws_people_assign, ws_people_icon, ws_people_mine, ws_notices_missed, ws_people_phone,
             ws_people_places, ws_people_cars, ws_people_access, ws_people_tracking, ws_people_settings, ws_camera_events, ws_camera_settings, ws_camera_links, ws_camera_link_set, ws_camera_alert_set, ws_maps, ws_maps_search, ws_assist_info,
             ws_inbox, ws_inbox_submit, ws_inbox_confirm, ws_inbox_dismiss, ws_reminders, ws_reminder_set, ws_task_alerts, ws_task_alert_set,
             ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
@@ -2829,6 +2856,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception:  # noqa: BLE001
         _LOGGER.exception("Sensor actions couldn't start; everything else still works")
         data["sensor_actions"] = None
+
+    # The house check goes last of the things it looks at, so it finds them all.
+    house_check = HouseCheck(hass)
+    try:
+        await house_check.async_start()
+        entry.async_on_unload(house_check.async_stop)
+        data["house_check"] = house_check
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("The house check couldn't start; everything else still works")
+        data["house_check"] = None
 
     edit_tasks = EditTasks(hass)
     try:
