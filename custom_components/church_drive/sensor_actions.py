@@ -156,6 +156,10 @@ class SensorActions:
     def _view(self, item: dict[str, Any]) -> dict[str, Any]:
         return {**item, "summary": summary(item)}
 
+    def items(self) -> list[dict[str, Any]]:
+        """The stored sensor actions as they are (for the house check)."""
+        return list(self._items.values())
+
     def all(self) -> list[dict[str, Any]]:
         return sorted((self._view(i) for i in self._items.values()), key=lambda v: v["name"].lower())
 

@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 0.205.0
+
+- No change you will notice (shared code gained the house check's request; the check itself is in Clive Admin).
+
 ## 0.204.0
 
 - Pull down also asks the house to re-check its devices and sweep the automatic to-do tasks, so a "Check ... (not responding)" task for a device that is back clears at once and not at the next quarter-hour sweep. A repeat pull within 20 seconds does nothing.

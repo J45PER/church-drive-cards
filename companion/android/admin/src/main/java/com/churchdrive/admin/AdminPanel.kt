@@ -115,6 +115,14 @@ private fun AccountPage(vm: AdminModel, onClose: () -> Unit, onOpen: (String) ->
         OpenChurchDriveCard { ChurchDriveLink.open(context) }
         PanelCard {
             PanelRow(
+                CdVectors.Info, "Check the house now",
+                if (vm.houseChecking) "Checking…" else vm.houseCheckLine + ". Runs every hour too; tap to check now",
+                onClick = { vm.runHouseCheck() }, leading = { com.churchdrive.app.ui.HaIcon("mdi:home-search", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
+            )
+            vm.houseCheckNotes.take(8).forEach { note ->
+                Text(note, Modifier.padding(horizontal = 16.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            PanelRow(
                 CdVectors.BatteryCharging, "Device health", "Batteries, filters and devices that stopped answering",
                 onClick = { onOpen("health") },
             )

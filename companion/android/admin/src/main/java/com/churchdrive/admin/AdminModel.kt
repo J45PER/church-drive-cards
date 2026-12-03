@@ -156,7 +156,42 @@ class AdminModel(app: Application) : AndroidViewModel(app) {
     private var deviceRegistry: Any? = null
 
     /** Asks the house for its areas and its device registry (which entities belong to which device), as the phone app does when it connects. */
+    /** The house check's last result in words ("All 31 as they should be"), and whether one is running now. */
+    var houseCheckLine by mutableStateOf("Not run yet")
+        private set
+    var houseChecking by mutableStateOf(false)
+        private set
+    /** What the last check put right and what it left because somebody had changed it, one line each. */
+    var houseCheckNotes by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    private fun readHouseCheck(result: Any?) {
+        val r = result as? org.json.JSONObject ?: return
+        val last = r.optJSONObject("last")
+        fun lines(key: String, head: String): List<String> =
+            last?.optJSONArray(key)?.let { a -> (0 until a.length()).map { "$head ${a.optString(it)}" } } ?: emptyList()
+        val notes = lines("fixed", "Fixed:") + lines("left", "Left (you changed it):") + lines("failed", "Didn't answer:")
+        viewModelScope.launch(Dispatchers.Main) {
+            houseCheckLine = r.optString("line", "Not run yet")
+            houseCheckNotes = notes
+            houseChecking = r.optBoolean("running", false)
+        }
+    }
+
+    fun loadHouseCheck() = client.request("church_drive/house_check") { readHouseCheck(it) }
+
+    /** The extra check: looks at everything now (the hourly one carries on as well) and shows what it found. */
+    fun runHouseCheck() {
+        if (houseChecking) return
+        houseChecking = true
+        client.request("church_drive/house_check/run", timeoutMs = 120_000L) { result ->
+            readHouseCheck(result)
+            viewModelScope.launch(Dispatchers.Main) { houseChecking = false }
+        }
+    }
+
     private fun loadHouse() {
+        loadHouseCheck()
         client.request("config/area_registry/list") { result ->
             val list = result as? org.json.JSONArray ?: return@request
             val names = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
