@@ -105,7 +105,7 @@ fun LightRoomCard(room: LightRoom, entities: Map<String, EntityState>, areaNames
     val library = LocalSceneLooks.current.library
     val sceneList = if (room.scenes.isEmpty()) room.scenes else room.scenes + library.values.filter { it.custom && room.scenes.none { s -> s.key == it.key } }.sortedBy { it.name }.map { LightScene(it.key, room.head) }
     // A light a presence sensor looks after says whether someone is in and counts down to switching it off; its line and bar are always there, so the card never changes size.
-    val presence = presenceFor(head, device, entities, LocalPresence.current)
+    val presence = rememberLivePresence(presenceFor(head, device, entities, LocalPresence.current), entities)
     val remaining = rememberRemaining(presence)
     // The room's brightness, when a sensor looking after it reads one: a bar under the presence line that opens into the last 24 hours with the card.
     val luxNow = presence?.let { luxReading(entities, it.lux) }

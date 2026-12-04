@@ -2,6 +2,7 @@ package com.churchdrive.app
 
 import com.churchdrive.app.ui.Presence
 import com.churchdrive.app.ui.parsePresence
+import com.churchdrive.app.ui.withLive
 import com.churchdrive.app.ui.presenceFraction
 import com.churchdrive.app.ui.presenceLine
 import org.json.JSONObject
@@ -79,5 +80,20 @@ class PresenceTest {
         assertEquals("Off in 7 s", presenceLine(Presence(false, 7, 30, "Front", 0L, true, "off"), 7))
         assertEquals("Off in 7 s", presenceLine(Presence(false, 7, 30, "Front", 0L, true), 7))
         assertEquals(true, parsePresence(JSONObject("""{"lights":{"light.a":{"present":true,"off_in":null,"delay":10,"sensor":"S","motion":true}}}"""), 0L)!!["light.a"]!!.motion)
+    }
+
+    @Test fun theCountdownStartsWhenTheSensorClearsNotWhenTheAnswerComes() {
+        val stale = Presence(true, null, 5, "S", receivedAt = 1000L, sensors = listOf("binary_sensor.s"))
+        // The sensor cleared at 10 000 and the app's answer still says someone is in: the countdown runs from the clearing.
+        val live = withLive(stale, sensorOn = false, clearedAt = 10_000L, now = 10_000L)!!
+        assertEquals(false, live.present)
+        assertEquals(5, live.remaining(10_000L))
+        assertEquals(3, live.remaining(12_000L))
+        // Someone is in again: it reads in, whatever the answer says.
+        val going = Presence(false, 3, 5, "S", receivedAt = 1000L)
+        assertEquals(true, withLive(going, sensorOn = true, clearedAt = null, now = 2000L)!!.present)
+        // Long after the countdown, the house's answer is used again; no sensors known: the answer is used as it is.
+        assertEquals(going, withLive(going, sensorOn = false, clearedAt = 10_000L, now = 30_000L))
+        assertEquals(going, withLive(going, sensorOn = null, clearedAt = null, now = 0L))
     }
 }
