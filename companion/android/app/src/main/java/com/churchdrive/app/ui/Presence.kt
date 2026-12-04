@@ -89,7 +89,7 @@ fun presenceFor(light: EntityState?, device: EntityState?, entities: Map<String,
 /** The lights a presence sensor looks after, kept up to date while the app is open. */
 val LocalPresence = compositionLocalOf<Map<String, Presence>> { emptyMap() }
 
-/** Asks the house for the presence of its lights every few seconds while the app is on screen. */
+/** Asks the house for the presence of its lights every few seconds (every second while somebody is in or a countdown runs) while the app is on screen. */
 @Composable
 fun rememberPresence(api: HaApi?): Map<String, Presence> {
     var state by remember { mutableStateOf<Map<String, Presence>>(emptyMap()) }
@@ -98,7 +98,8 @@ fun rememberPresence(api: HaApi?): Map<String, Presence> {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 parsePresence(api?.ask("church_drive/presence", JSONObject()), SystemClock.elapsedRealtime())?.let { state = it }
-                kotlinx.coroutines.delay(3000)
+                // Once somebody is in a room or a countdown is running, ask every second so a countdown is seen from its start (a 5 s one would be half gone by the next 3 s look).
+                kotlinx.coroutines.delay(if (state.values.any { it.present || it.offIn != null }) 1000 else 3000)
             }
         }
     }

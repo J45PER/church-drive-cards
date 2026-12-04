@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 0.205.1
+
+- The presence countdown on a light's card shows from its start: the app now asks the house every second while someone is in or a countdown runs (it was every 3 seconds).
+
 ## 0.205.0
 
 - No change you will notice (shared code gained the house check's request; the check itself is in Clive Admin).
