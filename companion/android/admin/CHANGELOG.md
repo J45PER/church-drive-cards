@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.205.2
+
+- The presence countdown on a light's card starts the moment the sensor clears (the app follows the sensors live instead of waiting to ask the house).
+
 ## 0.205.1
 
 - The presence countdown on a light's card shows from its start: the app now asks the house every second while someone is in or a countdown runs (it was every 3 seconds).

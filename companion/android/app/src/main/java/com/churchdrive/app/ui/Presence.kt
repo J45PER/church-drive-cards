@@ -33,6 +33,8 @@ import org.json.JSONObject
  */
 data class Presence(val present: Boolean, val offIn: Int?, val delay: Int, val sensor: String, val receivedAt: Long = 0L, val motion: Boolean = false, val then: String = "off",
     val lux: List<String> = emptyList(), val darkLux: Int = 30, val onlyDark: Boolean = false,
+    /** The sensors looking after the light: the app follows them live, so a countdown starts the moment the last one clears. */
+    val sensors: List<String> = emptyList(),
 ) {
     /** Seconds left until the light goes off at [now], or null when nobody has left. */
     fun remaining(now: Long): Int? = offIn?.let { (it - (now - receivedAt) / 1000).toInt().coerceAtLeast(0) }
@@ -47,6 +49,7 @@ fun parsePresence(result: Any?, receivedAt: Long): Map<String, Presence>? {
             o.optBoolean("present"), if (o.isNull("off_in")) null else o.optInt("off_in"), o.optInt("delay"), o.optString("sensor"), receivedAt, o.optBoolean("motion"),
             o.optString("then").ifBlank { "off" },
             o.optJSONArray("lux")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }.orEmpty(), o.optInt("dark_lux", 30), o.optBoolean("only_dark"),
+            o.optJSONArray("sensors")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }.orEmpty(),
         )
     }.toMap()
 }
@@ -104,6 +107,31 @@ fun rememberPresence(api: HaApi?): Map<String, Presence> {
         }
     }
     return state
+}
+
+/**
+ * [p] as the sensors say it is now: the house's answer only comes when the app asks, but a sensor's state is pushed at once, so while the sensors say someone is in
+ * it reads "in", and when the last one clears (at [clearedAt], a [SystemClock.elapsedRealtime] reading) the countdown runs from that moment, whatever the answer says.
+ */
+fun withLive(p: Presence?, sensorOn: Boolean?, clearedAt: Long?, now: Long): Presence? {
+    if (p == null || sensorOn == null) return p
+    if (sensorOn) return if (p.present) p else p.copy(present = true, offIn = null)
+    val at = clearedAt ?: return p
+    if (p.delay <= 0 || now - at > (p.delay + 2) * 1000L) return p
+    return p.copy(present = false, offIn = p.delay, receivedAt = at)
+}
+
+/** [p] followed live through its sensors' states (see [withLive]). */
+@Composable
+fun rememberLivePresence(p: Presence?, entities: Map<String, EntityState>): Presence? {
+    val on = p?.sensors?.takeIf { it.isNotEmpty() }?.let { ids -> ids.any { entities[it]?.state == "on" } }
+    var was by remember { mutableStateOf<Boolean?>(null) }
+    var clearedAt by remember { mutableStateOf<Long?>(null) }
+    if (on != was) {
+        if (was == true && on == false) clearedAt = SystemClock.elapsedRealtime() else if (on == true) clearedAt = null
+        was = on
+    }
+    return withLive(p, on, clearedAt, SystemClock.elapsedRealtime())
 }
 
 /** Counts [p] down on screen, once a second, and gives the seconds left (null when nobody has left). */

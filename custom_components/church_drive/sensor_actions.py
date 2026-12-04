@@ -138,6 +138,8 @@ class SensorActions:
                 "off_in": max(0, round(due - now)) if due is not None else None,
                 "delay": item["off_delay"] if item["off_action"] != "none" else 0,
                 "sensor": item["name"],
+                # The sensors themselves, so the app can follow them live (it hears of a sensor clearing at once, where this answer comes when it asks).
+                "sensors": list(item["sensors"]),
                 # The room's light sensors and the level below which it counts as dark, for the brightness bar on the card.
                 "lux": list(item["lux_sensors"]),
                 "dark_lux": item["dark_lux"],
