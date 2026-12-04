@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.205.1
+
+- The presence countdown on a light's card shows from its start: the app now asks the house every second while someone is in or a countdown runs (it was every 3 seconds).
+
 ## 0.205.0
 
 - The house is checked against its schedules on the hour (1am, 2am and so on), and the account panel has a **Check the house now** row for an extra check by hand. It shows when the last check ran and what it put right or left alone.
