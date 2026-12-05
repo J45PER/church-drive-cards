@@ -298,6 +298,14 @@ class HaClient(private val scope: CoroutineScope) {
         request("church_drive/tasks/recheck", timeoutMs = 8_000L) { }
     }
 
+    /**
+     * "It's off", on a "Check <device> (not responding)" task: the house removes the task and keeps the device out of the house jobs until it has been
+     * back for more than two minutes. [onDone] says whether the house took it.
+     */
+    fun confirmOff(item: String, onDone: (Boolean) -> Unit) {
+        request("church_drive/tasks/confirm_off", JSONObject().put("item", item), timeoutMs = 10_000L) { onDone(it != null) }
+    }
+
     /** Shows what was known last time until the live states arrive (and only until then). */
     fun seed(states: Map<String, EntityState>) {
         if (!_statesLoaded.value && _entities.value.isEmpty()) _entities.value = states

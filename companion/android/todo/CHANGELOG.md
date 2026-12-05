@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.210.0
+
+- A "Check <device> (not responding)" task in the house jobs now has an **It's off** button. Press it for a device that is simply switched off (My Boy Hugo's battery light): the task goes, and the device stays out of the house jobs until it has been reporting again for more than 2 minutes. If it then stops responding again, a new task is made, so a device never fills the list for good.
+
 ## 0.209.1
 
 - A place nobody has named now shows once, as the place's own name ("Jamie's", "Frasers Group"), where it showed the name twice ("Jamie's · Jamie's"). A place the person has named still reads "Work · Frasers Group".

@@ -478,6 +478,8 @@ fun HouseTasksCard(config: JSONObject, entities: Map<String, EntityState>) {
     val showAll = config.optString("show") == "all"
     val tone = toneColors(Tone.TodoHouse)
     val items = rememberTodoItems(listId, entities)
+    val api = LocalHaApi.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     EntityCard(tone.container, tone.onContainer) {
         val tasks = sortedHouseTasks(items.orEmpty().filter { !it.done }.map { it to houseTask(it) }.filter { showAll || houseTaskFor(it.second, first) })
         when {
@@ -495,6 +497,11 @@ fun HouseTasksCard(config: JSONObject, entities: Map<String, EntityState>) {
                     Text(item.summary, style = MaterialTheme.typography.bodyLarge)
                     val sub = listOf(task.kind, task.detail).filter { it.isNotBlank() }.joinToString(" · ")
                     if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = tone.onContainer.copy(alpha = 0.75f))
+                    // A device that is simply switched off: say so, and the task goes until it has been back on for a couple of minutes.
+                    if (canConfirmOff(item, task) && api != null) {
+                        androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+                        TileRow(listOf(TileItem("mdi:power", "It's off", false) { scope.launch { api.ask("church_drive/tasks/confirm_off", data("item" to item.summary)) } }), tone, tone.onContainer)
+                    }
                 }
             }
         }
