@@ -38,17 +38,12 @@ import com.churchdrive.app.house.SetupStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * Checks, every time the app is on screen, that this phone allows what the house needs to know where the person is: notifications,
- * location that is shared, precise and "all the time", and unrestricted battery use (see [PhoneSetup]). Whatever is missing shows as
- * a banner at the top of Home, and a question that walks through each in turn opens by itself once for each version of the app, so it
- * is part of using a new version. The banner stays until it is put right. How the phone is set up is also reported to the house.
- */
-@Composable
-fun PhoneSetupPrompt(settings: AccountSettings) {
-    val context = LocalContext.current
-    val store = remember { PhoneSetupStore(context) }
+/** What this phone still needs, and how to ask for each: shared by the banner on Home and the page that stops the app until it is done. */
+class PhoneSetupControl(val missing: List<SetupStep>, val state: SetupState, val asked: androidx.compose.runtime.snapshots.SnapshotStateMap<SetupStep, Int>, val ask: (SetupStep) -> Unit)
 
+@Composable
+fun rememberPhoneSetup(settings: AccountSettings): PhoneSetupControl {
+    val context = LocalContext.current
     // Android's answers come back while the app is on screen, and a trip to its settings ends back here: look again each time.
     var look by remember { mutableIntStateOf(0) }
     val owner = LocalLifecycleOwner.current
@@ -59,26 +54,10 @@ fun PhoneSetupPrompt(settings: AccountSettings) {
     }
     val state = remember(look, settings.notifyOn, settings.locationOn) { PhoneSetup.read(context, settings.notifyOn, settings.locationOn) }
     val missing = PhoneSetup.missing(state)
-    var showing by remember { mutableStateOf(false) }
     // How many times each step has been asked; one that is still refused after being asked is sent to the app's settings instead.
     val asked = remember { mutableStateMapOf<SetupStep, Int>() }
 
-    // The house is told how the phone is set up, so it can see who has allowed what (it is sent again only when it changes).
-    LaunchedEffect(state) { withContext(Dispatchers.IO) { runCatching { House.reportSetup(context) } } }
-
-    // Opens by itself once for each version of the app that finds something missing.
-    LaunchedEffect(missing.isNotEmpty()) {
-        if (PhoneSetup.dialogDue(store.askedVersion, BuildConfig.VERSION_NAME, missing)) {
-            store.askedVersion = BuildConfig.VERSION_NAME
-            showing = true
-        }
-    }
-    LaunchedEffect(missing.isEmpty()) {
-        if (missing.isEmpty()) {
-            showing = false
-            asked.clear()
-        }
-    }
+    LaunchedEffect(missing.isEmpty()) { if (missing.isEmpty()) asked.clear() }
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) settings.onNotify(true)
@@ -111,6 +90,30 @@ fun PhoneSetupPrompt(settings: AccountSettings) {
             SetupStep.Battery -> launchIntent(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         }
     }
+    return PhoneSetupControl(missing, state, asked, ::ask)
+}
+
+/**
+ * Checks, every time the app is on screen, that this phone allows what the house needs to know where the person is: notifications,
+ * location that is shared, precise and "all the time", and unrestricted battery use (see [PhoneSetup]). Whatever is missing shows as
+ * a banner at the top of Home, and a question that walks through each in turn opens by itself once for each version of the app, so it
+ * is part of using a new version. The banner stays until it is put right. How the phone is set up is also reported to the house.
+ */
+@Composable
+fun PhoneSetupPrompt(settings: AccountSettings) {
+    val context = LocalContext.current
+
+    val control = rememberPhoneSetup(settings)
+    val missing = control.missing
+    val state = control.state
+    val asked = control.asked
+    val ask = control.ask
+    var showing by remember { mutableStateOf(false) }
+
+    // The house is told how the phone is set up, so it can see who has allowed what (it is sent again only when it changes).
+    LaunchedEffect(state) { withContext(Dispatchers.IO) { runCatching { House.reportSetup(context) } } }
+
+    LaunchedEffect(missing.isEmpty()) { if (missing.isEmpty()) showing = false }
 
     if (missing.isEmpty()) return
     val tone = toneColors(Tone.Grey)

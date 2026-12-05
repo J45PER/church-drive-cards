@@ -75,4 +75,27 @@ class PhoneSetupTest {
         assertTrue(PhoneSetup.summary(listOf(SetupStep.Battery)).contains("battery"))
         assertTrue(PhoneSetup.summary(listOf(SetupStep.Battery, SetupStep.Location)).startsWith("2 settings"))
     }
+
+    @Test fun theAppStopsAtTheSetupPageWhileAnythingIsMissingUnlessPutOff() {
+        val missing = listOf(SetupStep.AlwaysLocation)
+        assertTrue(PhoneSetup.gateDue(missing, snoozedUntil = 0L, nowMs = 1000L))
+        assertFalse(PhoneSetup.gateDue(missing, snoozedUntil = 5000L, nowMs = 1000L))
+        assertTrue(PhoneSetup.gateDue(missing, snoozedUntil = 5000L, nowMs = 5000L))
+        assertFalse(PhoneSetup.gateDue(emptyList(), snoozedUntil = 0L, nowMs = 1000L))
+    }
+
+    @Test fun itCanBePutOffThreeTimesThenNoMore() {
+        assertEquals(3, PhoneSetup.skipsLeft(0))
+        assertEquals(1, PhoneSetup.skipsLeft(2))
+        assertEquals(0, PhoneSetup.skipsLeft(3))
+        assertEquals(0, PhoneSetup.skipsLeft(9))
+        assertEquals(3_600_000L, PhoneSetup.SNOOZE_SHORT_MS)
+        assertEquals(8 * 3_600_000L, PhoneSetup.SNOOZE_LONG_MS)
+    }
+
+    @Test fun everyStepSaysWhatToTapOnAndroidsOwnScreen() {
+        SetupStep.values().forEach { assertTrue(PhoneSetup.how(it).isNotBlank()) }
+        assertTrue(PhoneSetup.how(SetupStep.AlwaysLocation).contains("Allow all the time"))
+        assertTrue(PhoneSetup.how(SetupStep.PreciseLocation).contains("precise"))
+    }
 }

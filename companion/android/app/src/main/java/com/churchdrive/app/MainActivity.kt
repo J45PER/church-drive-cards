@@ -210,6 +210,16 @@ class MainActivity : ComponentActivity() {
                         val lightScenes = com.churchdrive.app.ui.rememberLightScenesState(vm.haApi)
                         // A person who is away needs an administrator's approval for some changes: the app asks the house first.
                         val approvals = com.churchdrive.app.ui.rememberApprovals(vm.haApi, isAdmin, { id -> entities[id]?.friendlyName ?: id }, vm::call)
+                        val account = com.churchdrive.app.ui.AccountSettings(
+                            notifyOn = notifyOn,
+                            locationOn = locationOn,
+                            onNotify = vm::setNotifications,
+                            onLocation = vm::setLocation,
+                            mainPhone = mainPhone,
+                            onMainPhone = vm::setMainPhone,
+                            notifyService = vm.notifyService,
+                            onCheckUpdate = vm::checkUpdateNow,
+                        )
                         CompositionLocalProvider(
                             com.churchdrive.app.ui.LocalAssistant provides assistantCtl,
                             // The Security page's status lines and base station tiles, shown on its Details pages.
@@ -246,16 +256,7 @@ class MainActivity : ComponentActivity() {
                                     integrationLoading = integrationLoading,
                                     onRefresh = vm::refresh,
                                     updateAvailable = updateAvailable,
-                                    account = AccountSettings(
-                                        notifyOn = notifyOn,
-                                        locationOn = locationOn,
-                                        onNotify = vm::setNotifications,
-                                        onLocation = vm::setLocation,
-                                        mainPhone = mainPhone,
-                                        onMainPhone = vm::setMainPhone,
-                                        notifyService = vm.notifyService,
-                                        onCheckUpdate = vm::checkUpdateNow,
-                                    ),
+                                    account = account,
                                     lights = lights,
                                     areaNames = areaNames,
                                     panels = panels,
@@ -309,6 +310,8 @@ class MainActivity : ComponentActivity() {
                                 if (shareText != null || showInbox) {
                                     com.churchdrive.app.ui.InboxDialog(shareText, shareSource, shareAutoAdd) { shareText = null; showInbox = false }
                                 }
+                                // On top of everything: the app stops here while this phone is missing a setting the house needs (it can be put off a few times).
+                                com.churchdrive.app.ui.PhoneSetupGate(account)
                             } else {
                                 LoginScreen(onSignIn = vm::signIn, onLogin = vm::login, onCode = vm::loginCode)
                             }
