@@ -358,6 +358,8 @@ class People:
                     }
                 )
             located = self._located(st)
+            # The one Church Drive phone that says where they are (none, or more than one: no single main device yet).
+            tracking_own = [ph["service"] for ph in phones if ph["own_app"] and ph["tracks"]]
             places = list(self._data.get("places", {}).get(st.entity_id, []))
             place, zone = self._place(self._nearest_zone(st), places)
             out.append(
@@ -375,6 +377,7 @@ class People:
                     "picture": st.attributes.get("entity_picture"),
                     "list": f"todo.priorities_{slugify(first)}",
                     "phones": phones,
+                    "main": tracking_own[0] if len(tracking_own) == 1 else "",
                     "located": located.isoformat() if located else None,
                     "stale": st.entity_id in self._stale,
                 }

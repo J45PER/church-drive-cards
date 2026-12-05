@@ -81,6 +81,14 @@ export async function renderManager(el, ctx, helpers, title) {
 
 const card_ = (...kids) => h('article', { class: 'card plain' }, ...kids);
 /** A person's card in their own palette (person_jamie and so on), as the apps draw them; the neutral palette for anyone without one. */
+// The one device that says where a person is: a drop-down of their Church Drive app phones (the Home Assistant app is never used, and is not shown).
+const mainDevice = (p, send) => {
+  const own = (p.phones || []).filter((ph) => ph.own_app);
+  if (!own.length) return soft(`No Church Drive app yet. A phone joins by itself when ${p.first} signs in to the Church Drive app.`);
+  return h('select', { class: 'field', 'aria-label': `Main device for ${p.first}`, onchange: (e) => e.target.value && send('church_drive/people/main_phone', { person: p.entity_id, service: e.target.value, on: true }) },
+    [p.main ? null : h('option', { value: '', selected: true }, 'Choose the main device'), ...own.map((ph) => h('option', { value: ph.service, selected: ph.service === p.main }, ph.name))]);
+};
+
 const personCard = (ctx, p, ...kids) => h('article', { class: 'tcard glow', style: toneVars(ctx, `person_${String(p.first || p.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '_')}`) }, ...kids);
 const group = (titleText, ...kids) => card_(h('h3', { class: 'title' }, titleText), ...kids);
 
@@ -181,9 +189,7 @@ const CARDS = {
             : [h('td', {}, cell(everyone, () => send('church_drive/people/assign', { kind: kind.key, on: !everyone }), `${kind.name} to everyone`)),
               ...people.map((p) => h('td', {}, canTick(kind, p) ? cell(kindGoesTo(kind, p.entity_id), () => send('church_drive/people/assign', { kind: kind.key, person: p.entity_id, on: !kindGoesTo(kind, p.entity_id) }), `${kind.name} to ${p.first || p.name}`, everyone) : h('span', { class: 'sub' }, '–')))]);
       }))))));
-    const phones = group('Phones', soft('Notifications go to the phones that are switched on.'), h('div', { class: 'grid' }, people.map((p) => h('div', { class: 'kind' },
-      h('p', { class: 'row-title' }, p.name + (p.admin ? ' · Admin' : '')), (p.phones || []).length ? chips(p.phones.map((ph) => [ph.name, ph.on, () => send('church_drive/people/phone', { person: p.entity_id, service: ph.service, on: !ph.on })])) : soft('No phones yet')))));
-    return [...tables, noticeIconsGroup(d.kinds || [], send), phones];
+    return [...tables, noticeIconsGroup(d.kinds || [], send)];
   }),
 
   'custom:people-manager-card': async (slot, ctx) => {
@@ -201,8 +207,8 @@ const CARDS = {
         const draft = editing[id];
         return personCard(ctx, p,
           h('div', { class: 'row' }, h('h3', { class: 'title', style: 'margin:0;flex:1' }, p.name), h('span', { class: 'tag' }, presenceWord(p.home, p.place, p.zone))),
-          h('p', { class: 'label' }, 'Phones'),
-          (p.phones || []).length ? chips(p.phones.map((ph) => [ph.name, ph.on, () => send('church_drive/people/phone', { person: id, service: ph.service, on: !ph.on })])) : soft(`No phones yet. They join by themselves when the Home Assistant app signs in as ${p.first}.`),
+          h('p', { class: 'label' }, 'Main device (where they are)'),
+          mainDevice(p, send),
           h('p', { class: 'label' }, 'Places'),
           !draft ? [places.length ? places.map(([z, n]) => h('p', {}, `${name(st[z]) || z} · ${n}`)) : soft(`Home is automatic. Add the places ${p.first} goes to.`),
             chips([['Edit places', false, () => { editing[id] = places; reload().then((n) => slot.replaceChildren(...n)); }]])]

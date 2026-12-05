@@ -1315,23 +1315,27 @@ async def ws_people_tracking(
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): WS_PEOPLE_MAIN_PHONE, vol.Required("service"): cv.string, vol.Required("on"): cv.boolean}
+    {vol.Required("type"): WS_PEOPLE_MAIN_PHONE, vol.Optional("person"): cv.entity_id, vol.Required("service"): cv.string, vol.Required("on"): cv.boolean}
 )
 @websocket_api.async_response
 async def ws_people_main_phone(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Make this phone the one that says where the signed-in person is (their other Church Drive phones then don't), or put it back (anyone may change their own)."""
+    """Make a phone the one that says where a person is (their other Church Drive phones then don't), or put it back. Anyone may change their own; an administrator may name the person."""
     people = _people(hass)
     if people is None:
         connection.send_error(msg["id"], "not_ready", "People and notifications aren't running")
         return
     me = people.person_for_user(connection.user.id if connection.user else None)
-    if not me:
+    person = msg.get("person") or me
+    if person != me and not (connection.user and connection.user.is_admin):
+        connection.send_error(msg["id"], "unauthorized", "Only an administrator can change someone else's phone")
+        return
+    if not person:
         connection.send_error(msg["id"], "no_person", "This login isn't linked to a person")
         return
     try:
-        await people.async_set_main_phone(me, msg["service"], msg["on"])
+        await people.async_set_main_phone(person, msg["service"], msg["on"])
     except ValueError as err:
         connection.send_error(msg["id"], "not_found", str(err))
         return
