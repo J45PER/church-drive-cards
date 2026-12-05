@@ -71,6 +71,7 @@ import com.churchdrive.app.ui.Tone
 import com.churchdrive.app.ui.ToneColors
 import com.churchdrive.app.ui.ShoppingList
 import com.churchdrive.app.ui.houseTask
+import com.churchdrive.app.ui.canConfirmOff
 import com.churchdrive.app.ui.houseTaskHaPath
 import com.churchdrive.app.ui.houseTaskPage
 import com.churchdrive.app.ui.isStepsTask
@@ -271,7 +272,7 @@ private fun TaskCard(vm: TodoModel, section: TodoSection) {
                 open.isEmpty() -> Text(if (section == TodoSection.House) "Nothing from the house right now." else "All done", style = MaterialTheme.typography.titleMedium)
             }
             open.forEach { item ->
-                if (section == TodoSection.House) HouseRow(item, houseTask(item), tone) { ChurchDriveLinkOpen(context, item, vm.houseAddress) } else TaskRow(item, tone, onEdit = { editing = item }) { vm.setDone(section, item, true) }
+                if (section == TodoSection.House) HouseRow(item, houseTask(item), tone, onOff = { vm.confirmOff(item) }) { ChurchDriveLinkOpen(context, item, vm.houseAddress) } else TaskRow(item, tone, onEdit = { editing = item }) { vm.setDone(section, item, true) }
             }
             // Finished tasks, kept out of the way until asked for; tick one to bring it back.
             val finished = items.orEmpty().filter { it.done }
@@ -549,7 +550,7 @@ private fun TaskRow(item: TodoItem, tone: ToneColors, onEdit: () -> Unit, onTick
 
 /** A job the house spotted: it clears itself once sorted, so it has no tick. */
 @Composable
-private fun HouseRow(item: TodoItem, task: HouseTask, tone: ToneColors, onOpen: () -> Unit) {
+private fun HouseRow(item: TodoItem, task: HouseTask, tone: ToneColors, onOff: () -> Unit, onOpen: () -> Unit) {
     // Tap a job to go to the part of the house it is about: the device's page in the Church Drive app, or Home Assistant.
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open the device") { onOpen() }.padding(vertical = 4.dp)) {
         Icon(androidx.compose.ui.res.painterResource(com.churchdrive.core.R.drawable.cd_house), contentDescription = null, tint = tone.onContainer)
@@ -557,6 +558,11 @@ private fun HouseRow(item: TodoItem, task: HouseTask, tone: ToneColors, onOpen: 
             Text(item.summary, style = MaterialTheme.typography.bodyLarge)
             val sub = listOf(task.kind, task.detail).filter { it.isNotBlank() }.joinToString(" · ")
             if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = tone.onContainer.copy(alpha = 0.75f))
+            // A device that is simply switched off: say so, and the task goes until it has been back on for a couple of minutes.
+            if (canConfirmOff(item, task)) {
+                Spacer(Modifier.height(8.dp))
+                com.churchdrive.app.ui.TileRow(listOf(com.churchdrive.app.ui.TileItem("mdi:power", "It's off", false, true, onOff)), tone, tone.onContainer)
+            }
         }
     }
 }

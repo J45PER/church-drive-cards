@@ -460,6 +460,12 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
         changed(id)
     }
 
+    /** "It's off" on a not-responding house task: it goes from the list now, and stays gone until the device has been back for a couple of minutes. */
+    fun confirmOff(item: TodoItem) {
+        loaded[HOUSE_LIST] = loaded[HOUSE_LIST].orEmpty().filter { it.uid != item.uid }
+        client.confirmOff(item.summary) { changed(HOUSE_LIST) }
+    }
+
     /** Ticks a task off from the highlights card, whichever list it is on. */
     fun tickByUid(list: String, uid: String) {
         loaded[list] = loaded[list].orEmpty().map { if (it.uid == uid) it.copy(done = true) else it }

@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 0.210.0
+
+- Shared code changed (the house jobs card gains an It's off button); nothing else new here.
+
 ## 0.209.1
 
 - A place nobody has named now shows once, as the place's own name ("Jamie's", "Frasers Group"), where it showed the name twice ("Jamie's · Jamie's"). A place the person has named still reads "Work · Frasers Group".

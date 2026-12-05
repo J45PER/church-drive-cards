@@ -85,6 +85,10 @@ fun taskLine(item: TodoItem, now: LocalDateTime = LocalDateTime.now()): String {
 /** A job the house spotted: its kind, detail, who it's for and an icon, from the item's description. */
 data class HouseTask(val kind: String, val detail: String, val who: String, val icon: String)
 
+/** Whether a house task is "Check <device> (not responding)", which can be marked as off. */
+fun canConfirmOff(item: TodoItem, task: HouseTask): Boolean =
+    task.kind == "Devices not responding" && item.summary.startsWith("Check ") && item.summary.endsWith(" (not responding)")
+
 fun houseTask(item: TodoItem): HouseTask {
     val parts = item.description.orEmpty().split(" · ")
     val last = parts.lastOrNull().orEmpty()
