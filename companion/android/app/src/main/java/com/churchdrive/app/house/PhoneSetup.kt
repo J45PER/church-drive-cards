@@ -99,6 +99,24 @@ object PhoneSetup {
         SetupStep.Battery -> "battery use"
     }
 
+    /** What to tap on the Android screen the button opens: Android does not let an app highlight another app's settings, so the words are given here. */
+    fun how(step: SetupStep): String = when (step) {
+        SetupStep.Notifications -> "Tap Allow."
+        SetupStep.Location -> "Tap Allow while using the app."
+        SetupStep.PreciseLocation -> "Turn on Use precise location."
+        SetupStep.AlwaysLocation -> "Choose Allow all the time (Settings, Permissions, Location, Church Drive)."
+        SetupStep.Battery -> "Set Battery to Unrestricted (Settings, Apps, Church Drive, Battery)."
+    }
+
+    /** The app stops at its set-up page while anything is missing, except for the time the person has put it off. */
+    const val MAX_SKIPS = 3
+    const val SNOOZE_SHORT_MS = 3_600_000L
+    const val SNOOZE_LONG_MS = 8 * 3_600_000L
+
+    fun gateDue(missing: List<SetupStep>, snoozedUntil: Long, nowMs: Long): Boolean = missing.isNotEmpty() && nowMs >= snoozedUntil
+
+    fun skipsLeft(skips: Int): Int = (MAX_SKIPS - skips).coerceAtLeast(0)
+
     const val DAY_MS = 24 * 3_600_000L
 }
 
@@ -128,4 +146,12 @@ class PhoneSetupStore(context: Context) {
     var lastReportAt: Long
         get() = prefs.getLong("last_report_at", 0L)
         set(v) = prefs.edit().putLong("last_report_at", v).apply()
+
+    /** How many times the person has put the set-up page off since it last had nothing missing, and until when (epoch ms). */
+    var skips: Int
+        get() = prefs.getInt("skips", 0)
+        set(v) = prefs.edit().putInt("skips", v).apply()
+    var snoozedUntil: Long
+        get() = prefs.getLong("snoozed_until", 0L)
+        set(v) = prefs.edit().putLong("snoozed_until", v).apply()
 }

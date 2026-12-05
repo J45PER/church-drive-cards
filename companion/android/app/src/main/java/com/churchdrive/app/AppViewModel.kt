@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.churchdrive.app.ha.ConnectionState
 import com.churchdrive.app.ha.EntityState
+import com.churchdrive.app.ha.withReachableGroups
 import com.churchdrive.app.ha.HaAuth
 import com.churchdrive.app.ha.HaClient
 import com.churchdrive.app.ha.IconPack
@@ -20,7 +21,10 @@ import com.churchdrive.app.ui.PanelSpec
 import com.churchdrive.app.ui.LightLayout
 import com.churchdrive.app.ui.SceneLooks
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
 
@@ -29,7 +33,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val client = HaClient(viewModelScope)
 
     val connection: StateFlow<ConnectionState> = client.connection
-    val entities: StateFlow<Map<String, EntityState>> = client.entities
+    /** The house's states, with a room of lights read as off when only lights that can't be reached are holding it on (see [withReachableGroups]). */
+    val entities: StateFlow<Map<String, EntityState>> = client.entities.map { withReachableGroups(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
     val userName: StateFlow<String?> = client.userName
     val refreshing: StateFlow<Boolean> = client.refreshing
     val restarting: StateFlow<Boolean> = client.restarting

@@ -1,5 +1,10 @@
 # Church Drive Satellites: changelog
 
+## 0.208.0
+
+- The app stops at a **Set up this phone** page while location, precise, "all the time", battery use or notifications is missing; it can be put off for 1 or 8 hours three times, then stays until fixed.
+- A Hue room or zone reads off when only unreachable lights are holding it on.
+
 ## 0.207.0
 
 - People cards in Clive Admin: **Main device (where they are)** is a drop-down of the person's Church Drive phones (the Home Assistant app's phones are no longer shown), and the Notifications page no longer lists phones.
