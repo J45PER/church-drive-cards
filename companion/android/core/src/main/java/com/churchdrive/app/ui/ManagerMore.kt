@@ -571,6 +571,8 @@ fun peopleRows(entities: Map<String, EntityState>, registry: Registry): List<Per
 /** The word and colour for where a person is: Home, a named place (At work · School), Away or Unknown. */
 fun presencePill(state: String, place: String?, zone: String?): Pair<String, Tone> = when {
     state == "home" -> "Home" to Tone.Green
+    // A place the person has not named comes with the place's own name as both words ("Jamie's · Jamie's"): show it once.
+    !place.isNullOrBlank() && !zone.isNullOrBlank() && place.trim().equals(zone.trim(), ignoreCase = true) -> zone.trim() to Tone.Teal
     !place.isNullOrBlank() && !zone.isNullOrBlank() -> "${presetLabel(place)} · $zone" to Tone.Teal
     state == "not_home" -> "Away" to Tone.Grey
     state == "unknown" || state == "unavailable" -> "Unknown" to Tone.Amber
