@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.210.1
+
+- The **It's off** button now shows only on a not-responding task that says "offline since" (a device that has been offline for a while, such as My Boy Hugo), not on one the device check flagged (the Bedroom Fan or Air Purifier after a restart), which clears itself.
+
 ## 0.210.0
 
 - A "Check <device> (not responding)" task in the house jobs now has an **It's off** button. Press it for a device that is simply switched off (My Boy Hugo's battery light): the task goes, and the device stays out of the house jobs until it has been reporting again for more than 2 minutes. If it then stops responding again, a new task is made, so a device never fills the list for good.

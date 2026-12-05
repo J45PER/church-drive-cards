@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 0.210.1
+
+- Shared code changed (when the It's off button shows); nothing else new here.
+
 ## 0.210.0
 
 - Shared code changed (the house jobs card gains an It's off button); nothing else new here.
