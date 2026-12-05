@@ -57,3 +57,23 @@ fun data(vararg pairs: Pair<String, Any>): JSONObject = JSONObject().apply { pai
  * for a JSON null, which is how a name of `null` once showed up on screen.)
  */
 fun JSONObject.text(key: String): String? = if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
+
+/**
+ * A room or zone of lights (Hue's, which list their lights in `entity_id`) is on while the bridge says so, and the bridge counts a light that has gone
+ * unreachable as on, as it was when it last answered: a lamp left unplugged held its room on for days. Here a group whose reachable lights are all off
+ * reads off, as long as some of its lights are unreachable. A group whose lights are all unreachable is left as it is, and so is everything else.
+ */
+fun withReachableGroups(entities: Map<String, EntityState>): Map<String, EntityState> {
+    var out: MutableMap<String, EntityState>? = null
+    for ((id, e) in entities) {
+        if (e.state != "on" || !id.startsWith("light.")) continue
+        val ids = e.attributes.optJSONArray("entity_id") ?: continue
+        val members = (0 until ids.length()).map { ids.optString(it) }.filter { it.startsWith("light.") }.mapNotNull { entities[it] }
+        val reachable = members.filter { it.available }
+        if (reachable.isEmpty() || reachable.size == members.size || reachable.any { it.state == "on" }) continue
+        if (out == null) out = entities.toMutableMap()
+        out[id] = e.copy(state = "off")
+    }
+    return out ?: entities
+}
+

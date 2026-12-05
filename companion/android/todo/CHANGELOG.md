@@ -6,6 +6,7 @@ Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newe
 ## 0.208.0
 
 - The app stops at a **Set up this phone** page while location, precise, "all the time", battery use or notifications is missing; it can be put off for 1 or 8 hours three times, then stays until fixed.
+- A Hue room or zone reads off when only unreachable lights are holding it on.
 
 ## 0.207.0
 
