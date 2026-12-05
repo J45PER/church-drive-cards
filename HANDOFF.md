@@ -173,6 +173,7 @@ HACS as an integration. It does two jobs:
     with the entity id). The phone app and Clive Admin hide what the signed-in person may not see (`DeviceAccess.kt`, from `auth/current_user`'s id and the person
     entity's `user_id`). Clive: the media players are not exposed to Assist; `script.clive_media_control` (`church_drive.media_control`) and `script.clive_media_status`
     (`church_drive.media_status`) check the asker (`call.context.user_id`) against the same lists.
+  - **My main phone** (0.206.0): Settings in the Church Drive app, shown with more than one Church Drive phone; `church_drive/people/main_phone` {service, on} (anyone, for themselves) leaves only that phone in the person's device trackers (off: all their Church Drive phones), so a tablet left elsewhere can't move the person. Read from `church_drive/people` (`mainPhoneState`).
   - **Phone locations** (v0.38.0): each phone in People manager › Phones has Alerts and
     **Location** switches. Location is the person's own device trackers (Settings › People), set
     with `church_drive/people/tracking` {person, tracker, on}; the phones list is now the

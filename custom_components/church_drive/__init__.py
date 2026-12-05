@@ -225,6 +225,7 @@ from .const import (
     WS_PEOPLE_ACCESS,
     WS_PEOPLE_SETTINGS,
     WS_PEOPLE_TRACKING,
+    WS_PEOPLE_MAIN_PHONE,
     WS_SCENE_DELETE,
     WS_SCENE_LOOK,
     WS_SCENE_PREVIEW,
@@ -1311,6 +1312,30 @@ async def ws_people_tracking(
         connection.send_error(msg["id"], "not_found", str(err))
         return
     connection.send_result(msg["id"], {"people": people.people()})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): WS_PEOPLE_MAIN_PHONE, vol.Required("service"): cv.string, vol.Required("on"): cv.boolean}
+)
+@websocket_api.async_response
+async def ws_people_main_phone(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Make this phone the one that says where the signed-in person is (their other Church Drive phones then don't), or put it back (anyone may change their own)."""
+    people = _people(hass)
+    if people is None:
+        connection.send_error(msg["id"], "not_ready", "People and notifications aren't running")
+        return
+    me = people.person_for_user(connection.user.id if connection.user else None)
+    if not me:
+        connection.send_error(msg["id"], "no_person", "This login isn't linked to a person")
+        return
+    try:
+        await people.async_set_main_phone(me, msg["service"], msg["on"])
+    except ValueError as err:
+        connection.send_error(msg["id"], "not_found", str(err))
+        return
+    connection.send_result(msg["id"], {"people": people.people(), "me": me})
 
 
 @websocket_api.websocket_command(
@@ -2584,7 +2609,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         )
         for command in (
             ws_tasks_recheck, ws_house_check, ws_house_check_run, ws_library, ws_saved_colours, ws_saved_colours_set, ws_light_scenes, ws_light_scenes_set, ws_approvals, ws_approvals_gate, ws_approvals_request, ws_approvals_answer, ws_approvals_cancel, ws_approvals_set, ws_layout, ws_layout_set, ws_hybrids, ws_hybrid_save, ws_hybrid_delete, ws_light_role_set, ws_presence, ws_lux_history, ws_airer, ws_airer_start, ws_airer_stop, ws_airer_duration, ws_airer_answer, ws_airer_set, ws_airer_dismiss, ws_airer_reset, ws_icons, ws_icon_set, ws_watch, ws_watch_set, ws_colours, ws_colours_set, ws_manager_whoami, ws_manager_propose, ws_manager_proposals, ws_manager_resolve, ws_manager_versions, ws_manager_design, ws_manager_groups_set, ws_scene_save, ws_scene_look, ws_scene_delete, ws_scene_preview, ws_people, ws_people_assign, ws_people_icon, ws_people_mine, ws_notices_missed, ws_people_phone,
-            ws_people_places, ws_people_cars, ws_people_access, ws_people_tracking, ws_people_settings, ws_camera_events, ws_camera_settings, ws_camera_links, ws_camera_link_set, ws_camera_alert_set, ws_maps, ws_maps_search, ws_assist_info,
+            ws_people_places, ws_people_cars, ws_people_access, ws_people_tracking, ws_people_main_phone, ws_people_settings, ws_camera_events, ws_camera_settings, ws_camera_links, ws_camera_link_set, ws_camera_alert_set, ws_maps, ws_maps_search, ws_assist_info,
             ws_inbox, ws_inbox_submit, ws_inbox_confirm, ws_inbox_dismiss, ws_reminders, ws_reminder_set, ws_task_alerts, ws_task_alert_set,
             ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
