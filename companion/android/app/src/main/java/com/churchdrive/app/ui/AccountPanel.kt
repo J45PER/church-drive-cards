@@ -67,6 +67,9 @@ class AccountSettings(
     val locationOn: Boolean,
     val onNotify: (Boolean) -> Unit,
     val onLocation: (Boolean) -> Unit,
+    /** Whether this phone is the only one of the person's phones that says where they are; null when they have just the one. */
+    val mainPhone: Boolean? = null,
+    val onMainPhone: (Boolean) -> Unit = {},
     /** The notify service for this phone, shown to administrators for testing. */
     val notifyService: String?,
     val onCheckUpdate: ((Boolean) -> Unit) -> Unit,
@@ -332,6 +335,11 @@ private fun SettingsPage(settings: AccountSettings, isAdmin: Boolean, onBack: ()
                         }
                     })
                 },
+            )
+            if (settings.locationOn && settings.mainPhone != null) PanelRow(
+                CdVectors.Pin, "My main phone",
+                "Only this phone says where you are. Your other phones with the app stop doing it, so a tablet left somewhere can't put you there.",
+                trailing = { AppSwitch(checked = settings.mainPhone == true, onCheckedChange = { on -> settings.onMainPhone(on) }) },
             )
             // Google push is the house's own setup (its key lives in Home Assistant), so only administrators see it. Every phone
             // still gives the house its token by itself (House.sync); this row is just the status and a way to try again.

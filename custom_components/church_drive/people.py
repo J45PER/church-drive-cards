@@ -505,6 +505,29 @@ class People:
         await coll.async_update_item(item["id"], {"device_trackers": trackers})
         self._changed()
 
+    async def async_set_main_phone(self, person: str, service: str, on: bool) -> None:
+        """Make one of a person's Church Drive phones the only one that says where they are (on), or let all of their Church Drive phones say it again (off).
+        Phones with the Home Assistant app are left as they are: where someone is already comes only from the Church Drive app."""
+        from homeassistant.components.person import DOMAIN as PERSON
+
+        phones = next((x["phones"] for x in self.people() if x["entity_id"] == person), [])
+        own = [p for p in phones if p["own_app"]]
+        phone = next((p for p in own if p["service"] == service), None)
+        if phone is None:
+            raise ValueError("That isn't one of this person's Church Drive phones")
+        coll = _person_collection(self.hass, PERSON)
+        if coll is None:
+            raise ValueError("The Person integration isn't ready yet")
+        entry = er.async_get(self.hass).async_get(person)
+        item = next((i for i in coll.async_items() if entry is not None and i.get("id") == entry.unique_id), None)
+        if item is None:
+            raise ValueError(f"{person} isn't a person made in the app")
+        ours = {p["tracker"] for p in own}
+        trackers = [t for t in item.get("device_trackers") or [] if t not in ours]
+        trackers += [phone["tracker"]] if on else [p["tracker"] for p in own]
+        await coll.async_update_item(item["id"], {"device_trackers": trackers})
+        self._changed()
+
     async def async_set_stale_hours(self, hours: float) -> None:
         self._data["stale_hours"] = max(1.0, min(72.0, float(hours)))
         await self._async_save()

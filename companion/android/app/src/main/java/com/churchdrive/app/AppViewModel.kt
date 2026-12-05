@@ -112,6 +112,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         com.churchdrive.app.house.House.sync(appContext)
     }
 
+    /** Whether this phone is the only one of the person's Church Drive phones that says where they are (null: they have one, so nothing to choose). */
+    private val _mainPhone = MutableStateFlow<Boolean?>(null)
+    val mainPhone: StateFlow<Boolean?> = _mainPhone
+
+    /** Asks the house which of the person's phones say where they are. */
+    fun refreshMainPhone() {
+        client.request("church_drive/people", org.json.JSONObject()) { _mainPhone.value = com.churchdrive.app.ui.mainPhoneState(it, notifyService) }
+    }
+
+    /** Makes this phone the only one that says where the person is (or lets all of their Church Drive phones say it again). */
+    fun setMainPhone(on: Boolean) {
+        val service = notifyService ?: return
+        client.request("church_drive/people/main_phone", org.json.JSONObject().put("service", service).put("on", on)) {
+            if (it != null) _mainPhone.value = com.churchdrive.app.ui.mainPhoneState(it, service) else refreshMainPhone()
+        }
+    }
+
     /** The notify service for this phone (for an administrator to test with), once it's registered with Home Assistant. */
     val notifyService: String?
         get() = session.deviceName?.let { com.churchdrive.app.ha.MobileApp.notifyService(it) }

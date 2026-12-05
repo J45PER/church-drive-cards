@@ -189,6 +189,8 @@ class MainActivity : ComponentActivity() {
                         val updateAvailable by vm.updateAvailable.collectAsStateWithLifecycle()
                         val notifyOn by vm.notifyOn.collectAsStateWithLifecycle()
                         val locationOn by vm.locationOn.collectAsStateWithLifecycle()
+                        val mainPhone by vm.mainPhone.collectAsStateWithLifecycle()
+                        androidx.compose.runtime.LaunchedEffect(statesLoaded) { if (statesLoaded) vm.refreshMainPhone() }
                         val lights by vm.lights.collectAsStateWithLifecycle()
                         val sceneLooks by vm.sceneLooks.collectAsStateWithLifecycle()
                         val panels by vm.panels.collectAsStateWithLifecycle()
@@ -249,6 +251,8 @@ class MainActivity : ComponentActivity() {
                                         locationOn = locationOn,
                                         onNotify = vm::setNotifications,
                                         onLocation = vm::setLocation,
+                                        mainPhone = mainPhone,
+                                        onMainPhone = vm::setMainPhone,
                                         notifyService = vm.notifyService,
                                         onCheckUpdate = vm::checkUpdateNow,
                                     ),
