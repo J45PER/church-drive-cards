@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.14-ring.5
+
+- Fixes the Ring sign-in ("auth request failed with status 406: 406 Not Acceptable"), in the add-on's web page and for every stream.
+  go2rtc sent the same fixed hardware id from every install, and Ring now refuses that one id with 406 before it looks at any password or
+  token (upstream go2rtc issue #2096, open since February 2026). Each sign-in now makes its own random id, which is kept inside the refresh
+  token. Streams signed in before this have the refused id in their token, so they sign in again once (Add, Ring in the web page).
 ## 1.9.14-ring.4
 
 - More Ring logging (with `log: ring: debug`): the peer connection's state changes, when the signalling

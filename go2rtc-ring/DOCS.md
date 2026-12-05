@@ -1,11 +1,13 @@
 # go2rtc (Church Drive, Ring fix)
 
 The go2rtc used for the Ring cameras and doorbell here; a drop-in replacement for the official go2rtc add-on and for go2rtc-hevc-fix (which it replaced). It is
-go2rtc **1.9.14**, built from source on your device, with two patches:
+go2rtc **1.9.14**, built from source on your device, with three patches:
 
 1. **HEVC aggregation packets** (upstream go2rtc PR #2296): the same patch as go2rtc-hevc-fix.
 2. **Ring signalling fix** (`go2rtc-ring.patch`), for the Ring *battery* cameras that go2rtc's Ring
    source never starts (it waits for Ring forever, with nothing in the log).
+3. **Ring sign-in fix** (`go2rtc-ring-hid.patch`): go2rtc sent one fixed hardware id from every install, and Ring now
+   answers it with "406 Not Acceptable" (upstream issue #2096). Each sign-in makes its own random id, kept in the refresh token.
 
 ## What the Ring patch changes
 
