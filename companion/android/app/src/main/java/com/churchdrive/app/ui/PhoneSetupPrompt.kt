@@ -34,6 +34,7 @@ import com.churchdrive.app.house.House
 import com.churchdrive.app.house.Permissions
 import com.churchdrive.app.house.PhoneSetup
 import com.churchdrive.app.house.PhoneSetupStore
+import com.churchdrive.app.house.SetupState
 import com.churchdrive.app.house.SetupStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
