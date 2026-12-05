@@ -29,6 +29,13 @@ class ManagerCardsTest {
     }
 
     @Test
+    fun aPlaceNobodyNamedIsShownOnce() {
+        assertEquals("Jamie's" to Tone.Teal, presencePill("Jamie's", "Jamie's", "Jamie's"))
+        assertEquals("Frasers Group" to Tone.Teal, presencePill("Frasers Group", "Frasers Group", "Frasers Group"))
+        assertEquals("Frasers Group" to Tone.Teal, presencePill("Frasers Group", "frasers group", "Frasers Group"))
+    }
+
+    @Test
     fun peopleComeWithTheirPhonesAndBatteries() {
         val registry = Registry(
             mapOf("device_tracker.ann_phone" to "dev1", "sensor.ann_phone_battery_level" to "dev1"),
