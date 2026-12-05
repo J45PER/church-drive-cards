@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.209.0
+
+- Clive's pictures and links, and the nudges that refresh pages, now reach phones signed in as someone who is not an administrator (they were refused before). The house needs its Church Drive update and a restart for this; until then the app asks the old way.
+
 ## 0.208.0
 
 - The app stops at a **Set up this phone** page while location, precise, "all the time", battery use or notifications is missing; it can be put off for 1 or 8 hours three times, then stays until fixed.
