@@ -314,12 +314,18 @@ class HaClient(private val scope: CoroutineScope) {
         val id = id()
         subscriptions[id] = onEvent
         val msg = JSONObject(params.toString()).put("id", id).put("type", type)
-        if (!ws.send(msg.toString())) {
+        val live = liveEventsMessage(msg)
+        if (live != null) liveFallback[id] = msg
+        if (!ws.send((live ?: msg).toString())) {
             subscriptions.remove(id)
+            liveFallback.remove(id)
             return -1
         }
         return id
     }
+
+    /** What to send in place of a `subscribe_events` for one of Church Drive's own events (see [liveEventsMessage]), kept in case the house can't do it. */
+    private val liveFallback = java.util.concurrent.ConcurrentHashMap<Int, JSONObject>()
 
     /**
      * Sends a piece of microphone audio (16 kHz, 16-bit, mono) to a running voice pipeline: a binary message that starts with the
@@ -371,6 +377,7 @@ class HaClient(private val scope: CoroutineScope) {
                     pending.clear()
                     lost.forEach { it(null) }
                     subscriptions.clear()
+                    liveFallback.clear()
                     colourRevision = null
                     lastSyncAt = 0L
                     _statesLoaded.value = false
@@ -398,6 +405,10 @@ class HaClient(private val scope: CoroutineScope) {
                     webSocket.close(1000, null)
                 }
                 "result" -> {
+                    // A Church Drive event the house would not hand over through its own command (an older house has none): ask for it the usual way.
+                    val resultId = msg.optInt("id")
+                    val original = liveFallback.remove(resultId)
+                    if (original != null && !msg.optBoolean("success")) { webSocket.send(original.toString()); return }
                     val callback = pending.remove(msg.optInt("id"))
                     if (callback != null) {
                         val ok = msg.optBoolean("success")
@@ -502,4 +513,15 @@ class HaClient(private val scope: CoroutineScope) {
             (0 until arr.length()).map { EntityState.fromJson(arr.getJSONObject(it)) }
                 .associateBy { it.entityId }
     }
+}
+
+/**
+ * A `subscribe_events` for one of Church Drive's own events, as the house's own `church_drive/subscribe` command, or null for anything else. Home Assistant
+ * lets only administrators subscribe to events of its own choosing, so everybody else was refused Clive's pictures and the page-changed nudges; the
+ * Church Drive command hands them over to whoever is signed in. The reply and the events it sends are the same either way.
+ */
+fun liveEventsMessage(msg: JSONObject): JSONObject? {
+    if (msg.optString("type") != "subscribe_events") return null
+    if (!msg.optString("event_type").startsWith("church_drive_")) return null
+    return JSONObject(msg.toString()).put("type", "church_drive/subscribe")
 }
