@@ -1,0 +1,63 @@
+diff --git a/pkg/ring/api.go b/pkg/ring/api.go
+index ea7c95a..c38fbe5 100644
+--- a/pkg/ring/api.go
++++ b/pkg/ring/api.go
+@@ -2,7 +2,7 @@ package ring
+ 
+ import (
+ 	"bytes"
+-	"crypto/sha256"
++	"crypto/rand"
+ 	"encoding/base64"
+ 	"encoding/hex"
+ 	"encoding/json"
+@@ -680,10 +680,19 @@ func encodeAuthConfig(config *AuthConfig) string {
+ 	return base64.StdEncoding.EncodeToString(jsonBytes)
+ }
+ 
++// generateHardwareID makes a new random hardware id (a version 4 UUID, as the Ring app sends) for each
++// sign-in. It used to be the same fixed value for every go2rtc install, and Ring now answers that one
++// value with "406 Not Acceptable" before it looks at any login, so nobody could sign in. The id is
++// kept inside the refresh token, so a signed-in stream keeps the id it signed in with.
+ func generateHardwareID() string {
+-	h := sha256.New()
+-	h.Write([]byte("ring-client-go2rtc"))
+-	return hex.EncodeToString(h.Sum(nil)[:16])
++	b := make([]byte, 16)
++	if _, err := rand.Read(b); err != nil {
++		panic(err)
++	}
++	b[6] = b[6]&0x0f | 0x40
++	b[8] = b[8]&0x3f | 0x80
++	h := hex.EncodeToString(b)
++	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
+ }
+ 
+ func interfaceSlice(slice interface{}) []CameraData {
+diff --git a/pkg/ring/hardware_id_test.go b/pkg/ring/hardware_id_test.go
+new file mode 100644
+index 0000000..792dc12
+--- /dev/null
++++ b/pkg/ring/hardware_id_test.go
+@@ -0,0 +1,21 @@
++package ring
++
++import (
++	"regexp"
++	"testing"
++)
++
++func TestGenerateHardwareID(t *testing.T) {
++	uuid := regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
++	seen := map[string]bool{}
++	for i := 0; i < 50; i++ {
++		id := generateHardwareID()
++		if !uuid.MatchString(id) {
++			t.Fatalf("not a version 4 uuid: %q", id)
++		}
++		if seen[id] {
++			t.Fatalf("hardware id repeated: %q", id)
++		}
++		seen[id] = true
++	}
++}
