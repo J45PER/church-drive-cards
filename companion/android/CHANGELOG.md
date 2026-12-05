@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.207.0
+
+- People cards in Clive Admin: **Main device (where they are)** is a drop-down of the person's Church Drive phones (the Home Assistant app's phones are no longer shown), and the Notifications page no longer lists phones.
+
 ## 0.206.0
 
 - **My main phone** in Settings: makes this phone the only one that says where you are, so a tablet left somewhere else can't put you there (shown when you have more than one phone or tablet with the app).

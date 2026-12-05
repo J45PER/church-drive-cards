@@ -1,5 +1,9 @@
 package com.churchdrive.app.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,7 +41,7 @@ private fun JSONArray?.objects(): List<JSONObject> = (0 until (this?.length() ?:
 
 // ---------------------------------------------------------------------------------------------- Notifications
 
-/** Each person: their phones (switch alerts on and off) and their places, with the names they give them. */
+/** Each person: their main device (the one that says where they are) and their places, with the names they give them. */
 @Composable
 fun PeoplePage(entities: Map<String, EntityState>, registry: Registry) {
     val rev = entities["sensor.church_drive_people"]?.let { "${it.attributes.opt("rev")}|${it.state}" }
@@ -56,14 +60,21 @@ fun PeoplePage(entities: Map<String, EntityState>, registry: Registry) {
                     Text(p.optString("name"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     Text(word, color = toneColors(tone).accent, style = MaterialTheme.typography.labelLarge)
                 }
-                Text("Phones", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val phones = p.optJSONArray("phones").objects()
-                if (phones.isEmpty()) Text("No phones yet. They join by themselves when the Home Assistant app signs in as ${p.optString("first")}.", style = MaterialTheme.typography.bodySmall)
-                Choices(phones.map { ph ->
-                    TileItem("mdi:cellphone", ph.optString("name"), ph.optBoolean("on")) {
-                        view.send("church_drive/people/phone", data("person" to id, "service" to ph.optString("service"), "on" to !ph.optBoolean("on")))
+                // The one device that says where they are: a drop-down of their Church Drive app phones (the Home Assistant app is never used, and is not shown).
+                Text("Main device (where they are)", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val own = p.optJSONArray("phones").objects().filter { it.optBoolean("own_app") }
+                if (own.isEmpty()) Text("No Church Drive app yet. A phone joins by itself when ${p.optString("first")} signs in to the Church Drive app.", style = MaterialTheme.typography.bodySmall)
+                else {
+                    var open by remember(id) { mutableStateOf(false) }
+                    val main = p.optString("main")
+                    Text(own.firstOrNull { it.optString("service") == main }?.optString("name") ?: "Choose the main device",
+                        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.clip(CircleShape).clickable { open = true }.padding(horizontal = 12.dp, vertical = 6.dp))
+                    if (open) PickDialog("Main device for ${p.optString("first")}", own.map { it.optString("service") }, main.ifBlank { null },
+                        { svc -> own.first { it.optString("service") == svc }.optString("name") }, { open = false }) { svc ->
+                        view.send("church_drive/people/main_phone", data("person" to id, "service" to svc, "on" to true))
                     }
-                }, teal, perRow = 2)
+                }
                 Text("Places", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val draft = editing
                 if (draft == null) {

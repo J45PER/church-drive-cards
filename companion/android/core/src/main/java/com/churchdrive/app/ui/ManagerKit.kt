@@ -204,7 +204,7 @@ fun ManagerNote(text: String) {
     }
 }
 
-/** Who gets each kind of notification, and which of each person's phones. */
+/** Who gets each kind of notification (each phone's own Notifications switch is in the Church Drive app's Settings). */
 @Composable
 fun NotificationsPage(entities: Map<String, EntityState>) {
     val rev = entities["sensor.church_drive_people"]?.let { "${it.attributes.opt("rev")}|${it.state}" }
@@ -236,23 +236,6 @@ fun NotificationsPage(entities: Map<String, EntityState>) {
                             }, purple, enabled = !everyone)
                         }
                     }
-                }
-            }
-        }
-        val neutral = toneColors(Tone.Grey)
-        EntityCard(neutral.container, neutral.onContainer) {
-            Text("Phones", style = MaterialTheme.typography.titleMedium)
-            Text("Notifications go to the phones that are switched on.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            people.forEach { p ->
-                val phones = p.optJSONArray("phones").objects()
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(p.optString("name") + if (p.optBoolean("admin")) " · Admin" else "", style = MaterialTheme.typography.bodyLarge)
-                    if (phones.isEmpty()) Text("No phones yet", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Choices(phones.map { ph ->
-                        TileItem("mdi:cellphone", ph.optString("name"), ph.optBoolean("on")) {
-                            view.send("church_drive/people/phone", data("person" to p.optString("entity_id"), "service" to ph.optString("service"), "on" to !ph.optBoolean("on")))
-                        }
-                    }, purple, perRow = 2)
                 }
             }
         }
