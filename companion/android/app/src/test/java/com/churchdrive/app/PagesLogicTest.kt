@@ -167,6 +167,14 @@ class PagesLogicTest {
     }
 
     @Test
+    fun onlyADeviceOfflineForAWhileCanBeMarkedOff() {
+        fun can(summary: String, description: String) = TodoItem("a", summary, false, null, description).let { com.churchdrive.app.ui.canConfirmOff(it, houseTask(it)) }
+        assertTrue(can("Check My Boy Hugo (not responding)", "Automatic · Devices not responding · offline since 5 Dec 18:44 · for Hayley, Jamie"))
+        assertEquals(false, can("Check Bedroom Fan (not responding)", "Automatic · Devices not responding · for Hayley, Jamie"))
+        assertEquals(false, can("Replace battery: Hue Dial", "Automatic · Low batteries · 17% · for Jamie"))
+    }
+
+    @Test
     fun theHouseJobsAreGroupedByPersonThenSortedByUrgencyThenName() {
         fun job(name: String, kind: String, who: String) = TodoItem(name, name, false, null, "Automatic · $kind · for $who").let { it to houseTask(it) }
         val sorted = sortedHouseTasks(listOf(
