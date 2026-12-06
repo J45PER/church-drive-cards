@@ -5,6 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 
+def counter_move(prev: float | None, value: float, slack: float = 60) -> str:
+    """How a heartbeat counter compares with the last real one: "newer" (it went up, or there was none), "same" (level, or a little under: the
+    reading can still be the current one) or "older" (well under it: an old reading coming back, or a reset)."""
+    if prev is None or value > prev:
+        return "newer"
+    return "same" if value >= prev - slack else "older"
+
+
 def fan_choice(attrs: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
     """The service that puts a fan back on the mode or speed it reports, or None when it reports neither."""
     if attrs.get("preset_mode"):

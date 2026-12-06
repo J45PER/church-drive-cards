@@ -31,5 +31,19 @@ class FanChoice(unittest.TestCase):
         self.assertEqual(hl.keep_fan_choice("on", silent, None), silent)
 
 
+
+class CounterMove(unittest.TestCase):
+    def test_a_counter_that_went_up_or_is_the_first_is_newer(self):
+        self.assertEqual(hl.counter_move(None, 100), "newer")
+        self.assertEqual(hl.counter_move(100, 101), "newer")
+
+    def test_level_or_a_little_under_is_the_same_reading(self):
+        self.assertEqual(hl.counter_move(1000, 1000), "same")
+        self.assertEqual(hl.counter_move(1000, 940), "same")
+
+    def test_well_under_is_an_old_reading(self):
+        self.assertEqual(hl.counter_move(1000, 939), "older")
+
+
 if __name__ == "__main__":
     unittest.main()

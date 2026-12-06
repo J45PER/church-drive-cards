@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.210.2
+
+- No change to this app. The Home Assistant integration no longer puts a fan back on an old setting (see the main changelog).
+
 ## 0.210.1
 
 - The **It's off** button now shows only on a not-responding task that says "offline since" (a device that has been offline for a while, such as My Boy Hugo), not on one the device check flagged (the Bedroom Fan or Air Purifier after a restart), which clears itself.
