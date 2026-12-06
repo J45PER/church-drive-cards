@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.210.2
+
+- No change to this app. The Home Assistant integration no longer puts a fan back on an old setting (see the main changelog).
+
 ## 0.210.1
 
 - Shared code changed (when the It's off button shows); nothing else new here.

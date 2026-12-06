@@ -46,7 +46,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, SIGNAL_HEALTH
-from .health_logic import fan_choice, keep_fan_choice
+from .health_logic import counter_move, fan_choice, keep_fan_choice
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -191,10 +191,17 @@ class DeviceHealth:
             return
         prev = saved.get("counter")
         value = counter[1]
-        if prev is None or value > prev:
+        move = counter_move(prev, value)
+        if move == "newer":
             self._remember_real(entity_id, new)
             self._set_ok(entity_id)
-        elif value < prev - 60:
+        elif move == "same":
+            # The counter has not moved, but a fan can change its mode or speed (or go off) within the same reading: keep what it says now, or a
+            # re-sync later puts back an older setting over the one a person chose (the Bedroom Fan went from Sleep to speed 2 that way).
+            if entity_id.startswith("fan."):
+                self._remember_real(entity_id, new)
+                saved["counter"] = prev
+        else:
             # Went backwards: old readings, or a real reset. A reset keeps
             # counting up from the new value; stale readings don't.
             candidate = saved.get("candidate")
