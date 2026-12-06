@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- The number of tasks due on the app icon (a quiet notification), only when the person turns it on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Snap to Shop: scanning a barcode or photographing an item or a list. Asked for when the camera button is first used. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <queries>
         <provider android:authorities="com.churchdrive.app.sessionshare" />

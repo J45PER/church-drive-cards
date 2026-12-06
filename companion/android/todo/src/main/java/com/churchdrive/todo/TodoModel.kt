@@ -583,6 +583,91 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
         sendList("church_drive/shopping/rename", JSONObject().put("list", list.id).put("item", item.id).put("text", clean))
     }
 
+    // ---- Snap to Shop: a barcode or a photo onto the right shopping list (docs/SNAP-TO-SHOP.md) ----
+
+    /** What the house last said about a snap, or null. The screens that ask (which list, make a list, tick the items) and the Undo toast read it. */
+    var snapOutcome by mutableStateOf<SnapOutcome?>(null)
+        private set
+
+    /** True while the house is looking a snap up. */
+    var snapBusy by mutableStateOf(false)
+        private set
+
+    private fun snapWhy(): String = when (api.lastErrorCode) {
+        "no_line" -> "There is no line to the house."
+        "no_answer" -> "The house didn't answer. Try again."
+        else -> "Clive couldn't do that. Try again."
+    }
+
+    private fun finishSnap(raw: Any?) {
+        snapBusy = false
+        snapOutcome = parseSnap(raw, snapWhy())
+        if (snapOutcome is SnapOutcome.Added) loadShoppingSoon()
+    }
+
+    /** A scanned barcode: the house names it and, when the list is clear, puts it on. */
+    fun snapBarcode(code: String) {
+        snapBusy = true
+        viewModelScope.launch { finishSnap(api.ask("church_drive/snap/barcode", JSONObject().put("code", code))) }
+    }
+
+    /** A photo of a product ("product") or of a list or receipt ("list"), as a base64 JPEG. */
+    fun snapPhoto(image: String, mode: String) {
+        snapBusy = true
+        viewModelScope.launch { finishSnap(api.ask("church_drive/snap/photo", JSONObject().put("image", image).put("mode", mode))) }
+    }
+
+    /** Puts items ([text] with its barcode, or "") on a list the person chose, or on a new list with this name. */
+    fun snapAdd(listId: String?, newList: String?, items: List<Pair<String, String>>) {
+        snapBusy = true
+        val list = JSONArray()
+        items.forEach { (text, ean) -> list.put(JSONObject().put("text", text).apply { if (ean.isNotEmpty()) put("ean", ean) }) }
+        val body = JSONObject().put("items", list)
+        if (listId != null) body.put("list", listId)
+        if (newList != null) body.put("new_list", newList)
+        val known = when (val o = snapOutcome) {
+            is SnapOutcome.Choose -> o.lists
+            is SnapOutcome.Make -> o.lists
+            is SnapOutcome.Added -> o.lists
+            else -> emptyList()
+        }
+        viewModelScope.launch {
+            val raw = api.ask("church_drive/snap/add", body)
+            snapBusy = false
+            val r = raw as? JSONObject
+            snapOutcome = if (r == null) SnapOutcome.Failed(snapWhy()) else if (items.size == 1) {
+                val ids = (0 until (r.optJSONArray("item_ids")?.length() ?: 0)).map { r.getJSONArray("item_ids").getString(it) }
+                SnapOutcome.Added(items[0].first, r.optString("list"), r.optString("list_name"), ids, (r.optJSONArray("already")?.length() ?: 0) > 0, items[0].second, known)
+            } else null
+            loadShoppingSoon()
+        }
+    }
+
+    /** The items ticked on a list or receipt photo: each goes on the list the house chose for it (one it wasn't sure of, or that needs a new list, goes on the main list). */
+    fun snapAddMany(found: SnapOutcome.Found, picked: List<SnapFound>) {
+        val main = found.lists.firstOrNull()?.id ?: shopping?.main?.id ?: return
+        snapOutcome = null
+        picked.groupBy { it.listId ?: main }.forEach { (list, items) -> snapAdd(list, null, items.map { it.name to "" }) }
+        snapOutcome = null
+    }
+
+    /** Takes back what a snap added. */
+    fun snapUndo(added: SnapOutcome.Added) {
+        added.itemIds.forEach { sendList("church_drive/shopping/item", JSONObject().put("list", added.listId).put("item", it).put("status", "remove")) }
+        snapOutcome = null
+    }
+
+    /** Names a barcode nobody online knew (or corrects a name); the house keeps it, then puts the item on its list. */
+    fun snapName(ean: String, name: String) {
+        snapBusy = true
+        viewModelScope.launch {
+            api.ask("church_drive/snap/fix", JSONObject().put("ean", ean).put("name", name))
+            finishSnap(api.ask("church_drive/snap/barcode", JSONObject().put("code", ean)))
+        }
+    }
+
+    fun snapDismiss() { snapOutcome = null }
+
     // ---- Shopping: the main list and its trips ----
 
     /** Adds what was typed to the main shopping list: one item per line or comma, each with an optional quantity ("milk 2") and note. */

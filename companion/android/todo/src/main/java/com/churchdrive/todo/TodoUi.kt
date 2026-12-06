@@ -120,6 +120,8 @@ fun TodoApp(vm: TodoModel) {
     var panel by rememberSaveable { mutableStateOf<String?>(null) }
     // Clive To Do: the small add-and-tick-off assistant.
     var assistantOpen by rememberSaveable { mutableStateOf(false) }
+    // Snap to Shop: the camera, opened by the button above Clive's.
+    var snapOpen by rememberSaveable { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.LaunchedEffect(Unit) { AssistantBrand.load(context) }
     androidx.compose.runtime.LaunchedEffect(vm.connected) { if (vm.connected) vm.refreshAssistantName(context) }
@@ -156,7 +158,14 @@ fun TodoApp(vm: TodoModel) {
                 scrollBehavior = scroll,
             )
         },
-        floatingActionButton = { if (vm.connected) AssistantButton { assistantOpen = true } },
+        floatingActionButton = {
+            if (vm.connected) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    SnapButton { snapOpen = true }
+                    AssistantButton { assistantOpen = true }
+                }
+            }
+        },
         bottomBar = {
             AppNavigationBar(acrylic, sidebarOpen = panel != null, onSidebar = { panel = if (panel == null) "account" else null }) {
                 TodoTab.entries.forEach { t ->
@@ -199,6 +208,8 @@ fun TodoApp(vm: TodoModel) {
     }
     TodoPanel(panel, { panel = it }, vm, acrylic = acrylic, bottomInset = sidebarBottomInset())
     if (assistantOpen) AssistantSheet(vm) { assistantOpen = false }
+    SnapResults(vm)
+    if (snapOpen) SnapScreen(vm) { snapOpen = false }
     }
 }
 

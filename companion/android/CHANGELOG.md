@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.212.0
+
+- Shared code only (no change to this app's screens); the To-Do app gains Snap to Shop.
+
 ## 0.211.1
 
 - Shared code updated (the To-Do app's top card loses its To-do button); nothing changes in this app.
