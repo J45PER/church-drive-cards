@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **v0.212.0 + apps 0.212.0** (2026-12-06): **Snap to Shop.** A camera button above Clive in the To-Do app: scan a barcode (the phone reads it, the house looks the number up online once and remembers it), photograph a product, or photograph a shopping list or receipt, and the items go on the right shopping list (Undo on the toast; Clive asks which list when unsure, or to make a new one such as Gifts). Photos are kept for a week. New websocket commands `church_drive/snap/*`; the photo model is whichever AI Task entity is set. **Restart Home Assistant** after installing (integration code changed). Plan: docs/SNAP-TO-SHOP.md.
 - **v0.211.1 + apps 0.211.1** (2026-12-06): The To-Do app's top card on Home no longer has the To-do button (it led to the page you were on). No Home Assistant restart.
 - **v0.211.0 + apps 0.211.0** (2026-12-06): Steps lists and projects open on their own page with a progress ring on their button, and can be **in order** (next step leads) or **any order** (a step is suggested); steps are orchid. A steps task in My list opens its list. New `ordered` option on lists and `church_drive.steps_create`. Home Assistant needs a restart.
 - **v0.210.5 + apps 0.210.5** (2026-12-06): The To-Do app's Steps section on Home has a **New steps list** button, so steps lists can be made there. No Home Assistant restart.

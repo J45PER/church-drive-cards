@@ -1,6 +1,6 @@
-# Snap to Shop (design note, not built yet)
+# Snap to Shop
 
-Status: **proposed, signed off in chat 2026-12-06, nothing built.** The mock-up is the published Artifact "Clive Tasks Snap to Shop" (boards A to I). When the design and the app differ, fix this page.
+Status: **first version built (0.212.0), signed off in chat 2026-12-06.** What is built and what is not is under "Built in 0.212.0" below. The mock-up is the published Artifact "Clive Tasks Snap to Shop" (boards A to I). When the design and the app differ, fix this page.
 
 A camera button in Church Drive To-Do (Clive Tasks). Someone snaps a barcode, a product or a photo of a list or receipt and the right items land on the right list, so something just bought can go on the list for next time.
 
@@ -49,9 +49,23 @@ A correction (someone renames an item) overwrites the cache entry and sticks. On
 - **Manager (website and Clive Admin):** a setting for the barcode sources and the vision model, and a place to see and correct the cached items. Where each lives follows `CLAUDE.md` (the website controls how Clive behaves).
 - **Tests:** EAN check digits, the source chain with fakes, cache hits and misses, list routing at both confidences, retention sweep, and undo.
 
-## Not decided yet
+## Decided since (2026-12-06)
 
-- Which vision model is the default.
-- Whether a receipt photo should also record prices.
-- Whether the camera button should hide for people who have the shopping list switched off.
-- The colour and icon of new lists.
+- **Default photo model:** Claude Haiku 5.5, through whichever AI Task entity is set (the first one found until one is chosen in settings).
+- **Receipts:** items only, no prices.
+- **Camera button:** always shown, for everyone.
+- **New lists:** their own colour schemes and icons, each new icon mocked up in the house style and signed off first. Until then a new list uses the Shopping coral and the cart (and a gift or person icon where the app already has one).
+
+## Built in 0.212.0
+
+- **Integration:** `snap_logic.py` (rules, with tests in `test/snap_logic_test.py`) and `snap.py` (cache, Open Food Facts and its sister databases, the AI Task call, list routing, photos in `media/church_drive_snaps` deleted after a week, nightly at 03:30). Websocket commands `church_drive/snap/barcode`, `photo`, `add`, `fix`, `settings` and `settings/set`.
+- **To-Do app:** the camera button above Clive's, the snap screen (CameraX, ML Kit reads barcodes on the phone), the added toast with Undo and "tap to change", the which-list and make-a-list sheets, naming an unknown barcode, and the tick-list for a list or receipt photo.
+
+## Not built yet
+
+- **Settings page** (website and Clive Admin) for the barcode sources, the photo model and how sure a guess must be. The commands exist; the page does not. Until then the first AI Task entity is used.
+- **Phone-side barcode cache** for offline scans (the house cache works; a scan with no line to the house fails).
+- **List photo:** an item Clive is unsure about, or that needs a new list, goes on the main list instead of asking one by one.
+- **Seeing and correcting cached items** in Manager (`snap/fix` exists).
+- **New list colours and icons** (above).
+- **Kotlin unit tests** for the answer parser. The Android code was written without a local build; CI is its first compile.

@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.212.0
+
+- **Snap to Shop.** A camera button above the Clive button, on every tab. Scan a barcode, photograph a product, or photograph a list or receipt; the items go on the right shopping list, with Undo. Clive asks which list when he is not sure, and to make a new one (Gifts, Clothes) when none fits. The first use asks to use the camera.
+
 ## 0.211.1
 
 - The top card on Home no longer has the **To-do** button (it only led to the page you are on).

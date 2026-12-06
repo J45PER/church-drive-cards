@@ -180,7 +180,7 @@ class Snap:
     async def _answer(self, item: dict[str, Any], usual: str, ean: str, context: Context | None) -> dict[str, Any]:
         """{"status": "added", ...} when the list was clear, or {"status": "ask", "ask": "choose" | "make", ...} when the person decides."""
         route = self._decide(item, usual)
-        base = {"item": item["name"], "size": item.get("size", ""), "ean": ean, "lists": self._lists()}
+        base = {"item": item["name"], "size": item.get("size", ""), "ean": ean, "lists": self._lists(), "suggested": item.get("list", "")}
         if "list" in route:
             return {**base, **await self.async_add(route["list"], None, [{"text": item["name"], "ean": ean}], context), "status": "added"}
         return {**base, "status": "ask", **route}
