@@ -66,6 +66,12 @@ Each name has five colours: Colour (the thing's own), Dark (the ground), Accent 
 |---|---|---|---|---|---|---|
 | `tasks` | To-do and lists (My to-do) | `#8498F5` | `#1D2549` | `#8B61EF` | `#BAC5F7` | `#23306C` |
 | `shopping` | Shopping (and shopping lists) | `#F59684` | `#49241D` | `#EF618E` | `#F7C4BA` | `#6C2E23` |
+| `list_gifts` | Gifts list | `#F17E91` | `#481E25` | `#EC65BA` | `#F5BCC6` | `#6A2530` |
+| `list_clothes` | Clothes list | `#EBA398` | `#452621` | `#E16F95` | `#F1C7C1` | `#65322A` |
+| `list_wish` | Wish list | `#EEA981` | `#472E1F` | `#E86875` | `#F4D1BE` | `#683F27` |
+| `list_diy` | Home and DIY list | `#CB8671` | `#3F2D27` | `#CF8193` | `#E9D0C8` | `#5B3D33` |
+| `list_garden` | Garden list | `#E8B572` | `#463520` | `#E5786C` | `#F2DCBF` | `#664C28` |
+| `list_pets` | Pets list | `#E28DA9` | `#42242E` | `#DA77C6` | `#EEC4D2` | `#612E3F` |
 | `calendar` | Calendar and events | `#E198DA` | `#41253E` | `#BA61EF` | `#EEC4EA` | `#5F305B` |
 | `todo_shared` | Shared to-do | `#2FB2D8` | `#183C4A` | `#5093E3` | `#97D8EC` | `#174E63` |
 | `todo_house` | To-do from the house | `#7E6DB5` | `#2D2A41` | `#8367CC` | `#BEB6DA` | `#383154` |

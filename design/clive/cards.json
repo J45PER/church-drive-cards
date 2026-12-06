@@ -1098,6 +1098,72 @@
           "#6C2E23"
         ]
       },
+      "list_gifts": {
+        "name": "Gifts list",
+        "group": "Lists and time",
+        "colours": [
+          "#F17E91",
+          "#481E25",
+          "#EC65BA",
+          "#F5BCC6",
+          "#6A2530"
+        ]
+      },
+      "list_clothes": {
+        "name": "Clothes list",
+        "group": "Lists and time",
+        "colours": [
+          "#EBA398",
+          "#452621",
+          "#E16F95",
+          "#F1C7C1",
+          "#65322A"
+        ]
+      },
+      "list_wish": {
+        "name": "Wish list",
+        "group": "Lists and time",
+        "colours": [
+          "#EEA981",
+          "#472E1F",
+          "#E86875",
+          "#F4D1BE",
+          "#683F27"
+        ]
+      },
+      "list_diy": {
+        "name": "Home and DIY list",
+        "group": "Lists and time",
+        "colours": [
+          "#CB8671",
+          "#3F2D27",
+          "#CF8193",
+          "#E9D0C8",
+          "#5B3D33"
+        ]
+      },
+      "list_garden": {
+        "name": "Garden list",
+        "group": "Lists and time",
+        "colours": [
+          "#E8B572",
+          "#463520",
+          "#E5786C",
+          "#F2DCBF",
+          "#664C28"
+        ]
+      },
+      "list_pets": {
+        "name": "Pets list",
+        "group": "Lists and time",
+        "colours": [
+          "#E28DA9",
+          "#42242E",
+          "#DA77C6",
+          "#EEC4D2",
+          "#612E3F"
+        ]
+      },
       "calendar": {
         "name": "Calendar and events",
         "group": "Lists and time",

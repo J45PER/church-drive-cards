@@ -28,6 +28,7 @@ enum class Tone {
     Lights, Blinds, Plugs, Gregg, Heating, Cooling, Air, Energy, Gas, Car, Alarm, Doors,
     AlarmHome, AlarmAway, AlarmOff, ArmingHome, ArmingAway,
     Media, People, Tasks, Shopping, Calendar, Sunny, Night, Rain, Snow, Storm, Sport,
+    ListGifts, ListClothes, ListWish, ListDiy, ListGarden, ListPets,
     TodoShared, TodoHouse, PersonJamie, PersonHayley, PersonIan, PersonDiane,
     Eco, Humidity, QualityGood, QualityFair, QualityPoor, PartlyCloudy, Cloudy, Fog, Wind, Hail, Unavailable,
 }
@@ -79,6 +80,12 @@ fun toneSet(tone: Tone): EntityColours? = when (tone) {
     Tone.Snow -> CliveColours.Snow
     Tone.Storm -> CliveColours.Storm
     Tone.Sport -> CliveColours.Sport
+    Tone.ListGifts -> CliveColours.ListGifts
+    Tone.ListClothes -> CliveColours.ListClothes
+    Tone.ListWish -> CliveColours.ListWish
+    Tone.ListDiy -> CliveColours.ListDiy
+    Tone.ListGarden -> CliveColours.ListGarden
+    Tone.ListPets -> CliveColours.ListPets
     Tone.TodoShared -> CliveColours.TodoShared
     Tone.TodoHouse -> CliveColours.TodoHouse
     Tone.PersonJamie -> CliveColours.PersonJamie
@@ -183,6 +190,12 @@ fun toneForKey(key: String): Tone? = when (key) {
     "storm" -> Tone.Storm
     "sport" -> Tone.Sport
     "neutral" -> Tone.Grey
+    "list_gifts" -> Tone.ListGifts
+    "list_clothes" -> Tone.ListClothes
+    "list_wish" -> Tone.ListWish
+    "list_diy" -> Tone.ListDiy
+    "list_garden" -> Tone.ListGarden
+    "list_pets" -> Tone.ListPets
     "todo_shared" -> Tone.TodoShared
     "todo_house" -> Tone.TodoHouse
     "person_jamie" -> Tone.PersonJamie

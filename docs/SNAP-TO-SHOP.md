@@ -54,7 +54,7 @@ A correction (someone renames an item) overwrites the cache entry and sticks. On
 - **Default photo model:** Claude Haiku 5.5, through whichever AI Task entity is set (the first one found until one is chosen in settings).
 - **Receipts:** items only, no prices.
 - **Camera button:** always shown, for everyone.
-- **New lists:** their own colour schemes and icons, each new icon mocked up in the house style and signed off first. Until then a new list uses the Shopping coral and the cart (and a gift or person icon where the app already has one).
+- **New lists:** their own coral-family colours and icons, signed off 2026-12-07 and built in 0.213.0: Gifts (rose, `cd:gift`), Clothes (blush, `cd:person-outline`), Wish list (peach, `cd:star`), Home and DIY (terracotta, `cd:home-repair`), Garden (apricot, `cd:room-garden`, the Lights page's garden icon), Pets (salmon pink, `cd:paw`). Colour names `list_gifts` to `list_pets`. Any other list keeps the Shopping coral and the cart.
 
 ## Built in 0.212.0
 
@@ -67,5 +67,4 @@ A correction (someone renames an item) overwrites the cache entry and sticks. On
 - **Phone-side barcode cache** for offline scans (the house cache works; a scan with no line to the house fails).
 - **List photo:** an item Clive is unsure about, or that needs a new list, goes on the main list instead of asking one by one.
 - **Seeing and correcting cached items** in Manager (`snap/fix` exists).
-- **New list colours and icons** (above).
 - **Kotlin unit tests** for the answer parser. The Android code was written without a local build; CI is its first compile.

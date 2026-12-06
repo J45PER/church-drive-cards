@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 0.213.0
+
+- New colours for the Gifts, Clothes, Wish list, Home and DIY, Garden and Pets shopping lists, and new icons for them (person with an outline head, star, paw print, house with a spanner). The To-Do app's Snap sheets show them.
+
 ## 0.212.0
 
 - No change to this app.
