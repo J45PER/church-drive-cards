@@ -210,11 +210,13 @@ private fun HomeTasks(entities: Map<String, EntityState>, openTodo: (String?, St
     val mine = myTodoList(me)
     val own = rememberTodoItems(mine.orEmpty(), entities)
     val shared = rememberTodoItems(SHARED_LIST, entities)
+    val cleaning = rememberTodoItems(CLEANING_LIST, entities)
     val house = rememberTodoItems(HOUSE_LIST, entities)
     val jobs = todoHighlights(
         buildMap {
             if (mine != null) own?.let { put(mine, it) }
             shared?.let { put(SHARED_LIST, it) }
+            cleaning?.let { put(CLEANING_LIST, it) }
             house?.let { put(HOUSE_LIST, it) }
         },
         first,
