@@ -35,10 +35,11 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 // The to-do highlights at the top of the Home page, as the dashboard's Home header has them: up to three of what is waiting
-// for the signed-in person (their own list, the shared one and the house's jobs for them), overdue first.
+// for the signed-in person (their own list, the shared one, the chores for them and the house's jobs for them), overdue first.
 
 const val SHARED_LIST = "todo.priorities_everyone"
 const val HOUSE_LIST = "todo.priorities_automatic"
+const val CLEANING_LIST = "todo.cleaning"
 
 /** One row of the highlights. */
 data class Highlight(val uid: String, val list: String, val text: String, val overdue: Boolean, val auto: Boolean, val icon: String, val shopping: Boolean = false, val steps: Boolean = false, val house: Boolean = false, val kind: String = "")
@@ -49,12 +50,14 @@ data class Highlight(val uid: String, val list: String, val text: String, val ov
  * for this person or everyone; the house's own jobs have no tick (the device clears them itself).
  */
 fun todoHighlights(lists: Map<String, List<TodoItem>>, first: String?, now: LocalDateTime = LocalDateTime.now(), zone: ZoneId = ZoneId.systemDefault()): List<Highlight> {
-    fun order(id: String) = when (id) { HOUSE_LIST -> 2; SHARED_LIST -> 1; else -> 0 }
+    fun order(id: String) = when (id) { HOUSE_LIST -> 3; CLEANING_LIST -> 2; SHARED_LIST -> 1; else -> 0 }
     val soon = now.plusDays(2)
     val open = mutableListOf<Triple<TodoItem, String, HouseTask?>>()
     lists.keys.sortedBy { order(it) }.forEach { list ->
         lists[list].orEmpty().forEach { item ->
             if (item.done) return@forEach
+            // A chore shows for the person it names, or everyone (one for someone else, or with no reminders, stays on the Cleaning page).
+            if (list == CLEANING_LIST && whoChoiceOf(parseTaskWords(item.description).who, first) !in listOf("Everyone", "Just me")) return@forEach
             val repeat = parseTaskWords(item.description).repeat
             if (repeat != null && !repeat.equals("once", ignoreCase = true)) {
                 val due = item.due?.let { dueTime(it, zone) }
@@ -81,7 +84,7 @@ fun todoHighlights(lists: Map<String, List<TodoItem>>, first: String?, now: Loca
                 house = task != null,
                 kind = task?.kind.orEmpty(),
                 // The house's own icons, by where the task comes from: the person, the group, the cart, the steps list, the house.
-                icon = task?.icon ?: if (shoppingIdOf(item.description).isNotEmpty()) (if (isStepsTask(item.description)) "cd:todo" else "cd:cart") else if (list == SHARED_LIST) "cd:group" else "cd:person",
+                icon = task?.icon ?: if (shoppingIdOf(item.description).isNotEmpty()) (if (isStepsTask(item.description)) "cd:todo" else "cd:cart") else if (list == CLEANING_LIST) "cd:vac" else if (list == SHARED_LIST) "cd:group" else "cd:person",
             )
         }
 }
@@ -93,17 +96,19 @@ fun TodoHighlights(entities: Map<String, EntityState>, call: CallService, onOpen
     val mine = myTodoList(me)
     val own = rememberTodoItems(mine.orEmpty(), entities)
     val shared = rememberTodoItems(SHARED_LIST, entities)
+    val cleaning = rememberTodoItems(CLEANING_LIST, entities)
     val house = rememberTodoItems(HOUSE_LIST, entities)
     var ticked by remember { mutableStateOf(setOf<String>()) }
     val lists = buildMap {
         if (mine != null) own?.let { put(mine, it) }
         shared?.let { put(SHARED_LIST, it) }
+        cleaning?.let { put(CLEANING_LIST, it) }
         house?.let { put(HOUSE_LIST, it) }
     }
     val items = todoHighlights(lists, first).filter { it.uid !in ticked }
     val shown = items.take(3)
     val extra = items.size - shown.size
-    TodoHighlightsView(shown, extra, own != null || shared != null || house != null, onOpen, onOpenTask) { h ->
+    TodoHighlightsView(shown, extra, own != null || shared != null || cleaning != null || house != null, onOpen, onOpenTask) { h ->
         ticked = ticked + h.uid
         call("todo", "update_item", h.list, data("item" to h.uid, "status" to "completed"))
     }

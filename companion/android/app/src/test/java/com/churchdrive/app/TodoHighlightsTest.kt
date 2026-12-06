@@ -59,6 +59,23 @@ class TodoHighlightsTest {
     }
 
     @Test
+    fun aChoreShowsForThePersonItNamesOrEveryone() {
+        val lists = mapOf(
+            "todo.cleaning" to listOf(
+                item("c1", "Change bedding", "2026-10-04", note = "Every 2 weeks: Sun 10:00 · for Jamie"),
+                item("c2", "Bins", "2026-10-04", note = "Every day 09:00 · for everyone"),
+                item("c3", "Hoover", "2026-10-04", note = "Every day 09:00 · for Hayley"),
+                item("c4", "Dust", "2026-10-04", note = "Every day 09:00 · no reminders"),
+                item("c5", "Mop", "2026-10-20", note = "Every 2 weeks: Sun 10:00 · for Jamie"),
+            ),
+        )
+        val rows = todoHighlights(lists, "Jamie", now, ZoneOffset.UTC)
+        assertEquals(listOf("Change bedding", "Bins"), rows.map { it.text })
+        assertEquals("cd:vac", rows[0].icon)
+        assertFalse(rows[0].auto)
+    }
+
+    @Test
     fun aRepeatingTaskShowsOnlyWhenDueWithinTwoDays() {
         val lists = mapOf(
             "todo.priorities_jamie" to listOf(

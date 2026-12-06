@@ -227,8 +227,6 @@ internal fun SectionHeader(title: String, count: String?, tone: ToneColors, icon
 private fun Section(vm: TodoModel, section: TodoSection) {
     val tone = toneColors(section.tone)
     val open = vm.items(section)?.count { !it.done }
-    // The house's list says nothing when it is empty, instead of an empty card.
-    if (section == TodoSection.House && vm.items(section).orEmpty().none { !it.done }) return
     SectionHeader(section.title, open?.let { if (section == TodoSection.House) "$it jobs" else "$it to do" }, tone) { SectionIcon(section, tone.accent) }
     TaskCard(vm, section)
 }

@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.210.3
+
+- The top box on Home (in the phone app, Clive Admin and the To-Do app) now includes the Cleaning list: a chore for you, or for everyone, shows there when it is due (or overdue), with a tick, like the other lists. A repeating chore still waits until it is due within 2 days.
+
 ## 0.210.2
 
 - No change to this app. The Home Assistant integration no longer puts a fan back on an old setting (see the main changelog).

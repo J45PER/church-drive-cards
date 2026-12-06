@@ -437,7 +437,7 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
 
     /** What the highlights card at the top shows: every list's tasks by entity id (the house's already filtered to this person). */
     fun highlightLists(): Map<String, List<TodoItem>> = buildMap {
-        TodoSection.entries.filter { it != TodoSection.Shopping && it != TodoSection.Cleaning }.forEach { s ->
+        TodoSection.entries.filter { it != TodoSection.Shopping }.forEach { s ->
             val id = listId(s) ?: return@forEach
             val list = if (s == TodoSection.House) loaded[id]?.let { items(s) } else loaded[id]
             if (list != null) put(id, list)
@@ -445,7 +445,7 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Whether the lists the highlights use have arrived. */
-    val highlightsLoaded: Boolean get() = TodoSection.entries.any { it != TodoSection.Shopping && it != TodoSection.Cleaning && listId(it)?.let { id -> loaded.containsKey(id) } == true }
+    val highlightsLoaded: Boolean get() = TodoSection.entries.any { it != TodoSection.Shopping && listId(it)?.let { id -> loaded.containsKey(id) } == true }
 
     /** How many tasks are still open on a page (for the badge on its button). */
     fun openCount(tab: TodoTab): Int =
