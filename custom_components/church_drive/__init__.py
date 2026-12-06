@@ -1708,7 +1708,7 @@ async def ws_snap_barcode(hass, snap, connection, msg):
     return await snap.async_barcode(msg["code"], connection.context(msg))
 
 
-@websocket_api.websocket_command({vol.Required("type"): WS_SNAP_PHOTO, vol.Required("image"): cv.string, vol.Required("mode"): vol.In(["product", "list"])})
+@websocket_api.websocket_command({vol.Required("type"): WS_SNAP_PHOTO, vol.Required("image"): cv.string, vol.Required("mode"): vol.In(["product", "list", "auto"])})
 @websocket_api.async_response
 @_snap_ws
 async def ws_snap_photo(hass, snap, connection, msg):
@@ -1753,12 +1753,14 @@ async def ws_snap_settings(hass, snap, connection, msg):
         vol.Optional("sources"): [cv.string],
         vol.Optional("ai_entity"): cv.string,
         vol.Optional("sure"): vol.Coerce(float),
+        vol.Optional("keep_days"): vol.Coerce(int),
     }
 )
+@websocket_api.require_admin
 @websocket_api.async_response
 @_snap_ws
 async def ws_snap_settings_set(hass, snap, connection, msg):
-    return await snap.async_set_settings(msg.get("sources"), msg.get("ai_entity"), msg.get("sure"))
+    return await snap.async_set_settings(msg.get("sources"), msg.get("ai_entity"), msg.get("sure"), msg.get("keep_days"))
 
 
 @websocket_api.websocket_command(

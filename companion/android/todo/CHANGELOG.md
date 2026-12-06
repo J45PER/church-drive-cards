@@ -3,6 +3,14 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.214.0
+
+- No change to this app. Snap to Shop gets a settings page on the website, and photos can be kept for 1, 3, 7 or 14 days.
+
+## 0.214.0
+
+- **Snap to Shop camera:** a new **Auto** mode, on by default (a barcode in view is read at once; tap the shutter and Clive decides whether the photo is one product or a list or receipt), with small Barcode, Product and List buttons when you want to choose. A **torch** button on phones that have one. The camera button now has Clive's own drifting-cloud look in the shopping coral instead of a plain circle.
+
 ## 0.213.0
 
 - New colours for the Gifts, Clothes, Wish list, Home and DIY, Garden and Pets shopping lists, and new icons for them (person with an outline head, star, paw print, house with a spanner). The To-Do app's Snap sheets show them.

@@ -61,9 +61,14 @@ A correction (someone renames an item) overwrites the cache entry and sticks. On
 - **Integration:** `snap_logic.py` (rules, with tests in `test/snap_logic_test.py`) and `snap.py` (cache, Open Food Facts and its sister databases, the AI Task call, list routing, photos in `media/church_drive_snaps` deleted after a week, nightly at 03:30). Websocket commands `church_drive/snap/barcode`, `photo`, `add`, `fix`, `settings` and `settings/set`.
 - **To-Do app:** the camera button above Clive's, the snap screen (CameraX, ML Kit reads barcodes on the phone), the added toast with Undo and "tap to change", the which-list and make-a-list sheets, naming an unknown barcode, and the tick-list for a list or receipt photo.
 
+## Built in 0.214.0
+
+- **Settings page** on the website only (Clive > Snap to Shop; decided 2026-12-07, Clive Admin has none): photo model, barcode sources (on or off, order), how sure Clive must be, and how long photos are kept (1, 3, 7 or 14 days). Changing needs an administrator.
+
+- **Camera (0.214.0, from phone testing 2026-12-06):** Auto mode is the default (a barcode in view is read live; a tap sends a photo that the model sorts into one product or a list, `mode: auto`), with small Barcode, Product and List buttons to choose by hand; a torch button; the camera button uses Clive's own cloud in the shopping coral.
+
 ## Not built yet
 
-- **Settings page** (website and Clive Admin) for the barcode sources, the photo model and how sure a guess must be. The commands exist; the page does not. Until then the first AI Task entity is used.
 - **Phone-side barcode cache** for offline scans (the house cache works; a scan with no line to the house fails).
 - **List photo:** an item Clive is unsure about, or that needs a new list, goes on the main list instead of asking one by one.
 - **Seeing and correcting cached items** in Manager (`snap/fix` exists).

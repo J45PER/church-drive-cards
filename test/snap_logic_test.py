@@ -84,6 +84,12 @@ class Found(unittest.TestCase):
         self.assertEqual([i["name"] for i in out], ["Bin bags", "Milk"])
         self.assertEqual(out[0]["confidence"], 1.0)
 
+    def test_auto_mode_keeps_everything_it_read(self):
+        data = {"items": [{"name": "Milk", "confidence": 0.9}, {"name": "Eggs", "confidence": 0.8}]}
+        self.assertEqual([i["name"] for i in sn.clean_found(data, "auto")], ["Milk", "Eggs"])
+        self.assertEqual(len(sn.clean_found(data, "product")), 1)
+        self.assertIn("auto", sn.MODES)
+
     def test_product_mode_keeps_the_most_likely_one(self):
         out = sn.clean_found({"items": [{"name": "A", "confidence": 0.3}, {"name": "B", "confidence": 0.8}]}, "product")
         self.assertEqual([i["name"] for i in out], ["B"])
@@ -132,6 +138,14 @@ class Photos(unittest.TestCase):
         old = sn.photo_name(now - timedelta(days=8), "a1")
         fresh = sn.photo_name(now - timedelta(days=6), "b2")
         self.assertEqual(sn.expired_photos([old, fresh, "holiday.jpg", "snap-bad-1.jpg"], now), [old])
+
+    def test_keep_time_is_one_of_the_choices(self):
+        now = datetime(2026, 12, 14, 12, 0, 0)
+        three = sn.photo_name(now - timedelta(days=4), "c3")
+        self.assertEqual(sn.expired_photos([three], now, sn.keep_for(3)), [three])
+        self.assertEqual(sn.expired_photos([three], now, sn.keep_for(14)), [])
+        self.assertEqual(sn.keep_for(5), timedelta(days=7))
+        self.assertEqual(sn.keep_for("x"), timedelta(days=7))
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ import android.util.Base64
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
@@ -67,8 +68,12 @@ import com.google.mlkit.vision.common.InputImage
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 
-/** The three things a snap can be: a barcode (read as soon as it is in view), a product photo, or a photo of a list or receipt. */
+/**
+ * What a snap is: Auto (the default: a barcode in view is read at once, and a tap on the shutter sends a photo that Clive sorts into one product or a
+ * list), or chosen by hand: a barcode (read as soon as it is in view), a product photo, or a photo of a list or receipt.
+ */
 enum class SnapMode(val label: String, val icon: String, val server: String) {
+    Auto("Auto", "cd:eye", "auto"),
     Barcode("Barcode", "cd:qr-code", "barcode"),
     Product("Product", "cd:snapshot", "product"),
     List("List", "cd:checklist", "list"),
@@ -87,7 +92,9 @@ fun SnapScreen(vm: TodoModel, onClose: () -> Unit) {
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     LaunchedEffect(Unit) { if (!granted) ask.launch(Manifest.permission.CAMERA) }
-    var mode by remember { mutableStateOf(SnapMode.Barcode) }
+    var mode by remember { mutableStateOf(SnapMode.Auto) }
+    var camera by remember { mutableStateOf<Camera?>(null) }
+    var torch by remember { mutableStateOf(false) }
     val modeNow = rememberUpdatedState(mode)
     var sent by remember { mutableStateOf(false) }
     val capture = remember { ImageCapture.Builder().build() }
@@ -126,7 +133,7 @@ fun SnapScreen(vm: TodoModel, onClose: () -> Unit) {
                         val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
                         analysis.setAnalyzer(executor) { proxy ->
                             val media = proxy.image
-                            if (media == null || modeNow.value != SnapMode.Barcode || sent) {
+                            if (media == null || (modeNow.value != SnapMode.Barcode && modeNow.value != SnapMode.Auto) || sent) {
                                 proxy.close()
                             } else {
                                 val image = InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees)
@@ -139,7 +146,7 @@ fun SnapScreen(vm: TodoModel, onClose: () -> Unit) {
                             }
                         }
                         provider.unbindAll()
-                        provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis, capture)
+                        camera = provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis, capture)
                     }, ContextCompat.getMainExecutor(ctx))
                     view
                 },
@@ -148,7 +155,7 @@ fun SnapScreen(vm: TodoModel, onClose: () -> Unit) {
         // The corners of the frame to aim at (nothing is drawn over the picture but these and the scan line).
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width * 0.78f
-            val h = if (mode == SnapMode.Barcode) size.height * 0.22f else size.height * 0.42f
+            val h = when (mode) { SnapMode.Barcode -> size.height * 0.22f; SnapMode.Auto -> size.height * 0.32f; else -> size.height * 0.42f }
             val left = (size.width - w) / 2f
             val top = size.height * 0.30f
             val len = 40.dp.toPx()
@@ -161,7 +168,7 @@ fun SnapScreen(vm: TodoModel, onClose: () -> Unit) {
             corner(left + w, top, -1f, 1f)
             corner(left, top + h, 1f, -1f)
             corner(left + w, top + h, -1f, -1f)
-            if (mode == SnapMode.Barcode) drawLine(tone.accent, Offset(left + 12.dp.toPx(), top + h / 2), Offset(left + w - 12.dp.toPx(), top + h / 2), 2.dp.toPx())
+            if (mode == SnapMode.Barcode || mode == SnapMode.Auto) drawLine(tone.accent, Offset(left + 12.dp.toPx(), top + h / 2), Offset(left + w - 12.dp.toPx(), top + h / 2), 2.dp.toPx())
         }
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -169,7 +176,17 @@ fun SnapScreen(vm: TodoModel, onClose: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) { CdIcon("cd:close", Color.White, 24.dp) }
             Text("Snap to shop", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            Box(Modifier.size(44.dp))
+            // The torch, for dark kitchens and cupboards; only on a phone that has one.
+            if (camera?.cameraInfo?.hasFlashUnit() == true) {
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape).background(if (torch) tone.accent else Color.White.copy(alpha = 0.14f))
+                        .clickable(onClickLabel = if (torch) "Turn the torch off" else "Turn the torch on") {
+                            torch = !torch
+                            camera?.cameraControl?.enableTorch(torch)
+                        },
+                    contentAlignment = Alignment.Center,
+                ) { CdIcon(if (torch) "cd:bolt" else "cd:bolt-outline", if (torch) tone.onAccent else Color.White, 24.dp) }
+            } else Box(Modifier.size(44.dp))
         }
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(bottom = 24.dp),
@@ -178,24 +195,26 @@ fun SnapScreen(vm: TodoModel, onClose: () -> Unit) {
         ) {
             Text(
                 if (!granted) "Allow the camera to snap things." else when (mode) {
+                    SnapMode.Auto -> "Point at a barcode, or tap to snap a product or list"
                     SnapMode.Barcode -> "Point at a barcode"
                     SnapMode.Product -> "Fill the frame with the product"
                     SnapMode.List -> "Fit your list or receipt in the frame"
                 },
                 color = Color.White, fontSize = 15.sp,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Auto first and chosen; the others are there when Clive guesses wrong. Small, so the shutter stays the main thing.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SnapMode.entries.forEach { m ->
                     val on = m == mode
                     Column(
-                        Modifier.width(96.dp).height(72.dp).clip(RoundedCornerShape(18.dp))
+                        Modifier.width(78.dp).height(56.dp).clip(RoundedCornerShape(18.dp))
                             .background(if (on) tone.accent else Color.White.copy(alpha = 0.12f))
                             .clickable(onClickLabel = m.label) { mode = m },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        CdIcon(m.icon, if (on) tone.onAccent else Color.White, 24.dp)
-                        Text(m.label, color = if (on) tone.onAccent else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        CdIcon(m.icon, if (on) tone.onAccent else Color.White, 20.dp)
+                        Text(m.label, color = if (on) tone.onAccent else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }

@@ -10,10 +10,11 @@ import re
 from datetime import datetime, timedelta
 from typing import Any
 
-MODES = ("barcode", "product", "list")
+MODES = ("barcode", "product", "list", "auto")  # auto: one photo that is a single product or a list, the model tells which
 MAX_CACHE = 5000
 MAX_NAME = 80
 KEEP_PHOTOS = timedelta(days=7)
+KEEP_CHOICES = (1, 3, 7, 14)  # days a photo may be kept, as the settings page offers them
 SURE = 0.7  # below this a guess is asked about instead of used
 MAX_FOUND = 40  # items read from one list or receipt photo
 GROCERY = "shopping"  # the id the apps use for the main list in a suggestion
@@ -194,6 +195,15 @@ def route(item: dict[str, Any], lists: list[dict[str, Any]], main_id: str, usual
 
 
 # ---- photos kept for a week ------------------------------------------------------------
+
+
+def keep_for(days: Any) -> timedelta:
+    """How long photos are kept: one of the choices, else a week."""
+    try:
+        d = int(days)
+    except (TypeError, ValueError):
+        return KEEP_PHOTOS
+    return timedelta(days=d) if d in KEEP_CHOICES else KEEP_PHOTOS
 
 
 def photo_stamp(name: str) -> datetime | None:
