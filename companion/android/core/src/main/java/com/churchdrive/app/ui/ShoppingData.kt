@@ -31,11 +31,26 @@ data class ShoppingList(
     val kind: String = "shopping",
     /** The shopping list that is always there, shared by everyone and never finished (the others are trips). */
     val main: Boolean = false,
+    /** A steps list or project done in order (the next step leads) or in any order (a step is only suggested). A list the house made before this was added reads as in order. */
+    val ordered: Boolean = true,
 ) {
     val open: Int get() = items.count { it.status == "open" }
+    /** The step to do now: the first one still open, whatever the order (for an unordered list it is only a suggestion). */
+    val next: ShoppingItem? get() = items.firstOrNull { it.status == "open" }
     val isSteps: Boolean get() = kind == "steps"
     val isProject: Boolean get() = kind == "project"
     val title: String get() = name.ifBlank { if (isProject) "Project" else if (isSteps) "Steps" else "Shopping" }
+}
+
+/** The line under a steps list or project's name on its button: what is next (in order), how many are left (any order), or that it is done. */
+fun checklistLine(list: ShoppingList): String {
+    val open = list.items.count { it.status == "open" }
+    return when {
+        list.items.isEmpty() -> "No steps yet"
+        open == 0 -> "All done"
+        list.ordered -> "Next: ${list.next?.text.orEmpty()}"
+        else -> "Any order · $open left"
+    }
 }
 
 /** Somewhere a list will be bought, found with a Google Maps search (any shop anywhere), kept with its coordinates. */
@@ -94,6 +109,7 @@ fun parseShoppingList(o: JSONObject): ShoppingList = ShoppingList(
     },
     kind = when (o.optString("kind")) { "steps" -> "steps"; "project" -> "project"; else -> "shopping" },
     main = o.optBoolean("main"),
+    ordered = o.optBoolean("ordered", true),
 )
 
 /** The reply of `church_drive/shopping`, or null if it isn't one. */

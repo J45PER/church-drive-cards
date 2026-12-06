@@ -240,6 +240,8 @@ private fun TaskCard(vm: TodoModel, section: TodoSection) {
     var text by rememberSaveable(section) { mutableStateOf("") }
     var showDone by rememberSaveable(section) { mutableStateOf(vm.showDone) }
     var editing by remember(section) { mutableStateOf<TodoItem?>(null) }
+    var openList by remember(section) { mutableStateOf<String?>(null) }
+    openList?.let { id -> com.churchdrive.app.ui.ShoppingScreen(id) { openList = null } }
     // A task asked for from the Church Drive app's Home page opens for editing as soon as its list has arrived.
     val pending = vm.pendingUid
     androidx.compose.runtime.LaunchedEffect(pending, items, section) {
@@ -270,7 +272,7 @@ private fun TaskCard(vm: TodoModel, section: TodoSection) {
                 open.isEmpty() -> Text(if (section == TodoSection.House) "Nothing from the house right now." else "All done", style = MaterialTheme.typography.titleMedium)
             }
             open.forEach { item ->
-                if (section == TodoSection.House) HouseRow(item, houseTask(item), tone, onOff = { vm.confirmOff(item) }) { ChurchDriveLinkOpen(context, item, vm.houseAddress) } else TaskRow(item, tone, onEdit = { editing = item }) { vm.setDone(section, item, true) }
+                if (section == TodoSection.House) HouseRow(item, houseTask(item), tone, onOff = { vm.confirmOff(item) }) { ChurchDriveLinkOpen(context, item, vm.houseAddress) } else TaskRow(item, tone, onEdit = { editing = item }, onOpenList = { openList = it }) { vm.setDone(section, item, true) }
             }
             // Finished tasks, kept out of the way until asked for; tick one to bring it back.
             val finished = items.orEmpty().filter { it.done }
@@ -331,21 +333,30 @@ internal fun AddRow(hint: String, text: String, onText: (String) -> Unit, tone: 
 
 // ---- Steps lists and projects ----
 
-/** Steps lists assigned to this person or shared with them, on the Home page; each is a card that opens to its steps. */
+/** Steps lists assigned to this person or shared with them, on the Home page: a card with a button for each, and one to make another. Each opens its own page. */
 @Composable
 private fun StepsSection(vm: TodoModel) {
     val lists = vm.stepsLists()
-    val tone = toneColors(Tone.Tasks)
+    val tone = toneColors(Tone.Calendar)
     var open by rememberSaveable { mutableStateOf<String?>(null) }
-    var making by rememberSaveable { mutableStateOf(false) }
-    if (making) com.churchdrive.app.ui.ShoppingScreen(com.churchdrive.app.ui.NEW_STEPS) { making = false }
+    open?.let { id -> com.churchdrive.app.ui.ShoppingScreen(id) { open = null } }
     SectionHeader("Steps", "${lists.size} ${if (lists.size == 1) "list" else "lists"}", tone) { Icon(CdVectors.Todo, contentDescription = null, tint = tone.accent) }
-    if (lists.isEmpty()) Text(if (vm.shopping == null) vm.problem ?: "Loading…" else "No steps lists right now.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
-    lists.forEach { l -> ChecklistCard(vm, l, tone, open == l.id, canDelete = false) { open = if (open == l.id) null else l.id } }
-    com.churchdrive.app.ui.TileRow(listOf(com.churchdrive.app.ui.TileItem("mdi:format-list-checks", "New steps list", false) { making = true }), tone, tone.onContainer)
+    ListsCard(tone) {
+        if (lists.isEmpty()) Text(if (vm.shopping == null) vm.problem ?: "Loading…" else "No steps lists right now.", style = MaterialTheme.typography.bodyMedium)
+        lists.forEach { l -> com.churchdrive.app.ui.ChecklistButton(l, tone) { open = l.id } }
+        com.churchdrive.app.ui.TileRow(listOf(com.churchdrive.app.ui.TileItem("cd:plus", "New steps list", false) { open = com.churchdrive.app.ui.NEW_STEPS }), tone, tone.onContainer, perRow = 1)
+    }
 }
 
-/** The Projects page: what is under way (the first one open), a way to start another, and what has been finished. */
+/** A card of list buttons, in the section's colour. */
+@Composable
+private fun ListsCard(tone: ToneColors, content: @Composable () -> Unit) {
+    Surface(shape = RoundedCornerShape(28.dp), color = tone.container, contentColor = tone.onContainer, modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.glowBehind(tone.container).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    }
+}
+
+/** The Projects page: what is under way, a way to start another, and what has been finished; each project opens its own page. */
 @Composable
 private fun ProjectsPage(vm: TodoModel) {
     val tone = toneColors(TodoTab.Projects.tone)
@@ -353,136 +364,20 @@ private fun ProjectsPage(vm: TodoModel) {
     val finished = vm.finishedProjects()
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
+    open?.let { id -> com.churchdrive.app.ui.ShoppingScreen(id) { open = null } }
     if (creating) NewProjectDialog(tone, onCreate = { name, shared, date, steps -> vm.createProject(name, shared, date, steps); creating = false }, onClose = { creating = false })
     SectionHeader("Active projects", if (vm.shopping == null) null else active.size.toString(), tone) { Icon(CdVectors.Todo, contentDescription = null, tint = tone.accent) }
     if (vm.shopping == null) Text(vm.problem ?: "Loading…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
-    active.forEach { l -> ChecklistCard(vm, l, tone, open == l.id || (open == null && l == active.first()), canDelete = true, canEdit = true) { open = if (open == l.id) "" else l.id } }
-    Row(
-        Modifier.fillMaxWidth().height(48.dp).background(tone.onContainer.copy(alpha = 0.1f), RoundedCornerShape(18.dp)).clickable { creating = true }.padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(CdVectors.Plus, contentDescription = null, tint = tone.accent)
-        Text("New project", color = MaterialTheme.colorScheme.onBackground)
+    ListsCard(tone) {
+        active.forEach { l -> com.churchdrive.app.ui.ChecklistButton(l, tone) { open = l.id } }
+        com.churchdrive.app.ui.TileRow(listOf(com.churchdrive.app.ui.TileItem("cd:plus", "New project", false) { creating = true }), tone, tone.onContainer, perRow = 1)
     }
     if (finished.isNotEmpty()) {
         SectionHeader("Finished", finished.size.toString(), tone) { Icon(CdVectors.Todo, contentDescription = null, tint = tone.accent) }
-        finished.forEach { l -> ChecklistCard(vm, l, tone, open == l.id, canDelete = true, canEdit = true) { open = if (open == l.id) "" else l.id } }
+        ListsCard(tone) { finished.forEach { l -> com.churchdrive.app.ui.ChecklistButton(l, tone) { open = l.id } } }
     }
 }
 
-private fun shortDate(date: String): String? =
-    runCatching { java.time.LocalDate.parse(date).format(java.time.format.DateTimeFormatter.ofPattern("d MMM")) }.getOrNull()
-
-/** A steps list or project as a card: its name, who it is for, steps done, a bar; open it to tick, add and (for a project) delete. */
-@Composable
-private fun ChecklistCard(vm: TodoModel, list: ShoppingList, tone: ToneColors, expanded: Boolean, canDelete: Boolean, canEdit: Boolean = false, onToggle: () -> Unit) {
-    var editing by remember(list.id) { mutableStateOf(false) }
-    if (editing) EditProjectPage(vm, list, tone) { editing = false }
-    val total = list.items.size
-    val done = list.items.count { it.status != "open" }
-    val next = list.items.firstOrNull { it.status == "open" }
-    var text by rememberSaveable(list.id) { mutableStateOf("") }
-    var sure by remember(list.id) { mutableStateOf(false) }
-    Surface(shape = RoundedCornerShape(28.dp), color = tone.container, contentColor = tone.onContainer, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.glowBehind(tone.container).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth().clickable { onToggle() }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(40.dp).background(tone.accent.copy(alpha = 0.2f), CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(CdVectors.Todo, contentDescription = null, tint = tone.accent)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(list.title, style = MaterialTheme.typography.titleMedium)
-                    val sub = listOfNotNull(
-                        vm.shareLabel(list),
-                        list.date.takeIf { it.isNotBlank() }?.let { d -> shortDate(d)?.let { "by $it" } },
-                        if (!expanded && next != null) "Next: ${next.text}" else null,
-                    ).joinToString(" · ")
-                    Text(sub, style = MaterialTheme.typography.bodySmall, color = tone.onContainer.copy(alpha = 0.75f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                }
-                Text(
-                    "$done of $total", style = MaterialTheme.typography.labelMedium, color = tone.accent,
-                    modifier = Modifier.background(tone.accent.copy(alpha = 0.18f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
-                )
-                Icon(if (expanded) CdVectors.ChevronUp else CdVectors.ChevronDown, contentDescription = null)
-            }
-            Box(Modifier.fillMaxWidth().height(6.dp).background(tone.onContainer.copy(alpha = 0.25f), RoundedCornerShape(3.dp))) {
-                if (total > 0) Box(Modifier.fillMaxWidth(done.toFloat() / total).height(6.dp).background(tone.accent, RoundedCornerShape(3.dp)))
-            }
-            if (expanded) {
-                list.items.forEach { item ->
-                    val isDone = item.status != "open"
-                    Row(
-                        Modifier.fillMaxWidth().background(tone.accent.copy(alpha = if (item.id == next?.id) 0.22f else 0.1f), RoundedCornerShape(16.dp)).padding(end = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Checkbox(checked = isDone, onCheckedChange = { vm.tickStep(list, item, it) }, colors = checks(tone))
-                        Text(
-                            item.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
-                            textDecoration = if (isDone) TextDecoration.LineThrough else null,
-                            color = if (isDone) tone.onContainer.copy(alpha = 0.6f) else tone.onContainer,
-                        )
-                    }
-                }
-                AddRow("Add a step", text, { text = it }, tone) { vm.addStep(list, text); text = "" }
-                if (canEdit) com.churchdrive.app.ui.TileRow(
-                    listOf(com.churchdrive.app.ui.TileItem("mdi:pencil", "Edit project", false) { editing = true }),
-                    tone, tone.onContainer, perRow = 1,
-                )
-                if (canDelete) androidx.compose.material3.TextButton(onClick = { if (sure) vm.deleteProject(list) else sure = true }) {
-                    Text(if (sure) "Tap again to delete this project" else "Delete project", color = MaterialTheme.colorScheme.error)
-                }
-            }
-        }
-    }
-}
-
-/** Edit a project: its name, whether it is Mine or Shared, its target date and its steps (take one out); or delete it. */
-@Composable
-private fun EditProjectPage(vm: TodoModel, list: ShoppingList, tone: ToneColors, onClose: () -> Unit) {
-    var name by remember { mutableStateOf(list.name) }
-    var shared by remember { mutableStateOf(list.people.size > 1) }
-    var date by remember { mutableStateOf(list.date) }
-    var picking by remember { mutableStateOf(false) }
-    var sure by remember { mutableStateOf(false) }
-    val texts = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
-    val steps = vm.shopping?.lists?.firstOrNull { it.id == list.id }?.items ?: list.items
-    val day = runCatching { java.time.LocalDate.parse(date) }.getOrNull()
-    com.churchdrive.app.ui.FullPage("Edit project", onClose, tone = tone) {
-        com.churchdrive.app.ui.WashField(name, { name = it }, "Name", tone)
-        Text("For", style = MaterialTheme.typography.labelLarge)
-        com.churchdrive.app.ui.OptionRow(listOf("Mine", "Shared"), if (shared) "Shared" else "Mine", tone) { shared = it == "Shared" }
-        Text("Aim to finish by", style = MaterialTheme.typography.labelLarge)
-        if (day != null) Text(com.churchdrive.app.ui.dateWords(day, java.time.LocalDate.now()), style = MaterialTheme.typography.bodySmall)
-        com.churchdrive.app.ui.TileRow(
-            listOf(
-                com.churchdrive.app.ui.TileItem("mdi:calendar-edit", "Pick a date", day != null) { picking = true },
-                com.churchdrive.app.ui.TileItem("mdi:calendar-remove", "No date", day == null) { date = "" },
-            ),
-            tone, tone.onContainer,
-        )
-        if (picking) com.churchdrive.app.ui.DatePickDialog(day, { date = it.toString(); picking = false }, { picking = false })
-        Text("Steps", style = MaterialTheme.typography.labelLarge)
-        // Each step is a box to change its words in, with a cross to take it out.
-        steps.forEach { item ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.weight(1f)) { com.churchdrive.app.ui.WashField(texts[item.id] ?: item.text, { texts[item.id] = it }, "Step", tone) }
-                Box(Modifier.clickable(onClickLabel = "Remove ${item.text}") { vm.removeStep(list, item) }.padding(12.dp)) {
-                    Icon(CdVectors.Close, contentDescription = null, tint = tone.onContainer)
-                }
-            }
-        }
-        com.churchdrive.app.ui.TileRow(
-            listOf(
-                com.churchdrive.app.ui.TileItem("mdi:close", "Cancel", false) { onClose() },
-                com.churchdrive.app.ui.TileItem("mdi:check", "Save", true) { vm.updateProject(list, name, shared, date); steps.forEach { vm.renameStep(list, it, texts[it.id] ?: it.text) }; onClose() },
-            ),
-            tone, tone.onContainer,
-        )
-        com.churchdrive.app.ui.TileRow(
-            listOf(com.churchdrive.app.ui.TileItem("mdi:delete-outline", if (sure) "Tap again to delete" else "Delete project", sure) { if (sure) { vm.deleteProject(list); onClose() } else sure = true }),
-            toneColors(Tone.Red), tone.onContainer,
-        )
-    }
-}
 
 /** Starts a project: its name, whether it is Mine or Shared, a target date and its first steps (one a line), on a page like Edit task. */
 @Composable
@@ -524,7 +419,7 @@ private fun NewProjectDialog(tone: ToneColors, onCreate: (String, Boolean, Strin
 internal fun checks(tone: ToneColors) = CheckboxDefaults.colors(checkedColor = tone.accent, uncheckedColor = tone.onContainer.copy(alpha = 0.7f))
 
 @Composable
-private fun TaskRow(item: TodoItem, tone: ToneColors, onEdit: () -> Unit, onTick: () -> Unit) {
+private fun TaskRow(item: TodoItem, tone: ToneColors, onEdit: () -> Unit, onOpenList: (String) -> Unit, onTick: () -> Unit) {
     // Each task sits on a faint wash of the text colour, like the main app's to-do items; icons and text are light.
     Row(
         Modifier.fillMaxWidth().background(tone.onContainer.copy(alpha = 0.08f), RoundedCornerShape(16.dp)).padding(end = 12.dp),
@@ -534,13 +429,13 @@ private fun TaskRow(item: TodoItem, tone: ToneColors, onEdit: () -> Unit, onTick
         if (list.isNotEmpty()) {
             // A shopping or steps list has no tick of its own: it is finished by finishing its items, in the main Church Drive app.
             Box(Modifier.padding(12.dp)) {
-                Icon(if (isStepsTask(item.description)) CdVectors.Todo else CdVectors.Cart, contentDescription = null, tint = tone.onContainer)
+                Icon(if (isStepsTask(item.description)) CdVectors.Todo else CdVectors.Cart, contentDescription = null, tint = if (isStepsTask(item.description)) toneColors(Tone.Calendar).accent else tone.onContainer)
             }
         } else {
             Checkbox(checked = false, onCheckedChange = { onTick() }, colors = checks(tone))
         }
         // Tap a task to change it (its day, repeat, next date, who is reminded, notes); the box on its left ticks it.
-        Column(Modifier.weight(1f).clickable(enabled = list.isEmpty()) { onEdit() }) {
+        Column(Modifier.weight(1f).clickable(onClickLabel = if (list.isEmpty()) "Edit the task" else "Open the list") { if (list.isEmpty()) onEdit() else onOpenList(list) }) {
             Text(item.summary, style = MaterialTheme.typography.bodyLarge)
             taskLine(item).takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = tone.onContainer.copy(alpha = 0.75f))

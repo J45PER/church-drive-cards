@@ -216,6 +216,7 @@ class Shopping:
         context: Context | None = None,
         time: str = "",
         kind: str = sl.SHOPPING,
+        ordered: bool = True,
     ) -> dict[str, Any]:
         """Make a list. Items that weren't available last time are added when [include_missed] (and returned in 'offered').
         A steps list is a checklist: it has no missed items."""
@@ -228,6 +229,7 @@ class Shopping:
         lst = {
             "id": uuid.uuid4().hex[:12],
             "kind": kind,
+            "ordered": bool(ordered),
             "name": _clean(name),
             "people": who,
             "date": sl.valid_date(date),
@@ -253,11 +255,13 @@ class Shopping:
 
     async def async_update(
         self, list_id: str, name: str | None, people: list[str] | None, date: str | None, places: list[Any] | None, context: Context | None = None,
-        time: str | None = None,
+        time: str | None = None, ordered: bool | None = None,
     ) -> dict[str, Any]:
         lst = self._find(list_id)
         if name is not None:
             lst["name"] = _clean(name)
+        if ordered is not None:
+            lst["ordered"] = bool(ordered)
         if people is not None:
             who = self._people_valid(people)
             if not who:

@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.211.0
+
+- Shared code updated (steps lists and projects get their own page, steps are orchid in the top box).
+
 ## 0.210.5
 
 - No change to this app.

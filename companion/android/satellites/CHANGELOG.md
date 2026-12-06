@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 0.211.0
+
+- Shared code updated (steps lists and projects get their own page); nothing changes on a satellite.
+
 ## 0.210.5
 
 - No change to this app.
