@@ -368,6 +368,7 @@ STEPS_CREATE_SCHEMA = vol.Schema(
         vol.Optional("time", default=""): cv.string,
         vol.Optional("at_home", default=False): cv.boolean,
         vol.Optional("project", default=False): cv.boolean,
+        vol.Optional("ordered", default=True): cv.boolean,
     }
 )
 
@@ -1535,6 +1536,7 @@ def ws_shopping(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         vol.Optional("items", default=[]): [cv.string],
         vol.Optional("include_missed", default=True): cv.boolean,
         vol.Optional("kind", default="shopping"): vol.In(["shopping", "steps", "project"]),
+        vol.Optional("ordered", default=True): cv.boolean,
     }
 )
 @websocket_api.async_response
@@ -1543,7 +1545,7 @@ async def ws_shopping_create(hass, shopping, connection, msg):
     """Make a shopping list, or a steps list (kind "steps": a checklist done the same way). Anything not available last time is added to a shopping list and reported back as 'offered'."""
     people = msg["people"] or [p for p in [_person_of(hass, connection)] if p]
     return await shopping.async_create(
-        msg["name"], people, msg["date"], msg["places"], msg["items"], msg["include_missed"], connection.context(msg), msg["time"], msg["kind"]
+        msg["name"], people, msg["date"], msg["places"], msg["items"], msg["include_missed"], connection.context(msg), msg["time"], msg["kind"], msg["ordered"]
     )
 
 
@@ -1556,6 +1558,7 @@ async def ws_shopping_create(hass, shopping, connection, msg):
         vol.Optional("date"): cv.string,
         vol.Optional("time"): cv.string,
         vol.Optional("places"): [PLACE],
+        vol.Optional("ordered"): cv.boolean,
     }
 )
 @websocket_api.async_response
@@ -1564,7 +1567,7 @@ async def ws_shopping_update(hass, shopping, connection, msg):
     """Rename a list, change who it is for, its date, time or places."""
     return {
         "list": await shopping.async_update(
-            msg["list"], msg.get("name"), msg.get("people"), msg.get("date"), msg.get("places"), connection.context(msg), msg.get("time")
+            msg["list"], msg.get("name"), msg.get("people"), msg.get("date"), msg.get("places"), connection.context(msg), msg.get("time"), msg.get("ordered")
         )
     }
 
@@ -3035,7 +3038,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             places = [{"name": "Home", "address": "", "lat": home.attributes["latitude"], "lon": home.attributes["longitude"]}]
         try:
             result = await shop.async_create(
-                d["name"], d["people"] or ["everyone"], d["date"], places, d["steps"], False, call.context, d["time"], "project" if d["project"] else "steps"
+                d["name"], d["people"] or ["everyone"], d["date"], places, d["steps"], False, call.context, d["time"], "project" if d["project"] else "steps", d["ordered"]
             )
         except ValueError as err:
             raise ServiceValidationError(str(err)) from err

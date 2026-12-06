@@ -291,6 +291,10 @@ steps_create:
     time:
       selector:
         time:
+    ordered:
+      default: true
+      selector:
+        boolean:
     at_home:
       default: false
       selector:

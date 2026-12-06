@@ -4,7 +4,12 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,12 +90,14 @@ private const val NOT_READY = "Couldn't read the shopping lists. The house may n
 fun ShoppingScreen(listId: String, onClose: () -> Unit) {
     val api = LocalHaApi.current
     val model = rememberShoppingModel()
-    val tone = toneColors(Tone.Shopping)
     var id by remember(listId) { mutableStateOf(listId) }
     var editing by remember(listId) { mutableStateOf(listId == "new" || listId == NEW_STEPS) }
     var message by remember { mutableStateOf("") }
     val list = model.state?.lists?.firstOrNull { it.id == id }
-    val steps = list?.isSteps ?: (listId == NEW_STEPS)
+    // A steps list is orchid and a project amber, as on the To-Do app's Home and Projects pages; a shopping list keeps its coral.
+    val checklist = list?.let { it.isSteps || it.isProject } ?: (listId == NEW_STEPS)
+    val tone = toneColors(if (list?.isProject == true) Tone.Lights else if (checklist) Tone.Calendar else Tone.Shopping)
+    val steps = checklist
     val send: Send = { type, params, then ->
         api?.request(type, params) { r ->
             if (r == null) message = "That didn't work. Try again." else {
@@ -124,6 +131,7 @@ fun ShoppingScreen(listId: String, onClose: () -> Unit) {
                         state == null -> Text(if (model.failed) NOT_READY else "Loading…")
                         editing -> ShoppingForm(list, steps, state, tone, send, { newId -> if (newId != null) id = newId; editing = false }, back)
                         list == null -> Text("This list has been deleted or finished.")
+                        list.isSteps || list.isProject -> ChecklistView(list, tone, send, { editing = true }, close)
                         else -> ShoppingItemsView(list, state, tone, send, { editing = true }, close)
                     }
                     Spacer(Modifier.height(96.dp)) // room to scroll the last buttons clear of the gesture bar (a dialog window doesn't always report that bar's height)
@@ -229,6 +237,112 @@ private fun ShoppingItemsView(list: ShoppingList, state: ShoppingState, tone: To
     )
 }
 
+/**
+ * A steps list or a project as a page: the step to do now leads (the next one for a list in order, a suggestion with an Another button for a list in any
+ * order), then every step as a row to tick, an add box, and Edit and Delete. [onEdit] opens the form; [onDeleted] closes the page.
+ */
+@Composable
+private fun ChecklistView(list: ShoppingList, tone: ToneColors, send: Send, onEdit: () -> Unit, onDeleted: () -> Unit) {
+    val neutral = toneColors(Tone.Grey)
+    val total = list.items.size
+    val done = list.items.count { it.status != "open" }
+    val pills = listOfNotNull(
+        "$done of $total", if (list.people.size > 1) "Shared" else "Mine", if (list.ordered) "In order" else "Any order",
+        whenText(list.date.ifEmpty { null }).takeIf { it.isNotBlank() },
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) { pills.forEach { AccentPill(it, tone.accent) } }
+    val setStatus = { item: ShoppingItem, status: String ->
+        send("church_drive/shopping/item", JSONObject().put("list", list.id).put("item", item.id).put("status", status)) { }
+    }
+    val open = list.items.filter { it.status == "open" }
+    var skip by remember(list.id) { mutableStateOf(0) }
+    val pick = if (list.ordered || open.isEmpty()) open.firstOrNull() else open[skip % open.size]
+    if (pick != null) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(tone.accent.copy(alpha = 0.22f)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text((if (list.ordered) "Next step" else "Suggested").uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(pick.text, style = MaterialTheme.typography.titleLarge)
+            TileRow(
+                listOfNotNull(
+                    TileItem("mdi:check", "Done", true) { setStatus(pick, "bought") },
+                    if (!list.ordered && open.size > 1) TileItem("mdi:refresh", "Another", false) { skip += 1 } else null,
+                ),
+                tone, tone.onContainer,
+            )
+        }
+    } else if (total > 0) {
+        Text("All done", style = MaterialTheme.typography.titleLarge)
+    }
+    var editStep by remember(list.id) { mutableStateOf<String?>(null) }
+    var stepText by remember(list.id) { mutableStateOf("") }
+    var text by remember(list.id) { mutableStateOf("") }
+    val add = {
+        val items = splitItems(text)
+        if (items.isNotEmpty()) {
+            send("church_drive/shopping/add", JSONObject().put("list", list.id).put("items", JSONArray(items))) { }
+            text = ""
+        }
+    }
+    EntityCard(tone.container, tone.onContainer) {
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(tone.onContainer.copy(alpha = 0.25f))) {
+            if (total > 0) Box(Modifier.fillMaxWidth(done.toFloat() / total).height(6.dp).clip(RoundedCornerShape(3.dp)).background(tone.accent))
+        }
+        if (total == 0) Text("No steps yet.", style = MaterialTheme.typography.bodyMedium)
+        list.items.forEachIndexed { i, item ->
+            val isDone = item.status != "open"
+            if (editStep == item.id) {
+                // Rename a step or take it out; a tap on the pencil again, or Save, closes it.
+                WashField(stepText, { stepText = it }, "Step", tone)
+                TileRow(
+                    listOf(
+                        TileItem("mdi:delete-outline", "Remove", false) {
+                            send("church_drive/shopping/item", JSONObject().put("list", list.id).put("item", item.id).put("status", "remove")) { }
+                            editStep = null
+                        },
+                        TileItem("mdi:check", "Save", true) {
+                            if (stepText.isNotBlank() && stepText.trim() != item.text) send("church_drive/shopping/rename", JSONObject().put("list", list.id).put("item", item.id).put("text", stepText.trim())) { }
+                            editStep = null
+                        },
+                    ),
+                    tone, tone.onContainer,
+                )
+            } else Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(tone.accent.copy(alpha = if (item.id == pick?.id) 0.22f else 0.10f)).padding(end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(Modifier.weight(1f).clickable { setStatus(item, if (isDone) "open" else "bought") }, verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(Ui.TileHeight), contentAlignment = Alignment.Center) {
+                        HaIcon(if (isDone) "mdi:checkbox-marked" else "mdi:checkbox-blank-outline", CdVectors.Info, if (isDone) tone.accent else tone.onContainer.copy(alpha = 0.7f), 24.dp)
+                    }
+                    Text(
+                        (if (list.ordered && !isDone) "${i + 1}  " else "") + item.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
+                        textDecoration = if (isDone) TextDecoration.LineThrough else null,
+                        color = if (isDone) tone.onContainer.copy(alpha = 0.6f) else tone.onContainer,
+                    )
+                }
+                Box(Modifier.size(Ui.TileHeight).clickable(onClickLabel = "Edit step") { editStep = item.id; stepText = item.text }, contentAlignment = Alignment.Center) {
+                    HaIcon("mdi:pencil-outline", CdVectors.Info, tone.onContainer.copy(alpha = 0.6f), 20.dp)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WashField(text, { text = it }, "", tone, Modifier.weight(1f), placeholder = "Add a step", imeAction = androidx.compose.ui.text.input.ImeAction.Done, onImeAction = add)
+            Box(Modifier.size(Ui.TileHeight).clip(CircleShape).background(tone.onContainer.copy(alpha = if (text.isBlank()) 0.08f else 0.14f)).clickable(enabled = text.isNotBlank(), onClickLabel = "Add step") { add() }, contentAlignment = Alignment.Center) {
+                HaIcon("cd:plus", CdVectors.Plus, tone.onContainer.copy(alpha = if (text.isBlank()) 0.5f else 1f), 24.dp)
+            }
+        }
+    }
+    var sure by remember(list.id) { mutableStateOf(false) }
+    TileRow(
+        listOf(
+            TileItem("mdi:pencil-outline", "Edit", false) { onEdit() },
+            TileItem("mdi:delete-outline", if (sure) "Tap again" else "Delete", sure) {
+                if (sure) send("church_drive/shopping/delete", JSONObject().put("list", list.id)) { onDeleted() } else sure = true
+            },
+        ),
+        toneColors(Tone.Red), neutral.onContainer,
+    )
+}
+
 @Composable
 private fun ShoppingForm(existing: ShoppingList?, steps: Boolean, state: ShoppingState, tone: ToneColors, send: Send, onSaved: (String?) -> Unit, onCancel: () -> Unit) {
     val neutral = toneColors(Tone.Grey)
@@ -237,6 +351,7 @@ private fun ShoppingForm(existing: ShoppingList?, steps: Boolean, state: Shoppin
     var date by remember { mutableStateOf(existing?.date.orEmpty()) }
     var time by remember { mutableStateOf(existing?.time.orEmpty()) }
     var places by remember { mutableStateOf(existing?.places ?: emptyList()) }
+    var ordered by remember { mutableStateOf(existing?.ordered ?: true) }
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<ShoppingPlace>>(emptyList()) }
     var searchNote by remember { mutableStateOf("") }
@@ -264,6 +379,14 @@ private fun ShoppingForm(existing: ShoppingList?, steps: Boolean, state: Shoppin
     WashField(name, { name = it }, "Name", tone)
     Text("Who is it for?", style = MaterialTheme.typography.labelLarge)
     TileRow(state.people.map { p -> TileItem("mdi:account-outline", p, p in who) { who = if (p in who) who - p else who + p } }, tone, neutral.onContainer)
+    if (steps) {
+        Text("Order", style = MaterialTheme.typography.labelLarge)
+        TileRow(listOf(TileItem("mdi:sort-numeric-ascending", "In order", ordered) { ordered = true }, TileItem("mdi:shuffle-variant", "Any order", !ordered) { ordered = false }), tone, neutral.onContainer)
+        Text(
+            if (ordered) "One step at a time, in the order you list them." else "Tick them in any order; the app suggests which to do next.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     Text(if (steps) "Day (optional)" else "Day to go shopping", style = MaterialTheme.typography.labelLarge)
     val today = LocalDate.now()
     var pickingDate by remember { mutableStateOf(false) }
@@ -354,10 +477,11 @@ private fun ShoppingForm(existing: ShoppingList?, steps: Boolean, state: Shoppin
                 } else if (existing == null) {
                     val body = JSONObject().put("name", name.trim()).put("people", JSONArray(who)).put("date", date).put("time", if (date.isEmpty()) "" else time.ifEmpty { "09:00" }).put("places", JSONArray(places.map { it.toJson() }))
                         .put("items", JSONArray(splitItems(itemRows.joinToString("\n")))).put("include_missed", withMissed)
-                    if (steps) body.put("kind", "steps")
+                    if (steps) body.put("kind", "steps").put("ordered", ordered)
                     send("church_drive/shopping/create", body) { r -> onSaved(((r as? JSONObject)?.optJSONObject("list"))?.optString("id")) }
                 } else {
                     val body = JSONObject().put("list", existing.id).put("name", name.trim()).put("people", JSONArray(who)).put("date", date).put("time", if (date.isEmpty()) "" else time.ifEmpty { "09:00" }).put("places", JSONArray(places.map { it.toJson() }))
+                    if (steps) body.put("ordered", ordered)
                     send("church_drive/shopping/update", body) { onSaved(null) }
                 }
             },

@@ -65,7 +65,7 @@ fun TaskListCard(config: JSONObject, entities: Map<String, EntityState>, call: C
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (shoppingIdOf(item.description).isNotEmpty()) {
                     // A shopping list has no tick of its own: it is finished by finishing its items.
-                    Box(modifier = Modifier.padding(12.dp)) { HaIcon(if (isStepsTask(item.description)) "mdi:format-list-checks" else "mdi:cart-outline", CdVectors.Info, toneColors(if (isStepsTask(item.description)) Tone.Teal else Tone.Indigo).accent, 24.dp) }
+                    Box(modifier = Modifier.padding(12.dp)) { HaIcon(if (isStepsTask(item.description)) "mdi:format-list-checks" else "mdi:cart-outline", CdVectors.Info, toneColors(if (isStepsTask(item.description)) Tone.Calendar else Tone.Indigo).accent, 24.dp) }
                 } else Checkbox(
                     checked = false,
                     onCheckedChange = {

@@ -5,6 +5,9 @@ import com.churchdrive.app.ui.DashboardPanels
 import com.churchdrive.app.ui.HouseTask
 import com.churchdrive.app.ui.Tone
 import com.churchdrive.app.ui.TodoItem
+import com.churchdrive.app.ui.ShoppingItem
+import com.churchdrive.app.ui.ShoppingList
+import com.churchdrive.app.ui.checklistLine
 import com.churchdrive.app.ui.choreIcon
 import com.churchdrive.app.ui.comfortTone
 import com.churchdrive.app.ui.houseTask
@@ -327,5 +330,17 @@ class ModeIconsTest {
             com.churchdrive.app.ui.IconMap.overrides.clear()
         }
         assertEquals("mdi:power-sleep", com.churchdrive.app.ui.fanPresetIcon("Sleep"))
+    }
+
+    @Test
+    fun `a steps button says what is next, what is left or that it is done`() {
+        fun list(ordered: Boolean, vararg status: String) = ShoppingList(
+            "l", "Set up", emptyList(), "", "", emptyList(), false,
+            status.mapIndexed { i, st -> ShoppingItem("i$i", "Step ${i + 1}", st) }, kind = "steps", ordered = ordered,
+        )
+        assertEquals("No steps yet", checklistLine(list(true)))
+        assertEquals("Next: Step 2", checklistLine(list(true, "done", "open", "open")))
+        assertEquals("Any order · 2 left", checklistLine(list(false, "done", "open", "open")))
+        assertEquals("All done", checklistLine(list(true, "done", "done")))
     }
 }

@@ -121,7 +121,7 @@ fun TodoHighlightsView(shown: List<Highlight>, extra: Int, loaded: Boolean, onOp
     val red = toneColors(Tone.Red)
     val green = toneColors(Tone.Green)
     val indigo = toneColors(Tone.Shopping)
-    val teal = toneColors(Tone.Teal)
+    val teal = toneColors(Tone.Calendar)
     val coral = toneColors(Tone.TodoHouse)
     EntityCard(purple.container, purple.onContainer) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
