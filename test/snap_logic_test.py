@@ -133,6 +133,14 @@ class Photos(unittest.TestCase):
         fresh = sn.photo_name(now - timedelta(days=6), "b2")
         self.assertEqual(sn.expired_photos([old, fresh, "holiday.jpg", "snap-bad-1.jpg"], now), [old])
 
+    def test_keep_time_is_one_of_the_choices(self):
+        now = datetime(2026, 12, 14, 12, 0, 0)
+        three = sn.photo_name(now - timedelta(days=4), "c3")
+        self.assertEqual(sn.expired_photos([three], now, sn.keep_for(3)), [three])
+        self.assertEqual(sn.expired_photos([three], now, sn.keep_for(14)), [])
+        self.assertEqual(sn.keep_for(5), timedelta(days=7))
+        self.assertEqual(sn.keep_for("x"), timedelta(days=7))
+
 
 if __name__ == "__main__":
     unittest.main()
