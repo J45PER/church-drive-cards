@@ -63,9 +63,9 @@ class TodoHighlightsTest {
         val lists = mapOf(
             "todo.cleaning" to listOf(
                 item("c1", "Change bedding", "2026-10-04", note = "Every 2 weeks: Sun 10:00 · for Jamie"),
-                item("c2", "Bins", "2026-10-04", note = "Every 1 days · for everyone"),
-                item("c3", "Hoover", "2026-10-04", note = "Every 1 days · for Hayley"),
-                item("c4", "Dust", "2026-10-04", note = "Every 1 days · no reminders"),
+                item("c2", "Bins", "2026-10-04", note = "Every day 09:00 · for everyone"),
+                item("c3", "Hoover", "2026-10-04", note = "Every day 09:00 · for Hayley"),
+                item("c4", "Dust", "2026-10-04", note = "Every day 09:00 · no reminders"),
                 item("c5", "Mop", "2026-10-20", note = "Every 2 weeks: Sun 10:00 · for Jamie"),
             ),
         )
