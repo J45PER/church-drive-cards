@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.210.4
+
+- The **Steps** section is on the Home page even when you have no steps lists (it says so), instead of vanishing.
+
 ## 0.210.3
 
 - The top box on Home (in the phone app, Clive Admin and the To-Do app) now includes the Cleaning list: a chore for you, or for everyone, shows there when it is due (or overdue), with a tick, like the other lists. A repeating chore still waits until it is due within 2 days.

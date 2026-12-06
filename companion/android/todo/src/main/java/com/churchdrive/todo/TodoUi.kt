@@ -335,10 +335,10 @@ internal fun AddRow(hint: String, text: String, onText: (String) -> Unit, tone: 
 @Composable
 private fun StepsSection(vm: TodoModel) {
     val lists = vm.stepsLists()
-    if (lists.isEmpty()) return
     val tone = toneColors(Tone.Tasks)
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     SectionHeader("Steps", "${lists.size} ${if (lists.size == 1) "list" else "lists"}", tone) { Icon(CdVectors.Todo, contentDescription = null, tint = tone.accent) }
+    if (lists.isEmpty()) Text(if (vm.shopping == null) vm.problem ?: "Loading…" else "No steps lists right now.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
     lists.forEach { l -> ChecklistCard(vm, l, tone, open == l.id, canDelete = false) { open = if (open == l.id) null else l.id } }
 }
 
