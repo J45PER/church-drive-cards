@@ -67,8 +67,8 @@ fun SnapButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun Header(icon: String, title: String, sub: String) {
-    val tone = toneColors(Tone.Shopping)
+private fun Header(icon: String, title: String, sub: String, kind: Tone = Tone.Shopping) {
+    val tone = toneColors(kind)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(tone.accent), contentAlignment = Alignment.Center) { CdIcon(icon, tone.onAccent, 24.dp) }
         Column {
@@ -80,8 +80,8 @@ private fun Header(icon: String, title: String, sub: String) {
 
 /** A 72 dp tile: the icon above its name, in the strong colour (with the dark ink) when selected, as every choice tile in the apps. */
 @Composable
-private fun ChoiceTile(icon: String, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val tone = toneColors(Tone.Shopping)
+private fun ChoiceTile(icon: String, label: String, selected: Boolean, modifier: Modifier, kind: Tone = Tone.Shopping, onClick: () -> Unit) {
+    val tone = toneColors(kind)
     val ink = if (selected) tone.onAccent else MaterialTheme.colorScheme.onSurface
     Column(
         modifier.height(72.dp).clip(RoundedCornerShape(18.dp))
@@ -96,8 +96,8 @@ private fun ChoiceTile(icon: String, label: String, selected: Boolean, modifier:
 }
 
 @Composable
-private fun WideButton(label: String, primary: Boolean, onClick: () -> Unit) {
-    val tone = toneColors(Tone.Shopping)
+private fun WideButton(label: String, primary: Boolean, kind: Tone = Tone.Shopping, onClick: () -> Unit) {
+    val tone = toneColors(kind)
     Box(
         Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(18.dp))
             .background(if (primary) tone.accent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
@@ -106,11 +106,20 @@ private fun WideButton(label: String, primary: Boolean, onClick: () -> Unit) {
     ) { Text(label, color = if (primary) tone.onAccent else MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
 }
 
-private fun iconFor(name: String): String = when (name.trim().lowercase()) {
-    "gifts", "gift", "presents" -> "cd:gift"
-    "clothes", "clothing" -> "cd:person"
-    else -> "cd:cart"
+/** How a list looks: its icon and its colours (docs/SNAP-TO-SHOP.md). Lists with no look of their own keep the cart and the Shopping coral. */
+private data class ListLook(val icon: String, val tone: Tone)
+
+private fun lookFor(name: String): ListLook = when (name.trim().lowercase()) {
+    "gifts", "gift", "presents" -> ListLook("cd:gift", Tone.ListGifts)
+    "clothes", "clothing" -> ListLook("cd:person-outline", Tone.ListClothes)
+    "wish list", "wishlist", "wishes" -> ListLook("cd:star", Tone.ListWish)
+    "home and diy", "diy", "home", "hardware" -> ListLook("cd:home-repair", Tone.ListDiy)
+    "garden", "plants" -> ListLook("cd:room-garden", Tone.ListGarden)
+    "pets", "pet", "pet food" -> ListLook("cd:paw", Tone.ListPets)
+    else -> ListLook("cd:cart", Tone.Shopping)
 }
+
+private fun iconFor(name: String): String = lookFor(name).icon
 
 /** Everything Snap says back: the "added" toast with Undo, the which-list and make-a-list questions, naming a barcode and the tick-list. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -172,8 +181,8 @@ fun SnapResults(vm: TodoModel) {
             is SnapOutcome.Make -> {
                 BarSheet(onDismissRequest = { vm.snapDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Header(iconFor(outcome.newName), "Make a ${outcome.newName} list?", "Clive thinks ${outcome.item} belongs on it")
-                        WideButton("Yes, make a ${outcome.newName} list", true) { vm.snapAdd(null, outcome.newName, listOf(outcome.item to outcome.ean)) }
+                        Header(iconFor(outcome.newName), "Make a ${outcome.newName} list?", "Clive thinks ${outcome.item} belongs on it", lookFor(outcome.newName).tone)
+                        WideButton("Yes, make a ${outcome.newName} list", true, lookFor(outcome.newName).tone) { vm.snapAdd(null, outcome.newName, listOf(outcome.item to outcome.ean)) }
                         WideButton("Put it on Shopping", false) { vm.snapAdd(outcome.lists.firstOrNull()?.id, null, listOf(outcome.item to outcome.ean)) }
                         Text("Next time it goes straight on without asking.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally))
                     }
@@ -205,7 +214,7 @@ private fun ChooseSheet(item: String, suggested: String, lists: List<SnapList>, 
             Header("cd:snapshot", "Which list for this?", item)
             lists.chunked(3).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { l -> ChoiceTile(iconFor(l.name), l.name, l.name.equals(suggested, ignoreCase = true), Modifier.weight(1f)) { onPick(l.id, null) } }
+                    row.forEach { l -> ChoiceTile(iconFor(l.name), l.name, l.name.equals(suggested, ignoreCase = true), Modifier.weight(1f), lookFor(l.name).tone) { onPick(l.id, null) } }
                     repeat(3 - row.size) { Box(Modifier.weight(1f)) }
                 }
             }

@@ -53,6 +53,18 @@ object CliveColours {
     val Tasks = EntityColours(Color(0xFF8498F5), Color(0xFF1D2549), Color(0xFF8B61EF), Color(0xFFBAC5F7), Color(0xFF23306C))
     /** Shopping (and shopping lists). */
     val Shopping = EntityColours(Color(0xFFF59684), Color(0xFF49241D), Color(0xFFEF618E), Color(0xFFF7C4BA), Color(0xFF6C2E23))
+    /** Gifts list. */
+    val ListGifts = EntityColours(Color(0xFFF17E91), Color(0xFF481E25), Color(0xFFEC65BA), Color(0xFFF5BCC6), Color(0xFF6A2530))
+    /** Clothes list. */
+    val ListClothes = EntityColours(Color(0xFFEBA398), Color(0xFF452621), Color(0xFFE16F95), Color(0xFFF1C7C1), Color(0xFF65322A))
+    /** Wish list. */
+    val ListWish = EntityColours(Color(0xFFEEA981), Color(0xFF472E1F), Color(0xFFE86875), Color(0xFFF4D1BE), Color(0xFF683F27))
+    /** Home and DIY list. */
+    val ListDiy = EntityColours(Color(0xFFCB8671), Color(0xFF3F2D27), Color(0xFFCF8193), Color(0xFFE9D0C8), Color(0xFF5B3D33))
+    /** Garden list. */
+    val ListGarden = EntityColours(Color(0xFFE8B572), Color(0xFF463520), Color(0xFFE5786C), Color(0xFFF2DCBF), Color(0xFF664C28))
+    /** Pets list. */
+    val ListPets = EntityColours(Color(0xFFE28DA9), Color(0xFF42242E), Color(0xFFDA77C6), Color(0xFFEEC4D2), Color(0xFF612E3F))
     /** Calendar and events. */
     val Calendar = EntityColours(Color(0xFFE198DA), Color(0xFF41253E), Color(0xFFBA61EF), Color(0xFFEEC4EA), Color(0xFF5F305B))
     /** Weather: sunny. */
@@ -136,6 +148,12 @@ object CliveColours {
         "people" to People,
         "tasks" to Tasks,
         "shopping" to Shopping,
+        "list_gifts" to ListGifts,
+        "list_clothes" to ListClothes,
+        "list_wish" to ListWish,
+        "list_diy" to ListDiy,
+        "list_garden" to ListGarden,
+        "list_pets" to ListPets,
         "calendar" to Calendar,
         "sunny" to Sunny,
         "night" to Night,
