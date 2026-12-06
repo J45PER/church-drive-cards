@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **v0.210.5 + apps 0.210.5** (2026-12-06): The To-Do app's Steps section on Home has a **New steps list** button, so steps lists can be made there. No Home Assistant restart.
 - **v0.210.4 + apps 0.210.4** (2026-12-06): The To-Do app's Home page keeps its **Steps** section when you have no steps lists. No Home Assistant restart.
 - **v0.210.3 + apps 0.210.3** (2026-12-06): The top box on Home (phone app, Clive Admin, To-Do app) now includes the Cleaning list, so a chore due for you or for everyone shows there (it said "Nothing waiting on you" while the bedding change was due). The To-Do app's Home page also keeps its **From the house** section when it is empty. No Home Assistant restart.
 - **v0.210.2 + apps 0.210.2** (2026-12-06): Fix: Device health no longer puts a fan back on an old setting. A fan can change its mode or speed (or go off) within one reading (same runtime counter), and those readings were ignored, so when the fan then went quiet for 10 minutes the re-sync sent the older setting back (the Bedroom Fan went from Sleep to speed 2 by itself). Readings that are level with the last real one now update what is remembered (`health_logic.counter_move`). Home Assistant needs a restart.
