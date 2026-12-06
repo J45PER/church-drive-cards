@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.211.1
+
+- Shared code updated (the To-Do app's top card loses its To-do button); nothing changes in this app.
+
 ## 0.211.0
 
 - **Steps lists and projects** open on their own page (the main app's Shopping page for them): the next step and a big **Done** (or, for a list in any order, a suggested step and **Another**), a progress bar, and the steps below. A steps list or project can be **In order** or **Any order** (chosen when you make or edit it). Steps are drawn in orchid so they stand apart from your ordinary lists.

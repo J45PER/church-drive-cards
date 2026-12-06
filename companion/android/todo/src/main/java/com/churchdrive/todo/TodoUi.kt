@@ -209,7 +209,7 @@ private fun TodoSummary(vm: TodoModel, onOpen: () -> Unit) {
     var ticked by remember { mutableStateOf(setOf<String>()) }
     val all = com.churchdrive.app.ui.todoHighlights(vm.highlightLists(), first).filter { it.uid !in ticked }
     val shown = all.take(3)
-    com.churchdrive.app.ui.TodoHighlightsView(shown, all.size - shown.size, vm.highlightsLoaded, onOpen, { onOpen() }) { h ->
+    com.churchdrive.app.ui.TodoHighlightsView(shown, all.size - shown.size, vm.highlightsLoaded, onOpen, { onOpen() }, showOpen = false) { h ->
         ticked = ticked + h.uid
         vm.tickByUid(h.list, h.uid)
     }
