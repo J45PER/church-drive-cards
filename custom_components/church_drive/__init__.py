@@ -108,6 +108,12 @@ from .const import (
     WS_SHOPPING_DISMISS,
     WS_SHOPPING_NOW,
     WS_SHOPPING_OFFER,
+    WS_SNAP_ADD,
+    WS_SNAP_BARCODE,
+    WS_SNAP_FIX,
+    WS_SNAP_PHOTO,
+    WS_SNAP_SETTINGS,
+    WS_SNAP_SETTINGS_SET,
     WS_SHOPPING_ITEM,
     WS_SHOPPING_UPDATE,
     SERVICE_APPLY_SCENE,
@@ -255,6 +261,7 @@ from .proposals import Proposals
 from .watch import WatchSettings
 from .inbox import Inbox
 from .shopping import Shopping
+from .snap import Snap
 from .shopping_logic import CATEGORY_NAMES, STATUSES
 from .fcm import Fcm
 from .activity import Activity
@@ -1664,6 +1671,95 @@ async def ws_shopping_delete(hass, shopping, connection, msg):
     await shopping.async_delete(msg["list"], connection.context(msg))
     return {}
 
+def _snap(hass: HomeAssistant) -> Snap | None:
+    return hass.data.get(DOMAIN, {}).get("snap")
+
+
+def _snap_ws(func):
+    """Snap to Shop websocket commands: a bad request or a model that can't answer becomes an error the app can show."""
+
+    async def wrapper(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+        snap = _snap(hass)
+        if snap is None:
+            connection.send_error(msg["id"], "not_ready", "Snap to Shop isn't running")
+            return
+        try:
+            result = await func(hass, snap, connection, msg)
+        except KeyError:
+            connection.send_error(msg["id"], "not_found", "That shopping list is gone")
+            return
+        except ValueError as err:
+            connection.send_error(msg["id"], "invalid_format", str(err))
+            return
+        except HomeAssistantError as err:
+            connection.send_error(msg["id"], "unavailable", f"Couldn't read that photo: {err}")
+            return
+        connection.send_result(msg["id"], result)
+
+    wrapper.__name__ = func.__name__
+    return wrapper
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_SNAP_BARCODE, vol.Required("code"): cv.string})
+@websocket_api.async_response
+@_snap_ws
+async def ws_snap_barcode(hass, snap, connection, msg):
+    """A scanned barcode: its name, and the list it went on, or why the person is asked."""
+    return await snap.async_barcode(msg["code"], connection.context(msg))
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_SNAP_PHOTO, vol.Required("image"): cv.string, vol.Required("mode"): vol.In(["product", "list"])})
+@websocket_api.async_response
+@_snap_ws
+async def ws_snap_photo(hass, snap, connection, msg):
+    """A photo of a product (put on its list when clear) or of a list or receipt (the items found, to tick)."""
+    return await snap.async_photo(msg["image"], msg["mode"], connection.context(msg))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_SNAP_ADD,
+        vol.Optional("list"): cv.string,
+        vol.Optional("new_list"): cv.string,
+        vol.Required("items"): [vol.Schema({vol.Required("text"): cv.string, vol.Optional("ean"): cv.string})],
+    }
+)
+@websocket_api.async_response
+@_snap_ws
+async def ws_snap_add(hass, snap, connection, msg):
+    """Put what was snapped on the list the person chose, or on a new list with the name given (it is made first)."""
+    return await snap.async_add(msg.get("list"), msg.get("new_list"), msg["items"], connection.context(msg))
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_SNAP_FIX, vol.Required("ean"): cv.string, vol.Required("name"): cv.string})
+@websocket_api.async_response
+@_snap_ws
+async def ws_snap_fix(hass, snap, connection, msg):
+    """Name a barcode, or correct its name; the house keeps it as said."""
+    return await snap.async_fix(msg["ean"], msg["name"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_SNAP_SETTINGS})
+@websocket_api.async_response
+@_snap_ws
+async def ws_snap_settings(hass, snap, connection, msg):
+    """The barcode sources, the AI Task entity that reads photos, and how sure a list guess must be."""
+    return snap.settings()
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_SNAP_SETTINGS_SET,
+        vol.Optional("sources"): [cv.string],
+        vol.Optional("ai_entity"): cv.string,
+        vol.Optional("sure"): vol.Coerce(float),
+    }
+)
+@websocket_api.async_response
+@_snap_ws
+async def ws_snap_settings_set(hass, snap, connection, msg):
+    return await snap.async_set_settings(msg.get("sources"), msg.get("ai_entity"), msg.get("sure"))
+
 
 @websocket_api.websocket_command(
     {vol.Required("type"): WS_SHOPPING_IMPORT, vol.Optional("name", default="Shopping"): cv.string, vol.Optional("people", default=[]): [cv.string]}
@@ -2656,6 +2752,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_people_places, ws_people_cars, ws_people_access, ws_people_tracking, ws_people_main_phone, ws_people_settings, ws_camera_events, ws_camera_settings, ws_camera_links, ws_camera_link_set, ws_camera_alert_set, ws_maps, ws_maps_search, ws_assist_info,
             ws_inbox, ws_inbox_submit, ws_inbox_confirm, ws_inbox_dismiss, ws_reminders, ws_reminder_set, ws_task_alerts, ws_task_alert_set,
             ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
+            ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_settings, ws_snap_settings_set,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_alarm_tests, ws_alarm_tests_set,
         ):
@@ -2885,6 +2982,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception:  # noqa: BLE001
         _LOGGER.exception("Shopping lists couldn't start; everything else still works")
         data["shopping"] = None
+
+    # Snap to Shop (barcodes and photos onto the shopping lists) needs the lists, and never stops anything else.
+    data["snap"] = None
+    if data.get("shopping") is not None:
+        snap = Snap(hass, data["shopping"])
+        try:
+            await snap.async_start()
+            entry.async_on_unload(snap.async_stop)
+            data["snap"] = snap
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Snap to Shop couldn't start; everything else still works")
 
     # Alarm lights mustn't stop anything else loading either.
     alarm_lights = AlarmLights(hass)

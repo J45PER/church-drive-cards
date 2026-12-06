@@ -1,0 +1,303 @@
+"""Snap to Shop: a barcode or a photo becomes an item on the right shopping list (rules in snap_logic.py, plan in docs/SNAP-TO-SHOP.md).
+
+A barcode is looked up in the house's cache first, then in the online sources in order (Open Food Facts and its sister databases); the answer
+is kept, so the house asks the internet once per product. A photo (a product, or a list or receipt) is read by whichever Home Assistant AI Task
+entity is set, so the model can be changed without touching this code. Photos are kept in the media folder for a week and then deleted.
+"""
+
+from __future__ import annotations
+
+import base64
+import logging
+import os
+import uuid
+from typing import Any, Callable
+
+import aiohttp
+from homeassistant.core import Context, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from . import shopping_logic as sl
+from . import snap_logic as sn
+
+_LOGGER = logging.getLogger(__name__)
+
+STORE_KEY = "church_drive.snap"
+FOLDER = "church_drive_snaps"
+MAX_IMAGE = 6_000_000  # bytes of base64 from the app (it sends about 300 kB)
+TIMEOUT = aiohttp.ClientTimeout(total=6)
+# The barcode databases, tried in this order. They share one answer format, so they share one reader.
+SOURCES = {
+    "off": "https://world.openfoodfacts.org",
+    "obf": "https://world.openbeautyfacts.org",
+    "opff": "https://world.openpetfoodfacts.org",
+    "opf": "https://world.openproductsfacts.org",
+}
+FIELDS = "product_name,product_name_en,product_name_uk,generic_name,brands,quantity"
+AGENT = "ChurchDrive-SnapToShop (Home Assistant integration)"
+
+STRUCTURE = {
+    "items": {
+        "description": "What was found, most certain first",
+        "required": True,
+        "selector": {
+            "object": {
+                "multiple": True,
+                "fields": {
+                    "name": {"required": True, "selector": {"text": {}}},
+                    "brand": {"selector": {"text": {}}},
+                    "size": {"selector": {"text": {}}},
+                    "confidence": {"selector": {"number": {"min": 0, "max": 1, "step": 0.05}}},
+                    "list": {"selector": {"text": {}}},
+                    "list_confidence": {"selector": {"number": {"min": 0, "max": 1, "step": 0.05}}},
+                },
+            }
+        },
+    }
+}
+
+PRODUCT = """This is a photo of ONE product, taken in a UK home or shop. Name it the way it would be written on a shopping list: the brand and the
+product, with the size if it is printed on it (for example "Hovis Soft White Bread 800 g"). If you cannot tell what it is, return no items.
+Say how sure you are of the name (confidence, 0 to 1).
+Also say which shopping list it belongs on, from these existing lists: {lists}. Everyday food and household goods belong on "{main}".
+If it clearly belongs somewhere else, such as clothes, a toy or a present, give a short name for that kind of list (for example "Clothes" or
+"Gifts"), using an existing list when one fits. Say how sure you are of that (list_confidence, 0 to 1)."""
+
+LIST = """This is a photo of a shopping list (handwritten or printed) or a till receipt from a UK shop. Read every item that could be bought
+again, one per entry, in plain words ("semi-skimmed milk", not "SEMI SKIM 2L PM"). Leave out prices, totals, dates, the shop's details, card or
+payment lines, bags and carrier charges. Say how sure you are of each (confidence, 0 to 1).
+For each item also say which shopping list it belongs on, from these existing lists: {lists}. Everyday food and household goods belong on
+"{main}". If an item clearly belongs on another kind of list, such as clothes or presents, give a short name for it, using an existing list when one
+fits, and how sure you are (list_confidence, 0 to 1)."""
+
+
+class Snap:
+    """The barcode cache, the sources, the model and the photo files."""
+
+    def __init__(self, hass: HomeAssistant, shopping: Any) -> None:
+        self.hass = hass
+        self._shopping = shopping
+        self._store: Store = Store(hass, 1, STORE_KEY)
+        self._cache: dict[str, Any] = {}
+        self._settings: dict[str, Any] = {"sources": list(SOURCES), "ai_entity": "", "sure": sn.SURE}
+        self._unsub: list[Callable[[], None]] = []
+
+    # ---- life ------------------------------------------------------------
+
+    async def async_start(self) -> None:
+        data = await self._store.async_load() or {}
+        self._cache = dict(data.get("cache", {}))
+        self._settings = {**self._settings, **{k: v for k, v in (data.get("settings") or {}).items() if k in self._settings}}
+        self._unsub.append(async_track_time_change(self.hass, self._on_sweep, hour=3, minute=30, second=0))
+        self.hass.async_create_task(self.async_sweep())
+
+    @callback
+    def async_stop(self) -> None:
+        for unsub in self._unsub:
+            unsub()
+        self._unsub.clear()
+
+    async def _async_save(self) -> None:
+        await self._store.async_save({"cache": self._cache, "settings": self._settings})
+
+    # ---- settings ----------------------------------------------------------
+
+    def settings(self) -> dict[str, Any]:
+        return {**self._settings, "available_sources": list(SOURCES), "cached": len(self._cache), "ai_entities": self._ai_entities()}
+
+    async def async_set_settings(self, sources: list[str] | None = None, ai_entity: str | None = None, sure: float | None = None) -> dict[str, Any]:
+        if sources is not None:
+            self._settings["sources"] = [s for s in sources if s in SOURCES]
+        if ai_entity is not None:
+            self._settings["ai_entity"] = ai_entity if ai_entity in self._ai_entities() else ""
+        if sure is not None:
+            self._settings["sure"] = max(0.3, min(0.95, float(sure)))
+        await self._async_save()
+        return self.settings()
+
+    def _ai_entities(self) -> list[str]:
+        reg = er.async_get(self.hass)
+        return sorted(e.entity_id for e in reg.entities.values() if e.domain == "ai_task" and not e.disabled)
+
+    def _ai_entity(self) -> str | None:
+        chosen = self._settings.get("ai_entity")
+        return chosen if chosen in self._ai_entities() else next(iter(self._ai_entities()), None)
+
+    # ---- the lists ---------------------------------------------------------
+
+    def _lists(self) -> list[dict[str, Any]]:
+        return [{"id": l["id"], "name": l["name"]} for l in self._shopping.lists(kind=sl.SHOPPING) if not l.get("done")]
+
+    def _main_id(self) -> str:
+        main = self._shopping.main()
+        return main["id"] if main else ""
+
+    def _decide(self, item: dict[str, Any], usual: str = "") -> dict[str, Any]:
+        return sn.route(item, self._lists(), self._main_id(), usual, float(self._settings.get("sure", sn.SURE)))
+
+    # ---- a barcode ---------------------------------------------------------------
+
+    async def _async_online(self, ean: str) -> dict[str, str] | None:
+        session = async_get_clientsession(self.hass)
+        for key in self._settings.get("sources", []):
+            base = SOURCES.get(key)
+            if not base:
+                continue
+            try:
+                async with session.get(
+                    f"{base}/api/v2/product/{ean}.json", params={"fields": FIELDS}, headers={"User-Agent": AGENT}, timeout=TIMEOUT
+                ) as resp:
+                    if resp.status != 200:
+                        continue
+                    found = sn.parse_off(await resp.json(content_type=None))
+            except (aiohttp.ClientError, TimeoutError, ValueError):
+                continue
+            if found:
+                return {**found, "source": key}
+        return None
+
+    async def async_barcode(self, code: str, context: Context | None = None) -> dict[str, Any]:
+        """Look a barcode up and, when the list is clear, put the item on it. See _answer for the shapes."""
+        ean = sn.valid_ean(code)
+        if ean is None:
+            return {"status": "invalid"}
+        today = dt_util.now().date().isoformat()
+        entry = self._cache.get(ean)
+        if entry is None:
+            online = await self._async_online(ean)
+            if online is None:
+                return {"status": "unknown", "ean": ean}
+            entry = sn.make_entry(ean, online["name"], online["brand"], online["size"], online["source"], today)
+            self._cache = sn.cache_put(self._cache, entry)
+            await self._async_save()
+        item = {"name": sn.item_text(entry["name"], entry.get("brand")), "size": entry.get("size", "")}
+        return await self._answer(item, entry.get("list", ""), ean, context)
+
+    async def _answer(self, item: dict[str, Any], usual: str, ean: str, context: Context | None) -> dict[str, Any]:
+        """{"status": "added", ...} when the list was clear, or {"status": "ask", "ask": "choose" | "make", ...} when the person decides."""
+        route = self._decide(item, usual)
+        base = {"item": item["name"], "size": item.get("size", ""), "ean": ean, "lists": self._lists()}
+        if "list" in route:
+            return {**base, **await self.async_add(route["list"], None, [{"text": item["name"], "ean": ean}], context), "status": "added"}
+        return {**base, "status": "ask", **route}
+
+    # ---- a photo --------------------------------------------------------------------
+
+    async def async_photo(self, image: str, mode: str, context: Context | None = None) -> dict[str, Any]:
+        """Read a product photo (one item, put on its list when clear) or a list or receipt photo (every item, for the person to tick)."""
+        if mode not in ("product", "list") or not image or len(image) > MAX_IMAGE:
+            raise ValueError("That photo can't be read")
+        entity = self._ai_entity()
+        if entity is None:
+            raise ValueError("No AI Task entity is set up to read photos")
+        raw = base64.b64decode(image.split(",")[-1], validate=False)
+        name = sn.photo_name(dt_util.now().replace(tzinfo=None), uuid.uuid4().hex)
+        await self.hass.async_add_executor_job(self._write, name, raw)
+        lists = self._lists()
+        prompt = (PRODUCT if mode == "product" else LIST).format(lists=", ".join(l["name"] for l in lists) or "Shopping", main=next((l["name"] for l in lists if l["id"] == self._main_id()), "Shopping"))
+        result = await self.hass.services.async_call(
+            "ai_task",
+            "generate_data",
+            {
+                "task_name": "Church Drive snap", "instructions": prompt, "entity_id": entity, "structure": STRUCTURE,
+                "attachments": [{"media_content_id": f"media-source://media_source/local/{FOLDER}/{name}", "media_content_type": "image/jpeg"}],
+            },
+            blocking=True,
+            return_response=True,
+            context=context,
+        )
+        found = sn.clean_found((result or {}).get("data"), mode)
+        if not found:
+            return {"status": "unreadable"}
+        if mode == "product":
+            return await self._answer(found[0], "", "", context)
+        main = self._main_id()
+        items = []
+        for f in found:
+            route = self._decide(f)
+            items.append({"name": f["name"], "size": f["size"], "confidence": f["confidence"], **route, "on_list": self._on_list(f["name"], route.get("list", main))})
+        return {"status": "found", "items": items, "lists": lists}
+
+    def _on_list(self, text: str, list_id: str) -> bool:
+        lst = next((l for l in self._shopping.lists() if l["id"] == list_id), None)
+        return bool(lst) and any(sl.norm(i["text"]) == sl.norm(text) and i["status"] == sl.OPEN for i in lst["items"])
+
+    # ---- adding ----------------------------------------------------------------------
+
+    async def async_add(
+        self, list_id: str | None, new_list: str | None, items: list[dict[str, Any]], context: Context | None = None
+    ) -> dict[str, Any]:
+        """Put [items] ({"text", optional "ean"}) on a list, making the list first when [new_list] is a name. The list is remembered for each
+        barcode, so its next snap needs no guess. Returns the list, the new item ids (for Undo) and which items were already on it."""
+        created = None
+        if new_list:
+            existing = sn.match_list(self._lists(), new_list)
+            if existing:
+                list_id = existing["id"]
+            else:
+                created = await self._shopping.async_create(new_list, self._shopping.firsts(), include_missed=False, context=context)
+                list_id = created["id"]
+        if not list_id:
+            raise KeyError("list")
+        before = {sl.norm(i["text"]): i for l in self._shopping.lists() if l["id"] == list_id for i in l["items"] if i["status"] == sl.OPEN}
+        texts = [sl.clean_item(i.get("text")) for i in items]
+        await self._shopping.async_add_items(list_id, [i["text"] for i in items], context)
+        lst = next(l for l in self._shopping.lists() if l["id"] == list_id)
+        ids, already = [], []
+        for text in texts:
+            now = next((i for i in lst["items"] if sl.norm(i["text"]) == sl.norm(text)), None)
+            if now is None:
+                continue
+            (already if sl.norm(text) in before else ids).append(now["id"])
+        remembered = False
+        for i in items:
+            ean = sn.valid_ean(i.get("ean"))
+            if ean and ean in self._cache:
+                self._cache = sn.remember_list(self._cache, ean, lst["name"])
+                remembered = True
+        if remembered:
+            await self._async_save()
+        return {"list": list_id, "list_name": lst["name"], "item_ids": ids, "already": already, "created": bool(created)}
+
+    async def async_fix(self, ean: str, name: str) -> dict[str, Any]:
+        """Someone renamed what a barcode is (or named a barcode nobody online knew). It is kept as they said."""
+        key = sn.valid_ean(ean)
+        if key is None:
+            raise ValueError("That isn't a barcode")
+        self._cache = sn.cache_fix(self._cache, key, name, today=dt_util.now().date().isoformat())
+        await self._async_save()
+        return {"ean": key, "name": self._cache[key]["name"]}
+
+    # ---- photos kept for a week ---------------------------------------------------------
+
+    def _folder(self) -> str:
+        media = (getattr(self.hass.config, "media_dirs", None) or {}).get("local") or self.hass.config.path("media")
+        return os.path.join(media, FOLDER)
+
+    def _write(self, name: str, raw: bytes) -> None:
+        os.makedirs(self._folder(), exist_ok=True)
+        with open(os.path.join(self._folder(), name), "wb") as fh:
+            fh.write(raw)
+
+    def _sweep(self, now: Any) -> int:
+        try:
+            names = os.listdir(self._folder())
+        except OSError:
+            return 0
+        gone = sn.expired_photos(names, now.replace(tzinfo=None))
+        for n in gone:
+            try:
+                os.remove(os.path.join(self._folder(), n))
+            except OSError:
+                _LOGGER.debug("Couldn't delete the old snap photo %s", n)
+        return len(gone)
+
+    async def async_sweep(self) -> int:
+        return await self.hass.async_add_executor_job(self._sweep, dt_util.now())
+
+    async def _on_sweep(self, _now: Any) -> None:
+        await self.async_sweep()

@@ -1,0 +1,138 @@
+import importlib.util
+import pathlib
+import unittest
+from datetime import datetime, timedelta
+
+spec = importlib.util.spec_from_file_location(
+    "snap_logic", pathlib.Path(__file__).parent.parent / "custom_components" / "church_drive" / "snap_logic.py"
+)
+sn = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sn)
+
+LISTS = [{"id": "main", "name": "Shopping"}, {"id": "g1", "name": "Gifts"}]
+
+
+class Barcodes(unittest.TestCase):
+    def test_valid_ean13_and_8(self):
+        self.assertEqual(sn.valid_ean("5000169000007"), "5000169000007")
+        self.assertEqual(sn.valid_ean("5000 1690 00007"), "5000169000007")
+        self.assertEqual(sn.valid_ean("96385074"), "96385074")
+
+    def test_bad_check_digit_or_length(self):
+        self.assertIsNone(sn.valid_ean("5000169000001"))
+        self.assertIsNone(sn.valid_ean("12345"))
+        self.assertIsNone(sn.valid_ean(""))
+        self.assertIsNone(sn.valid_ean(None))
+
+    def test_upc_a_and_gtin14_share_the_ean_key(self):
+        self.assertEqual(sn.valid_ean("036000291452"), "0036000291452")
+        self.assertEqual(sn.valid_ean("00036000291452"), "0036000291452")
+
+
+class Naming(unittest.TestCase):
+    def test_item_text_does_not_repeat_the_brand(self):
+        self.assertEqual(sn.item_text("Hovis Soft White Bread", "Hovis"), "Hovis Soft White Bread")
+        self.assertEqual(sn.item_text("Soft White Bread", "Hovis"), "Hovis Soft White Bread")
+        self.assertEqual(sn.item_text("  oat   milk "), "oat milk")
+
+    def test_parse_off(self):
+        p = {"status": 1, "product": {"product_name": "Baked Beans", "brands": "Heinz, Other", "quantity": "415 g"}}
+        self.assertEqual(sn.parse_off(p), {"name": "Baked Beans", "brand": "Heinz", "size": "415 g"})
+        self.assertIsNone(sn.parse_off({"status": 0}))
+        self.assertIsNone(sn.parse_off({"status": 1, "product": {"product_name": ""}}))
+        self.assertIsNone(sn.parse_off("nope"))
+
+
+class Cache(unittest.TestCase):
+    def test_put_and_a_correction_sticks(self):
+        e = sn.make_entry("5000169000007", "Beans", "Heinz", "415 g", "off", "2026-12-06")
+        c = sn.cache_put({}, e)
+        c = sn.cache_fix(c, "5000169000007", "Heinz Baked Beans", today="2026-12-07")
+        self.assertTrue(c["5000169000007"]["fixed"])
+        again = sn.cache_put(c, sn.make_entry("5000169000007", "Wrong name", "", "", "off", "2026-12-08"))
+        self.assertEqual(again["5000169000007"]["name"], "Heinz Baked Beans")
+
+    def test_refresh_keeps_the_usual_list(self):
+        c = sn.cache_put({}, sn.make_entry("5000169000007", "Beans", "", "", "off", "2026-12-06"))
+        c = sn.remember_list(c, "5000169000007", "Gifts")
+        c = sn.cache_put(c, sn.make_entry("5000169000007", "Beans", "", "", "off", "2026-12-09"))
+        self.assertEqual(c["5000169000007"]["list"], "Gifts")
+
+    def test_full_cache_drops_the_oldest(self):
+        old = sn.MAX_CACHE
+        sn.MAX_CACHE = 2
+        try:
+            c = {}
+            for i, d in enumerate(("2026-01-01", "2026-02-01", "2026-03-01")):
+                c = sn.cache_put(c, sn.make_entry(f"{i:08d}", f"Item {i}", "", "", "off", d))
+            self.assertEqual(sorted(c), ["00000001", "00000002"])
+        finally:
+            sn.MAX_CACHE = old
+
+    def test_fix_ignores_an_empty_name(self):
+        c = {"x": {"name": "A"}}
+        self.assertEqual(sn.cache_fix(c, "x", "  "), c)
+
+
+class Found(unittest.TestCase):
+    def test_clean_found_tidies_and_dedupes(self):
+        data = {"items": [
+            {"name": "Milk", "confidence": 0.9}, {"name": "milk"}, {"name": ""}, "junk",
+            {"name": "Bin bags", "confidence": 5, "list": "Shopping"},
+        ]}
+        out = sn.clean_found(data, "list")
+        self.assertEqual([i["name"] for i in out], ["Bin bags", "Milk"])
+        self.assertEqual(out[0]["confidence"], 1.0)
+
+    def test_product_mode_keeps_the_most_likely_one(self):
+        out = sn.clean_found({"items": [{"name": "A", "confidence": 0.3}, {"name": "B", "confidence": 0.8}]}, "product")
+        self.assertEqual([i["name"] for i in out], ["B"])
+
+    def test_not_a_list(self):
+        self.assertEqual(sn.clean_found("nothing", "list"), [])
+        self.assertEqual(sn.clean_found(None, "list"), [])
+
+
+class Route(unittest.TestCase):
+    def test_no_suggestion_is_groceries(self):
+        self.assertEqual(sn.route({"name": "Milk"}, LISTS, "main"), {"list": "main"})
+
+    def test_sure_grocery(self):
+        self.assertEqual(sn.route({"list": "Groceries", "list_confidence": 0.9}, LISTS, "main"), {"list": "main"})
+
+    def test_unsure_grocery_asks(self):
+        self.assertEqual(sn.route({"list": "Groceries", "list_confidence": 0.3}, LISTS, "main"), {"ask": "choose"})
+
+    def test_existing_list_when_sure(self):
+        self.assertEqual(sn.route({"list": "gifts", "list_confidence": 0.9}, LISTS, "main"), {"list": "g1"})
+
+    def test_unsure_other_list_asks_which(self):
+        self.assertEqual(sn.route({"list": "Gifts", "list_confidence": 0.4}, LISTS, "main"), {"ask": "choose"})
+
+    def test_missing_list_asks_to_make_it(self):
+        self.assertEqual(
+            sn.route({"list": "Clothes", "list_confidence": 0.85}, LISTS, "main"), {"ask": "make", "new_name": "Clothes"}
+        )
+
+    def test_the_usual_list_wins(self):
+        self.assertEqual(sn.route({"list": "Shopping", "list_confidence": 0.9}, LISTS, "main", usual="Gifts"), {"list": "g1"})
+
+    def test_a_usual_list_that_is_gone_falls_back(self):
+        self.assertEqual(sn.route({"name": "x"}, LISTS, "main", usual="Deleted"), {"list": "main"})
+
+
+class Photos(unittest.TestCase):
+    def test_name_round_trip(self):
+        now = datetime(2026, 12, 6, 12, 0, 0)
+        n = sn.photo_name(now, "ABCDEF123456XYZ")
+        self.assertEqual(sn.photo_stamp(n), now)
+
+    def test_only_old_snap_photos_expire(self):
+        now = datetime(2026, 12, 14, 12, 0, 0)
+        old = sn.photo_name(now - timedelta(days=8), "a1")
+        fresh = sn.photo_name(now - timedelta(days=6), "b2")
+        self.assertEqual(sn.expired_photos([old, fresh, "holiday.jpg", "snap-bad-1.jpg"], now), [old])
+
+
+if __name__ == "__main__":
+    unittest.main()

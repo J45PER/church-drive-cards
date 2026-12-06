@@ -161,6 +161,12 @@ WS_SHOPPING_FIELDS = "church_drive/shopping/fields"
 WS_SHOPPING_DISMISS = "church_drive/shopping/dismiss"
 WS_SHOPPING_NOW = "church_drive/shopping/now"
 WS_SHOPPING_OFFER = "church_drive/shopping/offer"
+WS_SNAP_BARCODE = "church_drive/snap/barcode"
+WS_SNAP_PHOTO = "church_drive/snap/photo"
+WS_SNAP_ADD = "church_drive/snap/add"
+WS_SNAP_FIX = "church_drive/snap/fix"
+WS_SNAP_SETTINGS = "church_drive/snap/settings"
+WS_SNAP_SETTINGS_SET = "church_drive/snap/settings/set"
 
 # What the lights do when an alarm goes off (alarm_lights.py).
 WS_ALARM_LIGHTS = "church_drive/alarm_lights"
