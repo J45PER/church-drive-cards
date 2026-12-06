@@ -1708,7 +1708,7 @@ async def ws_snap_barcode(hass, snap, connection, msg):
     return await snap.async_barcode(msg["code"], connection.context(msg))
 
 
-@websocket_api.websocket_command({vol.Required("type"): WS_SNAP_PHOTO, vol.Required("image"): cv.string, vol.Required("mode"): vol.In(["product", "list"])})
+@websocket_api.websocket_command({vol.Required("type"): WS_SNAP_PHOTO, vol.Required("image"): cv.string, vol.Required("mode"): vol.In(["product", "list", "auto"])})
 @websocket_api.async_response
 @_snap_ws
 async def ws_snap_photo(hass, snap, connection, msg):

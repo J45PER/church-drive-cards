@@ -67,6 +67,15 @@ Also say which shopping list it belongs on, from these existing lists: {lists}. 
 If it clearly belongs somewhere else, such as clothes, a toy or a present, give a short name for that kind of list (for example "Clothes" or
 "Gifts"), using an existing list when one fits. Say how sure you are of that (list_confidence, 0 to 1)."""
 
+AUTO = """This is a photo taken in a UK home or shop. It is either ONE product (a pack, a bottle, an item of clothing...), or a shopping list
+(handwritten or printed), or a till receipt. If it is one product, return just that product, named the way it would be written on a shopping list:
+the brand and the product, with the size if it is printed on it (for example "Hovis Soft White Bread 800 g"). If it is a list or a receipt, read every
+item that could be bought again, one per entry, in plain words ("semi-skimmed milk", not "SEMI SKIM 2L PM"), leaving out prices, totals, dates, the
+shop's details, card or payment lines, bags and carrier charges. If you cannot tell what it is, return no items.
+Say how sure you are of each (confidence, 0 to 1). For each item also say which shopping list it belongs on, from these existing lists: {lists}.
+Everyday food and household goods belong on "{main}". If an item clearly belongs on another kind of list, such as clothes or presents, give a short
+name for it, using an existing list when one fits, and how sure you are (list_confidence, 0 to 1)."""
+
 LIST = """This is a photo of a shopping list (handwritten or printed) or a till receipt from a UK shop. Read every item that could be bought
 again, one per entry, in plain words ("semi-skimmed milk", not "SEMI SKIM 2L PM"). Leave out prices, totals, dates, the shop's details, card or
 payment lines, bags and carrier charges. Say how sure you are of each (confidence, 0 to 1).
@@ -191,7 +200,7 @@ class Snap:
 
     async def async_photo(self, image: str, mode: str, context: Context | None = None) -> dict[str, Any]:
         """Read a product photo (one item, put on its list when clear) or a list or receipt photo (every item, for the person to tick)."""
-        if mode not in ("product", "list") or not image or len(image) > MAX_IMAGE:
+        if mode not in sn.MODES or mode == "barcode" or not image or len(image) > MAX_IMAGE:
             raise ValueError("That photo can't be read")
         entity = self._ai_entity()
         if entity is None:
@@ -200,7 +209,7 @@ class Snap:
         name = sn.photo_name(dt_util.now().replace(tzinfo=None), uuid.uuid4().hex)
         await self.hass.async_add_executor_job(self._write, name, raw)
         lists = self._lists()
-        prompt = (PRODUCT if mode == "product" else LIST).format(lists=", ".join(l["name"] for l in lists) or "Shopping", main=next((l["name"] for l in lists if l["id"] == self._main_id()), "Shopping"))
+        prompt = {"product": PRODUCT, "list": LIST, "auto": AUTO}[mode].format(lists=", ".join(l["name"] for l in lists) or "Shopping", main=next((l["name"] for l in lists if l["id"] == self._main_id()), "Shopping"))
         result = await self.hass.services.async_call(
             "ai_task",
             "generate_data",
@@ -215,7 +224,7 @@ class Snap:
         found = sn.clean_found((result or {}).get("data"), mode)
         if not found:
             return {"status": "unreadable"}
-        if mode == "product":
+        if mode == "product" or (mode == "auto" and len(found) == 1):
             return await self._answer(found[0], "", "", context)
         main = self._main_id()
         items = []

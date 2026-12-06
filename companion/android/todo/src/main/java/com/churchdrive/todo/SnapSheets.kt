@@ -39,6 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.churchdrive.app.ui.AssistPalette
+import com.churchdrive.app.ui.AssistantRound
 import com.churchdrive.app.ui.BarSheet
 import com.churchdrive.app.ui.CdIcon
 import com.churchdrive.app.ui.CliveColours
@@ -48,20 +50,13 @@ import com.churchdrive.app.ui.toneColors
 import kotlinx.coroutines.delay
 
 /**
- * The camera button above Clive's: the same round, outlined, shadowed button, with a coral glow (the shopping colour) where his orb is
- * and a white camera. It opens [SnapScreen] from any tab.
+ * The camera button above Clive's: his own round button (the same ring, shadow and drifting cloud), but with the cloud in the shopping coral
+ * and a white camera over it. It opens [SnapScreen] from any tab.
  */
 @Composable
 fun SnapButton(onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
     val shop = CliveColours.Shopping
-    Box(
-        modifier = Modifier.size(58.dp).shadow(6.dp, CircleShape).clip(CircleShape)
-            .background(NavigationBarDefaults.containerColor)
-            .clickable(onClickLabel = "Snap an item to the shopping list", onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.size(32.dp).clip(CircleShape).background(Brush.sweepGradient(listOf(shop.colour, shop.accent, shop.light, shop.colour))).background(Color.Black.copy(alpha = 0.15f)))
+    AssistantRound("Snap an item to the shopping list", onClick, AssistPalette(shop.colour, shop.accent, shop.light)) {
         CdIcon("cd:snapshot", Color.White, 28.dp)
     }
 }

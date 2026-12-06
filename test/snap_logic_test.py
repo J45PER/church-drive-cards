@@ -84,6 +84,12 @@ class Found(unittest.TestCase):
         self.assertEqual([i["name"] for i in out], ["Bin bags", "Milk"])
         self.assertEqual(out[0]["confidence"], 1.0)
 
+    def test_auto_mode_keeps_everything_it_read(self):
+        data = {"items": [{"name": "Milk", "confidence": 0.9}, {"name": "Eggs", "confidence": 0.8}]}
+        self.assertEqual([i["name"] for i in sn.clean_found(data, "auto")], ["Milk", "Eggs"])
+        self.assertEqual(len(sn.clean_found(data, "product")), 1)
+        self.assertIn("auto", sn.MODES)
+
     def test_product_mode_keeps_the_most_likely_one(self):
         out = sn.clean_found({"items": [{"name": "A", "confidence": 0.3}, {"name": "B", "confidence": 0.8}]}, "product")
         self.assertEqual([i["name"] for i in out], ["B"])

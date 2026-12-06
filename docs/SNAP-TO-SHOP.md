@@ -65,6 +65,8 @@ A correction (someone renames an item) overwrites the cache entry and sticks. On
 
 - **Settings page** on the website only (Clive > Snap to Shop; decided 2026-12-07, Clive Admin has none): photo model, barcode sources (on or off, order), how sure Clive must be, and how long photos are kept (1, 3, 7 or 14 days). Changing needs an administrator.
 
+- **Camera (0.214.0, from phone testing 2026-12-06):** Auto mode is the default (a barcode in view is read live; a tap sends a photo that the model sorts into one product or a list, `mode: auto`), with small Barcode, Product and List buttons to choose by hand; a torch button; the camera button uses Clive's own cloud in the shopping coral.
+
 ## Not built yet
 
 - **Phone-side barcode cache** for offline scans (the house cache works; a scan with no line to the house fails).

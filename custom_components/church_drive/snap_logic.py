@@ -10,7 +10,7 @@ import re
 from datetime import datetime, timedelta
 from typing import Any
 
-MODES = ("barcode", "product", "list")
+MODES = ("barcode", "product", "list", "auto")  # auto: one photo that is a single product or a list, the model tells which
 MAX_CACHE = 5000
 MAX_NAME = 80
 KEEP_PHOTOS = timedelta(days=7)
