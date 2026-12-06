@@ -114,9 +114,9 @@ fun TodoHighlights(entities: Map<String, EntityState>, call: CallService, onOpen
     }
 }
 
-/** The highlights card itself: up to three pills (tick circle on those that can be ticked) and the "+N more" tile that opens the to-do page. */
+/** The highlights card itself: up to three pills (tick circle on those that can be ticked) and the "+N more" tile that opens the to-do page ([showOpen] false in the To-Do app itself, where that tile would lead nowhere). */
 @Composable
-fun TodoHighlightsView(shown: List<Highlight>, extra: Int, loaded: Boolean, onOpen: () -> Unit, onOpenTask: (Highlight) -> Unit, onTick: (Highlight) -> Unit) {
+fun TodoHighlightsView(shown: List<Highlight>, extra: Int, loaded: Boolean, onOpen: () -> Unit, onOpenTask: (Highlight) -> Unit, showOpen: Boolean = true, onTick: (Highlight) -> Unit) {
     val purple = toneColors(Tone.Tasks)
     val red = toneColors(Tone.Red)
     val green = toneColors(Tone.Green)
@@ -135,6 +135,7 @@ fun TodoHighlightsView(shown: List<Highlight>, extra: Int, loaded: Boolean, onOp
                     }), { onOpenTask(h) })
                 }
             }
+            if (showOpen) {
             Column(
                 Modifier.width(58.dp).fillMaxHeight().background(purple.accent.copy(alpha = 0.22f), RoundedCornerShape(12.dp)).clickable { onOpen() }.padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -142,6 +143,7 @@ fun TodoHighlightsView(shown: List<Highlight>, extra: Int, loaded: Boolean, onOp
             ) {
                 HaIcon("cd:todo", CdVectors.Todo, purple.onContainer, 22.dp)
                 Text(if (extra > 0) "+$extra more" else "To-do", color = purple.onContainer, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            }
             }
         }
     }

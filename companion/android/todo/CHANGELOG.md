@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.211.1
+
+- The top card on Home no longer has the **To-do** button (it only led to the page you are on).
+
 ## 0.211.0
 
 - **Steps** and **Projects** are now buttons (a progress ring, the name, what is next) that open the list's own page, instead of expanding in the card. A steps task in My list can be tapped to open it. Steps are orchid. Lists can be in order or any order.
