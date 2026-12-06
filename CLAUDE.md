@@ -12,6 +12,8 @@ This applies to: what a page or feature should do, where it lives (website, Cliv
 
 **When a pull request's CI is green, merge it and let the release go out without asking.** Jamie has said to always merge and push updates once green. Watch the PR, fix anything CI flags, and merge as soon as every check passes; merging to `main` publishes the release (`v<version>`) and the apps. Restart Home Assistant after installing a release whenever its integration code changed, without asking (Jamie, 2026-11-21); an app-only release needs no restart. Still never merge with a red or unfinished check, and never skip or weaken a test to get green.
 
+**Announce every Home Assistant update, step by step** (Jamie, 2026-12-07). Whenever you update Home Assistant (refresh the Marketplace, install a release, restart, check it came back), say so in the chat before you start and name each step and the stage you are on as you go ("Step 2 of 4: installing v0.214.0"), including when the restart has started and when it is back. Never update or restart silently, and say if a step fails or is skipped. This applies in every chat.
+
 ## Designing
 
 - Design proposals are built as a tweakable example page first (a published Artifact, tweak panel hidden by default), page by page, and ported to the live site only once signed off. Keep the example site 1:1 with the live site.
