@@ -337,9 +337,12 @@ private fun StepsSection(vm: TodoModel) {
     val lists = vm.stepsLists()
     val tone = toneColors(Tone.Tasks)
     var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var making by rememberSaveable { mutableStateOf(false) }
+    if (making) com.churchdrive.app.ui.ShoppingScreen(com.churchdrive.app.ui.NEW_STEPS) { making = false }
     SectionHeader("Steps", "${lists.size} ${if (lists.size == 1) "list" else "lists"}", tone) { Icon(CdVectors.Todo, contentDescription = null, tint = tone.accent) }
     if (lists.isEmpty()) Text(if (vm.shopping == null) vm.problem ?: "Loading…" else "No steps lists right now.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
     lists.forEach { l -> ChecklistCard(vm, l, tone, open == l.id, canDelete = false) { open = if (open == l.id) null else l.id } }
+    com.churchdrive.app.ui.TileRow(listOf(com.churchdrive.app.ui.TileItem("mdi:format-list-checks", "New steps list", false) { making = true }), tone, tone.onContainer)
 }
 
 /** The Projects page: what is under way (the first one open), a way to start another, and what has been finished. */

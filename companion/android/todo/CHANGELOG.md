@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.210.5
+
+- The **Steps** section on Home has a **New steps list** button, so a steps list can be made in the To-Do app (it was only possible from the main app).
+
 ## 0.210.4
 
 - The **Steps** section is on the Home page even when you have no steps lists (it says so), instead of vanishing.
