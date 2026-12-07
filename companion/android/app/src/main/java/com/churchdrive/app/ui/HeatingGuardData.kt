@@ -30,9 +30,12 @@ fun parseGuardStatus(result: Any?): GuardStatus? {
     return if (o.has("can_turn_off")) GuardStatus(o.optBoolean("can_turn_off", true)) else null
 }
 
-/** The shortcut buttons this person gets: Off is left out when an administrator has hidden it from them. */
+/**
+ * The shortcut buttons this person gets: Off only once the house has said they may have it. Until it answers (or if the answer was lost, as after the
+ * house restarts) Off stays hidden, so a person an administrator has hidden it from never sees it by accident.
+ */
 fun visibleQuick(quick: List<QuickSetting>, guard: GuardStatus?): List<QuickSetting> =
-    if (guard?.canTurnOff == false) quick.filter { it.hvacMode != "off" } else quick
+    if (guard?.canTurnOff == true) quick else quick.filter { it.hvacMode != "off" }
 
 /**
  * Whether a change is asked about first: only for a thermostat he is looking after right now, that is on, and that nobody has changed by hand

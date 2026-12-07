@@ -20,8 +20,9 @@ import org.junit.Test
 
 class HeatingGuardDataTest {
     @Test
-    fun theOffButtonIsHiddenOnlyWhenTheHouseSaysSo() {
-        assertEquals(3, visibleQuick(DEFAULT_QUICK, null).size)
+    fun theOffButtonShowsOnlyWhenTheHouseSaysSo() {
+        // Until the house answers (or if the answer was lost) Off stays hidden.
+        assertEquals(listOf("Heat", "Eco"), visibleQuick(DEFAULT_QUICK, null).map { it.name })
         assertEquals(3, visibleQuick(DEFAULT_QUICK, GuardStatus(true)).size)
         val ian = visibleQuick(DEFAULT_QUICK, GuardStatus(false))
         assertEquals(listOf("Heat", "Eco"), ian.map { it.name })

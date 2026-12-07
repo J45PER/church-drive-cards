@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.218.1
+
+- No change to this app (shared code).
+
 ## 0.218.0
 
 - No change to this app. A test for Shopping mode clearing when someone leaves the shop.

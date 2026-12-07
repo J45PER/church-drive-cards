@@ -37,7 +37,13 @@ fun rememberGuardStatus(): MutableState<GuardStatus?> {
     val state = remember { mutableStateOf<GuardStatus?>(null) }
     var changed by remember { mutableIntStateOf(0) }
     LaunchedEffect(api, changed) {
-        parseGuardStatus(api?.ask("church_drive/heating_guard", JSONObject()))?.let { state.value = it }
+        // Ask until the house answers: a lost answer (the house restarting, the line dropping) must not leave this person without a verdict.
+        var tries = 0
+        while (api != null) {
+            val answer = parseGuardStatus(api.ask("church_drive/heating_guard", JSONObject()))
+            if (answer != null) { state.value = answer; break }
+            kotlinx.coroutines.delay(minOf(30_000L, 2_000L * (++tries)))
+        }
     }
     DisposableEffect(api) {
         // An administrator changing who may turn the heating off reaches the phone at once.
