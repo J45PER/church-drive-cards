@@ -14,6 +14,11 @@ data class ShoppingItem(
     val cat: String = "",
     /** How many are in one pack (a multipack of 8 cans is 8); 1 when it is not a multipack. [qty] is how many packs (or items) to buy. */
     val pack: Int = 1,
+    /** Shopping mode: how many are in the trolley so far, and (on a part-bought item) how many were wanted in all; 0 when none. */
+    val got: Int = 0,
+    val orig: Int = 0,
+    /** The unavailable part of a part-bought item on a trip (so Found it can join it back); empty otherwise. */
+    val twinOf: String = "",
 ) {
     /** "Milk x2" style label of the quantity, or "" for one. */
     val qtyLabel: String get() = if (qty > 1) "x$qty" else ""
@@ -87,6 +92,8 @@ data class ShoppingState(
     val mine: String,
     val missed: List<String>,
     val people: List<String>,
+    /** How many of each [missed] item were missing (only those above one). */
+    val missedQty: Map<String, Int> = emptyMap(),
     /** The aisles in shop order, what Clive suggests and who is shopping now. */
     val categories: List<String> = emptyList(),
     val suggestions: List<ShoppingSuggestion> = emptyList(),
@@ -110,7 +117,7 @@ fun parseShoppingList(o: JSONObject): ShoppingList = ShoppingList(
     places = o.optJSONArray("places").objects().mapNotNull { parsePlace(it) },
     done = o.optBoolean("done"),
     items = o.optJSONArray("items").objects().map {
-        ShoppingItem(it.optString("id"), it.optString("text"), it.optString("status", "open"), it.optInt("qty", 1).coerceAtLeast(1), it.optString("note"), it.optString("cat"), it.optInt("pack", 1).coerceAtLeast(1))
+        ShoppingItem(it.optString("id"), it.optString("text"), it.optString("status", "open"), it.optInt("qty", 1).coerceAtLeast(1), it.optString("note"), it.optString("cat"), it.optInt("pack", 1).coerceAtLeast(1), it.optInt("got", 0).coerceAtLeast(0), it.optInt("orig", 0).coerceAtLeast(0), it.optString("twin_of"))
     },
     kind = when (o.optString("kind")) { "steps" -> "steps"; "project" -> "project"; else -> "shopping" },
     main = o.optBoolean("main"),
@@ -125,6 +132,7 @@ fun parseShopping(result: Any?): ShoppingState? {
         lists = lists.objects().map { parseShoppingList(it) }.filter { it.id.isNotEmpty() },
         mine = o.optString("mine"),
         missed = o.optJSONArray("missed").objects().map { it.optString("text") }.filter { it.isNotEmpty() },
+        missedQty = o.optJSONArray("missed").objects().filter { it.optInt("qty", 1) > 1 }.associate { it.optString("text") to it.optInt("qty", 1) },
         people = o.optJSONArray("people").strings(),
         categories = o.optJSONArray("categories").strings(),
         suggestions = o.optJSONArray("suggestions").objects().map { ShoppingSuggestion(it.optString("text"), it.optString("cat"), it.optString("reason")) }.filter { it.text.isNotEmpty() },

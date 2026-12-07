@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.216.0
+
+- No change to this app. Shopping days: reminders, shop-arrival alert and Shopping mode.
+
 ## 0.215.0
 
 - No change to this app. Shopping list items can now have a pack size.

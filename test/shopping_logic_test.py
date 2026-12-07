@@ -241,6 +241,67 @@ class ShoppingUsualShop(unittest.TestCase):
         self.assertIsNone(sl.offer_for(None, datetime(2026, 11, 27, 19, 0), set(), 5))
 
 
+class ShoppingModeTest(unittest.TestCase):
+    def three_milk(self):
+        items, _ = sl.add_items([], [{"text": "Oat milk", "qty": 3}, "Eggs"], iter("abcd").__next__)
+        return sl.set_fields(items, "a", got=2)
+
+    def test_got_is_kept_within_what_is_needed_and_clears_at_none(self):
+        items = self.three_milk()
+        self.assertEqual(items[0]["got"], 2)
+        self.assertEqual(sl.set_fields(items, "a", got=9)[0]["got"], 3)
+        self.assertNotIn("got", sl.set_fields(items, "a", got=0)[0])
+        self.assertEqual(sl.set_fields(items, "a", qty=1)[0]["got"], 1, "fewer needed than were in the trolley")
+
+    def test_confirming_two_of_three_buys_two_and_carries_one(self):
+        out, rest = sl.split_item(self.three_milk(), "a", iter("xyz").__next__)
+        milk = next(i for i in out if i["id"] == "a")
+        self.assertEqual((milk["status"], milk["qty"], milk["orig"], milk["twin"]), ("bought", 2, 3, "x"))
+        self.assertEqual((rest["status"], rest["qty"], rest["twin_of"]), ("unavailable", 1, "a"))
+        self.assertNotIn("got", milk)
+
+    def test_all_in_the_trolley_or_none_does_not_split(self):
+        full = sl.set_fields(self.three_milk(), "a", got=3)
+        out, rest = sl.split_item(full, "a", iter("xyz").__next__)
+        self.assertIsNone(rest)
+        self.assertEqual(next(i for i in out if i["id"] == "a")["status"], "bought")
+        out, rest = sl.split_item(sl.set_fields(self.three_milk(), "a", got=0), "a", iter("xyz").__next__)
+        self.assertIsNone(rest)
+        self.assertEqual(next(i for i in out if i["id"] == "a")["status"], "open")
+
+    def test_taking_it_back_out_brings_all_three_back_and_drops_the_carried_one(self):
+        out, _ = sl.split_item(self.three_milk(), "a", iter("xyz").__next__)
+        back = sl.set_status(out, "a", "open")
+        milk = next(i for i in back if i["id"] == "a")
+        self.assertEqual((milk["status"], milk["qty"]), ("open", 3))
+        self.assertNotIn("orig", milk)
+        self.assertEqual([i["id"] for i in back], ["a", "b"], "the carried part is gone")
+
+    def test_finding_the_missing_one_joins_it_to_the_bought_ones(self):
+        out, _ = sl.split_item(self.three_milk(), "a", iter("xyz").__next__)
+        found = sl.set_status(out, "x", "bought")
+        milk = next(i for i in found if i["id"] == "a")
+        self.assertEqual((milk["status"], milk["qty"]), ("bought", 3))
+        self.assertEqual([i["id"] for i in found], ["a", "b"])
+
+    def test_a_missed_amount_is_not_added_to_what_is_asked_for_next_time(self):
+        missed = sl.merge_missed([], [{"text": "Oat milk", "qty": 1}], "Shopping", "2026-12-07")
+        self.assertEqual(missed[0]["qty"] if "qty" in missed[0] else 1, 1)
+        missed = sl.merge_missed([], [{"text": "Oat milk", "qty": 2}], "Shopping", "2026-12-07")
+        self.assertEqual(missed[0]["qty"], 2)
+        self.assertEqual(sl.merge_missed(missed, [{"text": "oat milk", "qty": 1}], "Shopping", "2026-12-08")[0]["qty"], 2, "the larger is kept")
+        three, _ = sl.add_items([], [{"text": "Oat milk", "qty": 3}], iter("a").__next__)
+        self.assertEqual(sl.carry_over(three, missed)[0]["qty"], 3, "3 wanted and 2 missed is 3, not 5")
+        one, _ = sl.add_items([], ["Oat milk"], iter("a").__next__)
+        self.assertEqual(sl.carry_over(one, missed)[0]["qty"], 2, "asked for plainly, the missed 2 comes back")
+
+    def test_finish_removes_only_the_open_items_not_wanted(self):
+        items, _ = sl.add_items([], ["Eggs", "Bread", "Milk"], iter("abc").__next__)
+        items = sl.set_status(items, "c", "bought")
+        left = sl.finish_open(items, ["a", "c"])
+        self.assertEqual([i["id"] for i in left], ["b", "c"], "a bought item is never removed")
+
+
 if __name__ == "__main__":
     unittest.main()
 

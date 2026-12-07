@@ -146,7 +146,7 @@ def add_items(items: list[dict[str, Any]], texts: list[Any], new_id: Any, kind: 
     return out, added
 
 
-def set_fields(items: list[dict[str, Any]], item_id: str, qty: Any = None, note: Any = None, cat: Any = None, pack: Any = None) -> list[dict[str, Any]]:
+def set_fields(items: list[dict[str, Any]], item_id: str, qty: Any = None, note: Any = None, cat: Any = None, pack: Any = None, got: Any = None) -> list[dict[str, Any]]:
     """[items] with one item's quantity (how many to buy), pack size (how many in one pack, 1 = not a multipack), note or aisle changed."""
     if not any(i["id"] == item_id for i in items):
         raise KeyError(item_id)
@@ -170,6 +170,13 @@ def set_fields(items: list[dict[str, Any]], item_id: str, qty: Any = None, note:
             j["note"] = str(note)[:60]
         if cat is not None:
             j["cat"] = cat
+        if qty is not None or got is not None:
+            # How many are in the trolley so far (Shopping mode's stepper): never more than are needed, and nothing is stored for none.
+            n = max(0, min(int(got if got is not None else j.get("got", 0)), j["qty"]))
+            if n:
+                j["got"] = n
+            else:
+                j.pop("got", None)
         out.append(j)
     return out
 
@@ -179,7 +186,42 @@ def set_status(items: list[dict[str, Any]], item_id: str, status: str, kind: str
         raise ValueError(f"Unknown status: {status}")
     if not any(i["id"] == item_id for i in items):
         raise KeyError(item_id)
-    return [{**i, "status": status} if i["id"] == item_id else dict(i) for i in items]
+    target = next(i for i in items if i["id"] == item_id)
+    if not checklist(kind):
+        # Taking a part-bought item back out of the trolley puts all of it back on the list, and finding the missing part puts it in the trolley.
+        if status == OPEN and target.get("orig"):
+            return [
+                {**{k: v for k, v in i.items() if k not in ("orig", "twin", "bought_at")}, "qty": target["orig"], "status": OPEN} if i["id"] == item_id else dict(i)
+                for i in items if i["id"] != target.get("twin")
+            ]
+        if status == BOUGHT and target.get("twin_of") and any(i["id"] == target["twin_of"] for i in items):
+            return [
+                {**{k: v for k, v in i.items() if k not in ("orig", "twin")}, "qty": i["qty"] + target["qty"]} if i["id"] == target["twin_of"] else dict(i)
+                for i in items if i["id"] != item_id
+            ]
+    return [{**{k: v for k, v in i.items() if not (status == OPEN and k == "got")}, "status": status} if i["id"] == item_id else dict(i) for i in items]
+
+
+def split_item(items: list[dict[str, Any]], item_id: str, new_id: Any) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+    """Shopping mode's Confirm: what was put in the trolley (`got`, fewer than were needed) is bought, and the rest becomes a new unavailable item.
+    Returns (items, the new item, or None when nothing was missing). The bought item remembers how many were wanted (`orig`) so taking it back out
+    of the trolley restores them all."""
+    target = next((i for i in items if i["id"] == item_id), None)
+    if target is None:
+        raise KeyError(item_id)
+    got, need = int(target.get("got") or 0), int(target.get("qty") or 1)
+    if got <= 0:
+        return [dict(i) for i in items], None
+    if got >= need:
+        return [{**{k: v for k, v in i.items() if k != "got"}, "status": BOUGHT} if i["id"] == item_id else dict(i) for i in items], None
+    rest = {k: v for k, v in target.items() if k not in ("got", "bought_at", "orig", "twin", "ean")}
+    rest.update({"id": new_id(), "qty": need - got, "status": UNAVAILABLE, "twin_of": item_id})
+    out = [
+        {**{k: v for k, v in i.items() if k != "got"}, "qty": got, "status": BOUGHT, "orig": need, "twin": rest["id"]} if i["id"] == item_id else dict(i)
+        for i in items
+    ]
+    out.append(rest)
+    return out, rest
 
 
 def rename_item(items: list[dict[str, Any]], item_id: str, text: Any, kind: str = SHOPPING) -> list[dict[str, Any]]:
@@ -235,13 +277,35 @@ def missed_from(items: list[dict[str, Any]]) -> list[str]:
     return [i["text"] for i in items if i["status"] == UNAVAILABLE]
 
 
-def merge_missed(missed: list[dict[str, Any]], texts: list[str], list_name: str, today: str, limit: int = 60) -> list[dict[str, Any]]:
-    """Add the unavailable items of a finished list to what is remembered, without repeats."""
+def merge_missed(missed: list[dict[str, Any]], texts: list[Any], list_name: str, today: str, limit: int = 60) -> list[dict[str, Any]]:
+    """Add the unavailable items of a finished list to what is remembered, without repeats. A text may be a dict with `text` and `qty`
+    (how many were missing); an item already remembered keeps the larger amount, never the two added together."""
     out = [dict(m) for m in missed]
     for t in texts:
-        if not any(norm(m["text"]) == norm(t) for m in out):
-            out.append({"text": t, "list": list_name, "date": today})
+        text = str(t.get("text") if isinstance(t, dict) else t)
+        qty = max(1, min(int((t.get("qty") if isinstance(t, dict) else 1) or 1), 99))
+        same = next((m for m in out if norm(m["text"]) == norm(text)), None)
+        if same is None:
+            out.append({"text": text, "list": list_name, "date": today, **({"qty": qty} if qty > 1 else {})})
+        elif qty > int(same.get("qty") or 1):
+            same["qty"] = qty
     return out[-limit:]
+
+
+def missed_entries(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The unavailable items of a list with how many of each were missing."""
+    return [{"text": i["text"], "qty": int(i.get("qty") or 1)} for i in items if i["status"] == UNAVAILABLE]
+
+
+def carry_over(items: list[dict[str, Any]], missed: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Open items asked for again after being missed keep the larger of the two amounts (1 short of 3, then 3 wanted, is 3 and not 4)."""
+    want = {norm(m["text"]): int(m.get("qty") or 1) for m in missed}
+    return [{**i, "qty": want[norm(i["text"])]} if i["status"] == OPEN and int(i.get("qty") or 1) < want.get(norm(i["text"]), 0) else dict(i) for i in items]
+
+
+def finish_open(items: list[dict[str, Any]], drop: list[str]) -> list[dict[str, Any]]:
+    """Shopping mode's Finish: the open items the person said are not wanted next week are removed (the others stay on the list)."""
+    return [dict(i) for i in items if not (i["status"] == OPEN and i["id"] in drop)]
 
 
 def drop_missed(missed: list[dict[str, Any]], texts: list[str]) -> list[dict[str, Any]]:

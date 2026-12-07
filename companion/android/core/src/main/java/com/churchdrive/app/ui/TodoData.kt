@@ -137,6 +137,8 @@ fun sortedHouseTasks(tasks: List<Pair<TodoItem, HouseTask>>): List<Pair<TodoItem
 object TodoDeepLink {
     const val EXTRA_LIST = "todo_list"
     const val EXTRA_UID = "todo_uid"
+    /** Open Shopping mode (a shop-arrival notification, tapped in the Church Drive app, hands over to the To-Do app with this). */
+    const val EXTRA_SHOP = "todo_shop"
 }
 
 /**

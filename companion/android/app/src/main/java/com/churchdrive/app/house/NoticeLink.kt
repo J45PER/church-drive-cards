@@ -14,7 +14,7 @@ import com.churchdrive.app.ui.shoppingIdFromLink
  */
 sealed interface NoticeLink {
     data class Camera(val entityId: String, val answer: Boolean) : NoticeLink
-    data class Shopping(val listId: String) : NoticeLink
+    data class Shopping(val listId: String, val shop: Boolean = false) : NoticeLink
     data class PageLink(val page: String) : NoticeLink
     /** A task (its list and uid): opens it in the To-Do app when that is on the phone, else the To-do page. */
     data class Task(val list: String, val uid: String) : NoticeLink
@@ -35,7 +35,7 @@ fun pageNameForSlug(slug: String?): String? {
 fun parseNoticeLink(url: String?): NoticeLink? {
     val link = url?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     cameraOpenFromLink(link)?.let { return NoticeLink.Camera(it.entityId, it.answer) }
-    shoppingIdFromLink(link)?.let { return NoticeLink.Shopping(it) }
+    shoppingIdFromLink(link)?.let { return NoticeLink.Shopping(it, Regex("[?&]mode=shop\\b").containsMatchIn(link)) }
     if (link == HEALTH_LINK || link.startsWith("/battery-status")) return NoticeLink.Health
     if (link.startsWith(DEVICE_LINK)) {
         val ref = link.removePrefix(DEVICE_LINK).substringBefore('?').trim()
@@ -58,7 +58,7 @@ fun taskFromLink(link: String): Pair<String, String>? {
 fun noticeIntent(context: Context, link: NoticeLink?): Intent = Intent(context, MainActivity::class.java).also { i ->
     when (link) {
         is NoticeLink.Camera -> i.putExtra("camera", link.entityId).putExtra("answer", link.answer)
-        is NoticeLink.Shopping -> i.putExtra(MainActivity.EXTRA_SHOPPING_LIST, link.listId)
+        is NoticeLink.Shopping -> i.putExtra(MainActivity.EXTRA_SHOPPING_LIST, link.listId).putExtra(MainActivity.EXTRA_SHOPPING_MODE, link.shop)
         is NoticeLink.PageLink -> i.putExtra("page", link.page)
         is NoticeLink.Task -> i.putExtra("page", Page.Todo.name).putExtra(MainActivity.EXTRA_TODO_LIST, link.list).putExtra(MainActivity.EXTRA_TODO_UID, link.uid)
         is NoticeLink.Device -> i.putExtra(MainActivity.EXTRA_DEVICE, link.ref)

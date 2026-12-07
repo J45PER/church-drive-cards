@@ -712,6 +712,46 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
         sendList("church_drive/shopping/item", JSONObject().put("list", list.id).put("item", item.id).put("status", "remove"))
     }
 
+    // ---- Shopping mode: tick things into the trolley as you go round the shop ----
+
+    /** Whether Shopping mode is showing (it covers the app). Opened by its button on the summary card or by a notification's tap. */
+    var shopMode by mutableStateOf(false)
+
+    fun openShoppingMode() { shopMode = true; loadShopping() }
+
+    /** How many of [item] are in the trolley so far (the stepper). Shown at once; all of them puts it in the trolley. */
+    fun setGot(list: ShoppingList, item: ShoppingItem, got: Int) {
+        val n = got.coerceIn(0, item.qty)
+        if (n >= item.qty) { setShoppingItem(list, item.copy(got = n), "bought"); return }
+        shopping = shopping?.let { st -> st.copy(lists = st.lists.map { l -> if (l.id != list.id) l else l.copy(items = l.items.map { if (it.id == item.id) it.copy(got = n) else it }) }) }
+        sendList("church_drive/shopping/fields", JSONObject().put("list", list.id).put("item", item.id).put("got", n))
+    }
+
+    /** Confirm on a part-done item: what is in the trolley is bought and the rest is carried over for next time. */
+    fun confirmPartial(list: ShoppingList, item: ShoppingItem) {
+        val rest = item.qty - item.got
+        shopping = shopping?.let { st ->
+            st.copy(
+                lists = st.lists.map { l -> if (l.id != list.id) l else l.copy(items = l.items.map { if (it.id == item.id) it.copy(status = "bought", qty = item.got, orig = item.qty, got = 0) else it }) },
+                missed = if (list.main && rest > 0 && item.text !in st.missed) st.missed + item.text else st.missed,
+                missedQty = if (list.main && rest > 1) st.missedQty + (item.text to rest) else st.missedQty,
+            )
+        }
+        sendList("church_drive/shopping/split", JSONObject().put("list", list.id).put("item", item.id))
+    }
+
+    /** Found the part that was missing: on the main list it is in the trolley with the rest of that item; on a trip it was an item of its own. */
+    fun foundMissing(list: ShoppingList, text: String, item: ShoppingItem? = null) {
+        if (item != null) { setShoppingItem(list, item, "bought"); return }
+        shopping = shopping?.let { st -> st.copy(missed = st.missed.filter { it != text }, missedQty = st.missedQty - text) }
+        sendList("church_drive/shopping/found", JSONObject().put("list", list.id).put("text", text))
+    }
+
+    /** Shopping mode's Finish: part-done items are confirmed and the open items in [drop] (not wanted next week) are removed. */
+    fun finishShopping(list: ShoppingList, drop: List<String>) {
+        sendList("church_drive/shopping/finish", JSONObject().put("list", list.id).put("drop", JSONArray(drop)))
+    }
+
     /** Puts what wasn't available last time back on the main list. */
     fun addBackMissed() {
         val st = shopping ?: return

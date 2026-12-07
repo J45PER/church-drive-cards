@@ -44,6 +44,7 @@ KINDS: list[dict[str, Any]] = [
     {"key": "tamper", "group": "Security", "name": "Sensor tampered with", "default": "admins",
      "needs": [("class", "binary_sensor", "tamper")]},
     # House.
+    {"key": "shopping_reminder", "group": "House", "name": "Shopping list reminder", "note": "Thursday and Friday, 6pm", "default": "all", "needs": []},
     {"key": "shopping_offer", "group": "House", "name": "Weekly grocery shop offer", "note": "Clive, the evening before", "default": "all", "needs": []},
     {"key": "vacuum", "group": "House", "name": "Vacuum finished or stuck", "default": "admins",
      "needs": [("domain", "vacuum")]},

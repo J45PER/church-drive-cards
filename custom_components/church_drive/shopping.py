@@ -59,6 +59,8 @@ class Shopping:
         self._habits: list[dict[str, Any]] = []  # when and where the house shops (sl.record_shop)
         self._offer_dismissed = ""  # the date of the shop whose offer was turned down
         self._offer_told = ""  # the date of the shop the evening offer was sent for
+        self._reminded = ""  # when the Thursday reminder was last sent (an ISO time)
+        self._added_at = ""  # when something was last added to the main list (an ISO time)
         self._unsub: list[Callable[[], None]] = []
         self._last: dict[tuple[str, str], Any] = {}
 
@@ -73,6 +75,8 @@ class Shopping:
         self._habits = list(data.get("habits", []))
         self._offer_dismissed = data.get("offer_dismissed", "")
         self._offer_told = data.get("offer_told", "")
+        self._reminded = data.get("reminded", "")
+        self._added_at = data.get("added_at", "")
         changed = False
         if not any(l.get("main") for l in self._lists):
             self._lists.insert(0, self._new_main())
@@ -95,6 +99,7 @@ class Shopping:
         self._unsub.append(async_track_time_change(self.hass, self._on_minute, second=0))
         self._unsub.append(async_track_time_change(self.hass, self._on_housekeeping, minute=15, second=0))
         self._unsub.append(async_track_time_change(self.hass, self._on_evening, hour=18, minute=5, second=0))
+        self._unsub.append(async_track_time_change(self.hass, self._on_shopping_days, hour=18, minute=0, second=0))
         await self._async_purge()
 
     @callback
@@ -106,7 +111,7 @@ class Shopping:
     async def _async_save(self) -> None:
         await self._store.async_save(
             {"lists": self._lists, "missed": self._missed, "history": self._history, "dismissed": self._dismissed,
-             "habits": self._habits, "offer_dismissed": self._offer_dismissed, "offer_told": self._offer_told}
+             "habits": self._habits, "offer_dismissed": self._offer_dismissed, "offer_told": self._offer_told, "reminded": self._reminded, "added_at": self._added_at}
         )
 
     def _changed(self, context: Context | None = None) -> None:
@@ -225,7 +230,7 @@ class Shopping:
         if not who:
             raise ValueError("A list needs at least one person")
         offered = [m["text"] for m in self._missed] if include_missed and kind == sl.SHOPPING else []
-        entries, _ = sl.add_items([], [*(items or []), *offered], lambda: uuid.uuid4().hex[:8], kind)
+        entries, _ = sl.add_items([], [*(items or []), *({"text": m["text"], "qty": m.get("qty", 1)} for m in self._missed if m["text"] in offered)], lambda: uuid.uuid4().hex[:8], kind)
         lst = {
             "id": uuid.uuid4().hex[:12],
             "kind": kind,
@@ -281,14 +286,20 @@ class Shopping:
         lst = self._find(list_id)
         lst["items"], added = sl.add_items(lst["items"], texts, lambda: uuid.uuid4().hex[:8], sl.kind_of(lst))
         if sl.kind_of(lst) == sl.SHOPPING:
-            self._missed = sl.drop_missed(self._missed, [i["text"] for i in lst["items"]])
+            lst["items"] = sl.carry_over(lst["items"], self._missed)
+            self._missed = sl.drop_missed(self._missed, [i["text"] for i in lst["items"] if i["status"] == sl.OPEN])
+            if added and lst.get("main"):
+                self._added_at = dt_util.utcnow().isoformat()
         await self._async_after(lst, context)
         return {"list": self._public(lst), "added": added}
 
     async def async_set_item(self, list_id: str, item_id: str, status: str, context: Context | None = None) -> dict[str, Any]:
         lst = self._find(list_id)
         kind = sl.kind_of(lst)
+        before = next((i for i in lst["items"] if i["id"] == item_id), {})
         lst["items"] = sl.set_status(lst["items"], item_id, status, kind)
+        if status == sl.OPEN and before.get("orig"):
+            self._missed = sl.drop_missed(self._missed, [before["text"]])
         if kind == sl.SHOPPING:
             item = next(i for i in lst["items"] if i["id"] == item_id)
             if status == sl.BOUGHT:
@@ -300,11 +311,55 @@ class Shopping:
         return self._public(lst)
 
     async def async_set_item_fields(
-        self, list_id: str, item_id: str, qty: Any = None, note: Any = None, cat: Any = None, context: Context | None = None, pack: Any = None
+        self, list_id: str, item_id: str, qty: Any = None, note: Any = None, cat: Any = None, context: Context | None = None, pack: Any = None, got: Any = None
     ) -> dict[str, Any]:
-        """Change an item's quantity, pack size, note or aisle."""
+        """Change an item's quantity, pack size, note or aisle, or how many are in the trolley so far."""
         lst = self._find(list_id)
-        lst["items"] = sl.set_fields(lst["items"], item_id, qty, note, cat, pack)
+        lst["items"] = sl.set_fields(lst["items"], item_id, qty, note, cat, pack, got)
+        await self._async_after(lst, context)
+        return self._public(lst)
+
+    async def async_split_item(self, list_id: str, item_id: str, context: Context | None = None) -> dict[str, Any]:
+        """Shopping mode's Confirm: what is in the trolley is bought, and what was missing is carried over (see sl.split_item)."""
+        lst = self._find(list_id)
+        lst["items"], rest = sl.split_item(lst["items"], item_id, lambda: uuid.uuid4().hex[:8])
+        item = next((i for i in lst["items"] if i["id"] == item_id), None)
+        if item is not None and item["status"] == sl.BOUGHT:
+            item["bought_at"] = dt_util.utcnow().isoformat()
+            self._history = sl.record_bought(self._history, item["text"], item.get("cat") or sl.guess_category(item["text"]), dt_util.now().date().isoformat())
+        await self._async_after(lst, context)
+        return self._public(lst)
+
+    async def async_found(self, list_id: str, text: str, context: Context | None = None) -> dict[str, Any]:
+        """The missing part of an item was found: it goes in the trolley (joining what was already bought of it)."""
+        lst = self._find(list_id)
+        entry = next((m for m in self._missed if sl.norm(m["text"]) == sl.norm(text)), None)
+        if entry is None:
+            raise KeyError(text)
+        qty = int(entry.get("qty") or 1)
+        self._missed = sl.drop_missed(self._missed, [entry["text"]])
+        twin = next((i for i in lst["items"] if sl.norm(i["text"]) == sl.norm(entry["text"]) and i["status"] == sl.BOUGHT), None)
+        if twin is not None:
+            twin["qty"] = int(twin.get("qty") or 1) + qty
+            for k in ("orig", "twin"):
+                twin.pop(k, None)
+        else:
+            lst["items"], _ = sl.add_items(lst["items"], [{"text": entry["text"], "qty": qty}], lambda: uuid.uuid4().hex[:8])
+            new = next(i for i in lst["items"] if sl.norm(i["text"]) == sl.norm(entry["text"]))
+            new["status"] = sl.BOUGHT
+            new["bought_at"] = dt_util.utcnow().isoformat()
+            self._history = sl.record_bought(self._history, new["text"], new.get("cat") or sl.guess_category(new["text"]), dt_util.now().date().isoformat())
+        await self._async_after(lst, context)
+        return self._public(lst)
+
+    async def async_finish(self, list_id: str, drop: list[str], context: Context | None = None) -> dict[str, Any]:
+        """Shopping mode's Finish: part-done items are confirmed, and the open items the person does not want next week are removed."""
+        lst = self._find(list_id)
+        for item in [i for i in lst["items"] if i["status"] == sl.OPEN and 0 < int(i.get("got") or 0) < int(i.get("qty") or 1)]:
+            lst["items"], _ = sl.split_item(lst["items"], item["id"], lambda: uuid.uuid4().hex[:8])
+            done = next(i for i in lst["items"] if i["id"] == item["id"])
+            done["bought_at"] = dt_util.utcnow().isoformat()
+        lst["items"] = sl.finish_open(lst["items"], drop)
         await self._async_after(lst, context)
         return self._public(lst)
 
@@ -353,7 +408,7 @@ class Shopping:
             # Never finished and not a task anywhere. What is not available goes straight to "not available last time".
             gone = [i for i in lst["items"] if i["status"] == sl.UNAVAILABLE]
             if gone:
-                self._missed = sl.merge_missed(self._missed, [i["text"] for i in gone], lst["name"] or "Shopping", dt_util.now().date().isoformat())
+                self._missed = sl.merge_missed(self._missed, sl.missed_entries(gone), lst["name"] or "Shopping", dt_util.now().date().isoformat())
                 lst["items"] = [i for i in lst["items"] if i["status"] != sl.UNAVAILABLE]
             lst["done"] = False
             await self._async_save()
@@ -364,7 +419,7 @@ class Shopping:
         if lst["done"] and not was_done:
             lst["done_at"] = dt_util.utcnow().isoformat()
             if sl.kind_of(lst) == sl.SHOPPING:
-                self._missed = sl.merge_missed(self._missed, sl.missed_from(lst["items"]), lst["name"] or "Shopping", dt_util.now().date().isoformat())
+                self._missed = sl.merge_missed(self._missed, sl.missed_entries(lst["items"]), lst["name"] or "Shopping", dt_util.now().date().isoformat())
         elif was_done and not lst["done"]:
             lst["done_at"] = ""
         # A project has its own page in the apps; it is not a task on anyone's list.
@@ -525,6 +580,36 @@ class Shopping:
             await self._async_save()
             self._changed(context)
 
+    async def _on_shopping_days(self, now: Any) -> None:
+        """Thursday and Friday at 6pm: everyone is reminded to add to the main list. On Friday, when the weekly grocery shop is tomorrow, the
+        reminder carries that offer (one notification, not two); otherwise it is skipped if something was added since Thursday's."""
+        if self._people is None:
+            return
+        local = dt_util.as_local(now)
+        main = self.main()
+        n = len([i for i in (main["items"] if main else []) if i["status"] == sl.OPEN])
+        link = f"{LINK}?list={main['id']}" if main else LINK
+        try:
+            if local.weekday() == 3:
+                self._reminded = dt_util.utcnow().isoformat()
+                await self._async_save()
+                await self._people.async_notify("shopping_reminder", None, "Shopping this weekend", "Anything to add to the shopping list?", tag="shopping-reminder", link=link)
+            elif local.weekday() == 4:
+                offer = self.offer()
+                if offer is not None and offer["date"] == (local.date() + timedelta(days=1)).isoformat() and self._offer_told != offer["date"]:
+                    self._offer_told = offer["date"]
+                    await self._async_save()
+                    where = f" at {offer['place']}" if offer["place"] else ""
+                    await self._people.async_notify(
+                        "shopping_offer", None, "Last call for the shopping list",
+                        f"{n} items so far. Anything missing? {offer['day']} {offer['time']}{where}: tap to make it a trip",
+                        tag="shopping-offer", link="/dashboard-mobile/todo",
+                    )
+                elif not self._added_at or self._added_at <= self._reminded:
+                    await self._people.async_notify("shopping_reminder", None, "Last call for the shopping list", f"{n} items so far. Anything missing?", tag="shopping-reminder", link=link)
+        except Exception:  # noqa: BLE001 - a courtesy
+            _LOGGER.debug("Couldn't send the shopping reminder", exc_info=True)
+
     async def _on_evening(self, _now: Any) -> None:
         """The evening before the usual shop: tell people the weekly grocery shop can be made a trip (once for each shop)."""
         offer = self.offer()
@@ -563,13 +648,15 @@ class Shopping:
 
     # ---- reminding -------------------------------------------------------
 
-    async def _async_notify(self, who: list[str], title: str, message: str, list_id: str, context: Context | None = None, tag: str = "") -> None:
+    async def _async_notify(self, who: list[str], title: str, message: str, list_id: str, context: Context | None = None, tag: str = "", shop: bool = False) -> None:
         if self._people is None:
             return
+        link = f"{LINK}?list={list_id}" if list_id else LINK
+        if shop:
+            main = self.main()
+            link = f"{LINK}?list={list_id or (main['id'] if main else '')}&mode=shop"
         try:
-            await self._people.async_notify(
-                None, who, title, message, tag=tag or f"shopping-{list_id}", link=f"{LINK}?list={list_id}" if list_id else LINK, context=context
-            )
+            await self._people.async_notify(None, who, title, message, tag=tag or f"shopping-{list_id}", link=link, context=context)
         except Exception:  # noqa: BLE001 - a courtesy
             _LOGGER.debug("Couldn't send the shopping reminder", exc_info=True)
 
@@ -668,7 +755,7 @@ class Shopping:
             self._last[key] = now
             said = sl.arrival_message(hit["name"], [lst], [])
             if said:
-                self.hass.async_create_task(self._async_notify([first], said[0], said[1], lst["id"], tag=f"shopping-near-{lst['id']}"))
+                self.hass.async_create_task(self._async_notify([first], said[0], said[1], lst["id"], tag=f"shopping-near-{lst['id']}", shop=True))
 
     async def _async_arrived(self, person_entity: str, state: str) -> None:
         first = next((p["first"] for p in (self._people.people() if self._people else []) if p["entity_id"] == person_entity), None)
@@ -695,4 +782,4 @@ class Shopping:
         said = sl.arrival_message(zone.name, mine, self._missed)
         if said is None:
             return
-        await self._async_notify([first], said[0], said[1], mine[0]["id"] if mine else "", tag=f"shopping-at-{zone.entity_id}")
+        await self._async_notify([first], said[0], said[1], mine[0]["id"] if mine else "", tag=f"shopping-at-{zone.entity_id}", shop=True)
