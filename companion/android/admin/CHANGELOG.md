@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.217.0
+
+- No change to this app.
+
 ## 0.216.0
 
 - No change to this app. Shopping days: reminders, shop-arrival alert and Shopping mode.

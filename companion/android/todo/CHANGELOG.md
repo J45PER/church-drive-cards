@@ -3,6 +3,11 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.217.0
+
+- **No "I'm shopping" button.** The Shopping tab no longer asks "Going shopping?". The banner only appears when someone has arrived at a shop, saying who is there, with Done for you.
+- **Shopping mode row on Home only while someone is at or near a shop.** It disappears again once they leave.
+
 ## 0.216.0
 
 - **Shopping mode.** A page for the shop: the list grouped by aisle, with In trolley, Not available and Found it on each item. Items you need more than one of get a stepper (2/3) and a Confirm button; the part you could not get carries over to next week (never added together). Finish asks about anything left over: keep it for next week or not needed. Home shows a 2-high Shopping mode row.
