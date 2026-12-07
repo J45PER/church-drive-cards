@@ -12,9 +12,14 @@ data class ShoppingItem(
     val qty: Int = 1,
     val note: String = "",
     val cat: String = "",
+    /** How many are in one pack (a multipack of 8 cans is 8); 1 when it is not a multipack. [qty] is how many packs (or items) to buy. */
+    val pack: Int = 1,
 ) {
     /** "Milk x2" style label of the quantity, or "" for one. */
     val qtyLabel: String get() = if (qty > 1) "x$qty" else ""
+
+    /** "Pack of 8", or "" when it is not a multipack. */
+    val packLabel: String get() = if (pack > 1) "Pack of $pack" else ""
 }
 
 /** A shopping list: one task on each person's to-do list, with these items inside. */
@@ -105,7 +110,7 @@ fun parseShoppingList(o: JSONObject): ShoppingList = ShoppingList(
     places = o.optJSONArray("places").objects().mapNotNull { parsePlace(it) },
     done = o.optBoolean("done"),
     items = o.optJSONArray("items").objects().map {
-        ShoppingItem(it.optString("id"), it.optString("text"), it.optString("status", "open"), it.optInt("qty", 1).coerceAtLeast(1), it.optString("note"), it.optString("cat"))
+        ShoppingItem(it.optString("id"), it.optString("text"), it.optString("status", "open"), it.optInt("qty", 1).coerceAtLeast(1), it.optString("note"), it.optString("cat"), it.optInt("pack", 1).coerceAtLeast(1))
     },
     kind = when (o.optString("kind")) { "steps" -> "steps"; "project" -> "project"; else -> "shopping" },
     main = o.optBoolean("main"),

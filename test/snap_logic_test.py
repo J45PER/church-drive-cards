@@ -148,5 +148,31 @@ class Photos(unittest.TestCase):
         self.assertEqual(sn.keep_for("x"), timedelta(days=7))
 
 
+class Multipacks(unittest.TestCase):
+    def test_a_pack_is_read_from_the_size(self):
+        self.assertEqual([sn.parse_pack(q) for q in ("8 x 330 ml", "4x150g", "pack of 6", "24 cans", "330 ml", "500 g", "")], [8, 4, 6, 24, 1, 1, 1])
+
+    def test_a_kind_is_remembered_whatever_its_size_or_word_order_of_the_size(self):
+        kinds = sn.learn_kind(sn.learn_kind({}, "Pepsi Max No Sugar 330 ml", 8), "Weetabix", 1)
+        self.assertEqual(sn.kind_pack(kinds, "Pepsi Max No Sugar 8 x 330ml cans"), 8)
+        self.assertEqual(sn.kind_pack(kinds, "Weetabix 24"), 1)
+        self.assertIsNone(sn.kind_pack(kinds, "Coca Cola"))
+        self.assertEqual(sn.pack_hints(kinds), "- pepsi max no sugar: pack of 8\n- weetabix: single")
+
+    def test_which_pack_wins(self):
+        kinds = {"pepsi max": 8}
+        self.assertEqual(sn.resolve_pack(6, True, kinds, "Pepsi Max", 12, 0.9), 6, "set for the barcode")
+        self.assertEqual(sn.resolve_pack(4, False, kinds, "Pepsi Max", 12, 0.9), 4, "the size says so")
+        self.assertEqual(sn.resolve_pack(1, False, kinds, "Pepsi Max Cherry", 12, 0.9), 8, "learned for the kind")
+        self.assertEqual(sn.resolve_pack(1, False, {}, "Fanta", 12, 0.9), 12, "the model is sure")
+        self.assertEqual(sn.resolve_pack(1, False, {}, "Fanta", 12, 0.4), 1, "the model is not sure")
+        self.assertEqual(sn.resolve_pack(1, False, {}, "Fanta", 12, 0.4, 0.3), 12, "the setting asks for less")
+
+    def test_a_pack_set_by_hand_sticks_to_the_barcode(self):
+        cache = sn.cache_put({}, sn.make_entry("5000169000007", "Beans", "", "415 g", "off", "2026-12-06"))
+        self.assertEqual(sn.cache_pack(cache, "5000169000007", 4)["5000169000007"]["pack"], 4)
+        self.assertTrue(sn.cache_pack(cache, "5000169000007", 4)["5000169000007"]["pack_fixed"])
+
+
 if __name__ == "__main__":
     unittest.main()

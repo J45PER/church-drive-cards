@@ -54,6 +54,8 @@ STRUCTURE = {
                     "confidence": {"selector": {"number": {"min": 0, "max": 1, "step": 0.05}}},
                     "list": {"selector": {"text": {}}},
                     "list_confidence": {"selector": {"number": {"min": 0, "max": 1, "step": 0.05}}},
+                    "pack": {"selector": {"number": {"min": 1, "max": 99, "step": 1}}},
+                    "pack_confidence": {"selector": {"number": {"min": 0, "max": 1, "step": 0.05}}},
                 },
             }
         },
@@ -65,7 +67,9 @@ product, with the size if it is printed on it (for example "Hovis Soft White Bre
 Say how sure you are of the name (confidence, 0 to 1).
 Also say which shopping list it belongs on, from these existing lists: {lists}. Everyday food and household goods belong on "{main}".
 If it clearly belongs somewhere else, such as clothes, a toy or a present, give a short name for that kind of list (for example "Clothes" or
-"Gifts"), using an existing list when one fits. Say how sure you are of that (list_confidence, 0 to 1)."""
+"Gifts"), using an existing list when one fits. Say how sure you are of that (list_confidence, 0 to 1).
+Also say whether it is normally bought as a multipack: pack is how many are in the pack you can see or that this is usually sold in (8 for a
+multipack of cans, 1 for something sold singly such as a box of cereal, a loaf or a jar), and pack_confidence how sure you are (0 to 1).{hints}"""
 
 AUTO = """This is a photo taken in a UK home or shop. It is either ONE product (a pack, a bottle, an item of clothing...), or a shopping list
 (handwritten or printed), or a till receipt. If it is one product, return just that product, named the way it would be written on a shopping list:
@@ -74,14 +78,18 @@ item that could be bought again, one per entry, in plain words ("semi-skimmed mi
 shop's details, card or payment lines, bags and carrier charges. If you cannot tell what it is, return no items.
 Say how sure you are of each (confidence, 0 to 1). For each item also say which shopping list it belongs on, from these existing lists: {lists}.
 Everyday food and household goods belong on "{main}". If an item clearly belongs on another kind of list, such as clothes or presents, give a short
-name for it, using an existing list when one fits, and how sure you are (list_confidence, 0 to 1)."""
+name for it, using an existing list when one fits, and how sure you are (list_confidence, 0 to 1).
+Also say whether it is normally bought as a multipack: pack is how many are in the pack you can see or that this is usually sold in (8 for a
+multipack of cans, 1 for something sold singly such as a box of cereal, a loaf or a jar), and pack_confidence how sure you are (0 to 1).{hints}"""
 
 LIST = """This is a photo of a shopping list (handwritten or printed) or a till receipt from a UK shop. Read every item that could be bought
 again, one per entry, in plain words ("semi-skimmed milk", not "SEMI SKIM 2L PM"). Leave out prices, totals, dates, the shop's details, card or
 payment lines, bags and carrier charges. Say how sure you are of each (confidence, 0 to 1).
 For each item also say which shopping list it belongs on, from these existing lists: {lists}. Everyday food and household goods belong on
 "{main}". If an item clearly belongs on another kind of list, such as clothes or presents, give a short name for it, using an existing list when one
-fits, and how sure you are (list_confidence, 0 to 1)."""
+fits, and how sure you are (list_confidence, 0 to 1).
+Also say whether it is normally bought as a multipack: pack is how many are in the pack you can see or that this is usually sold in (8 for a
+multipack of cans, 1 for something sold singly such as a box of cereal, a loaf or a jar), and pack_confidence how sure you are (0 to 1).{hints}"""
 
 
 class Snap:
@@ -92,7 +100,9 @@ class Snap:
         self._shopping = shopping
         self._store: Store = Store(hass, 1, STORE_KEY)
         self._cache: dict[str, Any] = {}
-        self._settings: dict[str, Any] = {"sources": list(SOURCES), "ai_entity": "", "sure": sn.SURE, "keep_days": 7}
+        self._kinds: dict[str, int] = {}  # pack size learned for a kind of item ("pepsi max no sugar" -> 8, "weetabix" -> 1)
+        self._guess: dict[str, int] = {}  # pack sizes guessed for the items of the last photo, until they are added
+        self._settings: dict[str, Any] = {"sources": list(SOURCES), "ai_entity": "", "sure": sn.SURE, "keep_days": 7, "pack_sure": sn.MODEL_PACK_SURE}
         self._unsub: list[Callable[[], None]] = []
 
     # ---- life ------------------------------------------------------------
@@ -100,6 +110,7 @@ class Snap:
     async def async_start(self) -> None:
         data = await self._store.async_load() or {}
         self._cache = dict(data.get("cache", {}))
+        self._kinds = {k: int(v) for k, v in (data.get("kinds") or {}).items()}
         self._settings = {**self._settings, **{k: v for k, v in (data.get("settings") or {}).items() if k in self._settings}}
         self._unsub.append(async_track_time_change(self.hass, self._on_sweep, hour=3, minute=30, second=0))
         self.hass.async_create_task(self.async_sweep())
@@ -111,20 +122,22 @@ class Snap:
         self._unsub.clear()
 
     async def _async_save(self) -> None:
-        await self._store.async_save({"cache": self._cache, "settings": self._settings})
+        await self._store.async_save({"cache": self._cache, "kinds": self._kinds, "settings": self._settings})
 
     # ---- settings ----------------------------------------------------------
 
     def settings(self) -> dict[str, Any]:
-        return {**self._settings, "available_sources": list(SOURCES), "cached": len(self._cache), "ai_entities": self._ai_entities()}
+        return {**self._settings, "available_sources": list(SOURCES), "cached": len(self._cache), "learned": len(self._kinds), "ai_entities": self._ai_entities()}
 
-    async def async_set_settings(self, sources: list[str] | None = None, ai_entity: str | None = None, sure: float | None = None, keep_days: int | None = None) -> dict[str, Any]:
+    async def async_set_settings(self, sources: list[str] | None = None, ai_entity: str | None = None, sure: float | None = None, keep_days: int | None = None, pack_sure: float | None = None) -> dict[str, Any]:
         if sources is not None:
             self._settings["sources"] = [s for s in sources if s in SOURCES]
         if ai_entity is not None:
             self._settings["ai_entity"] = ai_entity if ai_entity in self._ai_entities() else ""
         if sure is not None:
             self._settings["sure"] = max(0.3, min(0.95, float(sure)))
+        if pack_sure is not None:
+            self._settings["pack_sure"] = max(0.3, min(0.95, float(pack_sure)))
         if keep_days is not None and keep_days in sn.KEEP_CHOICES:
             self._settings["keep_days"] = keep_days
         await self._async_save()
@@ -185,16 +198,21 @@ class Snap:
             entry = sn.make_entry(ean, online["name"], online["brand"], online["size"], online["source"], today)
             self._cache = sn.cache_put(self._cache, entry)
             await self._async_save()
-        item = {"name": sn.item_text(entry["name"], entry.get("brand")), "size": entry.get("size", "")}
+        item = {"name": sn.item_text(entry["name"], entry.get("brand")), "size": entry.get("size", ""), "pack": entry.get("pack", 1), "pack_fixed": bool(entry.get("pack_fixed"))}
         return await self._answer(item, entry.get("list", ""), ean, context)
 
     async def _answer(self, item: dict[str, Any], usual: str, ean: str, context: Context | None) -> dict[str, Any]:
         """{"status": "added", ...} when the list was clear, or {"status": "ask", "ask": "choose" | "make", ...} when the person decides."""
         route = self._decide(item, usual)
-        base = {"item": item["name"], "size": item.get("size", ""), "ean": ean, "lists": self._lists(), "suggested": item.get("list", "")}
+        pack = self._pack_of(item)
+        base = {"item": item["name"], "size": item.get("size", ""), "pack": pack, "ean": ean, "lists": self._lists(), "suggested": item.get("list", "")}
         if "list" in route:
-            return {**base, **await self.async_add(route["list"], None, [{"text": item["name"], "ean": ean}], context), "status": "added"}
+            return {**base, **await self.async_add(route["list"], None, [{"text": item["name"], "ean": ean, "pack": pack}], context), "status": "added"}
         return {**base, "status": "ask", **route}
+
+    def _pack_of(self, item: dict[str, Any]) -> int:
+        """The pack size to put on an item: set for its barcode, or read from its size, or learned for this kind of item, or the model's sure guess."""
+        return sn.resolve_pack(item.get("pack"), bool(item.get("pack_fixed")), self._kinds, item.get("name"), item.get("model_pack"), item.get("pack_confidence"), float(self._settings.get("pack_sure", sn.MODEL_PACK_SURE)))
 
     # ---- a photo --------------------------------------------------------------------
 
@@ -209,7 +227,10 @@ class Snap:
         name = sn.photo_name(dt_util.now().replace(tzinfo=None), uuid.uuid4().hex)
         await self.hass.async_add_executor_job(self._write, name, raw)
         lists = self._lists()
-        prompt = {"product": PRODUCT, "list": LIST, "auto": AUTO}[mode].format(lists=", ".join(l["name"] for l in lists) or "Shopping", main=next((l["name"] for l in lists if l["id"] == self._main_id()), "Shopping"))
+        prompt = {"product": PRODUCT, "list": LIST, "auto": AUTO}[mode].format(
+            lists=", ".join(l["name"] for l in lists) or "Shopping", main=next((l["name"] for l in lists if l["id"] == self._main_id()), "Shopping"),
+            hints=("\nThis house has told you before:\n" + sn.pack_hints(self._kinds)) if self._kinds else "",
+        )
         result = await self.hass.services.async_call(
             "ai_task",
             "generate_data",
@@ -225,12 +246,14 @@ class Snap:
         if not found:
             return {"status": "unreadable"}
         if mode == "product" or (mode == "auto" and len(found) == 1):
-            return await self._answer(found[0], "", "", context)
+            return await self._answer({**found[0], "model_pack": found[0].get("pack"), "pack": 1}, "", "", context)
         main = self._main_id()
         items = []
         for f in found:
             route = self._decide(f)
-            items.append({"name": f["name"], "size": f["size"], "confidence": f["confidence"], **route, "on_list": self._on_list(f["name"], route.get("list", main))})
+            pack = self._pack_of({"name": f["name"], "model_pack": f.get("pack"), "pack_confidence": f.get("pack_confidence")})
+            self._guess[sl.norm(f["name"])] = pack
+            items.append({"name": f["name"], "size": f["size"], "confidence": f["confidence"], "pack": pack, **route, "on_list": self._on_list(f["name"], route.get("list", main))})
         return {"status": "found", "items": items, "lists": lists}
 
     def _on_list(self, text: str, list_id: str) -> bool:
@@ -256,7 +279,11 @@ class Snap:
             raise KeyError("list")
         before = {sl.norm(i["text"]): i for l in self._shopping.lists() if l["id"] == list_id for i in l["items"] if i["status"] == sl.OPEN}
         texts = [sl.clean_item(i.get("text")) for i in items]
-        await self._shopping.async_add_items(list_id, [i["text"] for i in items], context)
+        entries = []
+        for i in items:
+            pack = int(i.get("pack") or self._guess.pop(sl.norm(sl.clean_item(i.get("text"))), 0) or sn.kind_pack(self._kinds, i.get("text")) or 1)
+            entries.append({"text": i["text"], **({"pack": pack} if pack > 1 else {}), **({"ean": i["ean"]} if i.get("ean") else {})})
+        await self._shopping.async_add_items(list_id, entries, context)
         lst = next(l for l in self._shopping.lists() if l["id"] == list_id)
         ids, already = [], []
         for text in texts:
@@ -273,6 +300,14 @@ class Snap:
         if remembered:
             await self._async_save()
         return {"list": list_id, "list_name": lst["name"], "item_ids": ids, "already": already, "created": bool(created)}
+
+    async def async_learn_pack(self, text: str, ean: Any, pack: Any) -> None:
+        """Someone set the pack size of an item by hand (1 = bought singly): remember it for that barcode and for that kind of item."""
+        self._kinds = sn.learn_kind(self._kinds, text, pack)
+        key = sn.valid_ean(ean)
+        if key:
+            self._cache = sn.cache_pack(self._cache, key, pack)
+        await self._async_save()
 
     async def async_fix(self, ean: str, name: str) -> dict[str, Any]:
         """Someone renamed what a barcode is (or named a barcode nobody online knew). It is kept as they said."""

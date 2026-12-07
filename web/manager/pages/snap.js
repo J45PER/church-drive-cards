@@ -31,7 +31,7 @@ export function toggleRow(rows, i) {
   return [...on, r, ...off];
 }
 export const sourcesOf = (rows) => rows.filter((r) => r.on).map((r) => r.key);
-export const surePercent = (v) => Math.round(Math.max(SURE_MIN, Math.min(SURE_MAX, Number(v) * 100 || 70)));
+export const surePercent = (v, fallback = 70) => Math.round(Math.max(SURE_MIN, Math.min(SURE_MAX, Number(v) * 100 || fallback)));
 export const entityName = (id) => String(id || '').replace(/^ai_task\./, '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\bAi\b/g, 'AI');
 
 const problem = (e) => (e?.code === 'unknown_command' ? 'Home Assistant is running an older Church Drive without Snap to Shop. Update Church Drive in HACS, then restart Home Assistant.' : e?.code === 'unauthorized' ? 'Only an administrator can change these.' : e?.message || 'Home Assistant did not answer.');
@@ -71,12 +71,19 @@ export async function renderSnap(el, ctx) {
     range.addEventListener('change', () => save({ sure: Number(range.value) / 100 }));
     const sure = withIcon(card('How sure Clive must be', 'Below this he asks "Which list for this?" instead of choosing', '',
       h('label', { class: 'mxv' }, soft('Asks more'), range, soft('Guesses more'), out)), 'sliders');
+    const ppct = surePercent(data.pack_sure, 60);
+    const prange = h('input', { type: 'range', min: SURE_MIN, max: SURE_MAX, step: 5, value: ppct, 'aria-label': 'How sure Clive must be of a pack size' });
+    const pout = h('b', {}, `${ppct}%`);
+    prange.addEventListener('input', () => { pout.textContent = `${prange.value}%`; });
+    prange.addEventListener('change', () => save({ pack_sure: Number(prange.value) / 100 }));
+    const packSure = withIcon(card('How sure Clive must be of a pack size', 'When a photo has no barcode, he only puts a pack size (such as 8 cans) on the item if his guess is at least this sure; otherwise it goes on as a single', '',
+      h('label', { class: 'mxv' }, soft('Singles more'), prange, soft('Packs more'), pout)), 'sliders');
     const keep = withIcon(card('Photos kept', 'Product and list photos are deleted after this; the barcode and name are kept for good', '',
       h('div', { class: 'chips' }, KEEP_CHOICES.map(([d, t]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String((data.keep_days || 7) === d), onclick: () => save({ keep_days: d }) }, t)))), 'restore');
     el.replaceChildren(h('div', { class: 'stack' },
       h('div', { class: 'hls' }, h('div', { class: 'hl' }, h('span', { class: 'pi' }), h('span', {}, `${data.cached ?? 0} barcodes remembered`))),
       msg ? h('p', { class: 'err', role: 'alert' }, msg) : null,
-      h('div', { class: 'hdg devgrid' }, h('div', { class: 'stack' }, model, keep), h('div', { class: 'stack' }, srcs, sure)),
+      h('div', { class: 'hdg devgrid' }, h('div', { class: 'stack' }, model, keep), h('div', { class: 'stack' }, srcs, sure, packSure)),
       soft('Changes apply at once. Only an administrator can change them.')));
     el.querySelector('.hl .pi')?.insertAdjacentHTML('afterbegin', ic('qr-code', 18));
   };

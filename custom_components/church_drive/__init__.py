@@ -1619,14 +1619,21 @@ async def ws_shopping_rename(hass, shopping, connection, msg):
 @websocket_api.websocket_command(
     {
         vol.Required("type"): WS_SHOPPING_FIELDS, vol.Required("list"): cv.string, vol.Required("item"): cv.string,
-        vol.Optional("qty"): vol.Coerce(int), vol.Optional("note"): cv.string, vol.Optional("cat"): cv.string,
+        vol.Optional("qty"): vol.Coerce(int), vol.Optional("pack"): vol.Coerce(int), vol.Optional("note"): cv.string, vol.Optional("cat"): cv.string,
     }
 )
 @websocket_api.async_response
 @_shopping_ws
 async def ws_shopping_fields(hass, shopping, connection, msg):
     """Change an item's quantity, note or aisle."""
-    return {"list": await shopping.async_set_item_fields(msg["list"], msg["item"], msg.get("qty"), msg.get("note"), msg.get("cat"), connection.context(msg))}
+    result = {"list": await shopping.async_set_item_fields(msg["list"], msg["item"], msg.get("qty"), msg.get("note"), msg.get("cat"), connection.context(msg), msg.get("pack"))}
+    # A pack size set by hand is learned: for the barcode it came from and for that kind of item (Snap to Shop).
+    snap = _snap(hass)
+    if snap is not None and msg.get("pack") is not None:
+        item = next((i for i in result["list"]["items"] if i["id"] == msg["item"]), None)
+        if item is not None:
+            await snap.async_learn_pack(item["text"], item.get("ean"), msg["pack"])
+    return result
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_SHOPPING_DISMISS, vol.Required("text"): cv.string})
@@ -1754,13 +1761,14 @@ async def ws_snap_settings(hass, snap, connection, msg):
         vol.Optional("ai_entity"): cv.string,
         vol.Optional("sure"): vol.Coerce(float),
         vol.Optional("keep_days"): vol.Coerce(int),
+        vol.Optional("pack_sure"): vol.Coerce(float),
     }
 )
 @websocket_api.require_admin
 @websocket_api.async_response
 @_snap_ws
 async def ws_snap_settings_set(hass, snap, connection, msg):
-    return await snap.async_set_settings(msg.get("sources"), msg.get("ai_entity"), msg.get("sure"), msg.get("keep_days"))
+    return await snap.async_set_settings(msg.get("sources"), msg.get("ai_entity"), msg.get("sure"), msg.get("keep_days"), msg.get("pack_sure"))
 
 
 @websocket_api.websocket_command(

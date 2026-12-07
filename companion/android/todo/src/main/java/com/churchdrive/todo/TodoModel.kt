@@ -689,6 +689,29 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
         sendList("church_drive/shopping/item", JSONObject().put("list", list.id).put("item", item.id).put("status", status))
     }
 
+    /**
+     * Saves an edit of a main-list item: its words, how many to buy, the pack size (1 = not a multipack) and its note. Shown at once; the house
+     * is then asked (a rename, and the other fields in one call), and its answer replaces the list.
+     */
+    fun editShoppingItem(list: ShoppingList, item: ShoppingItem, text: String, qty: Int, pack: Int, note: String) {
+        val clean = text.trim().ifEmpty { item.text }
+        val q = qty.coerceIn(1, 99)
+        val p = pack.coerceIn(1, 99)
+        shopping = shopping?.let { st ->
+            st.copy(lists = st.lists.map { l ->
+                if (l.id != list.id) l else l.copy(items = l.items.map { if (it.id == item.id) it.copy(text = clean, qty = q, pack = p, note = note.trim()) else it })
+            })
+        }
+        if (clean != item.text) sendList("church_drive/shopping/rename", JSONObject().put("list", list.id).put("item", item.id).put("text", clean))
+        sendList("church_drive/shopping/fields", JSONObject().put("list", list.id).put("item", item.id).put("qty", q).put("pack", p).put("note", note.trim()))
+    }
+
+    /** Takes an item off the main list for good (not "not available": that one is remembered for next time). */
+    fun deleteShoppingItem(list: ShoppingList, item: ShoppingItem) {
+        shopping = shopping?.let { st -> st.copy(lists = st.lists.map { l -> if (l.id != list.id) l else l.copy(items = l.items.filter { it.id != item.id }) }) }
+        sendList("church_drive/shopping/item", JSONObject().put("list", list.id).put("item", item.id).put("status", "remove"))
+    }
+
     /** Puts what wasn't available last time back on the main list. */
     fun addBackMissed() {
         val st = shopping ?: return

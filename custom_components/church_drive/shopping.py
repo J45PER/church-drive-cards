@@ -300,11 +300,11 @@ class Shopping:
         return self._public(lst)
 
     async def async_set_item_fields(
-        self, list_id: str, item_id: str, qty: Any = None, note: Any = None, cat: Any = None, context: Context | None = None
+        self, list_id: str, item_id: str, qty: Any = None, note: Any = None, cat: Any = None, context: Context | None = None, pack: Any = None
     ) -> dict[str, Any]:
-        """Change an item's quantity, note or aisle."""
+        """Change an item's quantity, pack size, note or aisle."""
         lst = self._find(list_id)
-        lst["items"] = sl.set_fields(lst["items"], item_id, qty, note, cat)
+        lst["items"] = sl.set_fields(lst["items"], item_id, qty, note, cat, pack)
         await self._async_after(lst, context)
         return self._public(lst)
 
