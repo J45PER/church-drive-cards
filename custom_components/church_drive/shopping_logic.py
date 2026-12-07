@@ -412,6 +412,13 @@ def list_line(l: dict[str, Any]) -> str:
     return f"{l['name'] or 'Shopping'} ({c[OPEN]} to get)"
 
 
+def has_left_shop(now: dict[str, Any] | None, person: str | None, old_state: str, new_state: str) -> bool:
+    """Whether [person] has just walked out of the shop the house says they are in (a zone state to home or away)."""
+    if not now or person is None or now.get("person") != person:
+        return False
+    return old_state == now.get("place") and new_state in ("not_home", "home")
+
+
 def arrival_message(place: str, mine: list[dict[str, Any]], missed: list[dict[str, Any]]) -> tuple[str, str] | None:
     """(title, message) for arriving at a shop, or None when there is nothing to say."""
     open_lists = [l for l in mine if counts(l["items"])[OPEN]]
