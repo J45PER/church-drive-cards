@@ -7,6 +7,7 @@ with the APK, so there is a record of what shipped. Newest first.
 ## 0.218.2
 
 - Fix: the heating's Off button is also left out of the thermostat and heating widgets, the air widget (for a thermostat) and the watch for a person it is hidden from. They now ask the house, as the thermostat card does, and show Off only once it says that person may.
+- A person the heating's Off button is hidden from who turns a thermostat off anyway (from the Home Assistant app, say) has it turned back on within seconds and is told why. Home Assistant needs a restart.
 
 ## 0.218.1
 

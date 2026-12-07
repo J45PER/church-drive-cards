@@ -3115,7 +3115,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     people_obj = data.get("people")
     if people_obj is not None:
         try:
-            heating_guard = HeatingGuard(hass, people_obj.async_notify, first_name_for_user, lambda: assistant_name(hass))
+            heating_guard = HeatingGuard(
+                hass, people_obj.async_notify, first_name_for_user, lambda: assistant_name(hass), people_obj.person_for_user,
+                lambda uid: any(p.get("admin") for p in people_obj.people() if p["entity_id"] == people_obj.person_for_user(uid)),
+            )
             await heating_guard.async_start()
             entry.async_on_unload(heating_guard.async_stop)
             data["heating_guard"] = heating_guard
