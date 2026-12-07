@@ -1761,13 +1761,14 @@ async def ws_snap_settings(hass, snap, connection, msg):
         vol.Optional("ai_entity"): cv.string,
         vol.Optional("sure"): vol.Coerce(float),
         vol.Optional("keep_days"): vol.Coerce(int),
+        vol.Optional("pack_sure"): vol.Coerce(float),
     }
 )
 @websocket_api.require_admin
 @websocket_api.async_response
 @_snap_ws
 async def ws_snap_settings_set(hass, snap, connection, msg):
-    return await snap.async_set_settings(msg.get("sources"), msg.get("ai_entity"), msg.get("sure"), msg.get("keep_days"))
+    return await snap.async_set_settings(msg.get("sources"), msg.get("ai_entity"), msg.get("sure"), msg.get("keep_days"), msg.get("pack_sure"))
 
 
 @websocket_api.websocket_command(

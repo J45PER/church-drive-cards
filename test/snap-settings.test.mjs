@@ -28,5 +28,6 @@ test('the sureness shows as a whole percent inside the range, and entity names r
   assert.equal(surePercent(0.1), 30);
   assert.equal(surePercent(2), 95);
   assert.equal(surePercent(undefined), 70);
+  assert.equal(surePercent(undefined, 60), 60);
   assert.equal(entityName('ai_task.claude_ai_task'), 'Claude AI Task');
 });

@@ -102,7 +102,7 @@ class Snap:
         self._cache: dict[str, Any] = {}
         self._kinds: dict[str, int] = {}  # pack size learned for a kind of item ("pepsi max no sugar" -> 8, "weetabix" -> 1)
         self._guess: dict[str, int] = {}  # pack sizes guessed for the items of the last photo, until they are added
-        self._settings: dict[str, Any] = {"sources": list(SOURCES), "ai_entity": "", "sure": sn.SURE, "keep_days": 7}
+        self._settings: dict[str, Any] = {"sources": list(SOURCES), "ai_entity": "", "sure": sn.SURE, "keep_days": 7, "pack_sure": sn.MODEL_PACK_SURE}
         self._unsub: list[Callable[[], None]] = []
 
     # ---- life ------------------------------------------------------------
@@ -129,13 +129,15 @@ class Snap:
     def settings(self) -> dict[str, Any]:
         return {**self._settings, "available_sources": list(SOURCES), "cached": len(self._cache), "learned": len(self._kinds), "ai_entities": self._ai_entities()}
 
-    async def async_set_settings(self, sources: list[str] | None = None, ai_entity: str | None = None, sure: float | None = None, keep_days: int | None = None) -> dict[str, Any]:
+    async def async_set_settings(self, sources: list[str] | None = None, ai_entity: str | None = None, sure: float | None = None, keep_days: int | None = None, pack_sure: float | None = None) -> dict[str, Any]:
         if sources is not None:
             self._settings["sources"] = [s for s in sources if s in SOURCES]
         if ai_entity is not None:
             self._settings["ai_entity"] = ai_entity if ai_entity in self._ai_entities() else ""
         if sure is not None:
             self._settings["sure"] = max(0.3, min(0.95, float(sure)))
+        if pack_sure is not None:
+            self._settings["pack_sure"] = max(0.3, min(0.95, float(pack_sure)))
         if keep_days is not None and keep_days in sn.KEEP_CHOICES:
             self._settings["keep_days"] = keep_days
         await self._async_save()
@@ -210,7 +212,7 @@ class Snap:
 
     def _pack_of(self, item: dict[str, Any]) -> int:
         """The pack size to put on an item: set for its barcode, or read from its size, or learned for this kind of item, or the model's sure guess."""
-        return sn.resolve_pack(item.get("pack"), bool(item.get("pack_fixed")), self._kinds, item.get("name"), item.get("model_pack"), item.get("pack_confidence"))
+        return sn.resolve_pack(item.get("pack"), bool(item.get("pack_fixed")), self._kinds, item.get("name"), item.get("model_pack"), item.get("pack_confidence"), float(self._settings.get("pack_sure", sn.MODEL_PACK_SURE)))
 
     # ---- a photo --------------------------------------------------------------------
 

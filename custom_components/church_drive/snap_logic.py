@@ -128,7 +128,7 @@ def pack_hints(kinds: dict[str, int], limit: int = 25) -> str:
     return "\n".join(f"- {k}: {'single' if v == 1 else f'pack of {v}'}" for k, v in list(kinds.items())[-limit:])
 
 
-def resolve_pack(entry_pack: Any, fixed: bool, kinds: dict[str, int], name: Any, model_pack: Any = None, model_conf: Any = None) -> int:
+def resolve_pack(entry_pack: Any, fixed: bool, kinds: dict[str, int], name: Any, model_pack: Any = None, model_conf: Any = None, sure: float = MODEL_PACK_SURE) -> int:
     """The pack size to put on an item: what the house set for this barcode, then what the barcode's size says, then what it has learned for this kind
     of item, then the model's guess when it is sure enough, else single."""
     if fixed:
@@ -142,7 +142,7 @@ def resolve_pack(entry_pack: Any, fixed: bool, kinds: dict[str, int], name: Any,
         guess = int(model_pack or 1)
     except (TypeError, ValueError):
         guess = 1
-    return max(1, min(guess, 99)) if _conf(model_conf, 0.0) >= MODEL_PACK_SURE else 1
+    return max(1, min(guess, 99)) if _conf(model_conf, 0.0) >= sure else 1
 
 
 # ---- the house cache ------------------------------------------------------------

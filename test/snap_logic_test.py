@@ -166,6 +166,7 @@ class Multipacks(unittest.TestCase):
         self.assertEqual(sn.resolve_pack(1, False, kinds, "Pepsi Max Cherry", 12, 0.9), 8, "learned for the kind")
         self.assertEqual(sn.resolve_pack(1, False, {}, "Fanta", 12, 0.9), 12, "the model is sure")
         self.assertEqual(sn.resolve_pack(1, False, {}, "Fanta", 12, 0.4), 1, "the model is not sure")
+        self.assertEqual(sn.resolve_pack(1, False, {}, "Fanta", 12, 0.4, 0.3), 12, "the setting asks for less")
 
     def test_a_pack_set_by_hand_sticks_to_the_barcode(self):
         cache = sn.cache_put({}, sn.make_entry("5000169000007", "Beans", "", "415 g", "off", "2026-12-06"))
