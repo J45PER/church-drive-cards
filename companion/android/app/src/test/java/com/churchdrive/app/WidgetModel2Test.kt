@@ -190,7 +190,7 @@ class WidgetModel2Test {
             e("climate.upstairs", "heat", "friendly_name" to "Upstairs", "hvac_modes" to org.json.JSONArray(listOf("heat", "off")),
                 "temperature" to 19.0, "current_temperature" to 20.0, "min_temp" to 10.0, "max_temp" to 32.0),
         )
-        assertEquals(listOf("Off", "Heat"), airCard(entities, "climate.upstairs").tiles.map { it.label }.filter { it.isNotBlank() })
+        assertEquals(listOf("Heat", "Off"), airCard(entities, "climate.upstairs").tiles.map { it.label }.filter { it.isNotBlank() })
         assertEquals(listOf("Heat"), airCard(entities, "climate.upstairs", mayOff = false).tiles.map { it.label }.filter { it.isNotBlank() })
         assertEquals(listOf("Heat", "Eco"), widgetQuick(false).map { it.name })
         assertEquals(listOf("Off", "Heat", "Eco"), widgetQuick(true).map { it.name })
