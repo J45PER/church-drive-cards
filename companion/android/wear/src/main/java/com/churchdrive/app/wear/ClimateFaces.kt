@@ -9,6 +9,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -123,7 +125,8 @@ private fun thermostatFace(c: EntityState, ac: Boolean): Face {
     )
     val accent = toneColours.accent
 
-    val modes: List<Triple<String, String, String>> = if (ac) {
+    val mayOff by WatchData.mayTurnOff.collectAsState()
+    val modes: List<Triple<String, String, String>> = (if (ac) {
         val have = c.strings("hvac_modes")
         listOf("off") .plus(listOf("cool", "heat", "fan_only", "dry", "auto", "heat_cool").filter { it in have }).take(4).map { m ->
             Triple(m, when (m) { "fan_only" -> "Fan"; "heat_cool" -> "Heat/Cool"; "dry" -> "Dry"; else -> presetLabel(m) }, modeIcon(m))
@@ -132,7 +135,7 @@ private fun thermostatFace(c: EntityState, ac: Boolean): Face {
         add(Triple("off", "Off", "power"))
         if ("heat" in c.strings("hvac_modes")) add(Triple("heat", "Heat", "fire"))
         if ("eco" in c.strings("preset_modes")) add(Triple("eco", "Eco", "leaf"))
-    }
+    }).filter { mayOff || it.first != "off" }
 
     fun pick(mode: String) {
         scope.launch {
