@@ -77,11 +77,80 @@ def parse_off(payload: Any) -> dict[str, str] | None:
     return {"name": name, "brand": first_brand(p.get("brands")), "size": _clean(p.get("quantity"), 30)}
 
 
+# ---- multipacks ------------------------------------------------------------------
+
+MAX_KINDS = 500
+MODEL_PACK_SURE = 0.6  # a model's multipack guess below this is ignored
+_UNITS = {"ml", "cl", "l", "ltr", "litre", "litres", "g", "kg", "mg", "oz", "pint", "pints", "x", "pack", "packs", "of", "can", "cans", "bottle", "bottles",
+          "multipack", "pk", "the", "and", "with", "in"}
+
+
+def parse_pack(quantity: Any) -> int:
+    """How many are in a pack, from a size such as "8 x 330 ml", "4x150g" or "pack of 6"; 1 when it does not say (one item or a single size)."""
+    text = str(quantity or "").lower()
+    for pattern in (r"(\d{1,2})\s*[x×]\s*\d", r"(?:pack|multipack|case|box)\s+of\s+(\d{1,2})", r"(\d{1,2})\s*(?:pack|pk|cans|bottles|pots|bars)\b"):
+        m = re.search(pattern, text)
+        if m and 2 <= int(m.group(1)) <= 99:
+            return int(m.group(1))
+    return 1
+
+
+def kind_key(name: Any) -> str:
+    """What kind of thing an item is, for remembering its pack size: its words without numbers, sizes and joining words ("Pepsi Max No Sugar
+    330 ml" and "pepsi max no sugar 8 x 330ml" are the same kind)."""
+    words = dict.fromkeys(w for w in re.findall(r"[a-z]+", str(name or "").lower()) if w not in _UNITS and len(w) > 1)
+    return " ".join(words)
+
+
+def kind_pack(kinds: dict[str, int], name: Any) -> int | None:
+    """The pack size learned for this kind of item, or None. A learned kind matches an item that has all its words; the one with the most words wins."""
+    have = set(kind_key(name).split())
+    best, size = 0, None
+    for key, pack in kinds.items():
+        words = set(key.split())
+        if words and words <= have and len(words) > best:
+            best, size = len(words), pack
+    return size
+
+
+def learn_kind(kinds: dict[str, int], name: Any, pack: Any) -> dict[str, int]:
+    """Remember a pack size the house chose for a kind of item (1 means it is bought singly). The oldest are forgotten when it is full."""
+    key = kind_key(name)
+    if not key:
+        return kinds
+    out = {k: v for k, v in kinds.items() if k != key}
+    out[key] = max(1, min(int(pack), 99))
+    return dict(list(out.items())[-MAX_KINDS:])
+
+
+def pack_hints(kinds: dict[str, int], limit: int = 25) -> str:
+    """What the house has learned, as lines to tell a model ("- pepsi max no sugar: pack of 8", "- weetabix: single")."""
+    return "\n".join(f"- {k}: {'single' if v == 1 else f'pack of {v}'}" for k, v in list(kinds.items())[-limit:])
+
+
+def resolve_pack(entry_pack: Any, fixed: bool, kinds: dict[str, int], name: Any, model_pack: Any = None, model_conf: Any = None) -> int:
+    """The pack size to put on an item: what the house set for this barcode, then what the barcode's size says, then what it has learned for this kind
+    of item, then the model's guess when it is sure enough, else single."""
+    if fixed:
+        return max(1, int(entry_pack or 1))
+    if int(entry_pack or 1) > 1:
+        return int(entry_pack)
+    learned = kind_pack(kinds, name)
+    if learned is not None:
+        return learned
+    try:
+        guess = int(model_pack or 1)
+    except (TypeError, ValueError):
+        guess = 1
+    return max(1, min(guess, 99)) if _conf(model_conf, 0.0) >= MODEL_PACK_SURE else 1
+
+
 # ---- the house cache ------------------------------------------------------------
 
 
 def make_entry(ean: str, name: Any, brand: Any, size: Any, source: str, today: str, usual: str = "") -> dict[str, Any]:
     return {
+        "pack": parse_pack(size),
         "ean": ean, "name": _clean(name), "brand": _clean(brand, 40), "size": _clean(size, 30), "source": _clean(source, 20),
         "list": _clean(usual, 40), "seen": today, "fixed": False,
     }
@@ -112,6 +181,13 @@ def cache_fix(cache: dict[str, Any], ean: str, name: Any, brand: Any = None, tod
     if brand is not None:
         entry["brand"] = _clean(brand, 40)
     return {**cache, ean: entry}
+
+
+def cache_pack(cache: dict[str, Any], ean: str, pack: Any) -> dict[str, Any]:
+    """The house set the pack size of a barcode by hand; it sticks."""
+    if ean not in cache:
+        return cache
+    return {**cache, ean: {**cache[ean], "pack": max(1, min(int(pack), 99)), "pack_fixed": True}}
 
 
 def remember_list(cache: dict[str, Any], ean: str, list_name: str) -> dict[str, Any]:
@@ -154,6 +230,7 @@ def clean_found(data: Any, mode: str) -> list[dict[str, Any]]:
             {
                 "name": text, "size": _clean(r.get("size"), 30), "confidence": _conf(r.get("confidence"), 0.6),
                 "list": _clean(r.get("list"), 40), "list_confidence": _conf(r.get("list_confidence"), 0.5),
+                "pack": max(1, min(int(r["pack"]), 99)) if str(r.get("pack") or "").isdigit() else 1, "pack_confidence": _conf(r.get("pack_confidence"), 0.0),
             }
         )
     out.sort(key=lambda i: -i["confidence"])

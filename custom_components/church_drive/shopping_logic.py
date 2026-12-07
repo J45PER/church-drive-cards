@@ -139,6 +139,8 @@ def add_items(items: list[dict[str, Any]], texts: list[Any], new_id: Any, kind: 
             entry.update({"qty": qty, "note": note, "cat": cat})
             if given.get("pack") and int(given["pack"]) > 1:
                 entry["pack"] = max(2, min(int(given["pack"]), 99))
+            if given.get("ean"):
+                entry["ean"] = str(given["ean"])[:14]
         out.append(entry)
         added += 1
     return out, added

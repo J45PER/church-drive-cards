@@ -12,7 +12,7 @@ data class SnapFound(val name: String, val size: String, val listId: String?, va
 /** What the house said about a snap (see docs/SNAP-TO-SHOP.md). */
 sealed interface SnapOutcome {
     /** Put on a list. [itemIds] are the new items (for Undo); [already] means it was on the list before. */
-    data class Added(val item: String, val listId: String, val listName: String, val itemIds: List<String>, val already: Boolean, val ean: String, val lists: List<SnapList>) : SnapOutcome
+    data class Added(val item: String, val listId: String, val listName: String, val itemIds: List<String>, val already: Boolean, val ean: String, val lists: List<SnapList>, val pack: Int = 1) : SnapOutcome
 
     /** Clive isn't sure which list: the person picks. [suggested] is his guess, if any. */
     data class Choose(val item: String, val ean: String, val suggested: String, val lists: List<SnapList>) : SnapOutcome
@@ -40,7 +40,7 @@ fun parseSnap(raw: Any?, why: String): SnapOutcome {
         "added" -> SnapOutcome.Added(
             o.optString("item"), o.optString("list"), o.optString("list_name"),
             (0 until (o.optJSONArray("item_ids")?.length() ?: 0)).map { o.getJSONArray("item_ids").getString(it) },
-            (o.optJSONArray("already")?.length() ?: 0) > 0, o.optString("ean"), ls,
+            (o.optJSONArray("already")?.length() ?: 0) > 0, o.optString("ean"), ls, o.optInt("pack", 1),
         )
         "ask" -> if (o.optString("ask") == "make") SnapOutcome.Make(o.optString("item"), o.optString("ean"), o.optString("new_name"), ls)
         else SnapOutcome.Choose(o.optString("item"), o.optString("ean"), o.optString("suggested"), ls)

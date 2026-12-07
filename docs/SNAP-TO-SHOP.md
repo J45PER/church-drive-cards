@@ -67,6 +67,10 @@ A correction (someone renames an item) overwrites the cache entry and sticks. On
 
 - **Camera (0.214.0, from phone testing 2026-12-06):** Auto mode is the default (a barcode in view is read live; a tap sends a photo that the model sorts into one product or a list, `mode: auto`), with small Barcode, Product and List buttons to choose by hand; a torch button; the camera button uses Clive's own cloud in the shopping coral.
 
+## Multipacks (0.215.0)
+
+Snap sets a pack size when it adds an item and says so on the toast. Order of trust: a pack set by hand for that barcode, then the size on the product ("8 x 330 ml"), then what was learned for that kind of item (its words minus units, so Pepsi Max Cherry shares Pepsi Max), then the photo model's guess when its `pack_confidence` is at least 0.6. Editing an item's pack teaches Snap for its barcode and its kind (1 = never a multipack, e.g. cereal). The learned kinds are also shown to the model as hints. Logic: `snap_logic.py`.
+
 ## Not built yet
 
 - **Phone-side barcode cache** for offline scans (the house cache works; a scan with no line to the house fails).

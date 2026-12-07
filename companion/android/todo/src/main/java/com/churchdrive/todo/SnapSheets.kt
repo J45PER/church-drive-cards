@@ -145,7 +145,7 @@ fun SnapResults(vm: TodoModel) {
                     Column(Modifier.weight(1f).clickable(enabled = outcome.lists.isNotEmpty(), onClickLabel = "Change the list") { changing = outcome }) {
                         Text(outcome.item, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
                         Text(
-                            if (outcome.already) "already on ${outcome.listName}" else if (outcome.lists.isNotEmpty()) "on ${outcome.listName}, tap to change" else "on ${outcome.listName}",
+                            if (outcome.already) "already on ${outcome.listName}" else (if (outcome.pack > 1) "pack of ${outcome.pack}, " else "") + (if (outcome.lists.isNotEmpty()) "on ${outcome.listName}, tap to change" else "on ${outcome.listName}"),
                             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                         )
                     }

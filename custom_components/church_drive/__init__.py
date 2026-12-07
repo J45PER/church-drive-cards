@@ -1626,7 +1626,14 @@ async def ws_shopping_rename(hass, shopping, connection, msg):
 @_shopping_ws
 async def ws_shopping_fields(hass, shopping, connection, msg):
     """Change an item's quantity, note or aisle."""
-    return {"list": await shopping.async_set_item_fields(msg["list"], msg["item"], msg.get("qty"), msg.get("note"), msg.get("cat"), connection.context(msg), msg.get("pack"))}
+    result = {"list": await shopping.async_set_item_fields(msg["list"], msg["item"], msg.get("qty"), msg.get("note"), msg.get("cat"), connection.context(msg), msg.get("pack"))}
+    # A pack size set by hand is learned: for the barcode it came from and for that kind of item (Snap to Shop).
+    snap = _snap(hass)
+    if snap is not None and msg.get("pack") is not None:
+        item = next((i for i in result["list"]["items"] if i["id"] == msg["item"]), None)
+        if item is not None:
+            await snap.async_learn_pack(item["text"], item.get("ean"), msg["pack"])
+    return result
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_SHOPPING_DISMISS, vol.Required("text"): cv.string})
