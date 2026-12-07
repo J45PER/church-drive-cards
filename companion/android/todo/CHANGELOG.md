@@ -6,6 +6,7 @@ Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newe
 ## 0.217.0
 
 - **No "I'm shopping" button.** The Shopping tab no longer asks "Going shopping?". The banner only appears when someone has arrived at a shop, saying who is there, with Done for you.
+- **Shopping mode row on Home only while someone is at or near a shop.** It disappears again once they leave.
 
 ## 0.216.0
 

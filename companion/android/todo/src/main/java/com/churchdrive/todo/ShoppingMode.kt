@@ -289,6 +289,8 @@ private fun DoneView(text: String, tone: ToneColors, onHome: () -> Unit) {
 @Composable
 fun ShoppingModeRow(vm: TodoModel) {
     val tone = toneColors(Tone.Shopping)
+    // Only offered while someone is at or near a shop (the house sets this when a phone arrives; it clears when they leave).
+    if (vm.shopping?.now == null) return
     val left = vm.shopping?.main?.items?.count { it.status == "open" } ?: return
     Row(
         Modifier.fillMaxWidth().height(56.dp).background(tone.accent.copy(alpha = 0.16f), RoundedCornerShape(18.dp)).clickable(onClickLabel = "Open Shopping mode") { vm.openShoppingMode() }.padding(horizontal = 14.dp),

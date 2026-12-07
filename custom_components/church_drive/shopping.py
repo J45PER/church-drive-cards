@@ -727,6 +727,12 @@ class Shopping:
         self._check_near(old, new)
         if old is None or old.state in ("unknown", "unavailable") or old.state == new.state:
             return
+        if self._now and old.state == self._now.get("place") and new.state in ("not_home", "home"):
+            # They have left the shop they were at: Shopping mode stops being offered on their account.
+            first = next((p["first"] for p in (self._people.people() if self._people else []) if p["entity_id"] == new.entity_id), None)
+            if first == self._now.get("person"):
+                self._now = {}
+                self._changed()
         if new.state in ("not_home", "home", "unknown", "unavailable", ""):
             return
         self.hass.async_create_task(self._async_arrived(new.entity_id, new.state))
@@ -753,6 +759,8 @@ class Shopping:
             if seen and now - seen < PLACE_AGAIN:
                 continue
             self._last[key] = now
+            self._now = {"person": first, "place": hit["name"], "since": now.isoformat()}
+            self._changed()
             said = sl.arrival_message(hit["name"], [lst], [])
             if said:
                 self.hass.async_create_task(self._async_notify([first], said[0], said[1], lst["id"], tag=f"shopping-near-{lst['id']}", shop=True))
