@@ -36,7 +36,6 @@ import androidx.glance.text.TextStyle
 import com.churchdrive.app.ui.ALARM_ENTITY
 import com.churchdrive.app.ui.CLIMATE_ENTITY
 import com.churchdrive.app.ui.CLIMATE_QUALITY_ENTITY
-import com.churchdrive.app.ui.DEFAULT_QUICK
 import com.churchdrive.app.ui.Tone
 import com.churchdrive.app.ui.alarmIconName
 import com.churchdrive.app.ui.alarmLabel
@@ -129,7 +128,7 @@ class LightsGlanceWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(WidgetSizes.fine)
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideLive(context, id, ) { l ->
+        provideLive(context, id, asks = { _, _ -> listOf(guardAsk()) }) { l ->
             val data = l.data
             val config = l.config
             val p = WidgetPalette.of(androidx.glance.LocalContext.current)
@@ -269,14 +268,14 @@ class ClimateGlanceWidget : GlanceAppWidget() {
             if (data == null || climate == null) {
                 Unreachable("Heating", p, if (data == null) "Can't reach the house" else "Thermostat not found")
             } else {
-                ClimateContent(climate, entity, data.entities[CLIMATE_QUALITY_ENTITY]?.state?.toIntOrNull(), p, LocalSize.current.sizeClass())
+                ClimateContent(climate, entity, data.entities[CLIMATE_QUALITY_ENTITY]?.state?.toIntOrNull(), p, LocalSize.current.sizeClass(), mayTurnOff(data.extras))
             }
         }
     }
 }
 
 @Composable
-private fun ClimateContent(climate: EntityState, entity: String, score: Int?, p: WidgetPalette, size: SizeClass) {
+private fun ClimateContent(climate: EntityState, entity: String, score: Int?, p: WidgetPalette, size: SizeClass, mayOff: Boolean) {
     val current = climate.num("current_temperature")
     val temp = current?.let { "%.1f°".format(it) } ?: "–"
     val target = climate.takeIf { it.state != "off" }?.num("temperature")
@@ -330,7 +329,7 @@ private fun ClimateContent(climate: EntityState, entity: String, score: Int?, p:
                 }
             }
             Spacer(GlanceModifier.height(12.dp))
-            TileButtons(WidgetModel.climateTiles(climate, entity, DEFAULT_QUICK), p, mode, perRow = 5, maxRows = 1)
+            TileButtons(WidgetModel.climateTiles(climate, entity, widgetQuick(mayOff)), p, mode, perRow = 5, maxRows = 1)
             if (size == SizeClass.Tall) {
                 val humidity = climate.num("current_humidity")?.let { "${it.toInt()}% humidity" }
                 val line = listOfNotNull(humidity, score?.let { "air $it/100 ${qualityWord(it)}" }).joinToString(" · ")

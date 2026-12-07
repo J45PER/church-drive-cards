@@ -17,6 +17,8 @@ import com.churchdrive.app.widget.SecurityRows
 import com.churchdrive.app.widget.TodoLists
 import com.churchdrive.app.widget.airCard
 import com.churchdrive.app.widget.airDevices
+import com.churchdrive.app.widget.mayTurnOff
+import com.churchdrive.app.widget.widgetQuick
 import com.churchdrive.app.widget.gridFor
 import com.churchdrive.app.widget.roundButtonSize
 import com.churchdrive.app.widget.entityIcon
@@ -180,6 +182,22 @@ class WidgetModel2Test {
         // Round buttons shrink to share a narrow strip, but not below 28.
         assertEquals(36f, roundButtonSize(3, 400f))
         assertEquals(32f, roundButtonSize(8, 200f))
+    }
+
+    @Test
+    fun aThermostatWidgetOffersOffOnlyWhenTheHouseSaysSo() {
+        val entities = map(
+            e("climate.upstairs", "heat", "friendly_name" to "Upstairs", "hvac_modes" to org.json.JSONArray(listOf("heat", "off")),
+                "temperature" to 19.0, "current_temperature" to 20.0, "min_temp" to 10.0, "max_temp" to 32.0),
+        )
+        assertEquals(listOf("Heat", "Off"), airCard(entities, "climate.upstairs").tiles.map { it.label }.filter { it.isNotBlank() })
+        assertEquals(listOf("Heat"), airCard(entities, "climate.upstairs", mayOff = false).tiles.map { it.label }.filter { it.isNotBlank() })
+        assertEquals(listOf("Heat", "Eco"), widgetQuick(false).map { it.name })
+        assertEquals(listOf("Off", "Heat", "Eco"), widgetQuick(true).map { it.name })
+        // No answer, an answer that says no, or an older house: no Off. Only a yes brings it.
+        assertEquals(false, mayTurnOff(emptyMap()))
+        assertEquals(false, mayTurnOff(mapOf("guard" to JSONObject().put("can_turn_off", false))))
+        assertEquals(true, mayTurnOff(mapOf("guard" to JSONObject().put("can_turn_off", true))))
     }
 
     @Test

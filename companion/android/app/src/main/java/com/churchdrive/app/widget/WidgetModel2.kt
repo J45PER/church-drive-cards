@@ -3,6 +3,8 @@ package com.churchdrive.app.widget
 import com.churchdrive.app.ha.EntityState
 import com.churchdrive.app.ui.ALARM_ENTITY
 import com.churchdrive.app.ui.CLIMATE_ENTITY
+import com.churchdrive.app.ui.DEFAULT_QUICK
+import com.churchdrive.app.ui.QuickSetting
 import com.churchdrive.app.ui.HomeTime
 import com.churchdrive.app.ui.alarmIconName
 import com.churchdrive.app.ui.currentFanSpeed
@@ -296,10 +298,10 @@ fun airDevices(entities: Map<String, EntityState>): List<EntityState> =
         .sortedWith(compareBy({ !it.entityId.startsWith("fan.") }, { it.entityId.startsWith("humidifier.") }, { it.friendlyName }))
 
 /** The card for whichever air device was picked: a purifier, a fan or an air conditioner, by what it is. */
-fun airCard(entities: Map<String, EntityState>, entity: String): Card {
+fun airCard(entities: Map<String, EntityState>, entity: String, mayOff: Boolean = true): Card {
     val e = entities[entity]
     return when {
-        entity.startsWith("climate.") -> acCard(e, entity)
+        entity.startsWith("climate.") -> acCard(e, entity, mayOff)
         entity.startsWith("humidifier.") -> humidifierCard(e, entity)
         e != null && isPurifier(e, entities) -> purifierCard(e, entity, entities)
         else -> fanCard(e, entity)
@@ -311,9 +313,18 @@ private val AC_MODE_ICONS = mapOf(
     "heat_cool" to "mdi:sun-snowflake-variant", "dry" to "mdi:water-percent", "fan_only" to "mdi:fan",
 )
 
-/** An air conditioner (or any thermostat): its modes as buttons, and − and + for the target when it has one. */
-fun acCard(c: EntityState?, entity: String): Card {
-    val modes = c?.list("hvac_modes").orEmpty()
+/** The house's answer about who may turn the heating off (the heating guard), asked for by every widget that has a thermostat's Off button. */
+fun guardAsk(): Ask = Ask.Request("guard", "church_drive/heating_guard", JSONObject())
+
+/** Whether the person may have a thermostat's Off button: only once the house has said so (no answer, or an older house, leaves it out). */
+fun mayTurnOff(extras: Map<String, Any?>): Boolean = com.churchdrive.app.ui.parseGuardStatus(extras["guard"])?.canTurnOff == true
+
+/** The thermostat's quick buttons for this person: Off only when [mayOff]. */
+fun widgetQuick(mayOff: Boolean): List<QuickSetting> = if (mayOff) DEFAULT_QUICK else DEFAULT_QUICK.filter { it.hvacMode != "off" }
+
+/** An air conditioner (or any thermostat): its modes as buttons, and − and + for the target when it has one. [mayOff] false leaves the Off button out. */
+fun acCard(c: EntityState?, entity: String, mayOff: Boolean = true): Card {
+    val modes = c?.list("hvac_modes").orEmpty().filter { mayOff || it != "off" }
     val tiles = buildList {
         modes.forEach { m ->
             add(WidgetTile(AC_MODE_ICONS[m] ?: "mdi:thermostat", presetLabel(m.replace('_', ' ')), c?.state == m, "climate", "set_hvac_mode", entity, JSONObject().put("hvac_mode", m).toString()))

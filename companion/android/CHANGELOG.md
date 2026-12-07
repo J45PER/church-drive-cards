@@ -4,6 +4,11 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.218.2
+
+- Fix: the heating's Off button is also left out of the thermostat and heating widgets, the air widget (for a thermostat) and the watch for a person it is hidden from. They now ask the house, as the thermostat card does, and show Off only once it says that person may.
+- A person the heating's Off button is hidden from who turns a thermostat off anyway (from the Home Assistant app, say) has it turned back on within seconds and is told why. Home Assistant needs a restart.
+
 ## 0.218.1
 
 - Fix: a person the heating's Off button is hidden from could still see it. The thermostat card showed Off until the house had answered whether that person may have it, and if the answer was lost (the house restarting, the line dropping) it never asked again, so Off stayed on show (Ian turned Upstairs off this way). Off now stays hidden until the house says yes, and the card keeps asking until it gets an answer.

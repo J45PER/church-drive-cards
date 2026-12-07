@@ -98,6 +98,23 @@ def reminder_due(entry: dict[str, Any], now: float) -> bool:
     return not entry.get("reminded") and now - entry["since"] >= REMINDER_AFTER_S
 
 
+BLOCKED_PUT_BACK_S = 3  # a person with Off hidden who turns a thermostat off anyway: how long before it is put back
+
+
+def should_block_off(source: str, blocked: list[str], person_id: str, is_admin: bool = False) -> bool:
+    """Whether a thermostat turned off is to be undone because the person who did it may not turn the heating off.
+    Only a change by a person's login counts (the Clive app, the Home Assistant app, a dashboard, a voice request made as them)."""
+    return source == "person" and not can_turn_off(blocked, person_id, is_admin)
+
+
+def blocked_off_text(name: str, assistant: str) -> tuple[str, str]:
+    """(title, message) to a person who turned a thermostat off when an administrator has hidden Off from them."""
+    return (
+        f"{name} can't be turned off from your account",
+        f"{assistant} turned it back on. An administrator has hidden Off from you; ask one of them if it really needs to go off.",
+    )
+
+
 def put_back_text(name: str, assistant: str) -> tuple[str, str]:
     """(title, message) when a zone turned off at the Nest was put back."""
     return (

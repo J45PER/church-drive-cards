@@ -2,7 +2,8 @@
 
 The rules are in heating_guard_logic.py. This listens to the thermostats (`climate.*` that have a `input_boolean.clive_climate_<zone>_auto`,
 the zones Clive looks after), keeps what an administrator chose in Manager and the reasons people gave, and acts:
-- a zone turned off by a login (the Clive app, the dashboard) is noted as switched off on purpose, with one reminder after a day;
+- a zone turned off by a login (the Clive app, the dashboard) is noted as switched off on purpose, with one reminder after a day, unless the
+  person is one an administrator has hidden Off from: then it is turned back on within seconds and they are told why (from any screen);
 - a zone turned off with no login and no automation behind it (the Nest's own dial or app) while Clive is in charge of it is put back in the mode
   it was in after two minutes, and a notification (kind clive_actions) says so.
 Stored in .storage/church_drive.heating_guard.
@@ -31,8 +32,11 @@ CHECK_EVERY = timedelta(minutes=10)
 
 
 class HeatingGuard:
-    def __init__(self, hass: HomeAssistant, notify: Callable[..., Any] | None, first_name_for_user: Callable[[str | None], str], assistant_name: Callable[[], str]) -> None:
+    def __init__(self, hass: HomeAssistant, notify: Callable[..., Any] | None, first_name_for_user: Callable[[str | None], str], assistant_name: Callable[[], str],
+                 person_for_user: Callable[[str | None], str] | None = None, is_admin_user: Callable[[str | None], bool] | None = None) -> None:
         self.hass = hass
+        self._person_for_user = person_for_user
+        self._is_admin_user = is_admin_user
         self._notify = notify
         self._first_name_for_user = first_name_for_user
         self._assistant_name = assistant_name
@@ -119,11 +123,55 @@ class HeatingGuard:
             return
         ctx = event.context
         source = logic.classify(ctx.user_id, ctx.parent_id)
+        if source == "person" and self._blocked_from_off(ctx.user_id) and self._controlled(zone):
+            # Off is hidden from this person: no screen of ours offers it, so it came from somewhere that doesn't ask (the Home Assistant app).
+            person = self._person_for_user(ctx.user_id) if self._person_for_user else ""
+            self._waiting[zone] = async_call_later(self.hass, logic.BLOCKED_PUT_BACK_S, callback(lambda _now, z=zone, o=old, p=person: self.hass.async_create_task(self._put_back_blocked(z, o, p))))
+            return
         if source == "person":
             self.state["off"][zone] = {"since": time.time(), "by": self._first_name_for_user(ctx.user_id), "reminded": False}
             self._save()
         elif source == "outside" and self._controlled(zone):
             self._waiting[zone] = async_call_later(self.hass, logic.RESTORE_AFTER_S, callback(lambda _now, z=zone, o=old: self.hass.async_create_task(self._put_back(z, o))))
+
+    def _blocked_from_off(self, user_id: str | None) -> bool:
+        person = self._person_for_user(user_id) if self._person_for_user else ""
+        admin = bool(self._is_admin_user(user_id)) if self._is_admin_user else False
+        return logic.should_block_off("person", self.state["blocked"], person, admin)
+
+    async def _restore(self, zone: str, old: Any, now: Any) -> bool:
+        """Turn a zone back on in the mode (and Eco) it was in. False if it couldn't."""
+        entity = f"climate.{zone}"
+        mode = logic.previous_mode(old.state, list(now.attributes.get("hvac_modes") or []))
+        if mode is None:
+            return False
+        try:
+            await self.hass.services.async_call("climate", "set_hvac_mode", {"entity_id": entity, "hvac_mode": mode}, blocking=True, context=Context())
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Couldn't put %s back on", entity)
+            return False
+        preset = old.attributes.get("preset_mode")
+        if preset and preset != "none" and preset in (now.attributes.get("preset_modes") or []):
+            try:
+                await self.hass.services.async_call("climate", "set_preset_mode", {"entity_id": entity, "preset_mode": preset}, blocking=True, context=Context())
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Couldn't put %s back on its preset", entity)
+        return True
+
+    async def _put_back_blocked(self, zone: str, old: Any, person: str) -> None:
+        """A person with Off hidden turned the zone off anyway: turn it back on and tell them (only them)."""
+        self._waiting.pop(zone, None)
+        now = self.hass.states.get(f"climate.{zone}")
+        if now is None or now.state != "off" or not self._controlled(zone):
+            return
+        if not await self._restore(zone, old, now):
+            return
+        if self._notify is not None and person:
+            title, message = logic.blocked_off_text(self._zone_name(zone), self._assistant_name())
+            try:
+                await self._notify(None, [person], title, message, "", f"church-drive-heating-guard-{zone}-blocked")
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Couldn't send the heating guard's notice")
 
     async def _put_back(self, zone: str, old: Any) -> None:
         self._waiting.pop(zone, None)
@@ -131,20 +179,8 @@ class HeatingGuard:
         now = self.hass.states.get(entity)
         if now is None or not logic.should_put_back("outside", now.state, self._controlled(zone), zone in self.state["off"]):
             return
-        mode = logic.previous_mode(old.state, list(now.attributes.get("hvac_modes") or []))
-        if mode is None:
+        if not await self._restore(zone, old, now):
             return
-        try:
-            await self.hass.services.async_call("climate", "set_hvac_mode", {"entity_id": entity, "hvac_mode": mode}, blocking=True, context=Context())
-        except Exception:  # noqa: BLE001
-            _LOGGER.exception("Couldn't put %s back on", entity)
-            return
-        preset = old.attributes.get("preset_mode")
-        if preset and preset != "none" and preset in (now.attributes.get("preset_modes") or []):
-            try:
-                await self.hass.services.async_call("climate", "set_preset_mode", {"entity_id": entity, "preset_mode": preset}, blocking=True, context=Context())
-            except Exception:  # noqa: BLE001
-                _LOGGER.exception("Couldn't put %s back on its preset", entity)
         await self._say(zone, *logic.put_back_text(self._zone_name(zone), self._assistant_name()), tag=f"church-drive-heating-guard-{zone}")
 
     def _zone_name(self, zone: str) -> str:

@@ -465,12 +465,12 @@ class ChargerGlanceWidget : SceneWidget("Car charger") {
 
 /** One card for any air device you pick: a fan, an air purifier or an air conditioner. */
 class FanGlanceWidget : SceneWidget("Fan and air") {
-    override fun asks(context: Context, config: JSONObject) = listOf(registryAsk())
+    override fun asks(context: Context, config: JSONObject) = listOf(registryAsk(), guardAsk())
 
     @Composable
     override fun Draw(s: WidgetScene) {
         val id = s.entity("fan").ifBlank { airDevices(s.data.entities).firstOrNull()?.entityId.orEmpty() }
-        CardContent(airCard(s.data.entities, id).let { c -> c.copy(icon = dashboardIcon(s.data.panels, id) ?: registryIcon(s.data.extras["registry"], id) ?: c.icon) }, s.p, s.size, s.width, s.height, chosen = WidgetConfig.strings(s.config, "buttons"))
+        CardContent(airCard(s.data.entities, id, mayTurnOff(s.data.extras)).let { c -> c.copy(icon = dashboardIcon(s.data.panels, id) ?: registryIcon(s.data.extras["registry"], id) ?: c.icon) }, s.p, s.size, s.width, s.height, chosen = WidgetConfig.strings(s.config, "buttons"))
     }
 }
 
@@ -553,6 +553,9 @@ class GaugeGlanceWidget : SceneWidget("Gauge") {
     // Exact, so the circle can be as big as the widget really is.
     override val sizeMode = SizeMode.Exact
 
+    // The heating gauge has Off, Heat and Eco buttons, so it asks the house whether this person may have Off.
+    override fun asks(context: Context, config: JSONObject) = if (config.optString("reading") == "heating") listOf(guardAsk()) else emptyList()
+
     @Composable
     override fun Draw(s: WidgetScene) {
         val id = s.entity("reading").ifBlank { "inside" }
@@ -561,7 +564,7 @@ class GaugeGlanceWidget : SceneWidget("Gauge") {
         val tone = p.tone(r.tone)
         if (id == "heating") {
             val climate = s.data.entities[com.churchdrive.app.ui.CLIMATE_ENTITY]
-            val tiles = WidgetModel.climateTiles(climate, com.churchdrive.app.ui.CLIMATE_ENTITY, com.churchdrive.app.ui.DEFAULT_QUICK)
+            val tiles = WidgetModel.climateTiles(climate, com.churchdrive.app.ui.CLIMATE_ENTITY, widgetQuick(mayTurnOff(s.data.extras)))
             val target = WidgetModel.nextTarget(climate, -1)?.let { heatingTo(it) }
             val up = WidgetModel.nextTarget(climate, 1)?.let { heatingTo(it) }
             when (s.size) {

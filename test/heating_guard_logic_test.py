@@ -83,6 +83,24 @@ class ReminderTest(unittest.TestCase):
         self.assertIn("yesterday at 21:10", hg.reminder_text("Downstairs", 0, "Clive", "21:10", True)[1])
 
 
+class BlockedOffTest(unittest.TestCase):
+    def test_only_a_person_with_off_hidden_is_undone(self):
+        self.assertTrue(hg.should_block_off("person", ["person.ian"], "person.ian"))
+        self.assertFalse(hg.should_block_off("person", ["person.ian"], "person.jamie"))
+        self.assertFalse(hg.should_block_off("person", ["person.jamie"], "person.jamie", is_admin=True))
+        self.assertFalse(hg.should_block_off("person", ["person.ian"], ""))
+
+    def test_automations_and_the_nest_are_not_a_person(self):
+        self.assertFalse(hg.should_block_off("automation", ["person.ian"], "person.ian"))
+        self.assertFalse(hg.should_block_off("outside", ["person.ian"], "person.ian"))
+
+    def test_the_words_to_the_person(self):
+        title, message = hg.blocked_off_text("Upstairs", "Clive")
+        self.assertEqual(title, "Upstairs can't be turned off from your account")
+        self.assertIn("Clive turned it back on", message)
+        self.assertIn("ask one of them", message)
+
+
 class WiringTest(unittest.TestCase):
     def test_websocket_commands_are_registered(self):
         for name in ("ws_heating_guard", "ws_heating_guard_set", "ws_heating_guard_reason"):
@@ -91,6 +109,12 @@ class WiringTest(unittest.TestCase):
     def test_set_is_for_administrators_only(self):
         i = INIT.index("async def ws_heating_guard_set")
         self.assertIn("require_admin", INIT[i - 200:i])
+
+    def test_a_blocked_off_is_put_back_and_only_that_person_is_told(self):
+        self.assertIn("self._blocked_from_off(ctx.user_id) and self._controlled(zone)", GUARD)
+        self.assertIn("_put_back_blocked", GUARD)
+        self.assertIn("self._notify(None, [person]", GUARD)
+        self.assertIn("people_obj.person_for_user", INIT)
 
     def test_automations_and_clive_are_not_put_back(self):
         self.assertIn('source == "outside" and self._controlled(zone)', GUARD)

@@ -35,6 +35,9 @@ object WatchData {
     val floors = MutableStateFlow<List<WFloor>>(emptyList())
     val looks = MutableStateFlow(SceneLooks.Empty)
 
+    /** Whether this person may have a thermostat's Off button (the heating guard): false until the house says yes, so a person it is hidden from never sees it. */
+    val mayTurnOff = MutableStateFlow(false)
+
     /** Area names by area id, for rooms the dashboard names by their area. */
     val areaNames = MutableStateFlow<Map<String, String>>(emptyMap())
 
@@ -72,6 +75,7 @@ object WatchData {
     suspend fun load() {
         val api = WatchHa.api
         loadConfig()
+        mayTurnOff.value = (api.ask("church_drive/heating_guard", JSONObject()) as? JSONObject)?.optBoolean("can_turn_off", false) == true
         api.ask("church_drive/library", JSONObject())?.let {
             looks.value = SceneLooks.parse(it, null)
             (it as? JSONObject)?.let { o -> prefs?.edit()?.putString("library", o.toString())?.apply() }
