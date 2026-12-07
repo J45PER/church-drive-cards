@@ -306,6 +306,28 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class LeavingTheShop(unittest.TestCase):
+    now = {"person": "Diane", "place": "Shopping: Asda Forest Town", "since": "2026-12-07T10:00:00+00:00"}
+
+    def test_leaving_the_shop_clears_it(self):
+        self.assertTrue(sl.has_left_shop(self.now, "Diane", "Shopping: Asda Forest Town", "not_home"))
+        self.assertTrue(sl.has_left_shop(self.now, "Diane", "Shopping: Asda Forest Town", "home"))
+
+    def test_someone_else_leaving_does_not(self):
+        self.assertFalse(sl.has_left_shop(self.now, "Hayley", "Shopping: Asda Forest Town", "not_home"))
+        self.assertFalse(sl.has_left_shop(self.now, None, "Shopping: Asda Forest Town", "not_home"))
+
+    def test_leaving_somewhere_else_does_not(self):
+        self.assertFalse(sl.has_left_shop(self.now, "Diane", "Church Drive", "not_home"))
+
+    def test_moving_to_another_zone_does_not(self):
+        self.assertFalse(sl.has_left_shop(self.now, "Diane", "Shopping: Asda Forest Town", "Shopping: Lidl Shirebrook"))
+
+    def test_nobody_in_a_shop(self):
+        self.assertFalse(sl.has_left_shop({}, "Diane", "Shopping: Asda Forest Town", "not_home"))
+        self.assertFalse(sl.has_left_shop(None, "Diane", "Shopping: Asda Forest Town", "not_home"))
+
+
 class PlaceTests(unittest.TestCase):
     LIDL = {"name": "Lidl Protaras", "address": "Protaras, Cyprus", "lat": 35.0123456789, "lon": 34.0567891234}
 

@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.218.0
+
+- No change to this app. A test for Shopping mode clearing when someone leaves the shop.
+
 ## 0.217.0
 
 - **No "I'm shopping" button.** The Shopping tab no longer asks "Going shopping?". The banner only appears when someone has arrived at a shop, saying who is there, with Done for you.

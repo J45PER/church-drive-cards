@@ -727,10 +727,10 @@ class Shopping:
         self._check_near(old, new)
         if old is None or old.state in ("unknown", "unavailable") or old.state == new.state:
             return
-        if self._now and old.state == self._now.get("place") and new.state in ("not_home", "home"):
+        if self._now:
             # They have left the shop they were at: Shopping mode stops being offered on their account.
             first = next((p["first"] for p in (self._people.people() if self._people else []) if p["entity_id"] == new.entity_id), None)
-            if first == self._now.get("person"):
+            if sl.has_left_shop(self._now, first, old.state, new.state):
                 self._now = {}
                 self._changed()
         if new.state in ("not_home", "home", "unknown", "unavailable", ""):
