@@ -210,6 +210,7 @@ fun TodoApp(vm: TodoModel) {
     if (assistantOpen) AssistantSheet(vm) { assistantOpen = false }
     SnapResults(vm)
     if (snapOpen) SnapScreen(vm) { snapOpen = false }
+    if (vm.shopMode) ShoppingModeScreen(vm)
     }
 }
 
@@ -220,7 +221,7 @@ private fun TodoSummary(vm: TodoModel, onOpen: () -> Unit) {
     var ticked by remember { mutableStateOf(setOf<String>()) }
     val all = com.churchdrive.app.ui.todoHighlights(vm.highlightLists(), first).filter { it.uid !in ticked }
     val shown = all.take(3)
-    com.churchdrive.app.ui.TodoHighlightsView(shown, all.size - shown.size, vm.highlightsLoaded, onOpen, { onOpen() }, showOpen = false) { h ->
+    com.churchdrive.app.ui.TodoHighlightsView(shown, all.size - shown.size, vm.highlightsLoaded, onOpen, { onOpen() }, showOpen = false, below = { ShoppingModeRow(vm) }) { h ->
         ticked = ticked + h.uid
         vm.tickByUid(h.list, h.uid)
     }

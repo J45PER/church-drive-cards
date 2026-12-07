@@ -166,4 +166,28 @@ class ShoppingDataTest {
         assertEquals("2 to do", shoppingNote(d))
         assertEquals("Steps", shoppingNote("church-drive-shopping:aaaaaa111111 steps"))
     }
+
+    @Test
+    fun readsHowManyAreInTheTrolleyAndHowManyWereMissing() {
+        val o = JSONObject(
+            """{"mine":"Jamie","missed":[{"text":"Oat milk","qty":2},{"text":"Eggs"}],"people":["Jamie"],
+            "lists":[{"id":"aaaaaa111111","name":"","people":["Jamie"],"main":true,"items":[
+              {"id":"i1","text":"Oat milk","status":"open","qty":3,"got":2},
+              {"id":"i2","text":"Pepsi Max","status":"bought","qty":2,"orig":3,"twin_of":"x"}]}]}""",
+        )
+        val s = parseShopping(o)!!
+        assertEquals(mapOf("Oat milk" to 2), s.missedQty)
+        val items = s.main!!.items
+        assertEquals(2, items[0].got)
+        assertEquals(0, items[0].orig)
+        assertEquals(3, items[1].orig)
+        assertEquals("x", items[1].twinOf)
+        assertEquals(0, items[1].got)
+    }
+
+    @Test
+    fun aShopArrivalLinkAsksForShoppingMode() {
+        assertEquals(true, Regex("[?&]mode=shop\\b").containsMatchIn("/dashboard-tasks/shopping?list=aaaaaa111111&mode=shop"))
+        assertEquals("aaaaaa111111", shoppingIdFromLink("/dashboard-tasks/shopping?list=aaaaaa111111&mode=shop"))
+    }
 }

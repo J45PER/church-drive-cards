@@ -94,8 +94,11 @@ class MainActivity : ComponentActivity() {
             intent.removeExtra(EXTRA_SHARE_TEXT)
         }
         intent?.getStringExtra(EXTRA_SHOPPING_LIST)?.let {
-            openShopping = it
+            // A shop-arrival or reminder notification asks for Shopping mode, which is in the To-Do app: go there when it is on this phone.
+            val shopMode = intent.getBooleanExtra(EXTRA_SHOPPING_MODE, false)
+            if (!(shopMode && TodoLink.open(this, shop = true))) openShopping = it
             intent.removeExtra(EXTRA_SHOPPING_LIST)
+            intent.removeExtra(EXTRA_SHOPPING_MODE)
         }
         intent?.getStringExtra(EXTRA_DEVICE)?.let {
             openDevice = it
@@ -326,6 +329,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_SHOPPING_LIST = "shopping_list"
+        const val EXTRA_SHOPPING_MODE = "shopping_mode"
         /** A to-do notice's task: the list and the task's uid, opened in the To-Do app. */
         const val EXTRA_TODO_LIST = "todo_list"
         const val EXTRA_TODO_UID = "todo_uid"

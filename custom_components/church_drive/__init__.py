@@ -105,6 +105,9 @@ from .const import (
     WS_TASK_ALERT_SET,
     WS_SHOPPING_IMPORT,
     WS_SHOPPING_FIELDS,
+    WS_SHOPPING_FINISH,
+    WS_SHOPPING_FOUND,
+    WS_SHOPPING_SPLIT,
     WS_SHOPPING_DISMISS,
     WS_SHOPPING_NOW,
     WS_SHOPPING_OFFER,
@@ -1616,17 +1619,44 @@ async def ws_shopping_rename(hass, shopping, connection, msg):
     return {"list": await shopping.async_rename_item(msg["list"], msg["item"], msg["text"], connection.context(msg))}
 
 
+@websocket_api.websocket_command({vol.Required("type"): WS_SHOPPING_SPLIT, vol.Required("list"): cv.string, vol.Required("item"): cv.string})
+@websocket_api.async_response
+@_shopping_ws
+async def ws_shopping_split(hass, shopping, connection, msg):
+    """Shopping mode's Confirm: what is in the trolley is bought and the rest is carried over for next time."""
+    return {"list": await shopping.async_split_item(msg["list"], msg["item"], connection.context(msg))}
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_SHOPPING_FOUND, vol.Required("list"): cv.string, vol.Required("text"): cv.string})
+@websocket_api.async_response
+@_shopping_ws
+async def ws_shopping_found(hass, shopping, connection, msg):
+    """The missing part of an item was found: it goes in the trolley."""
+    return {"list": await shopping.async_found(msg["list"], msg["text"], connection.context(msg))}
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): WS_SHOPPING_FINISH, vol.Required("list"): cv.string, vol.Optional("drop", default=[]): vol.All(cv.ensure_list, [cv.string])}
+)
+@websocket_api.async_response
+@_shopping_ws
+async def ws_shopping_finish(hass, shopping, connection, msg):
+    """Shopping mode's Finish: part-done items are confirmed and the items not wanted next week are removed."""
+    return {"list": await shopping.async_finish(msg["list"], msg["drop"], connection.context(msg))}
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): WS_SHOPPING_FIELDS, vol.Required("list"): cv.string, vol.Required("item"): cv.string,
         vol.Optional("qty"): vol.Coerce(int), vol.Optional("pack"): vol.Coerce(int), vol.Optional("note"): cv.string, vol.Optional("cat"): cv.string,
+        vol.Optional("got"): vol.Coerce(int),
     }
 )
 @websocket_api.async_response
 @_shopping_ws
 async def ws_shopping_fields(hass, shopping, connection, msg):
     """Change an item's quantity, note or aisle."""
-    result = {"list": await shopping.async_set_item_fields(msg["list"], msg["item"], msg.get("qty"), msg.get("note"), msg.get("cat"), connection.context(msg), msg.get("pack"))}
+    result = {"list": await shopping.async_set_item_fields(msg["list"], msg["item"], msg.get("qty"), msg.get("note"), msg.get("cat"), connection.context(msg), msg.get("pack"), msg.get("got"))}
     # A pack size set by hand is learned: for the barcode it came from and for that kind of item (Snap to Shop).
     snap = _snap(hass)
     if snap is not None and msg.get("pack") is not None:
@@ -2761,7 +2791,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_tasks_recheck, ws_tasks_confirm_off, ws_house_check, ws_house_check_run, ws_library, ws_saved_colours, ws_saved_colours_set, ws_light_scenes, ws_light_scenes_set, ws_approvals, ws_approvals_gate, ws_approvals_request, ws_approvals_answer, ws_approvals_cancel, ws_approvals_set, ws_layout, ws_layout_set, ws_hybrids, ws_hybrid_save, ws_hybrid_delete, ws_light_role_set, ws_presence, ws_subscribe, ws_lux_history, ws_airer, ws_airer_start, ws_airer_stop, ws_airer_duration, ws_airer_answer, ws_airer_set, ws_airer_dismiss, ws_airer_reset, ws_icons, ws_icon_set, ws_watch, ws_watch_set, ws_colours, ws_colours_set, ws_manager_whoami, ws_manager_propose, ws_manager_proposals, ws_manager_resolve, ws_manager_versions, ws_manager_design, ws_manager_groups_set, ws_scene_save, ws_scene_look, ws_scene_delete, ws_scene_preview, ws_people, ws_people_assign, ws_people_icon, ws_people_mine, ws_notices_missed, ws_people_phone,
             ws_people_places, ws_people_cars, ws_people_access, ws_people_tracking, ws_people_main_phone, ws_people_settings, ws_camera_events, ws_camera_settings, ws_camera_links, ws_camera_link_set, ws_camera_alert_set, ws_maps, ws_maps_search, ws_assist_info,
             ws_inbox, ws_inbox_submit, ws_inbox_confirm, ws_inbox_dismiss, ws_reminders, ws_reminder_set, ws_task_alerts, ws_task_alert_set,
-            ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
+            ws_shopping_split, ws_shopping_found, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_settings, ws_snap_settings_set,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_alarm_tests, ws_alarm_tests_set,

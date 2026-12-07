@@ -41,9 +41,10 @@ object TodoLink {
      * Opens the To-Do app, on one task when [list] and [uid] name it. False (and nothing happens) when it isn't installed or the
      * person prefers this app's own page, so the caller opens that instead.
      */
-    fun open(context: Context, list: String? = null, uid: String? = null): Boolean {
+    fun open(context: Context, list: String? = null, uid: String? = null, shop: Boolean = false): Boolean {
         if (!preferApp(context)) return false
         val intent = intent(context) ?: return false
+        if (shop) intent.putExtra(TodoDeepLink.EXTRA_SHOP, true)
         if (list != null && uid != null) intent.putExtra(TodoDeepLink.EXTRA_LIST, list).putExtra(TodoDeepLink.EXTRA_UID, uid)
         return runCatching { context.startActivity(intent) }.isSuccess
     }

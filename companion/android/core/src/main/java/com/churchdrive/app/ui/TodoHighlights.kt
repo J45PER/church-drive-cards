@@ -116,7 +116,7 @@ fun TodoHighlights(entities: Map<String, EntityState>, call: CallService, onOpen
 
 /** The highlights card itself: up to three pills (tick circle on those that can be ticked) and the "+N more" tile that opens the to-do page ([showOpen] false in the To-Do app itself, where that tile would lead nowhere). */
 @Composable
-fun TodoHighlightsView(shown: List<Highlight>, extra: Int, loaded: Boolean, onOpen: () -> Unit, onOpenTask: (Highlight) -> Unit, showOpen: Boolean = true, onTick: (Highlight) -> Unit) {
+fun TodoHighlightsView(shown: List<Highlight>, extra: Int, loaded: Boolean, onOpen: () -> Unit, onOpenTask: (Highlight) -> Unit, showOpen: Boolean = true, below: (@Composable () -> Unit)? = null, onTick: (Highlight) -> Unit) {
     val purple = toneColors(Tone.Tasks)
     val red = toneColors(Tone.Red)
     val green = toneColors(Tone.Green)
@@ -124,6 +124,7 @@ fun TodoHighlightsView(shown: List<Highlight>, extra: Int, loaded: Boolean, onOp
     val teal = toneColors(Tone.Calendar)
     val coral = toneColors(Tone.TodoHouse)
     EntityCard(purple.container, purple.onContainer) {
+      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (shown.isEmpty()) {
@@ -146,6 +147,8 @@ fun TodoHighlightsView(shown: List<Highlight>, extra: Int, loaded: Boolean, onOp
             }
             }
         }
+        below?.invoke()
+      }
     }
 }
 

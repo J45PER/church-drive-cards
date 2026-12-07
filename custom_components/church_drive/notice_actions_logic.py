@@ -38,7 +38,7 @@ KIND_PAGES = {
     "smoke": "security", "heat": "security", "co": "security", "alarm_triggered": "security", "door_away": "security",
     "door_left_open": "security", "alarm_mode": "security", "tamper": "security", "doorbell": "security",
     "night_motion": "security", "vacuum": "cleaning", "damp": "climate", "frost": "climate", "left_on": "lighting",
-    "shopping_offer": "todo", "todo_new": "todo", "todo_summary": "todo", "todo_due": "todo", "todo_overdue": "todo", "clive_actions": "climate",
+    "shopping_reminder": "todo", "shopping_offer": "todo", "todo_new": "todo", "todo_summary": "todo", "todo_due": "todo", "todo_overdue": "todo", "clive_actions": "climate",
     "airer_confirm": "cleaning", "airer_scheduled": "cleaning", "airer_alert": "cleaning",
 }
 # Kinds about a device's own health: tapping one opens the app's Device Health page (the device's page when it is known).

@@ -71,6 +71,10 @@ class MainActivity : ComponentActivity() {
 
     /** The task the Church Drive app's Home page asked to open (its list and uid), if this intent has one. */
     private fun readLink(intent: android.content.Intent?) {
+        if (intent?.getBooleanExtra(TodoDeepLink.EXTRA_SHOP, false) == true) {
+            intent.removeExtra(TodoDeepLink.EXTRA_SHOP)
+            vm.openShoppingMode()
+        }
         val list = intent?.getStringExtra(TodoDeepLink.EXTRA_LIST) ?: return
         val uid = intent.getStringExtra(TodoDeepLink.EXTRA_UID) ?: return
         vm.openFromLink(list, uid)

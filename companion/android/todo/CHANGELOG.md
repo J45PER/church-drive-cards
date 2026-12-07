@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.216.0
+
+- **Shopping mode.** A page for the shop: the list grouped by aisle, with In trolley, Not available and Found it on each item. Items you need more than one of get a stepper (2/3) and a Confirm button; the part you could not get carries over to next week (never added together). Finish asks about anything left over: keep it for next week or not needed. Home shows a 2-high Shopping mode row.
+
 ## 0.215.0
 
 - **Edit and delete shopping items.** A pencil on each Shopping list item opens an edit sheet: its words, a note, the **pack size** (Single, 4, 6, 8, 12, 24 or your own number, shown as "Pack of 8"), how many to buy, and Delete. Tapping the item itself now opens Bought / Not available (the cross is gone).
