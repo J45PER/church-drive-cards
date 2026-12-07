@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.217.0
+
+- No change to the phone app. The To-Do app loses the "I'm shopping" button.
+
 ## 0.216.0
 
 - **Shopping day reminders.** Thursday and Friday at 6pm everyone is nudged to add to the shopping list, and arriving at a shop opens Shopping mode. Tapping the arrival alert opens the To-Do app straight on Shopping mode.

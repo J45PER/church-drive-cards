@@ -80,28 +80,23 @@ fun ShoppingPage(vm: TodoModel) {
     state.trips.forEach { t -> TripCard(vm, t, tone) { trip = t.id } }
 }
 
-/** Who is shopping right now, or a button to say you are. */
+/** Who is shopping right now (set when a phone arrives at a shop); nothing at all when nobody is. */
 @Composable
 private fun NowBanner(vm: TodoModel, state: ShoppingState, tone: ToneColors) {
-    val now = state.now
+    val now = state.now ?: return
     val mine = state.mine
     Surface(shape = RoundedCornerShape(22.dp), color = tone.accent.copy(alpha = 0.22f), contentColor = MaterialTheme.colorScheme.onBackground, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(CdVectors.Cart, contentDescription = null, tint = tone.accent)
             Column(Modifier.weight(1f)) {
-                if (now == null) {
-                    Text("Going shopping?", style = MaterialTheme.typography.titleSmall)
-                    Text("Tell the others, so nobody buys it twice.", style = MaterialTheme.typography.bodySmall)
-                } else {
-                    Text(if (now.person == mine) "You are shopping now" else "${now.person} is shopping now", style = MaterialTheme.typography.titleSmall)
-                    Text(listOf(now.place.takeIf { it.isNotBlank() }?.let { "At $it" }, "${now.left} left").filterNotNull().joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                }
+                Text(if (now.person == mine) "You are shopping now" else "${now.person} is shopping now", style = MaterialTheme.typography.titleSmall)
+                Text(listOf(now.place.takeIf { it.isNotBlank() }?.let { "At $it" }, "${now.left} left").filterNotNull().joinToString(" · "), style = MaterialTheme.typography.bodySmall)
             }
-            if (now == null || now.person == mine) {
+            if (now.person == mine) {
                 Text(
-                    if (now == null) "I'm shopping" else "Done",
+                    "Done",
                     style = MaterialTheme.typography.labelLarge, color = tone.onAccent,
-                    modifier = Modifier.background(tone.accent, RoundedCornerShape(50)).clickable { vm.setShoppingNow(now == null) }.padding(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.background(tone.accent, RoundedCornerShape(50)).clickable { vm.setShoppingNow(false) }.padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
         }
