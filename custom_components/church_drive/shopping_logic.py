@@ -106,7 +106,7 @@ def with_defaults(item: dict[str, Any], kind: str = SHOPPING) -> dict[str, Any]:
     """An item with the fields a shopping item always has (older lists were saved without them)."""
     if checklist(kind):
         return item
-    return {**item, "qty": int(item.get("qty") or 1), "note": str(item.get("note") or ""), "cat": item.get("cat") or guess_category(item.get("text"))}
+    return {**item, "qty": int(item.get("qty") or 1), "pack": int(item.get("pack") or 1), "note": str(item.get("note") or ""), "cat": item.get("cat") or guess_category(item.get("text"))}
 
 
 def add_items(items: list[dict[str, Any]], texts: list[Any], new_id: Any, kind: str = SHOPPING) -> tuple[list[dict[str, Any]], int]:
@@ -137,13 +137,15 @@ def add_items(items: list[dict[str, Any]], texts: list[Any], new_id: Any, kind: 
         if not checklist(kind):
             cat = given.get("cat") if given.get("cat") in CATEGORY_NAMES else guess_category(text)
             entry.update({"qty": qty, "note": note, "cat": cat})
+            if given.get("pack") and int(given["pack"]) > 1:
+                entry["pack"] = max(2, min(int(given["pack"]), 99))
         out.append(entry)
         added += 1
     return out, added
 
 
-def set_fields(items: list[dict[str, Any]], item_id: str, qty: Any = None, note: Any = None, cat: Any = None) -> list[dict[str, Any]]:
-    """[items] with one item's quantity, note or aisle changed."""
+def set_fields(items: list[dict[str, Any]], item_id: str, qty: Any = None, note: Any = None, cat: Any = None, pack: Any = None) -> list[dict[str, Any]]:
+    """[items] with one item's quantity (how many to buy), pack size (how many in one pack, 1 = not a multipack), note or aisle changed."""
     if not any(i["id"] == item_id for i in items):
         raise KeyError(item_id)
     if cat is not None and cat not in CATEGORY_NAMES:
@@ -156,6 +158,12 @@ def set_fields(items: list[dict[str, Any]], item_id: str, qty: Any = None, note:
         j = dict(i)
         if qty is not None:
             j["qty"] = max(1, min(int(qty), 99))
+        if pack is not None:
+            p = max(1, min(int(pack), 99))
+            if p > 1:
+                j["pack"] = p
+            else:
+                j.pop("pack", None)
         if note is not None:
             j["note"] = str(note)[:60]
         if cat is not None:

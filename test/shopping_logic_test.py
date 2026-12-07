@@ -161,8 +161,17 @@ class ShoppingMainList(unittest.TestCase):
         with self.assertRaises(KeyError):
             sl.set_fields(items, "nope", qty=1)
 
+    def test_pack_size_is_kept_apart_from_how_many_to_buy(self):
+        items, _ = sl.add_items([], ["pepsi max"], nid)
+        items = sl.set_fields(items, items[0]["id"], qty=2, pack=8)
+        self.assertEqual((items[0]["qty"], items[0]["pack"]), (2, 8))
+        self.assertEqual(sl.with_defaults(items[0])["pack"], 8)
+        items = sl.set_fields(items, items[0]["id"], pack=1)
+        self.assertNotIn("pack", items[0])
+        self.assertEqual(sl.set_fields(items, items[0]["id"], pack=500)[0]["pack"], 99)
+
     def test_older_items_get_the_new_fields(self):
-        self.assertEqual(sl.with_defaults({"id": "a", "text": "Eggs", "status": "open"}), {"id": "a", "text": "Eggs", "status": "open", "qty": 1, "note": "", "cat": "Dairy"})
+        self.assertEqual(sl.with_defaults({"id": "a", "text": "Eggs", "status": "open"}), {"id": "a", "text": "Eggs", "status": "open", "qty": 1, "pack": 1, "note": "", "cat": "Dairy"})
 
     def test_what_is_bought_is_remembered_and_suggested_when_due(self):
         h = {}

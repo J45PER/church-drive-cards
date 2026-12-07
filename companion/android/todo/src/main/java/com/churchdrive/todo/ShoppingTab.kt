@@ -114,6 +114,14 @@ private fun MainListCard(vm: TodoModel, state: ShoppingState, main: ShoppingList
     val neutral = toneColors(Tone.Grey)
     var text by rememberSaveable { mutableStateOf("") }
     var choiceFor by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<ShoppingItem?>(null) }
+    editing?.let { item ->
+        EditItemSheet(
+            item, onClose = { editing = null },
+            onSave = { text, qty, pack, note -> vm.editShoppingItem(main, item, text, qty, pack, note); editing = null },
+            onDelete = { vm.deleteShoppingItem(main, item); editing = null },
+        )
+    }
     var showBought by rememberSaveable { mutableStateOf(false) }
     val items = main.items
     val openItems = items.filter { it.status == "open" }
@@ -153,7 +161,7 @@ private fun MainListCard(vm: TodoModel, state: ShoppingState, main: ShoppingList
             (order + grouped.keys.filter { it !in order }).filter { grouped.containsKey(it) }.forEach { cat ->
                 Text(cat.uppercase(), style = MaterialTheme.typography.labelMedium, color = tone.onContainer.copy(alpha = 0.75f), modifier = Modifier.padding(start = 4.dp, top = 4.dp))
                 grouped.getValue(cat).forEach { item ->
-                    ItemRow(item, tone, onBought = { vm.setShoppingItem(main, item, "bought") }, onMore = { choiceFor = if (choiceFor == item.id) null else item.id })
+                    ItemRow(item, tone, onBought = { vm.setShoppingItem(main, item, "bought") }, onEdit = { editing = item }, onMore = { choiceFor = if (choiceFor == item.id) null else item.id })
                     AnimatedVisibility(choiceFor == item.id) {
                         TileRow(
                             listOf(
@@ -187,24 +195,26 @@ private fun MainListCard(vm: TodoModel, state: ShoppingState, main: ShoppingList
 }
 
 @Composable
-private fun ItemRow(item: ShoppingItem, tone: ToneColors, onBought: () -> Unit, onMore: () -> Unit) {
+private fun ItemRow(item: ShoppingItem, tone: ToneColors, onBought: () -> Unit, onEdit: () -> Unit, onMore: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(tone.accent.copy(alpha = 0.1f), RoundedCornerShape(18.dp)).padding(horizontal = 4.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = false, onCheckedChange = { onBought() }, colors = checks(tone))
-        Column(Modifier.weight(1f).clickable { onMore() }.padding(vertical = 6.dp)) {
+        Column(Modifier.weight(1f).clickable(onClickLabel = "Bought or not available") { onMore() }.padding(vertical = 6.dp)) {
             Text(item.text, style = MaterialTheme.typography.bodyLarge)
+            if (item.pack > 1) Text(item.packLabel, style = MaterialTheme.typography.bodySmall, color = tone.accent)
             if (item.note.isNotBlank()) Text(item.note, style = MaterialTheme.typography.bodySmall, color = tone.onContainer.copy(alpha = 0.72f))
         }
         if (item.qty > 1) Text(
             item.qtyLabel, style = MaterialTheme.typography.labelMedium, color = tone.accent,
             modifier = Modifier.padding(horizontal = 4.dp).background(tone.accent.copy(alpha = 0.18f), RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 3.dp),
         )
-        Icon(
-            CdVectors.Close, contentDescription = "Not available or bought", tint = tone.onContainer.copy(alpha = 0.8f),
-            modifier = Modifier.padding(end = 4.dp).size(32.dp).background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(50)).clickable { onMore() }.padding(7.dp),
-        )
+        // The pencil edits the item (its words, pack size, how many and a note, or delete it); tapping the item itself is Bought / Not available.
+        Box(
+            Modifier.padding(end = 4.dp).size(32.dp).background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(50)).clickable(onClickLabel = "Edit") { onEdit() },
+            contentAlignment = Alignment.Center,
+        ) { com.churchdrive.app.ui.CdIcon("cd:pencil", tone.onContainer.copy(alpha = 0.8f), 18.dp) }
     }
 }
 

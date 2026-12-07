@@ -1619,14 +1619,14 @@ async def ws_shopping_rename(hass, shopping, connection, msg):
 @websocket_api.websocket_command(
     {
         vol.Required("type"): WS_SHOPPING_FIELDS, vol.Required("list"): cv.string, vol.Required("item"): cv.string,
-        vol.Optional("qty"): vol.Coerce(int), vol.Optional("note"): cv.string, vol.Optional("cat"): cv.string,
+        vol.Optional("qty"): vol.Coerce(int), vol.Optional("pack"): vol.Coerce(int), vol.Optional("note"): cv.string, vol.Optional("cat"): cv.string,
     }
 )
 @websocket_api.async_response
 @_shopping_ws
 async def ws_shopping_fields(hass, shopping, connection, msg):
     """Change an item's quantity, note or aisle."""
-    return {"list": await shopping.async_set_item_fields(msg["list"], msg["item"], msg.get("qty"), msg.get("note"), msg.get("cat"), connection.context(msg))}
+    return {"list": await shopping.async_set_item_fields(msg["list"], msg["item"], msg.get("qty"), msg.get("note"), msg.get("cat"), connection.context(msg), msg.get("pack"))}
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_SHOPPING_DISMISS, vol.Required("text"): cv.string})
