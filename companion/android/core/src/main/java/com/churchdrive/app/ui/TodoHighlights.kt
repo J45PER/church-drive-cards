@@ -118,8 +118,8 @@ const val HIGHLIGHT_ROWS = 3
 
 /** A row's height and the gap between rows, and so the card's fixed list height: three rows and two gaps. */
 private val HIGHLIGHT_ROW_HEIGHT = 26.dp
-private val HIGHLIGHT_GAP = 4.dp
-private val HIGHLIGHT_LIST_HEIGHT = HIGHLIGHT_ROW_HEIGHT * HIGHLIGHT_ROWS + HIGHLIGHT_GAP * (HIGHLIGHT_ROWS - 1)
+internal val HIGHLIGHT_GAP = 4.dp
+internal val HIGHLIGHT_LIST_HEIGHT = HIGHLIGHT_ROW_HEIGHT * HIGHLIGHT_ROWS + HIGHLIGHT_GAP * (HIGHLIGHT_ROWS - 1)
 
 /** The highlights card itself: up to three pills (tick circle on those that can be ticked) and the "+N more" tile that opens the to-do page ([showOpen] false in the To-Do app itself, where that tile would lead nowhere). */
 @Composable
