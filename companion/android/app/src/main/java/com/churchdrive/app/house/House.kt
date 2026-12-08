@@ -105,7 +105,7 @@ object House {
                 "precise_location" to state.precise,
                 "location_all_the_time" to state.always,
                 "battery_unrestricted" to state.batteryFree,
-            ),
+            ).also { if (state.samsung) it["samsung_sleep_confirmed"] = state.samsungDone },
             appVersion(),
         )
         val store = PhoneSetupStore(context)
@@ -289,17 +289,39 @@ object House {
         if (onHome == was) return
         store.onHomeWifi = onHome
         if (onHome) {
-            val url = session.url ?: return
-            val webhook = ensureRegistered(context) ?: return
-            val zone = homeZone(url, webhook, store) ?: return
-            val last = lastKnown(context)?.takeIf { System.currentTimeMillis() - it.time < 15 * 60_000L }
-            val away = last?.let { HomeWifi.distanceM(zone.latitude, zone.longitude, it.latitude, it.longitude) }
-            if (HomeWifi.decide(true, away) != WifiDecision.Home) return
-            if (MobileApp.post(url, webhook, homeBody(zone, batteryPercent(context))) == WebhookResult.Gone) session.clearWebhook()
+            sayHomeIfOnHomeWifi(context, session, store)
         } else {
             store.wantFreshFix()
             askFreshFix(context)
         }
+    }
+
+    /** Joined the home Wi-Fi: says "home" unless the last position was clearly somewhere else. Blocking. */
+    private fun sayHomeIfOnHomeWifi(context: Context, session: Session, store: HomeWifiStore) {
+        val url = session.url ?: return
+        val webhook = ensureRegistered(context) ?: return
+        val zone = homeZone(url, webhook, store) ?: return
+        val last = lastKnown(context)?.takeIf { System.currentTimeMillis() - it.time < 15 * 60_000L }
+        val away = last?.let { HomeWifi.distanceM(zone.latitude, zone.longitude, it.latitude, it.longitude) }
+        if (HomeWifi.decide(true, away) != WifiDecision.Home) return
+        if (MobileApp.post(url, webhook, homeBody(zone, batteryPercent(context))) == WebhookResult.Gone) session.clearWebhook()
+    }
+
+    /**
+     * The house asked where this phone is (the alarm was turned off by someone it thinks is away): a fresh position now, whatever was sent a
+     * moment ago, and "home" at once when the phone is on the home Wi-Fi. Blocking.
+     */
+    fun locateNow(context: Context) {
+        val session = Session(context)
+        if (!session.signedIn || !session.locationOn) return
+        val store = HomeWifiStore(context)
+        val ssid = currentWifiName(context)
+        if (ssid != null && ssid in store.networks()) {
+            store.onHomeWifi = true
+            sayHomeIfOnHomeWifi(context, session, store)
+        }
+        store.wantFreshFix()
+        askFreshFix(context)
     }
 }
 

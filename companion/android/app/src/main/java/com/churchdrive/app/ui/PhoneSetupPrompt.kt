@@ -78,6 +78,17 @@ fun rememberPhoneSetup(settings: AccountSettings): PhoneSetupControl {
     fun ask(step: SetupStep) {
         val times = asked[step] ?: 0
         asked[step] = times + 1
+        // Samsung's sleeping-apps list can't be read by the app: the first press opens its screen, the second is the person saying it is done.
+        if (step == SetupStep.SamsungSleep) {
+            if (times >= 1) {
+                PhoneSetupStore(context).samsungDone = true
+                look++
+            } else {
+                val samsung = Intent().setClassName(PhoneSetup.SAMSUNG_BATTERY_PACKAGE, PhoneSetup.SAMSUNG_BATTERY_ACTIVITY)
+                if (runCatching { context.startActivity(samsung.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isFailure) launchIntent(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
+            }
+            return
+        }
         if (PhoneSetup.needsSettings(times)) {
             launchIntent(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
             return
@@ -89,6 +100,7 @@ fun rememberPhoneSetup(settings: AccountSettings): PhoneSetupControl {
             // Android asks for "all the time" only once location while in use is allowed; it then takes the person to its settings page.
             SetupStep.AlwaysLocation -> if (state.canLocate) background.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) else location.launch(locationAsk)
             SetupStep.Battery -> launchIntent(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            SetupStep.SamsungSleep -> Unit // handled above
         }
     }
     return PhoneSetupControl(missing, state, asked, ::ask)
@@ -134,7 +146,8 @@ fun PhoneSetupPrompt(settings: AccountSettings) {
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(PhoneSetup.why(step))
-                        if (settingsNeeded) Text("Android won't ask again here, so it is set in the app's settings.", style = MaterialTheme.typography.bodySmall)
+                        if (step == SetupStep.SamsungSleep) Text(PhoneSetup.how(step), style = MaterialTheme.typography.bodySmall)
+                        if (settingsNeeded && step != SetupStep.SamsungSleep) Text("Android won't ask again here, so it is set in the app's settings.", style = MaterialTheme.typography.bodySmall)
                         if (missing.size > 1) Text(
                             "${missing.size - 1} more to check after this.",
                             style = MaterialTheme.typography.bodySmall,

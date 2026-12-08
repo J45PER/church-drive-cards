@@ -17,6 +17,18 @@ class PhoneSetupTest {
         assertTrue(PhoneSetup.missing(allGood).isEmpty())
     }
 
+    @Test fun aSamsungPhoneIsAskedAboutItsSleepingAppsUntilThePersonSaysDone() {
+        // Other phones are never asked; a Samsung is, once, and the app cannot see the answer, so it is the person's word.
+        assertTrue(PhoneSetup.missing(allGood).isEmpty())
+        assertEquals(listOf(SetupStep.SamsungSleep), PhoneSetup.missing(allGood.copy(samsung = true)))
+        assertTrue(PhoneSetup.missing(allGood.copy(samsung = true, samsungDone = true)).isEmpty())
+        // It comes after the Android battery setting, and the first press opens Samsung's screen, the second is "done".
+        assertEquals(listOf(SetupStep.Battery, SetupStep.SamsungSleep), PhoneSetup.missing(allGood.copy(samsung = true, batteryFree = false)))
+        assertEquals("Open battery settings", PhoneSetup.button(SetupStep.SamsungSleep, false))
+        assertEquals("I've done it", PhoneSetup.button(SetupStep.SamsungSleep, true))
+        assertTrue(PhoneSetup.how(SetupStep.SamsungSleep).contains("Sleeping apps"))
+    }
+
     @Test fun eachSettingIsCheckedOnItsOwn() {
         assertEquals(listOf(SetupStep.Notifications), PhoneSetup.missing(allGood.copy(canNotify = false)))
         assertEquals(listOf(SetupStep.Notifications), PhoneSetup.missing(allGood.copy(notifyOn = false)))

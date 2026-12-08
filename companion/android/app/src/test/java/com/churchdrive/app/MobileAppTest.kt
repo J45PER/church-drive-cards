@@ -74,6 +74,14 @@ class MobileAppTest {
     }
 
     @Test
+    fun requestLocationUpdateIsAnOrderNotWords() {
+        val locate = MobileApp.parsePush(JSONObject("""{"message":"request_location_update","data":{"ttl":0,"priority":"high"}}"""))!!
+        assertEquals(true, MobileApp.isLocateCommand(locate))
+        assertEquals(false, MobileApp.isLocateCommand(MobileApp.parsePush(JSONObject("""{"message":"Someone is at the door"}"""))!!))
+        assertEquals(false, MobileApp.isClearCommand(locate))
+    }
+
+    @Test
     fun clearNotificationIsAnOrderNotWords() {
         val clear = MobileApp.parsePush(JSONObject("""{"message":"clear_notification","data":{"tag":"church-drive-health"}}"""))!!
         assertEquals(true, MobileApp.isClearCommand(clear))

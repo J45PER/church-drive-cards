@@ -25,6 +25,9 @@ object Permissions {
     fun batteryUnrestricted(context: Context) =
         context.getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) ?: true
 
+    /** A Samsung phone: it has its own list of sleeping apps on top of Android's battery setting. */
+    fun isSamsung() = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+
     /** "Allow all the time": needed to report where the phone is while the app is closed. Older Androids have no separate question. */
     fun canLocateInBackground(context: Context) =
         Build.VERSION.SDK_INT < 29 || has(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION)

@@ -9,6 +9,8 @@ enum class SetupStep(val key: String) {
     PreciseLocation("precise_location"),
     AlwaysLocation("always_location"),
     Battery("battery"),
+    /** Samsung phones only: its own list of apps it puts to sleep, which Android's battery setting does not show. The person says when it is done. */
+    SamsungSleep("samsung_sleep"),
 }
 
 /** What the phone allows right now, and what the person has switched on in the app. */
@@ -20,6 +22,10 @@ data class SetupState(
     val precise: Boolean,
     val always: Boolean,
     val batteryFree: Boolean,
+    /** This phone is a Samsung (whose own "sleeping apps" list can stop the app even when its battery use is Unrestricted). */
+    val samsung: Boolean = false,
+    /** The person has said they have been through Samsung's sleeping-apps settings. */
+    val samsungDone: Boolean = false,
 )
 
 /**
@@ -35,6 +41,7 @@ object PhoneSetup {
         if (!s.precise) add(SetupStep.PreciseLocation)
         if (!s.always) add(SetupStep.AlwaysLocation)
         if (!s.batteryFree) add(SetupStep.Battery)
+        if (s.samsung && !s.samsungDone) add(SetupStep.SamsungSleep)
     }
 
     /** What the phone allows now. */
@@ -46,6 +53,8 @@ object PhoneSetup {
         precise = Permissions.canLocatePrecisely(context),
         always = Permissions.canLocateInBackground(context),
         batteryFree = Permissions.batteryUnrestricted(context),
+        samsung = Permissions.isSamsung(),
+        samsungDone = PhoneSetupStore(context).samsungDone,
     )
 
     /** The question opens by itself once for each version of the app that finds something missing; the banner stays until it is put right. */
@@ -61,6 +70,7 @@ object PhoneSetup {
         SetupStep.PreciseLocation -> "Use precise location"
         SetupStep.AlwaysLocation -> "Allow location all the time"
         SetupStep.Battery -> "Don't limit the app's battery use"
+        SetupStep.SamsungSleep -> "Keep the app out of Samsung's sleeping apps"
     }
 
     fun why(step: SetupStep): String = when (step) {
@@ -69,10 +79,12 @@ object PhoneSetup {
         SetupStep.PreciseLocation -> "Approximate location can put you streets away from where you are, so the house gets arrivals and departures wrong. Choose Precise."
         SetupStep.AlwaysLocation -> "Without \"Allow all the time\", Android stops your location updating when the app is closed, and the house thinks you are still wherever you last opened it."
         SetupStep.Battery -> "Set the app's battery use to Unrestricted so Android doesn't put it to sleep and stop the updates."
+        SetupStep.SamsungSleep -> "Samsung phones keep their own list of apps they put to sleep, and an app on it stops reporting where you are even with battery use set to Unrestricted. The house then thinks you are still where you last were."
     }
 
     /** The button that asks for it. */
     fun button(step: SetupStep, needsSettings: Boolean): String = when {
+        step == SetupStep.SamsungSleep -> if (needsSettings) "I've done it" else "Open battery settings"
         needsSettings -> "Open settings"
         step == SetupStep.Notifications -> "Allow notifications"
         step == SetupStep.Battery -> "Open battery settings"
@@ -94,6 +106,7 @@ object PhoneSetup {
         SetupStep.PreciseLocation -> "precise location"
         SetupStep.AlwaysLocation -> "location all the time"
         SetupStep.Battery -> "battery use"
+        SetupStep.SamsungSleep -> "Samsung sleeping apps"
     }
 
     /** What to tap on the Android screen the button opens: Android does not let an app highlight another app's settings, so the words are given here. */
@@ -103,6 +116,7 @@ object PhoneSetup {
         SetupStep.PreciseLocation -> "Turn on Use precise location."
         SetupStep.AlwaysLocation -> "Choose Allow all the time (Settings, Permissions, Location, Church Drive)."
         SetupStep.Battery -> "Set Battery to Unrestricted (Settings, Apps, Church Drive, Battery)."
+        SetupStep.SamsungSleep -> "In Battery, open Background usage limits. Turn off Put unused apps to sleep, take Church Drive out of Sleeping apps and Deep sleeping apps, and add it to Never sleeping apps. Then come back and tap I've done it."
     }
 
     /** The app stops at its set-up page while anything is missing, except for the time the person has put it off. */
@@ -115,6 +129,10 @@ object PhoneSetup {
     fun skipsLeft(skips: Int): Int = (MAX_SKIPS - skips).coerceAtLeast(0)
 
     const val DAY_MS = 24 * 3_600_000L
+
+    /** Samsung's own battery screen (Device care), and the plain Android one to fall back on where it is not there. */
+    const val SAMSUNG_BATTERY_PACKAGE = "com.samsung.android.lool"
+    const val SAMSUNG_BATTERY_ACTIVITY = "com.samsung.android.sm.battery.ui.BatteryActivity"
 }
 
 /** What this install remembers about asking: plain preferences, nothing secret. */
@@ -125,6 +143,11 @@ class PhoneSetupStore(context: Context) {
     var askedVersion: String?
         get() = prefs.getString("asked_version", null)
         set(v) = prefs.edit().putString("asked_version", v).apply()
+
+    /** The person has been through Samsung's sleeping-apps settings (the app cannot see them, so it is told). */
+    var samsungDone: Boolean
+        get() = prefs.getBoolean("samsung_done", false)
+        set(v) = prefs.edit().putBoolean("samsung_done", v).apply()
 
     /** The app version the house was last told this phone is on (so a new version tells it again). */
     var registeredVersion: String?
