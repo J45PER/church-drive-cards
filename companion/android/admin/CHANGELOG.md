@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.219.0
+
+- The update notice is now an acrylic pop-up over everything that stays until the app is updated: no Later, and neither Back nor a tap outside closes it. It replaces the banner and the once-a-day question.
+
 ## 0.218.2
 
 - No change to this app (shared code).

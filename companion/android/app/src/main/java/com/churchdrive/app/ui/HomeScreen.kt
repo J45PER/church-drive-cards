@@ -527,18 +527,6 @@ fun NotBuiltCard() {
     }
 }
 
-/** A banner shown when a newer version is out: tapping Update runs [onUpdate] (the Play update on a Play install, else the download of the test build). */
-@Composable
-internal fun UpdateBanner(onUpdate: () -> Unit) {
-    val tone = toneColors(Tone.Blue)
-    EntityCard(tone.container, tone.onContainer) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("A newer version of the app is ready", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            androidx.compose.material3.TextButton(onClick = onUpdate) { Text("Update") }
-        }
-    }
-}
-
 /** The Experimental page: things being tried out before they replace what is there. Nothing is at the moment (the new camera live view is now the main one). */
 @Composable
 private fun ExperimentalPage(@Suppress("UNUSED_PARAMETER") entities: Map<String, EntityState>, @Suppress("UNUSED_PARAMETER") registry: Registry, @Suppress("UNUSED_PARAMETER") call: CallService) {
