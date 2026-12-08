@@ -6,7 +6,7 @@ Two sorts of button, both in Home Assistant's own `actions` format so the Home A
   answer the doorbell) or `/dashboard-mobile/<page>`;
 - doing: `{"action": "CD_<verb>[:<arg>]", "title": ...}`. `mute` and `snooze` are handled by the Church Drive app on the phone
   itself; the rest change something in the house and are done by `notice_actions.py` (the app asks for the phone to be
-  unlocked first). Nothing here ever disarms the alarm or dials a number.
+  unlocked first). Nothing here ever disarms the alarm or dials a number (the one thing that touches it, `rearm`, only sets it again).
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ PREFIX = "CD_"
 NOT_REAL = re.compile(r"backlight|display|indicator|status|purifier")
 
 # Buttons that change something in the house.
-HOUSE_VERBS = ("lights_on", "dock", "all_off", "car_now", "car_pause", "backup", "clive_resume", "approve", "deny", "airer")
+HOUSE_VERBS = ("lights_on", "dock", "all_off", "car_now", "car_pause", "backup", "clive_resume", "approve", "deny", "airer", "rearm", "disarm_ok")
 # Buttons the Church Drive app handles on the phone: hide this kind for a while, or bring this one back later.
 PHONE_VERBS = ("mute", "snooze")
 

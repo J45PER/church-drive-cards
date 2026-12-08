@@ -275,6 +275,7 @@ from .clive_devices_logic import shape_phones, shape_satellite
 from .chats_logic import MAX_LIMIT as CHATS_MAX_LIMIT, RATINGS as CHAT_RATINGS
 from .activity_logic import KINDS as ACTIVITY_KINDS, MAX_LIMIT as ACTIVITY_MAX_LIMIT
 from .alarm_actor import AlarmActor
+from .disarm_check import DisarmCheck
 from .notice_actions import NoticeActions
 from .notice_samples import sample_for
 from .people import People
@@ -2910,7 +2911,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.async_on_unload(people.async_stop)
         data["people"] = people
         # What a notification's buttons ask for in the house (lights on, vacuum to dock, car charging...).
-        notice_actions = NoticeActions(hass, approvals, airer)
+        # Someone away turning the alarm off is asked "was that you?" (and their phone asked where it is); the buttons are answered below.
+        disarm_check = DisarmCheck(hass, people)
+        disarm_check.async_start()
+        entry.async_on_unload(disarm_check.async_stop)
+        data["disarm_check"] = disarm_check
+        notice_actions = NoticeActions(hass, approvals, airer, disarm_check)
         notice_actions.async_start()
         entry.async_on_unload(notice_actions.async_stop)
 

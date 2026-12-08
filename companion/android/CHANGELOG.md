@@ -4,6 +4,11 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.220.0
+
+- Samsung phones get a new step in the phone set-up ("Keep the app out of Samsung's sleeping apps"). Samsung keeps its own list of apps it puts to sleep, which can stop the phone reporting where you are even with battery use set to Unrestricted. The step opens Samsung's battery screen; you tell the app when you have been through it. Other phones don't see it.
+- The house can ask this phone where it is right now (when the alarm is turned off by someone it thinks is away). The phone answers with a fresh position, and says "home" at once if it is on the home Wi-Fi. Nothing shows.
+
 ## 0.219.1
 
 - No change to this app (shared code; the fix is in Clive Admin).

@@ -857,6 +857,27 @@ class People:
 
     # ---- sending -----------------------------------------------------
 
+    async def async_locate(self, person_id: str) -> int:
+        """Asks a person's Church Drive phones where they are now: the order Home Assistant uses (`request_location_update`), which the app obeys
+        and does not show. Returns how many phones were asked."""
+        asked = 0
+        for p in self.people():
+            if p["entity_id"] != person_id:
+                continue
+            for phone in p["phones"]:
+                if not phone.get("own_app"):
+                    continue
+                event = {"message": "request_location_update", "data": {"ttl": 0, "priority": "high"}}
+                try:
+                    if self.fcm is not None and await self.fcm.async_send(phone["service"], event):
+                        asked += 1
+                        continue
+                    await self.hass.services.async_call("notify", phone["service"], event, blocking=True)
+                    asked += 1
+                except Exception as err:  # noqa: BLE001 - one phone failing mustn't stop the rest
+                    _LOGGER.warning("Couldn't ask %s for its position: %s", phone["name"], err)
+        return asked
+
     async def async_notify(
         self,
         kind: str | None,

@@ -105,6 +105,12 @@ object MobileApp {
      */
     fun isClearCommand(push: Push): Boolean = push.message.trim() == "clear_notification"
 
+    /**
+     * Home Assistant's way of asking a phone where it is now: a notice whose message is `request_location_update`. An order, not words, so it
+     * is never shown; the phone answers with a fresh position (the house sends it when the alarm is turned off by someone who looks away).
+     */
+    fun isLocateCommand(push: Push): Boolean = push.message.trim() == "request_location_update"
+
     /** A notification from the push channel's event, or null if it has no words. */
     fun parsePush(event: JSONObject): Push? {
         val message = event.text("message") ?: return null

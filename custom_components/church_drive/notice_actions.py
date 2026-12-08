@@ -20,10 +20,11 @@ ZAPPI_LOCKED = "binary_sensor.zappi_locked"
 class NoticeActions:
     """Listens for a notification button being pressed and does it (only the few things listed in `HOUSE_VERBS`)."""
 
-    def __init__(self, hass: HomeAssistant, approvals: Any = None, airer: Any = None) -> None:
+    def __init__(self, hass: HomeAssistant, approvals: Any = None, airer: Any = None, disarm_check: Any = None) -> None:
         self.hass = hass
         self.approvals = approvals
         self.airer = airer
+        self.disarm_check = disarm_check
         self._unsubs: list[Any] = []
 
     def async_start(self) -> None:
@@ -48,6 +49,10 @@ class NoticeActions:
                 # Only an administrator's button counts: the answer is made as the person who pressed it.
                 if self.approvals is not None and parsed[1] is not None:
                     await self.approvals.async_answer(event.context.user_id, parsed[1], name == "approve")
+                return
+            if name in ("rearm", "disarm_ok"):
+                if self.disarm_check is not None:
+                    await self.disarm_check.async_answer(name)
                 return
             if name == "airer":
                 if self.airer is not None and parsed[1] is not None:

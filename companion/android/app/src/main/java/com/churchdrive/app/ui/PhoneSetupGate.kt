@@ -71,7 +71,7 @@ fun PhoneSetupGate(settings: AccountSettings) {
             style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         EntityCard(tone.container, tone.onContainer) {
-            SetupStep.values().forEach { s ->
+            SetupStep.values().filter { it != SetupStep.SamsungSleep || control.state.samsung }.forEach { s ->
                 val done = s !in missing
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     HaIcon(if (done) "mdi:check-circle" else "mdi:circle-outline", CdVectors.Info, if (done) teal.accent else tone.onContainer, 24.dp)
@@ -83,7 +83,7 @@ fun PhoneSetupGate(settings: AccountSettings) {
             Text(PhoneSetup.title(step), style = MaterialTheme.typography.titleMedium)
             Text(PhoneSetup.why(step), style = MaterialTheme.typography.bodyMedium)
             Text(PhoneSetup.how(step), style = MaterialTheme.typography.bodyMedium, color = teal.accent)
-            if (settingsNeeded) Text("Android won't ask again here, so it is set in the app's settings.", style = MaterialTheme.typography.bodySmall)
+            if (settingsNeeded && step != SetupStep.SamsungSleep) Text("Android won't ask again here, so it is set in the app's settings.", style = MaterialTheme.typography.bodySmall)
             Choices(listOf(TileItem("mdi:cog-outline", PhoneSetup.button(step, settingsNeeded), true) { control.ask(step) }), teal, perRow = 1)
         }
         val left = PhoneSetup.skipsLeft(skips)
