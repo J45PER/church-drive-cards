@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.219.1
+
+- Fix: the to-do card on Home is a fixed height (room for three rows), so nothing below it jumps whether it shows no task, one, two or three.
+
 ## 0.219.0
 
 - The update notice is now an acrylic pop-up over everything that stays until the app is updated: no Later, and neither Back nor a tap outside closes it. It replaces the banner and the once-a-day question.

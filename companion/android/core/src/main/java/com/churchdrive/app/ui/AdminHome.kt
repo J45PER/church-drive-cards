@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -229,11 +228,12 @@ private fun HomeTasks(entities: Map<String, EntityState>, openTodo: (String?, St
     val coral = toneColors(Tone.TodoHouse)
     // (words, icon, colour, the task it opens in the To-Do app, if it is one)
     val lines = jobs.map { h -> TaskLine(h.text, h.icon, if (h.overdue) red else if (h.steps) teal else if (h.shopping) indigo else if (h.auto) coral else purple, h) }
-    val shown = lines.take(3)
+    val shown = lines.take(HIGHLIGHT_ROWS)
     val extra = lines.size - shown.size
     EntityCard(purple.container, purple.onContainer) {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // The same fixed height as the other apps' to-do card: room for three rows, whatever is shown.
+        Row(Modifier.fillMaxWidth().height(HIGHLIGHT_LIST_HEIGHT), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(HIGHLIGHT_GAP)) {
                 if (shown.isEmpty()) {
                     val loaded = own != null || shared != null || house != null
                     HighlightPill(if (loaded) "Nothing waiting on you" else "Loading…", if (loaded) "mdi:check-circle-outline" else "cd:todo", if (loaded) green else purple, null, { openTodo(null, null) })
