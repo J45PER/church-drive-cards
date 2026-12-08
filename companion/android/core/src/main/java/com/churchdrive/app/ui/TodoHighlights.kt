@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -106,13 +105,21 @@ fun TodoHighlights(entities: Map<String, EntityState>, call: CallService, onOpen
         house?.let { put(HOUSE_LIST, it) }
     }
     val items = todoHighlights(lists, first).filter { it.uid !in ticked }
-    val shown = items.take(3)
+    val shown = items.take(HIGHLIGHT_ROWS)
     val extra = items.size - shown.size
     TodoHighlightsView(shown, extra, own != null || shared != null || cleaning != null || house != null, onOpen, onOpenTask) { h ->
         ticked = ticked + h.uid
         call("todo", "update_item", h.list, data("item" to h.uid, "status" to "completed"))
     }
 }
+
+/** The card always has room for this many rows, so it is the same height with no task, one, two or three (nothing below it jumps). */
+const val HIGHLIGHT_ROWS = 3
+
+/** A row's height and the gap between rows, and so the card's fixed list height: three rows and two gaps. */
+private val HIGHLIGHT_ROW_HEIGHT = 26.dp
+private val HIGHLIGHT_GAP = 4.dp
+private val HIGHLIGHT_LIST_HEIGHT = HIGHLIGHT_ROW_HEIGHT * HIGHLIGHT_ROWS + HIGHLIGHT_GAP * (HIGHLIGHT_ROWS - 1)
 
 /** The highlights card itself: up to three pills (tick circle on those that can be ticked) and the "+N more" tile that opens the to-do page ([showOpen] false in the To-Do app itself, where that tile would lead nowhere). */
 @Composable
@@ -125,8 +132,8 @@ fun TodoHighlightsView(shown: List<Highlight>, extra: Int, loaded: Boolean, onOp
     val coral = toneColors(Tone.TodoHouse)
     EntityCard(purple.container, purple.onContainer) {
       Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().height(HIGHLIGHT_LIST_HEIGHT), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(HIGHLIGHT_GAP)) {
                 if (shown.isEmpty()) {
                     HighlightPill(if (loaded) "Nothing waiting on you" else "Loading your to-dos…", if (loaded) "mdi:check-circle-outline" else "cd:todo", if (loaded) green else purple, null, onOpen)
                 }
@@ -155,7 +162,7 @@ fun TodoHighlightsView(shown: List<Highlight>, extra: Int, loaded: Boolean, onOp
 @Composable
 fun HighlightPill(text: String, icon: String, tone: ToneColors, onTick: (() -> Unit)?, onOpen: (() -> Unit)?) {
     Row(
-        Modifier.fillMaxWidth().height(26.dp).background(tone.accent.copy(alpha = 0.16f), RoundedCornerShape(13.dp)).then(if (onOpen != null) Modifier.clickable { onOpen() } else Modifier)
+        Modifier.fillMaxWidth().height(HIGHLIGHT_ROW_HEIGHT).background(tone.accent.copy(alpha = 0.16f), RoundedCornerShape(13.dp)).then(if (onOpen != null) Modifier.clickable { onOpen() } else Modifier)
             .padding(start = 8.dp, end = if (onTick != null) 4.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),

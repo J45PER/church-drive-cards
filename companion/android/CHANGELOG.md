@@ -4,6 +4,11 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.219.0
+
+- The update notice is now an acrylic pop-up over everything that stays until the app is updated: no Later, and neither Back nor a tap outside closes it. The banner on Home and the once-a-day question are gone.
+- The to-do card on Home is a fixed height (room for three rows), so nothing below it jumps whether it shows no task, one, two or three.
+
 ## 0.218.2
 
 - Fix: the heating's Off button is also left out of the thermostat and heating widgets, the air widget (for a thermostat) and the watch for a person it is hidden from. They now ask the house, as the thermostat card does, and show Off only once it says that person may.

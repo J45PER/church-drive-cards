@@ -52,9 +52,6 @@ object PhoneSetup {
     fun dialogDue(askedVersion: String?, version: String, missing: List<SetupStep>): Boolean =
         missing.isNotEmpty() && askedVersion != version
 
-    /** The update question opens by itself at most once a day while an update is waiting. */
-    fun updateDialogDue(lastAskedMs: Long, nowMs: Long, gapMs: Long = DAY_MS): Boolean = lastAskedMs == 0L || nowMs - lastAskedMs >= gapMs
-
     /** A step the phone has already been asked once, this time round and still refused: Android won't show its own question again, so send the person to the app's settings. */
     fun needsSettings(asked: Int): Boolean = asked >= 1
 
@@ -128,11 +125,6 @@ class PhoneSetupStore(context: Context) {
     var askedVersion: String?
         get() = prefs.getString("asked_version", null)
         set(v) = prefs.edit().putString("asked_version", v).apply()
-
-    /** When the update question last opened by itself (epoch ms). */
-    var updateAskedAt: Long
-        get() = prefs.getLong("update_asked_at", 0L)
-        set(v) = prefs.edit().putLong("update_asked_at", v).apply()
 
     /** The app version the house was last told this phone is on (so a new version tells it again). */
     var registeredVersion: String?

@@ -46,11 +46,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-/** The frame every picker dialog shares: the app's grey acrylic card in the middle of the screen, with the tone's colours handed to [content]. */
+/**
+ * The frame every picker dialog shares: the app's grey acrylic card in the middle of the screen, with the tone's colours handed to [content].
+ * With [dismissible] false (the update pop-up) neither Back nor a tap outside closes it: only what [content] does.
+ */
 @Composable
-fun AppDialog(onDismiss: () -> Unit, maxWidth: Dp = 360.dp, inset: Dp = 24.dp, content: @Composable ColumnScope.(ToneColors) -> Unit) {
+fun AppDialog(onDismiss: () -> Unit, maxWidth: Dp = 360.dp, inset: Dp = 24.dp, dismissible: Boolean = true, content: @Composable ColumnScope.(ToneColors) -> Unit) {
     val tone = toneColors(Tone.Grey)
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(dismissOnBackPress = dismissible, dismissOnClickOutside = dismissible, usePlatformDefaultWidth = false),
+    ) {
         // Acrylic: the window blurs the page behind it, and the card is a translucent tint of the grey.
         AcrylicWindow()
         val tint = acrylicTint
@@ -79,9 +85,9 @@ fun DialogButtons(tone: ToneColors, onCancel: () -> Unit, onOk: (() -> Unit)?) {
 @Composable
 fun AppAlert(
     onDismissRequest: () -> Unit, confirmButton: @Composable () -> Unit, title: (@Composable () -> Unit)? = null,
-    text: (@Composable () -> Unit)? = null, dismissButton: (@Composable () -> Unit)? = null,
+    text: (@Composable () -> Unit)? = null, dismissButton: (@Composable () -> Unit)? = null, dismissible: Boolean = true,
 ) {
-    AppDialog(onDismissRequest) { tone ->
+    AppDialog(onDismissRequest, dismissible = dismissible) { tone ->
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides tone.onContainer) {
             if (title != null) ProvideTextStyle(MaterialTheme.typography.headlineSmall) { title() }
             if (text != null) {

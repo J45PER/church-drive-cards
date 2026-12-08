@@ -93,7 +93,6 @@ class UiStandardsTest {
             "Cards.kt" to mapOf("Button(" to 1, "OutlinedButton(" to 1, "FilledIconButton(" to 1, "ChoiceButton(" to 1),
             "ClimateCards.kt" to mapOf("ChoiceButton(" to 1),
             "LoginScreen.kt" to mapOf("Button(" to 1, "TextButton(" to 1),
-            "HomeScreen.kt" to mapOf("TextButton(" to 1),
             "TodoCards.kt" to mapOf("FilledIconButton(" to 1),
             // The edit dialog's own Save, Delete and Cancel are dialog actions, not choices.
             "TaskDialog.kt" to mapOf("TextButton(" to 3),
@@ -105,8 +104,6 @@ class UiStandardsTest {
             "ChargePrompt.kt" to mapOf("TextButton(" to 2),
             // The phone set-up question's "Allow" and "Not now", and the banner's "Fix", are dialog and banner actions, not choices.
             "PhoneSetupPrompt.kt" to mapOf("TextButton(" to 3),
-            // The update question's "Update" and "Later" are dialog actions, not choices.
-            "UpdatePrompt.kt" to mapOf("TextButton(" to 2),
         )
         val names = listOf("Button(", "OutlinedButton(", "FilledTonalButton(", "TextButton(", "FilledIconButton(", "ChoiceButton(")
         for (file in uiFiles()) {

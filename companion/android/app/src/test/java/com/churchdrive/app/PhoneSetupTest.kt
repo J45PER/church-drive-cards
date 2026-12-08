@@ -48,13 +48,6 @@ class PhoneSetupTest {
         assertFalse(PhoneSetup.dialogDue(null, "0.99.0", emptyList()))
     }
 
-    @Test fun theUpdateQuestionOpensAtMostOnceADay() {
-        val day = PhoneSetup.DAY_MS
-        assertTrue(PhoneSetup.updateDialogDue(0L, 1_000L))
-        assertFalse(PhoneSetup.updateDialogDue(1_000L, 1_000L + day - 1))
-        assertTrue(PhoneSetup.updateDialogDue(1_000L, 1_000L + day))
-    }
-
     @Test fun aRefusedStepGoesToTheAppsSettingsTheSecondTime() {
         assertFalse(PhoneSetup.needsSettings(0))
         assertTrue(PhoneSetup.needsSettings(1))
