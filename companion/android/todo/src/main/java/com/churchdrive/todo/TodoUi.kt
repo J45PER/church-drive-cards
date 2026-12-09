@@ -70,6 +70,14 @@ import com.churchdrive.app.ui.TodoItem
 import com.churchdrive.app.ui.Tone
 import com.churchdrive.app.ui.ToneColors
 import com.churchdrive.app.ui.ShoppingList
+import com.churchdrive.app.ui.ShoppingTourOverlay
+import com.churchdrive.app.ui.TourFacts
+import com.churchdrive.app.ui.TourHost
+import com.churchdrive.app.ui.TourTarget
+import com.churchdrive.app.ui.TourTargets
+import com.churchdrive.app.ui.shoppingTourSteps
+import com.churchdrive.app.ui.tourStepDone
+import com.churchdrive.app.ui.tourTarget
 import com.churchdrive.app.ui.houseTask
 import com.churchdrive.app.ui.canConfirmOff
 import com.churchdrive.app.ui.houseTaskHaPath
@@ -126,11 +134,13 @@ fun TodoApp(vm: TodoModel) {
     androidx.compose.runtime.LaunchedEffect(Unit) { AssistantBrand.load(context) }
     androidx.compose.runtime.LaunchedEffect(vm.connected) { if (vm.connected) vm.refreshAssistantName(context) }
     val tab = vm.tab
+    val tourTargets = remember { TourTargets() }
     // The number of tasks due on the app icon, when the person has asked for it.
     val due = vm.dueCount()
     androidx.compose.runtime.LaunchedEffect(due, vm.iconCount) { TaskBadge.update(context, due, vm.iconCount) }
     // Swiping left anywhere that doesn't scroll sideways opens the account panel, as in the main app, as well as its button.
     var swiped by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0f) }
+    TourHost(tourTargets) {
     Box(
         Modifier.fillMaxSize().pointerInput(panel) {
             if (panel == null) {
@@ -171,6 +181,7 @@ fun TodoApp(vm: TodoModel) {
                 TodoTab.entries.forEach { t ->
                     // No count on the buttons: the summary at the top of every page already says what is waiting.
                     NavigationBarItem(
+                        modifier = if (t == TodoTab.Shopping) Modifier.tourTarget(TourTarget.ShoppingTab) else Modifier,
                         colors = navBarItemColors(),
                         selected = t == tab && panel == null,
                         onClick = { panel = null; vm.openTab(t); toTop() },
@@ -211,7 +222,32 @@ fun TodoApp(vm: TodoModel) {
     SnapResults(vm)
     if (snapOpen) SnapScreen(vm) { snapOpen = false }
     if (vm.shopMode) ShoppingModeScreen(vm)
+    ShoppingTour(vm, tourTargets)
     }
+    }
+}
+
+/** The Shopping walk-through over the page: starts by itself once, moves on when the person does the step, and ends on Skip or Done. */
+@Composable
+private fun ShoppingTour(vm: TodoModel, targets: TourTargets) {
+    androidx.compose.runtime.LaunchedEffect(vm.connected, vm.shopping?.main != null) { vm.maybeStartShoppingTour() }
+    val index = vm.tourStep ?: return
+    val state = vm.shopping
+    val openCount = state?.main?.items?.count { it.status == "open" } ?: 0
+    val steps = remember(openCount > 0, state?.suggestions?.isNotEmpty() == true) { shoppingTourSteps(TourFacts(openCount > 0, state?.suggestions?.isNotEmpty() == true)) }
+    val startCount = remember(index) { openCount }
+    androidx.compose.runtime.LaunchedEffect(index, vm.tab, openCount) {
+        val step = steps.getOrNull(index) ?: return@LaunchedEffect
+        if (step.doIt && tourStepDone(step, vm.tab == TodoTab.Shopping, openCount, startCount)) {
+            kotlinx.coroutines.delay(600)
+            vm.nextTourStep(steps.size)
+        }
+    }
+    ShoppingTourOverlay(targets, steps, index, onNext = {
+        // Next on the first step opens Shopping itself, so the next step has its page.
+        if (steps.getOrNull(index)?.target == TourTarget.ShoppingTab) vm.openTab(TodoTab.Shopping)
+        vm.nextTourStep(steps.size)
+    }, onSkip = { vm.endTour() })
 }
 
 /** The highlights card at the top of every page, as on the main app's Home page: what is waiting for this person, and a tile to the lists. */

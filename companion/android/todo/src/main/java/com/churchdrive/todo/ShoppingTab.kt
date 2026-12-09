@@ -41,6 +41,8 @@ import com.churchdrive.app.ui.TileItem
 import com.churchdrive.app.ui.TileRow
 import com.churchdrive.app.ui.Tone
 import com.churchdrive.app.ui.ToneColors
+import com.churchdrive.app.ui.TourTarget
+import com.churchdrive.app.ui.tourTarget
 import com.churchdrive.app.ui.glowBehind
 import com.churchdrive.app.ui.toneColors
 
@@ -76,7 +78,7 @@ fun ShoppingPage(vm: TodoModel) {
         }
     } else MainListCard(vm, state, main, tone)
     SectionHeader("Trips", null, tone) { Icon(CdVectors.Pin, contentDescription = null, tint = tone.accent) }
-    NewTripButton(tone) { trip = "new" }
+    NewTripButton(tone, Modifier.tourTarget(TourTarget.NewTrip)) { trip = "new" }
     state.trips.forEach { t -> TripCard(vm, t, tone) { trip = t.id } }
 }
 
@@ -129,7 +131,7 @@ private fun MainListCard(vm: TodoModel, state: ShoppingState, main: ShoppingList
                     AssistantLogo(CliveInk, 16.dp)
                     Text("CLIVE SUGGESTS", style = MaterialTheme.typography.labelMedium, color = tone.onContainer.copy(alpha = 0.75f))
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(Modifier.tourTarget(TourTarget.Suggestions), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     state.suggestions.forEach { s -> SuggestionChip(s, { vm.addSuggestion(s) }, { vm.dismissSuggestion(s) }) }
                 }
             }
@@ -156,7 +158,7 @@ private fun MainListCard(vm: TodoModel, state: ShoppingState, main: ShoppingList
             (order + grouped.keys.filter { it !in order }).filter { grouped.containsKey(it) }.forEach { cat ->
                 Text(cat.uppercase(), style = MaterialTheme.typography.labelMedium, color = tone.onContainer.copy(alpha = 0.75f), modifier = Modifier.padding(start = 4.dp, top = 4.dp))
                 grouped.getValue(cat).forEach { item ->
-                    ItemRow(item, tone, onBought = { vm.setShoppingItem(main, item, "bought") }, onEdit = { editing = item }, onMore = { choiceFor = if (choiceFor == item.id) null else item.id })
+                    ItemRow(item, tone, if (item.id == openItems.firstOrNull()?.id) Modifier.tourTarget(TourTarget.FirstItem) else Modifier, onBought = { vm.setShoppingItem(main, item, "bought") }, onEdit = { editing = item }, onMore = { choiceFor = if (choiceFor == item.id) null else item.id })
                     AnimatedVisibility(choiceFor == item.id) {
                         TileRow(
                             listOf(
@@ -184,15 +186,15 @@ private fun MainListCard(vm: TodoModel, state: ShoppingState, main: ShoppingList
                 }
             }
             vm.notice?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
-            AddRow("Add an item (milk 2 adds two)", text, { text = it }, tone) { vm.addShopping(text); text = "" }
+            Box(Modifier.tourTarget(TourTarget.AddItem)) { AddRow("Add an item (milk 2 adds two)", text, { text = it }, tone) { vm.addShopping(text); text = "" } }
         }
     }
 }
 
 @Composable
-private fun ItemRow(item: ShoppingItem, tone: ToneColors, onBought: () -> Unit, onEdit: () -> Unit, onMore: () -> Unit) {
+private fun ItemRow(item: ShoppingItem, tone: ToneColors, modifier: Modifier, onBought: () -> Unit, onEdit: () -> Unit, onMore: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(tone.accent.copy(alpha = 0.1f), RoundedCornerShape(18.dp)).padding(horizontal = 4.dp, vertical = 2.dp),
+        modifier.fillMaxWidth().background(tone.accent.copy(alpha = 0.1f), RoundedCornerShape(18.dp)).padding(horizontal = 4.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = false, onCheckedChange = { onBought() }, colors = checks(tone))
@@ -228,9 +230,9 @@ private fun SuggestionChip(s: ShoppingSuggestion, onAdd: () -> Unit, onDismiss: 
 }
 
 @Composable
-private fun NewTripButton(tone: ToneColors, onClick: () -> Unit) {
+private fun NewTripButton(tone: ToneColors, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(tone.accent.copy(alpha = 0.16f), RoundedCornerShape(22.dp)).clickable { onClick() }.padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier.fillMaxWidth().background(tone.accent.copy(alpha = 0.16f), RoundedCornerShape(22.dp)).clickable { onClick() }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(CdVectors.Plus, contentDescription = null, tint = tone.accent)
