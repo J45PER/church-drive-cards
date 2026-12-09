@@ -14,13 +14,13 @@ class ShoppingTourTest {
     @Test
     fun anEmptyListSkipsTickingAndSuggestions() {
         val steps = shoppingTourSteps(TourFacts(hasItems = false, hasSuggestions = false))
-        assertEquals(listOf(TourTarget.ShoppingTab, TourTarget.AddItem, TourTarget.NewTrip), steps.map { it.target })
+        assertEquals(listOf(TourTarget.ShoppingTab, TourTarget.AddItem, TourTarget.Camera, TourTarget.CameraDemo, TourTarget.NewTrip), steps.map { it.target })
     }
 
     @Test
     fun aFullPageHasEveryStepInOrder() {
         val steps = shoppingTourSteps(TourFacts(hasItems = true, hasSuggestions = true))
-        assertEquals(listOf(TourTarget.ShoppingTab, TourTarget.AddItem, TourTarget.FirstItem, TourTarget.Suggestions, TourTarget.NewTrip), steps.map { it.target })
+        assertEquals(listOf(TourTarget.ShoppingTab, TourTarget.AddItem, TourTarget.FirstItem, TourTarget.Suggestions, TourTarget.Camera, TourTarget.CameraDemo, TourTarget.NewTrip), steps.map { it.target })
     }
 
     @Test
@@ -34,6 +34,12 @@ class ShoppingTourTest {
         assertTrue(tourStepDone(add, onShoppingTab = true, itemsNow = 3, itemsAtStart = 2))
         // The other steps wait for Next.
         assertFalse(tourStepDone(steps[2], onShoppingTab = true, itemsNow = 9, itemsAtStart = 0))
+    }
+
+    @Test
+    fun onlyTheCameraPictureIsAPretendPage() {
+        val steps = shoppingTourSteps(TourFacts(true, true))
+        assertEquals(listOf(TourTarget.CameraDemo), steps.filter { it.demo }.map { it.target })
     }
 
     @Test
