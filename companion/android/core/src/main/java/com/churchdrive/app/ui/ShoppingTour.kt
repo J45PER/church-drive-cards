@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -51,10 +52,13 @@ import kotlin.math.roundToInt
 // card says what it is for. The steps are plain data (testable); the overlay only draws them.
 
 /** The parts of the Shopping page the tour can point at. */
-enum class TourTarget { ShoppingTab, AddItem, FirstItem, Suggestions, NewTrip }
+enum class TourTarget { ShoppingTab, AddItem, FirstItem, Suggestions, Camera, CameraDemo, NewTrip }
 
 /** One step: what it points at, its words, and whether the person can move on by doing the thing (rather than pressing Next). */
-data class TourStep(val target: TourTarget, val title: String, val text: String, val doIt: Boolean = false)
+data class TourStep(val target: TourTarget, val title: String, val text: String, val doIt: Boolean = false) {
+    /** A pretend full-screen page (the camera) shown in place of the real one, nothing lit. */
+    val demo: Boolean get() = target == TourTarget.CameraDemo
+}
 
 /** What the page has on it right now, which decides the steps that make sense. */
 data class TourFacts(val hasItems: Boolean, val hasSuggestions: Boolean)
@@ -65,6 +69,8 @@ fun shoppingTourSteps(facts: TourFacts): List<TourStep> = buildList {
     add(TourStep(TourTarget.AddItem, "Add what you need", "Type an item and press +. Put a number after it, like \"milk 2\", to add two. Try one now.", doIt = true))
     if (facts.hasItems) add(TourStep(TourTarget.FirstItem, "Tick it off in the shop", "Tap the circle when it's in your basket. Tap the name instead if it wasn't available. The pencil edits it."))
     if (facts.hasSuggestions) add(TourStep(TourTarget.Suggestions, "Clive suggests", "Things you usually buy. Tap one to add it; press and hold to turn it down."))
+    add(TourStep(TourTarget.Camera, "Snap to shop", "The camera button adds things without typing. Point it at a barcode, a product or a written list."))
+    add(TourStep(TourTarget.CameraDemo, "Here's how it looks", "Clive reads what the camera sees and adds it for you, with an Undo. Next time he knows that item by himself. This is just a picture; nothing is added."))
     add(TourStep(TourTarget.NewTrip, "Plan a trip", "Make a trip for a particular shop, with a day and a place, and add items to it so the list is ready when you go."))
 }
 
@@ -112,7 +118,7 @@ fun TourHost(targets: TourTargets, content: @Composable () -> Unit) = Compositio
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ShoppingTourOverlay(targets: TourTargets, steps: List<TourStep>, index: Int, onNext: () -> Unit, onSkip: () -> Unit) {
+fun ShoppingTourOverlay(targets: TourTargets, steps: List<TourStep>, index: Int, onNext: () -> Unit, onSkip: () -> Unit, demo: @Composable () -> Unit = {}) {
     val step = steps.getOrNull(index) ?: return
     val tone = toneColors(Tone.Shopping)
     val density = LocalDensity.current
@@ -128,7 +134,9 @@ fun ShoppingTourOverlay(targets: TourTargets, steps: List<TourStep>, index: Int,
     Box(
         Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot(); size = it.size },
     ) {
-        if (hole == null) {
+        if (step.demo) {
+            Box(Modifier.fillMaxSize().then(swallow)) { demo() }
+        } else if (hole == null) {
             Box(Modifier.fillMaxSize().background(dim).then(swallow))
         } else {
             fun px(v: Float) = with(density) { v.coerceAtLeast(0f).toDp() }
@@ -142,9 +150,8 @@ fun ShoppingTourOverlay(targets: TourTargets, steps: List<TourStep>, index: Int,
                     .border(2.dp, tone.accent, RoundedCornerShape(18.dp)),
             )
         }
-        // The card sits on the side of the screen away from the lit control.
-        val cardAtTop = hole != null && hole.top > size.height / 2f
-        Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = if (cardAtTop) Alignment.TopCenter else Alignment.BottomCenter) {
+        // The card is always in the same place: the top, clear of the status bar, so it never covers the lit control.
+        Box(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier.fillMaxWidth().background(tone.container, RoundedCornerShape(28.dp)).then(swallow).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),

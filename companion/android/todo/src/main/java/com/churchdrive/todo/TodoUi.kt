@@ -171,7 +171,7 @@ fun TodoApp(vm: TodoModel) {
         floatingActionButton = {
             if (vm.connected) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    SnapButton { snapOpen = true }
+                    Box(Modifier.tourTarget(TourTarget.Camera)) { SnapButton { snapOpen = true } }
                     AssistantButton { assistantOpen = true }
                 }
             }
@@ -247,7 +247,7 @@ private fun ShoppingTour(vm: TodoModel, targets: TourTargets) {
         // Next on the first step opens Shopping itself, so the next step has its page.
         if (steps.getOrNull(index)?.target == TourTarget.ShoppingTab) vm.openTab(TodoTab.Shopping)
         vm.nextTourStep(steps.size)
-    }, onSkip = { vm.endTour() })
+    }, onSkip = { vm.endTour() }, demo = { SnapDemo() })
 }
 
 /** The highlights card at the top of every page, as on the main app's Home page: what is waiting for this person, and a tile to the lists. */

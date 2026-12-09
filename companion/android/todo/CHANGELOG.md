@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.221.1
+
+- The Shopping walk-through's card stays in one place (the top, below the status bar). It also explains the camera: it lights the Snap button, then shows a picture of the camera screen with a barcode and the "Added" message. Nothing is added by it.
+
 ## 0.221.0
 
 - New: a walk-through of the Shopping list. A spotlight tour on the real page (open Shopping, add an item, tick it off, Clive's suggestions, plan a trip): one control stays lit and tappable, and the tour moves on when you do the step. It starts by itself once, with Skip, and Settings > Shopping walk-through plays it again.
