@@ -178,6 +178,30 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
     var tab by mutableStateOf(if (settings.rememberPage) TodoTab.entries.firstOrNull { it.name == settings.lastPage } ?: TodoTab.Home else TodoTab.Home)
         private set
 
+    /** The step of the Shopping walk-through showing (null when it is not). It starts by itself once; Settings replays it. */
+    var tourStep by mutableStateOf<Int?>(null)
+        private set
+
+    /** Starts the walk-through from the first step, from the Home page, and counts it as seen. */
+    fun startShoppingTour() {
+        settings.shoppingTourSeen = true
+        openTab(TodoTab.Home)
+        tourStep = 0
+    }
+
+    /** Starts it by itself, once per phone, when the house has the shopping list ready. */
+    fun maybeStartShoppingTour() {
+        if (tourStep == null && !settings.shoppingTourSeen && connected && shopping?.main != null) startShoppingTour()
+    }
+
+    /** The next step, or the end after the last of [count]. */
+    fun nextTourStep(count: Int) {
+        val now = tourStep ?: return
+        tourStep = if (now + 1 >= count) null else now + 1
+    }
+
+    fun endTour() { tourStep = null }
+
     fun openTab(t: TodoTab) {
         tab = t
         settings.lastPage = t.name

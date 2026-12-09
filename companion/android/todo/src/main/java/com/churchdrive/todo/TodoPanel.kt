@@ -79,7 +79,7 @@ private fun openChurchDrive(context: Context): Boolean = ChurchDriveLink.open(co
 fun TodoPanel(panel: String?, onPanel: (String?) -> Unit, vm: TodoModel, acrylic: HazeState? = null, bottomInset: Dp = 0.dp) {
     SidebarHost(panel, onPanel, acrylic, bottomInset) { which ->
         when (which) {
-            "settings" -> SettingsPage(vm) { onPanel(sidebarParent(which)) }
+            "settings" -> SettingsPage(vm, onClose = { onPanel(null) }) { onPanel(sidebarParent(which)) }
             "about" -> AboutPage(vm) { onPanel(sidebarParent(which)) }
             else -> AccountPage(vm, onClose = { onPanel(null) }, onOpen = onPanel)
         }
@@ -100,7 +100,7 @@ private fun AccountPage(vm: TodoModel, onClose: () -> Unit, onOpen: (String) -> 
 }
 
 @Composable
-private fun SettingsPage(vm: TodoModel, onBack: () -> Unit) {
+private fun SettingsPage(vm: TodoModel, onClose: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     SidebarSubPage("Settings", onBack) {
         PanelCard {
@@ -133,6 +133,13 @@ private fun SettingsPage(vm: TodoModel, onBack: () -> Unit) {
                 CdVectors.Eye, "Open on the page I left",
                 "When this is off, the app always opens on My to-do.",
                 checked = vm.rememberPage, onChange = { vm.changeRememberPage(it) },
+            )
+        }
+        PanelCard {
+            PanelRow(
+                CdVectors.Cart, "Shopping walk-through",
+                "A quick tour of the shopping list: adding items, ticking them off and planning a trip. Tap to play it again.",
+                onClick = { onClose(); vm.startShoppingTour() },
             )
         }
     }
