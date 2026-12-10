@@ -9,6 +9,7 @@ are the same format, so the Home Assistant side can check one and the tests pin 
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import re
@@ -125,3 +126,20 @@ def verify_pin(pin: Any, stored: Any) -> bool:
 
 def pin_is_set(stored: Any) -> bool:
     return parse_hash(stored) is not None
+
+
+# The key that locks the house PIN reminder (see pin_key.py): 256 bits, standard base64.
+REMINDER_KEY_BYTES = 32
+
+
+def new_reminder_key() -> str:
+    return base64.b64encode(secrets.token_bytes(REMINDER_KEY_BYTES)).decode("ascii")
+
+
+def valid_reminder_key(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    try:
+        return len(base64.b64decode(value, validate=True)) == REMINDER_KEY_BYTES
+    except (ValueError, TypeError):
+        return False

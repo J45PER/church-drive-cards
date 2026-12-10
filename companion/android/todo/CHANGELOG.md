@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.225.0
+
+- No change in this app (Clive Admin's House PIN page can now show the PIN for 15 seconds).
+
 ## 0.224.0
 
 - No change in this app (Clive Admin's House PIN page is now behind the phone's fingerprint or screen lock).

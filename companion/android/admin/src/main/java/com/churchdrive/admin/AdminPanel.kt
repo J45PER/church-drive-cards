@@ -97,7 +97,7 @@ fun AdminPanel(panel: String?, onPanel: (String?) -> Unit, vm: AdminModel, acryl
             }
             "housepin" -> SidebarSubPage("House PIN", { onPanel(back(which)) }) {
                 // Only an administrator gets here (Clive Admin is for them), and the helper's value is only ever a hash.
-                if (vm.isAdmin) HousePinPage(vm.entities, vm.call)
+                if (vm.isAdmin) HousePinPage(vm.entities, vm.call, vm.api)
             }
             "heating" -> SidebarSubPage("Heating", { onPanel(back(which)) }) {
                 com.churchdrive.app.ui.HeatingAccessPage()

@@ -109,5 +109,16 @@ class PinTest(unittest.TestCase):
             self.assertFalse(p.pin_is_set(bad))
 
 
+class ReminderKeyTest(unittest.TestCase):
+    def test_new_keys_are_valid_and_different(self):
+        a, b = p.new_reminder_key(), p.new_reminder_key()
+        self.assertTrue(p.valid_reminder_key(a))
+        self.assertNotEqual(a, b)
+
+    def test_bad_keys_are_refused(self):
+        for bad in (None, 5, "", "abc", "!!!!", "QUJD", p.new_reminder_key()[:-4]):
+            self.assertFalse(p.valid_reminder_key(bad), bad)
+
+
 if __name__ == "__main__":
     unittest.main()
