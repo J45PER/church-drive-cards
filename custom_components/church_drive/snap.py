@@ -216,7 +216,7 @@ class Snap:
 
     # ---- a photo --------------------------------------------------------------------
 
-    async def async_photo(self, image: str, mode: str, context: Context | None = None) -> dict[str, Any]:
+    async def async_photo(self, image: str, mode: str, context: Context | None = None, ean: str = "") -> dict[str, Any]:
         """Read a product photo (one item, put on its list when clear) or a list or receipt photo (every item, for the person to tick)."""
         if mode not in sn.MODES or mode == "barcode" or not image or len(image) > MAX_IMAGE:
             raise ValueError("That photo can't be read")
@@ -246,7 +246,13 @@ class Snap:
         if not found:
             return {"status": "unreadable"}
         if mode == "product" or (mode == "auto" and len(found) == 1):
-            return await self._answer({**found[0], "model_pack": found[0].get("pack"), "pack": 1}, "", "", context)
+            # A photo taken for a barcode nobody knew: the house remembers what it saw under that barcode, so the next scan is instant.
+            entry = sn.entry_from_photo(ean, found[0], dt_util.now().date().isoformat()) if mode == "product" else None
+            key = entry["ean"] if entry else None
+            if entry:
+                self._cache = sn.cache_put(self._cache, entry)
+                await self._async_save()
+            return await self._answer({**found[0], "model_pack": found[0].get("pack"), "pack": 1}, "", key or "", context)
         main = self._main_id()
         items = []
         for f in found:

@@ -176,3 +176,15 @@ class Multipacks(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PhotoForBarcode(unittest.TestCase):
+    def test_a_photo_taken_for_an_unknown_barcode_is_remembered_under_it(self):
+        e = sn.entry_from_photo("5000157024671", {"name": "Heinz Baked Beans", "size": "4 x 415 g"}, "2026-12-10")
+        self.assertEqual((e["ean"], e["name"], e["source"], e["size"], e["pack"]), ("5000157024671", "Heinz Baked Beans", "photo", "4 x 415 g", 4))
+
+    def test_nothing_is_remembered_without_a_real_barcode_or_a_name(self):
+        self.assertIsNone(sn.entry_from_photo("", {"name": "Beans"}, "2026-12-10"))
+        self.assertIsNone(sn.entry_from_photo("123", {"name": "Beans"}, "2026-12-10"))
+        self.assertIsNone(sn.entry_from_photo("5000157024671", {"name": "  "}, "2026-12-10"))
+        self.assertIsNone(sn.entry_from_photo("5000157024671", None, "2026-12-10"))
