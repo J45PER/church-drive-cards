@@ -1,0 +1,10 @@
+# script.entrance_panel_reset: what the entrance panel's "Pair or reset" sheet runs (card config key `reset_action`).
+# Needs the integration's wall panel support (0.222.0). It unpairs the panel and shows a new code; an administrator confirms it in Clive Admin
+# (or with church_drive.panel_pair). Not installed in Home Assistant yet: install it after the release, with the panel added (church_drive.panel_add).
+alias: Entrance panel reset
+description: Unpairs the entrance panel and shows it a new pairing code.
+mode: single
+sequence:
+  - action: church_drive.panel_reset
+    data:
+      panel: entrance

@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.222.0
+
+- No change to this app (shared code).
+
 ## 0.221.1
 
 - The Shopping walk-through's card stays in one place (the top, below the status bar). It also explains the camera: it lights the Snap button, then shows a picture of the camera screen with a barcode and the "Added" message. Nothing is added by it.

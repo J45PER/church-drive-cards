@@ -1,0 +1,24 @@
+# Clive: night mode (automation.clive_night_mode), a copy of the live one (2026-12-10).
+# Turns input_boolean.night_mode on at input_datetime.clive_overnight_start (23:30) and off at clive_overnight_end (06:00): the same window the
+# heating's overnight setting uses, so there is one place to change it. At startup and whenever either time is changed it sets night mode to match the clock.
+alias: "Clive: night mode"
+description: >-
+  Turns input_boolean.night_mode on when the house's overnight window starts and off when it ends (input_datetime.clive_overnight_start to
+  clive_overnight_end, 23:30 to 06:00). At startup, and whenever either time is changed, night mode is set to match the clock.
+mode: restart
+triggers:
+  - { trigger: time, at: input_datetime.clive_overnight_start, id: start }
+  - { trigger: time, at: input_datetime.clive_overnight_end, id: end }
+  - { trigger: homeassistant, event: start, id: sync }
+  - { trigger: state, entity_id: [input_datetime.clive_overnight_start, input_datetime.clive_overnight_end], id: sync }
+conditions: []
+actions:
+  - choose:
+      - conditions: [{ condition: trigger, id: start }]
+        sequence: [{ action: input_boolean.turn_on, target: { entity_id: input_boolean.night_mode } }]
+      - conditions: [{ condition: trigger, id: end }]
+        sequence: [{ action: input_boolean.turn_off, target: { entity_id: input_boolean.night_mode } }]
+    default:
+      - if: [{ condition: time, after: input_datetime.clive_overnight_start, before: input_datetime.clive_overnight_end }]
+        then: [{ action: input_boolean.turn_on, target: { entity_id: input_boolean.night_mode } }]
+        else: [{ action: input_boolean.turn_off, target: { entity_id: input_boolean.night_mode } }]

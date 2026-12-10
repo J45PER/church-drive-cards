@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Exports Church Drive icons (design/clive/house-icons.json, 200 x 200 grid) as Android vector data.
+
+  python3 tools/export_android_icons.py            writes design/clive/android/
+
+Writes, for every icon whose markup is plain filled paths (with translate/scale groups and opacity):
+  <name>.xml           a VectorDrawable (viewport 200 x 200, white fill: tint it in code), name made safe: "cd:lock-open" -> cd_lock_open
+  icons.json           every exported icon: name, safe name, viewport and its paths as Compose path strings
+  panel-icons.json     the icons the entrance panel needs, by role, with their Compose path strings
+
+Icons that use strokes, rects or circles (some brand icons) are listed as skipped, not guessed at.
+The doorbell in house-icons.json is a placeholder: PANEL_DOORBELL below is the real one (drawn on the same grid, arcs in the path data).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "design" / "clive" / "house-icons.json"
+OUT = ROOT / "design" / "clive" / "android"
+
+# A video doorbell: a rounded plate, a camera lens ring at the top, a round button ring at the bottom (even-odd: ring = hole, then the centre filled again).
+PANEL_DOORBELL = (
+    "M100,18 H100 A38,38 0 0 1 138,56 V144 A38,38 0 0 1 100,182 A38,38 0 0 1 62,144 V56 A38,38 0 0 1 100,18 Z "
+    "M100,40 A17,17 0 1 0 100,74 A17,17 0 1 0 100,40 Z "
+    "M100,50 A7,7 0 1 1 100,64 A7,7 0 1 1 100,50 Z "
+    "M100,110 A27,27 0 1 0 100,164 A27,27 0 1 0 100,110 Z "
+    "M100,122 A15,15 0 1 1 100,152 A15,15 0 1 1 100,122 Z"
+)
+
+# What the panel card calls each thing, and the house icon it uses.
+PANEL_ROLES = {
+    "live_view": ("cd:video", "Video camera, for the live view button"),
+    "mic": ("cd:mic", "Microphone"),
+    "speaker": ("cd:speaker", "Speaker"),
+    "lock": ("cd:lock", "Locked"),
+    "lock_open": ("cd:lock-open", "Unlocked"),
+    "clive": ("cd_clive_chat", "Clive's bubble"),
+    "alarm_shield": ("cd:shield", "Alarm: the plain shield; swap for the state variants below"),
+    "alarm_shield_set": ("cd:shield-check", "Alarm set"),
+    "alarm_shield_home": ("cd:shield-home", "Alarm set at home"),
+    "alarm_shield_off": ("cd:shield-off", "Alarm off"),
+    "alarm_shield_alert": ("cd:shield-alert", "Alarm triggered"),
+    "motion": ("cd:motion-sensor", "Motion sensor"),
+    "night": ("cd:moon", "Night mode"),
+    "settings": ("cd_cog_solid", "Settings"),
+    "doorbell": ("panel:doorbell", "Video doorbell (new: the house's doorbell icon is a placeholder)"),
+}
+
+
+def safe(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+
+
+def matrix(transform: str) -> tuple[float, float, float, float]:
+    """(sx, sy, tx, ty) of `translate(a b) scale(s) translate(c d)`: x' = sx * x + tx. Only these two transforms occur in the set."""
+    sx = sy = 1.0
+    tx = ty = 0.0
+    for kind, args in re.findall(r"(translate|scale)\(([^)]*)\)", transform):
+        v = [float(x) for x in args.replace(",", " ").split()]
+        if kind == "translate":
+            dx, dy = v[0], (v[1] if len(v) > 1 else 0.0)
+            tx, ty = tx + sx * dx, ty + sy * dy
+        else:
+            fx, fy = v[0], (v[1] if len(v) > 1 else v[0])
+            sx, sy = sx * fx, sy * fy
+    return sx, sy, tx, ty
+
+
+def num(v: float) -> str:
+    return f"{v:.4f}".rstrip("0").rstrip(".") or "0"
+
+
+def convert(markup: str) -> list[dict] | None:
+    """The icon's paths as [{d, evenOdd, alpha, sx, sy, tx, ty}], or None if it uses anything but filled paths and translate/scale groups."""
+    root = ET.fromstring(f"<r>{markup}</r>")
+    out: list[dict] = []
+
+    def walk(node: ET.Element, m: tuple[float, float, float, float], alpha: float) -> bool:
+        for child in node:
+            tag = child.tag
+            a = alpha * float(child.get("opacity", "1"))
+            if tag == "g":
+                gm = matrix(child.get("transform", ""))
+                ok = walk(child, (m[0] * gm[0], m[1] * gm[1], m[2] + m[0] * gm[2], m[3] + m[1] * gm[3]), a)
+                if not ok:
+                    return False
+            elif tag == "path":
+                if child.get("stroke") or child.get("fill") in ("none",) or child.get("d") is None:
+                    return False
+                out.append({"d": child.get("d"), "evenOdd": child.get("fill-rule") == "evenodd", "alpha": a, "sx": m[0], "sy": m[1], "tx": m[2], "ty": m[3]})
+            else:
+                return False
+        return True
+
+    return out if walk(root, (1.0, 1.0, 0.0, 0.0), 1.0) and out else None
+
+
+def vector_xml(paths: list[dict], name: str) -> str:
+    lines = [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        f"<!-- {name}: Church Drive icon, 200 x 200 grid (design/clive/house-icons.json). White: tint it in code. Generated by tools/export_android_icons.py -->",
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
+        '    android:width="24dp" android:height="24dp" android:viewportWidth="200" android:viewportHeight="200">',
+    ]
+    for p in paths:
+        plain = p["sx"] == 1 and p["sy"] == 1 and p["tx"] == 0 and p["ty"] == 0
+        indent = "    "
+        if not plain:
+            lines.append(f'    <group android:scaleX="{num(p["sx"])}" android:scaleY="{num(p["sy"])}" android:translateX="{num(p["tx"])}" android:translateY="{num(p["ty"])}">')
+            indent = "        "
+        alpha = f' android:fillAlpha="{num(p["alpha"])}"' if p["alpha"] < 0.999 else ""
+        fill_type = ' android:fillType="evenOdd"' if p["evenOdd"] else ""
+        lines.append(f'{indent}<path android:fillColor="#FFFFFFFF"{fill_type}{alpha} android:pathData="{p["d"]}" />')
+        if not plain:
+            lines.append("    </group>")
+    lines.append("</vector>")
+    return "\n".join(lines) + "\n"
+
+
+def main() -> int:
+    data = json.loads(SRC.read_text())
+    OUT.mkdir(parents=True, exist_ok=True)
+    for old in OUT.glob("*.xml"):
+        old.unlink()
+    exported: dict[str, dict] = {}
+    skipped: list[str] = []
+    icons = dict(data["icons"])
+    for name, icon in icons.items():
+        paths = convert(icon["p"])
+        if paths is None:
+            skipped.append(name)
+            continue
+        exported[name] = {"file": f"{safe(name)}.xml", "label": icon.get("n", name), "paths": paths}
+    exported["panel:doorbell"] = {"file": "panel_doorbell.xml", "label": "Video doorbell",
+                                  "paths": [{"d": PANEL_DOORBELL, "evenOdd": True, "alpha": 1.0, "sx": 1.0, "sy": 1.0, "tx": 0.0, "ty": 0.0}]}
+    for name, icon in exported.items():
+        (OUT / icon["file"]).write_text(vector_xml(icon["paths"], name))
+    (OUT / "icons.json").write_text(json.dumps({"viewport": 200, "icons": {n: {"file": i["file"], "label": i["label"], "paths": i["paths"]} for n, i in sorted(exported.items())}, "skipped": sorted(skipped)}, indent=1) + "\n")
+    roles = {}
+    for role, (icon_name, note) in PANEL_ROLES.items():
+        if icon_name not in exported:
+            print(f"missing icon for {role}: {icon_name}", file=sys.stderr)
+            return 1
+        roles[role] = {"icon": icon_name, "file": exported[icon_name]["file"], "note": note, "paths": exported[icon_name]["paths"]}
+    (OUT / "panel-icons.json").write_text(json.dumps({"viewport": 200, "roles": roles}, indent=1) + "\n")
+    print(f"{len(exported)} icons exported to {OUT.relative_to(ROOT)}, {len(skipped)} skipped (strokes, rects or circles)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -303,3 +303,41 @@ steps_create:
       default: false
       selector:
         boolean:
+
+panel_add:
+  fields:
+    panel:
+      required: true
+      example: entrance
+      selector:
+        text:
+    name:
+      example: Entrance panel
+      selector:
+        text:
+panel_pair:
+  fields:
+    panel:
+      required: true
+      example: entrance
+      selector:
+        text:
+    code:
+      required: true
+      example: "482916"
+      selector:
+        text:
+panel_reset:
+  fields:
+    panel:
+      required: true
+      example: entrance
+      selector:
+        text:
+panel_remove:
+  fields:
+    panel:
+      required: true
+      example: entrance
+      selector:
+        text:

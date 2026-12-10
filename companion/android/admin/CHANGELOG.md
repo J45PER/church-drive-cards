@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.222.0
+
+- New **House PIN** page in the account panel (administrators only): set or change the 6 digit PIN the entrance panel asks for. Only a PBKDF2 hash is written to Home Assistant, never the PIN.
+
 ## 0.221.1
 
 - No change to this app (shared code).

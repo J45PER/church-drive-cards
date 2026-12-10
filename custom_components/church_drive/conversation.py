@@ -13,12 +13,14 @@ from homeassistant.components import conversation
 from homeassistant.components.conversation import ConversationEntity, ConversationEntityFeature, ConversationInput, ConversationResult
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import MATCH_ALL
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers import intent
 
 from .clive_router_logic import FAST, SIGN_OFFS, STRONG, Router, is_dismissal
+from .panels import SIGNAL_PANEL_ADDED, PanelManager, get_manager
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -28,6 +30,20 @@ FAST_AGENT = "conversation.claude_conversation_fast"
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     async_add_entities([CliveRouter(entry)])
+    manager = get_manager(hass)
+    if manager is None:
+        return
+    known: set[str] = set()
+
+    @callback
+    def add(panel_id: str) -> None:
+        if panel_id not in known and manager.exists(panel_id):
+            known.add(panel_id)
+            async_add_entities([PanelClive(entry, manager, panel_id)])
+
+    for panel_id in manager.ids():
+        add(panel_id)
+    entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_PANEL_ADDED, add))
 
 
 class CliveRouter(ConversationEntity):
@@ -77,3 +93,50 @@ class CliveRouter(ConversationEntity):
             satellite_id=user_input.satellite_id,
             extra_system_prompt=user_input.extra_system_prompt,
         )
+
+
+def spoken_text(result: ConversationResult) -> str:
+    """The words of an answer, to be spoken (never written on the panel)."""
+    try:
+        return str(result.response.speech.get("plain", {}).get("speech") or "").strip()
+    except AttributeError:
+        return ""
+
+
+class PanelClive(CliveRouter):
+    """Clive for one wall panel: the panel's suggestion pills send their text here (config key `clive_agent`).
+
+    It answers exactly as Clive does, then says the answer through the panel's own satellite (assist_satellite.announce), so the answer is heard
+    and nothing he says is drawn. The satellite shows processing while he works and responding while the audio plays.
+    """
+
+    def __init__(self, entry: ConfigEntry, manager: PanelManager, panel_id: str) -> None:
+        super().__init__(entry)
+        self._manager = manager
+        self._panel = panel_id
+        self._attr_unique_id = f"{panel_id}_clive"
+        self._attr_device_info = manager.device_info(panel_id)
+
+    async def async_process(self, user_input: ConversationInput) -> ConversationResult:
+        speaking = self._manager.exists(self._panel) and self._manager.paired(self._panel)
+        if speaking:
+            self._manager.set_state(self._panel, "processing")
+        try:
+            result = await super().async_process(user_input)
+        except Exception:
+            self._manager.set_state(self._panel, "idle")
+            raise
+        satellite = self._manager.satellite_entity_id(self._panel)
+        text = spoken_text(result)
+        if speaking and satellite and text:
+            self.hass.async_create_background_task(self._say(satellite, text), f"church_drive {self._panel} speaks")
+        elif speaking:
+            self._manager.set_state(self._panel, "idle")
+        return result
+
+    async def _say(self, satellite: str, text: str) -> None:
+        try:
+            await self.hass.services.async_call("assist_satellite", "announce", {"entity_id": satellite, "message": text, "preannounce": False}, blocking=True)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Clive could not speak on %s: %s", satellite, err)
+            self._manager.set_state(self._panel, "idle")
