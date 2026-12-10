@@ -422,7 +422,7 @@ private fun SliderRow(label: String, value: Float?, range: ClosedFloatingPointRa
     val span = (range.endInclusive - range.start).coerceAtLeast(1e-6f)
     val shown = value ?: range.start
     val accent = Color(0xFF8AB4F8)
-    com.churchdrive.app.ui.BarSlider(
+    com.churchdrive.uikit.BarSlider(
         label, if (value == null) "–" else "${shown.toInt()}$unit", (shown - range.start) / span,
         androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(accent.copy(alpha = 0.35f), accent.copy(alpha = 0.8f))),
         thumbOnly = false, enabled = value != null,

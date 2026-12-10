@@ -1,5 +1,7 @@
 package com.churchdrive.app.ui
 
+import com.churchdrive.uikit.BarSlider
+
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.Box

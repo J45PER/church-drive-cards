@@ -4,7 +4,8 @@ import com.churchdrive.app.ha.EntityState
 import com.churchdrive.app.ui.LuxScale
 import com.churchdrive.app.ui.luxReading
 import com.churchdrive.app.ui.parseLuxHistory
-import com.churchdrive.app.ui.parsePresence
+import com.churchdrive.app.ui.toPlainMap
+import com.churchdrive.uikit.parsePresence
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,11 +50,11 @@ class LuxBarTest {
     }
 
     @Test fun aLightsPresenceCarriesItsSensorsAndDarkLevel() {
-        val p = parsePresence(JSONObject("""{"lights":{"light.landing":{"present":false,"off_in":null,"delay":60,"sensor":"Landings","lux":["sensor.l","sensor.u"],"dark_lux":45,"only_dark":true}}}"""), 0L)!!["light.landing"]!!
+        val p = parsePresence(JSONObject("""{"lights":{"light.landing":{"present":false,"off_in":null,"delay":60,"sensor":"Landings","lux":["sensor.l","sensor.u"],"dark_lux":45,"only_dark":true}}}""").toPlainMap(), 0L)!!["light.landing"]!!
         assertEquals(listOf("sensor.l", "sensor.u"), p.lux)
         assertEquals(45, p.darkLux)
         assertTrue(p.onlyDark)
-        val old = parsePresence(JSONObject("""{"lights":{"light.x":{"present":true,"delay":0,"sensor":"X"}}}"""), 0L)!!["light.x"]!!
+        val old = parsePresence(JSONObject("""{"lights":{"light.x":{"present":true,"delay":0,"sensor":"X"}}}""").toPlainMap(), 0L)!!["light.x"]!!
         assertEquals(emptyList<String>(), old.lux)
         assertEquals(30, old.darkLux)
     }

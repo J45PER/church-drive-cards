@@ -14,6 +14,7 @@ dependencyResolutionManagement {
 }
 rootProject.name = "church-drive"
 include(":core")
+include(":cd-ui-kit")
 include(":app")
 include(":wear")
 include(":todo")
