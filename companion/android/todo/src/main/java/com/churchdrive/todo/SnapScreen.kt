@@ -85,14 +85,15 @@ enum class SnapMode(val label: String, val icon: String, val server: String) {
  */
 @androidx.annotation.OptIn(ExperimentalGetImage::class)
 @Composable
-fun SnapScreen(vm: TodoModel, onClose: () -> Unit) {
+fun SnapScreen(vm: TodoModel, forEan: String? = null, onClose: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val tone = toneColors(Tone.Shopping)
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     LaunchedEffect(Unit) { if (!granted) ask.launch(Manifest.permission.CAMERA) }
-    var mode by remember { mutableStateOf(SnapMode.Auto) }
+    // [forEan] is a barcode the house did not know: the camera starts on Product and the photo is remembered under that barcode.
+    var mode by remember { mutableStateOf(if (forEan != null) SnapMode.Product else SnapMode.Auto) }
     var camera by remember { mutableStateOf<Camera?>(null) }
     var torch by remember { mutableStateOf(false) }
     val modeNow = rememberUpdatedState(mode)
@@ -197,13 +198,13 @@ fun SnapScreen(vm: TodoModel, onClose: () -> Unit) {
                 if (!granted) "Allow the camera to snap things." else when (mode) {
                     SnapMode.Auto -> "Point at a barcode, or tap to snap a product or list"
                     SnapMode.Barcode -> "Point at a barcode"
-                    SnapMode.Product -> "Fill the frame with the product"
+                    SnapMode.Product -> if (forEan != null) "Photograph the product so Clive remembers this barcode" else "Fill the frame with the product"
                     SnapMode.List -> "Fit your list or receipt in the frame"
                 },
                 color = Color.White, fontSize = 15.sp,
             )
             // Auto first and chosen; the others are there when Clive guesses wrong. Small, so the shutter stays the main thing.
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (forEan == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SnapMode.entries.forEach { m ->
                     val on = m == mode
                     Column(
@@ -230,7 +231,7 @@ fun SnapScreen(vm: TodoModel, onClose: () -> Unit) {
                                     image.close()
                                     val chosen = modeNow.value
                                     android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                        if (b64 != null) send { vm.snapPhoto(b64, chosen.server) }
+                                        if (b64 != null) send { vm.snapPhoto(b64, chosen.server, forEan.orEmpty()) }
                                     }
                                 }
 

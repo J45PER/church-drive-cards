@@ -73,6 +73,7 @@ Snap sets a pack size when it adds an item and says so on the toast. Order of tr
 
 ## Not built yet
 
+- **Unknown barcode (0.222.0, Jamie 2026-12-10):** the sheet offers "Take a photo of it" first (camera on Product mode), with "Type the name instead" beneath. The photo is read by the model and the result is cached under the barcode (`church_drive/snap/photo` with `ean`; `entry_from_photo`, source `photo`), so the next scan is instant. An unreadable photo brings the same sheet back.
 - **Phone-side barcode cache** for offline scans (the house cache works; a scan with no line to the house fails).
 - **List photo:** an item Clive is unsure about, or that needs a new list, goes on the main list instead of asking one by one.
 - **Seeing and correcting cached items** in Manager (`snap/fix` exists).

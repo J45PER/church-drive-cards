@@ -636,10 +636,24 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** A photo of a product ("product") or of a list or receipt ("list"), as a base64 JPEG. */
-    fun snapPhoto(image: String, mode: String) {
+    fun snapPhoto(image: String, mode: String, ean: String = "") {
         snapBusy = true
-        viewModelScope.launch { finishSnap(api.ask("church_drive/snap/photo", JSONObject().put("image", image).put("mode", mode))) }
+        viewModelScope.launch {
+            finishSnap(api.ask("church_drive/snap/photo", JSONObject().put("image", image).put("mode", mode).apply { if (ean.isNotEmpty()) put("ean", ean) }))
+            // A photo taken for an unknown barcode that couldn't be read: ask again (retake or type) instead of just failing.
+            if (ean.isNotEmpty() && snapOutcome is SnapOutcome.Failed) snapOutcome = SnapOutcome.Unknown(ean)
+        }
     }
+
+    /** The barcode the camera is open for, to photograph the product it belongs to (a barcode the house did not know), or null. */
+    var snapAskPhotoFor by mutableStateOf<String?>(null)
+        private set
+
+    /** Opens the camera on Product mode for an unknown barcode. */
+    fun snapTakePhotoFor(ean: String) { snapOutcome = null; snapAskPhotoFor = ean }
+
+    /** The camera opened by [snapTakePhotoFor] has closed. */
+    fun snapPhotoClosed() { snapAskPhotoFor = null }
 
     /** Puts items ([text] with its barcode, or "") on a list the person chose, or on a new list with this name. */
     fun snapAdd(listId: String?, newList: String?, items: List<Pair<String, String>>) {
