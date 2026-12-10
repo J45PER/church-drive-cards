@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 0.224.0
+
+- Clive Admin: the House PIN page is behind the phone's fingerprint, face or screen lock (see the Clive Admin changelog). No change to this app.
+
 ## 0.223.0
 
 - No change to this app (shared code).

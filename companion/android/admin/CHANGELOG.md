@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 0.224.0
+
+- The **House PIN** page is behind the phone's own check: fingerprint or face, or the screen lock. Needed to open the page and again to save a new PIN, and it locks again when the app goes to the background. A phone with no screen lock set can't open it.
+
 ## 0.223.0
 
 - New **House PIN** page in the account panel (administrators only): set or change the 6 digit PIN the entrance panel asks for. Only a PBKDF2 hash is written to Home Assistant, never the PIN.
