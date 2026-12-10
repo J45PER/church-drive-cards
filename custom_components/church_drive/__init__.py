@@ -1761,12 +1761,12 @@ async def ws_snap_barcode(hass, snap, connection, msg):
     return await snap.async_barcode(msg["code"], connection.context(msg))
 
 
-@websocket_api.websocket_command({vol.Required("type"): WS_SNAP_PHOTO, vol.Required("image"): cv.string, vol.Required("mode"): vol.In(["product", "list", "auto"])})
+@websocket_api.websocket_command({vol.Required("type"): WS_SNAP_PHOTO, vol.Required("image"): cv.string, vol.Required("mode"): vol.In(["product", "list", "auto"]), vol.Optional("ean"): cv.string})
 @websocket_api.async_response
 @_snap_ws
 async def ws_snap_photo(hass, snap, connection, msg):
     """A photo of a product (put on its list when clear) or of a list or receipt (the items found, to tick)."""
-    return await snap.async_photo(msg["image"], msg["mode"], connection.context(msg))
+    return await snap.async_photo(msg["image"], msg["mode"], connection.context(msg), msg.get("ean", ""))
 
 
 @websocket_api.websocket_command(

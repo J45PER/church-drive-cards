@@ -1,0 +1,39 @@
+name: Publish cd-ui-kit
+
+# The shared UI kit (companion/android/cd-ui-kit) is published to this repository's GitHub Packages (Maven) when a tag `cd-ui-kit-v<version>` is pushed,
+# so other apps (the Entrance wall panel) can depend on a released version without checking this repository out. See companion/android/cd-ui-kit/README.md.
+on:
+  push:
+    tags: ["cd-ui-kit-v*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: companion/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: The tag must match cd-ui-kit/version.properties
+        run: |
+          version=$(sed -n 's/^version=//p' cd-ui-kit/version.properties | tr -d '[:space:]')
+          if [ "${GITHUB_REF_NAME}" != "cd-ui-kit-v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match version.properties (${version}); bump it, then tag cd-ui-kit-v${version}"
+            exit 1
+          fi
+      - name: Test
+        run: ./gradlew :cd-ui-kit:testDebugUnitTest --console=plain
+      - name: Publish
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :cd-ui-kit:publishReleasePublicationToGitHubPackagesRepository --console=plain

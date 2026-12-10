@@ -220,7 +220,7 @@ fun TodoApp(vm: TodoModel) {
     TodoPanel(panel, { panel = it }, vm, acrylic = acrylic, bottomInset = sidebarBottomInset())
     if (assistantOpen) AssistantSheet(vm) { assistantOpen = false }
     SnapResults(vm)
-    if (snapOpen) SnapScreen(vm) { snapOpen = false }
+    if (snapOpen || vm.snapAskPhotoFor != null) SnapScreen(vm, vm.snapAskPhotoFor) { snapOpen = false; vm.snapPhotoClosed() }
     if (vm.shopMode) ShoppingModeScreen(vm)
     ShoppingTour(vm, tourTargets)
     }

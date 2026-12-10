@@ -34,7 +34,7 @@ import com.churchdrive.app.ui.AppAlert
 import com.churchdrive.app.ui.AppMenu
 import com.churchdrive.app.ui.AppMenuItem
 import com.churchdrive.app.ui.AppSwitch
-import com.churchdrive.app.ui.BarSlider
+import com.churchdrive.uikit.BarSlider
 import com.churchdrive.app.ui.ToneSectionHeader
 import com.churchdrive.app.ui.ToneCard
 import com.churchdrive.app.ui.PanelRow

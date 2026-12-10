@@ -183,7 +183,7 @@ fun SnapResults(vm: TodoModel) {
                     }
                 }
             }
-            is SnapOutcome.Unknown -> NameSheet(outcome.ean, onClose = { vm.snapDismiss() }) { name -> vm.snapName(outcome.ean, name) }
+            is SnapOutcome.Unknown -> NameSheet(outcome.ean, onClose = { vm.snapDismiss() }, onPhoto = { vm.snapTakePhotoFor(outcome.ean) }) { name -> vm.snapName(outcome.ean, name) }
             is SnapOutcome.Found -> FoundSheet(outcome, onClose = { vm.snapDismiss() }) { picked -> vm.snapAddMany(outcome, picked) }
             null -> {}
         }
@@ -229,21 +229,28 @@ private fun ChooseSheet(item: String, suggested: String, lists: List<SnapList>, 
     }
 }
 
-/** A barcode nobody online knows: say what it is, and the house remembers it for good. */
+/** A barcode nobody online knows: photograph the product (the first choice), or say what it is; the house remembers it for good. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NameSheet(ean: String, onClose: () -> Unit, onName: (String) -> Unit) {
+private fun NameSheet(ean: String, onClose: () -> Unit, onPhoto: () -> Unit, onName: (String) -> Unit) {
     var name by remember { mutableStateOf("") }
+    var typing by remember { mutableStateOf(false) }
     val tone = toneColors(Tone.Shopping)
     BarSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Header("cd:qr-code", "Clive doesn't know this one", "Say what it is and he'll remember it ($ean)")
-            WashField(
-                name, { name = it }, "", tone, placeholder = "For example Heinz baked beans",
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (name.isNotBlank()) onName(name.trim()) }),
-            )
-            WideButton("Add it to the list", name.isNotBlank()) { if (name.isNotBlank()) onName(name.trim()) }
+            Header("cd:qr-code", "Clive doesn't know this one", "Show him the product and he'll remember it ($ean)")
+            if (!typing) {
+                WideButton("Take a photo of it", true, onClick = onPhoto)
+                WideButton("Type the name instead", false) { typing = true }
+            } else {
+                WashField(
+                    name, { name = it }, "", tone, placeholder = "For example Heinz baked beans",
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (name.isNotBlank()) onName(name.trim()) }),
+                )
+                WideButton("Add it to the list", name.isNotBlank()) { if (name.isNotBlank()) onName(name.trim()) }
+                WideButton("Take a photo instead", false, onClick = onPhoto)
+            }
         }
     }
 }

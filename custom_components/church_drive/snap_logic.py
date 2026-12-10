@@ -156,6 +156,15 @@ def make_entry(ean: str, name: Any, brand: Any, size: Any, source: str, today: s
     }
 
 
+def entry_from_photo(ean: Any, found: dict[str, Any] | None, today: str) -> dict[str, Any] | None:
+    """What to remember for a barcode nobody online knew, from the product the model read in a photo taken for it. None when the barcode isn't
+    one or the photo gave no name."""
+    key = valid_ean(ean)
+    if key is None or not found or not str(found.get("name") or "").strip():
+        return None
+    return make_entry(key, found["name"], "", found.get("size", ""), "photo", today)
+
+
 def cache_put(cache: dict[str, Any], entry: dict[str, Any]) -> dict[str, Any]:
     """Keep an entry, unless the house has corrected the one already there (a correction sticks). The oldest go when it is full."""
     old = cache.get(entry["ean"])

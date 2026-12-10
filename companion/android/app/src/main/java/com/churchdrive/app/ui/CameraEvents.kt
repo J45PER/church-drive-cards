@@ -1,5 +1,7 @@
 package com.churchdrive.app.ui
 
+import com.churchdrive.uikit.BarSlider
+
 import androidx.annotation.OptIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background

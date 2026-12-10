@@ -67,7 +67,7 @@ data class TourFacts(val hasItems: Boolean, val hasSuggestions: Boolean)
 fun shoppingTourSteps(facts: TourFacts): List<TourStep> = buildList {
     add(TourStep(TourTarget.ShoppingTab, "Your shopping list", "Everything for the shops lives here. Tap Shopping to open it.", doIt = true))
     add(TourStep(TourTarget.AddItem, "Add what you need", "Type an item and press +. Put a number after it, like \"milk 2\", to add two. Try one now.", doIt = true))
-    if (facts.hasItems) add(TourStep(TourTarget.FirstItem, "Tick it off in the shop", "Tap the circle when it's in your basket. Tap the name instead if it wasn't available. The pencil edits it."))
+    if (facts.hasItems) add(TourStep(TourTarget.FirstItem, "Tick it off in Shopping mode", "Items are ticked off in Shopping mode: the button at the top of this tab, or the row on Home when you're at a shop. The pencil edits it."))
     if (facts.hasSuggestions) add(TourStep(TourTarget.Suggestions, "Clive suggests", "Things you usually buy. Tap one to add it; press and hold to turn it down."))
     add(TourStep(TourTarget.Camera, "Snap to shop", "The camera button adds things without typing. Point it at a barcode, a product or a written list."))
     add(TourStep(TourTarget.CameraDemo, "Here's how it looks", "Clive reads what the camera sees and adds it for you, with an Undo. Next time he knows that item by himself. This is just a picture; nothing is added."))

@@ -10,6 +10,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import com.churchdrive.uikit.CdTheme
+import com.churchdrive.uikit.ProvideCdTheme
 
 /**
  * Material 3 with the house's own colours (Clive's palette, CliveColours.kt), not the phone's wallpaper (no Material You) and not
@@ -21,7 +23,21 @@ fun ChurchDriveTheme(content: @Composable () -> Unit) {
     // The palettes Home Assistant last sent, ready before the first screen is drawn.
     val context = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.remember { LiveColours.load(context) }
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) cliveDarkScheme else cliveLightScheme, typography = BrandTypography, content = content)
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) cliveDarkScheme else cliveLightScheme, typography = BrandTypography) {
+        // The shared kit (cd-ui-kit: BarSlider, PresenceBar) draws with these tokens, never with Material itself.
+        ProvideCdTheme(materialCdTheme(), content)
+    }
+}
+
+/** The kit's design tokens taken from the current Material theme, so the kit's bars look exactly like the phone app's own. */
+@Composable
+fun materialCdTheme(): CdTheme {
+    val colours = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    // Remembered: the tokens are provided as a static composition local, so a new instance on every recomposition would redraw everything under the theme.
+    return androidx.compose.runtime.remember(colours, type) {
+        CdTheme(track = colours.surfaceContainerHigh, label = colours.onSurfaceVariant, value = colours.onSurface, body = type.bodyMedium, pill = type.labelLarge)
+    }
 }
 
 /** Material's own type scale (sizes, line heights, weights) set in Instrument Sans ([BrandFont]), the Clive typeface, so every text in the apps uses it. */

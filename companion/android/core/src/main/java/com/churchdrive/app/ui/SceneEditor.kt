@@ -1,5 +1,7 @@
 package com.churchdrive.app.ui
 
+import com.churchdrive.uikit.BarSlider
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
