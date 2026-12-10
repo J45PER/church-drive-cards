@@ -4,7 +4,7 @@ For the native `custom:church-entrance-card` on the Entrance Shelly Wall Display
 
 ## Entities and config keys (dashboard `entrance-panel`)
 
-Add the panel once (an administrator, Developer tools > Actions, or an automation), then confirm its code:
+Add the panel once, in Clive Admin > account panel > **Panels** (or as an administrator in Developer tools > Actions):
 
 ```yaml
 action: church_drive.panel_add
@@ -28,6 +28,8 @@ The ids follow from the panel id `entrance` and name "Entrance panel". Home Assi
 - **State.** The panel listens on its own microphone, so it reports what it is doing: `church_drive/panel/state` (`panel`, `state`). While Clive answers a pill or announces, the house sets `processing` and `responding` itself, and it returns to `idle` when the audio has played.
 - **Hearing him.** The panel keeps `church_drive/panel/subscribe` (`panel`) open. When Clive speaks it receives `{type: announce, announce_id, url, preannounce_url}`: the address of audio to play (relative to the house's URL), **never the words**. When it has finished it sends `church_drive/panel/spoken` (`panel`, `announce_id`). If it never does, the house stops waiting after 90 seconds.
 - **Administration.** `church_drive/panel/list|add|remove|pair|reset` (administrators), and the services `church_drive.panel_add|panel_pair|panel_remove` (administrators or automations) and `panel_reset` (anyone).
+
+Then type the 6 digits the panel shows into the same page to pair it (or use `church_drive.panel_pair`).
 
 ## House PIN
 
@@ -57,4 +59,3 @@ The helper is not exposed to Assist, Alexa or Google. Be clear about the limit: 
 ## Not done
 
 - Audio from the panel's microphone into Home Assistant's Assist pipeline through the satellite: the panel does its own listening and reports state.
-- Adding and pairing a panel from a screen in Clive Admin: use the services for now.
