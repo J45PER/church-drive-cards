@@ -182,6 +182,18 @@ from .const import (
     WS_CHATS_RATE,
     WS_CHATS_SENT,
     WS_CLIVE_DEVICES,
+    WS_PANEL_LIST,
+    WS_PANEL_ADD,
+    WS_PANEL_REMOVE,
+    WS_PANEL_PAIR,
+    WS_PANEL_RESET,
+    WS_PANEL_STATE,
+    WS_PANEL_SUBSCRIBE,
+    WS_PANEL_SPOKEN,
+    SERVICE_PANEL_ADD,
+    SERVICE_PANEL_PAIR,
+    SERVICE_PANEL_RESET,
+    SERVICE_PANEL_REMOVE,
     WS_ALARM_LIGHTS_TEST,
     WS_BLIND_SCHEDULE,
     WS_HEATING_GUARD,
@@ -272,6 +284,7 @@ from .chats import Chats
 from .edit_tasks import EditTasks
 from .access_logic import can_use, media_call, visible_media
 from .clive_devices_logic import shape_phones, shape_satellite
+from .panels import PanelError, PanelManager, get_manager as get_panels
 from .chats_logic import MAX_LIMIT as CHATS_MAX_LIMIT, RATINGS as CHAT_RATINGS
 from .activity_logic import KINDS as ACTIVITY_KINDS, MAX_LIMIT as ACTIVITY_MAX_LIMIT
 from .alarm_actor import AlarmActor
@@ -287,6 +300,8 @@ from .task_alerts_logic import LEADS
 _LOGGER = logging.getLogger(__name__)
 FRONTEND_DIR = Path(__file__).parent / "frontend"
 PLATFORMS = [Platform.SELECT, Platform.SENSOR]
+# On their own, like the conversation agent, so a fault in either can never stop the rest from loading.
+PANEL_PLATFORMS = [Platform.ASSIST_SATELLITE]
 
 SET_PALETTE_SCHEMA = vol.Schema(
     {vol.Required("key"): cv.slug, vol.Optional("name"): cv.string, vol.Optional("colours"): vol.All(cv.ensure_list, [cv.string])}
@@ -2722,6 +2737,122 @@ async def ws_chats_sent(hass: HomeAssistant, connection: websocket_api.ActiveCon
     connection.send_result(msg["id"], {"marked": await chats.async_mark_sent(msg["ids"][:200])})
 
 
+
+# ---- wall panels (panels.py)
+
+def _panels_or_error(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> PanelManager | None:
+    manager = get_panels(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_ready", "The wall panels aren't running")
+    return manager
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_PANEL_LIST})
+@websocket_api.require_admin
+@callback
+def ws_panel_list(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The wall panels, whether each is paired and connected, and its state (administrators only)."""
+    if (manager := _panels_or_error(hass, connection, msg)) is not None:
+        connection.send_result(msg["id"], {"panels": manager.listing()})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_PANEL_ADD, vol.Required("panel"): str, vol.Optional("name"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_panel_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Add a wall panel: it gets an Assist satellite, a pairing code and its own Clive agent."""
+    if (manager := _panels_or_error(hass, connection, msg)) is None:
+        return
+    try:
+        panel_id = await manager.async_add(msg["panel"], msg.get("name"))
+    except PanelError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+        return
+    connection.send_result(msg["id"], {"panel": panel_id})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_PANEL_REMOVE, vol.Required("panel"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_panel_remove(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (manager := _panels_or_error(hass, connection, msg)) is None:
+        return
+    try:
+        await manager.async_remove(msg["panel"])
+    except PanelError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+        return
+    connection.send_result(msg["id"], {})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_PANEL_PAIR, vol.Required("panel"): str, vol.Required("code"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_panel_pair(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Confirm the six digits the panel shows."""
+    if (manager := _panels_or_error(hass, connection, msg)) is None:
+        return
+    try:
+        await manager.async_pair(msg["panel"], msg["code"], connection.user.name if connection.user else None)
+    except PanelError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+        return
+    connection.send_result(msg["id"], {})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_PANEL_RESET, vol.Required("panel"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_panel_reset(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (manager := _panels_or_error(hass, connection, msg)) is None:
+        return
+    try:
+        await manager.async_reset(msg["panel"])
+    except PanelError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+        return
+    connection.send_result(msg["id"], {})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_PANEL_STATE, vol.Required("panel"): str, vol.Required("state"): str})
+@callback
+def ws_panel_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The panel says what it is doing: idle, listening, processing or responding (anyone signed in, which is the panel's own login)."""
+    if (manager := _panels_or_error(hass, connection, msg)) is None:
+        return
+    try:
+        manager.report_state(msg["panel"], msg["state"])
+    except PanelError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+        return
+    connection.send_result(msg["id"], {})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_PANEL_SUBSCRIBE, vol.Required("panel"): str})
+@callback
+def ws_panel_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The panel's open line: it is sent `{"type": "announce", "announce_id", "url", "preannounce_url"}` when Clive speaks (the address of audio, never words)."""
+    if (manager := _panels_or_error(hass, connection, msg)) is None:
+        return
+    msg_id = msg["id"]
+    try:
+        hang_up = manager.listen(msg["panel"], lambda event: connection.send_event(msg_id, event))
+    except PanelError as err:
+        connection.send_error(msg_id, err.code, str(err))
+        return
+    connection.subscriptions[msg_id] = hang_up
+    connection.send_result(msg_id)
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_PANEL_SPOKEN, vol.Required("panel"): str, vol.Required("announce_id"): str})
+@callback
+def ws_panel_spoken(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The panel has finished playing an announcement."""
+    if (manager := _panels_or_error(hass, connection, msg)) is not None:
+        manager.speak_done(msg["announce_id"])
+        connection.send_result(msg["id"], {})
+
+
 @websocket_api.websocket_command({vol.Required("type"): WS_CLIVE_DEVICES})
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -2795,6 +2926,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_shopping_split, ws_shopping_found, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_settings, ws_snap_settings_set,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
+            ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken,
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_alarm_tests, ws_alarm_tests_set,
         ):
             websocket_api.async_register_command(hass, command)
@@ -2867,6 +2999,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         data["colours"] = colours
     except Exception:  # noqa: BLE001
         _LOGGER.exception("The colour palettes couldn't load; everything uses its shipped colours")
+
+    # Wall panels: optional too, and loaded before the platforms so their entities find them.
+    panels = PanelManager(hass)
+    try:
+        await panels.async_load()
+        panels.async_start()
+        data["panels"] = panels
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("The wall panels couldn't load; the rest of the house is not affected")
 
     # The Manager website's proposals: without them the website's editors have nowhere to send changes, and nothing else is affected.
     proposals = Proposals(hass)
@@ -3514,6 +3655,52 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return {"players": shown}
 
     hass.services.async_register(DOMAIN, SERVICE_MEDIA_STATUS, media_status, supports_response=SupportsResponse.ONLY)
+
+    def _panel_manager() -> PanelManager:
+        manager = get_panels(hass)
+        if manager is None:
+            raise ServiceValidationError("The wall panels aren't running")
+        return manager
+
+    async def _admin_or_nobody(call: ServiceCall) -> str | None:
+        """Adding, confirming or removing a panel is for an administrator (or an automation, which has nobody behind it). Returns who."""
+        user = await hass.auth.async_get_user(call.context.user_id) if call.context.user_id else None
+        if user is not None and not user.is_admin:
+            raise HomeAssistantError("Only an administrator can do this")
+        return user.name if user else None
+
+    async def panel_add(call: ServiceCall) -> ServiceResponse:
+        await _admin_or_nobody(call)
+        try:
+            return {"panel": await _panel_manager().async_add(call.data["panel"], call.data.get("name"))}
+        except PanelError as err:
+            raise ServiceValidationError(str(err)) from err
+
+    async def panel_pair(call: ServiceCall) -> None:
+        who = await _admin_or_nobody(call)
+        try:
+            await _panel_manager().async_pair(call.data["panel"], call.data["code"], who)
+        except PanelError as err:
+            raise ServiceValidationError(str(err)) from err
+
+    async def panel_reset(call: ServiceCall) -> None:
+        """Anyone can reset (it is the panel's own Pair or reset sheet that calls it): it only unpairs, and an administrator has to confirm the new code."""
+        try:
+            await _panel_manager().async_reset(call.data["panel"])
+        except PanelError as err:
+            raise ServiceValidationError(str(err)) from err
+
+    async def panel_remove(call: ServiceCall) -> None:
+        await _admin_or_nobody(call)
+        try:
+            await _panel_manager().async_remove(call.data["panel"])
+        except PanelError as err:
+            raise ServiceValidationError(str(err)) from err
+
+    hass.services.async_register(DOMAIN, SERVICE_PANEL_ADD, panel_add, schema=vol.Schema({vol.Required("panel"): cv.string, vol.Optional("name"): cv.string}), supports_response=SupportsResponse.OPTIONAL)
+    hass.services.async_register(DOMAIN, SERVICE_PANEL_PAIR, panel_pair, schema=vol.Schema({vol.Required("panel"): cv.string, vol.Required("code"): cv.string}))
+    hass.services.async_register(DOMAIN, SERVICE_PANEL_RESET, panel_reset, schema=vol.Schema({vol.Required("panel"): cv.string}))
+    hass.services.async_register(DOMAIN, SERVICE_PANEL_REMOVE, panel_remove, schema=vol.Schema({vol.Required("panel"): cv.string}))
     entry.async_on_unload(entry.add_update_listener(_options_updated))
 
     async def start(_event: Event | None = None) -> None:
@@ -3524,6 +3711,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await hass.config_entries.async_forward_entry_setups(entry, [Platform.CONVERSATION])
         except Exception:  # noqa: BLE001
             _LOGGER.warning("Clive's conversation agent could not be set up", exc_info=True)
+        try:
+            await hass.config_entries.async_forward_entry_setups(entry, PANEL_PLATFORMS)
+        except Exception:  # noqa: BLE001
+            _LOGGER.warning("The wall panels' Assist satellites could not be set up", exc_info=True)
         await sync_scenes()
 
     if hass.state is CoreState.running:
@@ -3547,6 +3738,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.services.async_remove(DOMAIN, SERVICE_CANCEL_SCHEDULE)
     hass.services.async_remove(DOMAIN, SERVICE_MEDIA_CONTROL)
     hass.services.async_remove(DOMAIN, SERVICE_MEDIA_STATUS)
+    for service in (SERVICE_PANEL_ADD, SERVICE_PANEL_PAIR, SERVICE_PANEL_RESET, SERVICE_PANEL_REMOVE):
+        hass.services.async_remove(DOMAIN, service)
+    if (panels := get_panels(hass)) is not None:
+        panels.async_stop()
     hass.services.async_remove(DOMAIN, SERVICE_HEALTH_FIX)
     hass.services.async_remove(DOMAIN, SERVICE_LOG_LOGO_REQUEST)
     hass.services.async_remove(DOMAIN, SERVICE_SET_PALETTE)
@@ -3562,6 +3757,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     url = hass.data.get(DOMAIN, {}).get("cards_url")
     if url:
         remove_extra_js_url(hass, url)
+    try:
+        await hass.config_entries.async_unload_platforms(entry, PANEL_PLATFORMS)
+    except Exception:  # noqa: BLE001
+        _LOGGER.debug("The wall panels' satellites were not loaded", exc_info=True)
     try:
         await hass.config_entries.async_unload_platforms(entry, [Platform.CONVERSATION])
     except Exception:  # noqa: BLE001

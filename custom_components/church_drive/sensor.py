@@ -15,6 +15,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 from homeassistant.components.sensor import SensorEntity
@@ -27,6 +28,7 @@ from .const import CONF_ASSISTANT_NAME, DEFAULT_ASSISTANT_NAME, DOMAIN, SIGNAL_H
 from .colours import SIGNAL_COLOURS
 from .proposals import SIGNAL_PROPOSALS
 from .people import SIGNAL_PEOPLE
+from .panels import SIGNAL_PANEL_ADDED, PanelManager, get_manager, panel_signal
 
 
 async def async_setup_entry(
@@ -42,6 +44,60 @@ async def async_setup_entry(
     if hass.data[DOMAIN].get("proposals") is not None:
         entities.append(ProposalsSensor(hass))
     async_add_entities(entities)
+    _add_panel_codes(hass, entry, async_add_entities)
+
+
+def _add_panel_codes(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
+    """Each wall panel's pairing code, now and as panels are added."""
+    manager = get_manager(hass)
+    if manager is None:
+        return
+    known: set[str] = set()
+
+    @callback
+    def add(panel_id: str) -> None:
+        if panel_id not in known and manager.exists(panel_id):
+            known.add(panel_id)
+            async_add_entities([PanelPairingCode(manager, panel_id)])
+
+    for panel_id in manager.ids():
+        add(panel_id)
+    entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_PANEL_ADDED, add))
+
+
+class PanelPairingCode(SensorEntity):
+    """The six digits a wall panel shows on its Pair or reset sheet (the panel's card reads this, config key `pairing_code_entity`).
+
+    It changes every ten minutes, after a reset and after it has been used. An administrator types it into Clive Admin to confirm the panel in front of them.
+    """
+
+    _attr_should_poll = False
+    _attr_has_entity_name = True
+    _attr_name = "Pairing code"
+    _attr_icon = "mdi:shield-key"
+
+    def __init__(self, manager: PanelManager, panel_id: str) -> None:
+        self._manager = manager
+        self._panel = panel_id
+        self._attr_unique_id = f"{panel_id}_pairing_code"
+        self._attr_device_info = manager.device_info(panel_id)
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(async_dispatcher_connect(self.hass, panel_signal(self._panel), self.async_write_ha_state))
+
+    @property
+    def available(self) -> bool:
+        return self._manager.exists(self._panel)
+
+    @property
+    def native_value(self) -> str | None:
+        code = self._manager.code(self._panel)
+        return code[0] if code else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        code = self._manager.code(self._panel)
+        return {"panel": self._panel, "paired": self._manager.paired(self._panel), "expires": datetime.fromtimestamp(code[1], timezone.utc).isoformat() if code else None}
 
 
 class AssistantSensor(SensorEntity):

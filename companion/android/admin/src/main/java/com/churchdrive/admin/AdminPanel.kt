@@ -92,6 +92,13 @@ fun AdminPanel(panel: String?, onPanel: (String?) -> Unit, vm: AdminModel, acryl
             "savedcolours" -> SidebarSubPage("Saved colours", { onPanel(back(which)) }) {
                 com.churchdrive.app.ui.SavedColoursPage()
             }
+            "panels" -> SidebarSubPage("Panels", { onPanel(back(which)) }) {
+                if (vm.isAdmin) PanelsPage(vm.api)
+            }
+            "housepin" -> SidebarSubPage("House PIN", { onPanel(back(which)) }) {
+                // Only an administrator gets here (Clive Admin is for them), and the helper's value is only ever a hash.
+                if (vm.isAdmin) HousePinPage(vm.entities, vm.call)
+            }
             "heating" -> SidebarSubPage("Heating", { onPanel(back(which)) }) {
                 com.churchdrive.app.ui.HeatingAccessPage()
             }
@@ -148,6 +155,14 @@ private fun AccountPage(vm: AdminModel, onClose: () -> Unit, onOpen: (String) ->
             )
         }
         PanelCard {
+            if (vm.isAdmin) PanelRow(
+                CdVectors.Info, "Panels", "Add the entrance panel, pair it with the code it shows, reset it",
+                onClick = { onOpen("panels") }, leading = { com.churchdrive.app.ui.HaIcon("cd:device-screen", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
+            )
+            if (vm.isAdmin) PanelRow(
+                CdVectors.Info, "House PIN", "The 6 digit PIN the entrance panel asks for. Only a hash is kept",
+                onClick = { onOpen("housepin") }, leading = { com.churchdrive.app.ui.HaIcon("cd:lock", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
+            )
             PanelRow(
                 CdVectors.Info, "Colour palettes", "Every palette as the house has it. View only: change them on the website",
                 onClick = { onOpen("colours") }, leading = { Icon(painterResource(R.drawable.mdi_palette), contentDescription = null) },

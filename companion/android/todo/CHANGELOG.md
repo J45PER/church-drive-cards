@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.223.0
+
+- No change to this app (shared code).
+
 ## 0.222.0
 
 - **Unknown barcode: take a photo first.** When Clive doesn't know a barcode, the sheet now offers **Take a photo of it** (the camera opens on Product mode) with **Type the name instead** underneath. Clive reads the product from the photo and remembers it under that barcode, so the next scan is instant. If the photo can't be read, the same choice comes back.
