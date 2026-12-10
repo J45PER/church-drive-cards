@@ -19,6 +19,7 @@ data: { panel: entrance, name: Entrance panel }
 | `reset_action` | `action: perform-action`, `perform_action: script.turn_on`, `target: { entity_id: script.entrance_panel_reset }` | Runs `church_drive.panel_reset` for the panel (`ha/entrance-panel-reset.yaml`). |
 | night mode | `input_boolean.night_mode` | On 23:30 to 06:00 (`automation.clive_night_mode`, `ha/clive-night-mode.yaml`). |
 | house PIN | `input_text.house_pin_hash` | The PIN's hash. See below. |
+| PIN reminder | `input_text.house_pin_reminder` | The PIN encrypted by Clive Admin (AES-256-GCM), `aesgcm$<iv b64>$<ciphertext b64>`. Key: `church_drive/pin/key` (admins only), kept in `.storage/church_drive.pin_key`. Admins' phones show it for 15 s. |
 
 The ids follow from the panel id `entrance` and name "Entrance panel". Home Assistant makes them from the device name: if the panel is added under another id or name, read the real ones in Settings > Devices.
 
