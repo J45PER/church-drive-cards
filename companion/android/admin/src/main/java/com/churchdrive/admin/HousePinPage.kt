@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +21,9 @@ import androidx.compose.ui.unit.dp
 import com.churchdrive.app.ha.CallService
 import com.churchdrive.app.ha.EntityState
 import com.churchdrive.app.ui.PanelCard
+import com.churchdrive.app.ui.Tone
+import com.churchdrive.app.ui.WashField
+import com.churchdrive.app.ui.toneColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -59,17 +61,16 @@ fun HousePinPage(entities: Map<String, EntityState>, call: CallService) {
                 },
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedTextField(
-                value = pin, onValueChange = { pin = it.take(HousePin.DIGITS); message = null }, label = { Text("New PIN (6 digits)") },
-                singleLine = true, visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth(),
+            WashField(
+                pin, { pin = it.take(HousePin.DIGITS); message = null }, "New PIN (6 digits)", toneColors(Tone.Grey),
+                visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
             )
-            OutlinedTextField(
-                value = again, onValueChange = { again = it.take(HousePin.DIGITS); message = null }, label = { Text("Type it again") },
-                singleLine = true, visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth(),
-                isError = problem != null, supportingText = problem?.let { { Text(it) } },
+            WashField(
+                again, { again = it.take(HousePin.DIGITS); message = null }, "Type it again", toneColors(Tone.Grey),
+                visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                isError = problem != null,
             )
+            problem?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
             Button(
                 enabled = ready,
                 onClick = {

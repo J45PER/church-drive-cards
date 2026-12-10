@@ -9,7 +9,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +22,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.churchdrive.app.ui.HaApi
 import com.churchdrive.app.ui.PanelCard
+import com.churchdrive.app.ui.Tone
+import com.churchdrive.app.ui.WashField
+import com.churchdrive.app.ui.toneColors
 import com.churchdrive.app.ui.ask
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -70,7 +72,7 @@ fun PanelsPage(api: HaApi) {
         PanelCard {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Add a panel", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(value = name, onValueChange = { name = it.take(40) }, label = { Text("Name, e.g. Entrance panel") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                WashField(name, { name = it.take(40) }, "Name, e.g. Entrance panel", toneColors(Tone.Grey))
                 val id = PanelsData.idFor(name)
                 Button(enabled = id != null, onClick = { run("church_drive/panel/add", JSONObject().put("panel", id).put("name", name.trim()), "Added. Now type the code the panel shows."); name = "" }) { Text("Add") }
             }
@@ -89,9 +91,9 @@ private fun PanelCardFor(p: PanelInfo, run: (String, JSONObject, String) -> Unit
             Text(p.name, style = MaterialTheme.typography.titleMedium)
             Text(PanelsData.statusLine(p), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (!p.paired) {
-                OutlinedTextField(
-                    value = code, onValueChange = { code = it.filter { c -> c in '0'..'9' }.take(6) }, label = { Text("Code on the panel") }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth(),
+                WashField(
+                    code, { code = it.filter { c -> c in '0'..'9' }.take(6) }, "Code on the panel", toneColors(Tone.Grey),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 )
                 Button(enabled = PanelsData.isCode(code), onClick = { run("church_drive/panel/pair", JSONObject().put("panel", p.id).put("code", code), "Paired."); code = "" }) { Text("Pair") }
             }
