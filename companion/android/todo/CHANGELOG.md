@@ -6,6 +6,7 @@ Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newe
 ## 0.222.0
 
 - **Unknown barcode: take a photo first.** When Clive doesn't know a barcode, the sheet now offers **Take a photo of it** (the camera opens on Product mode) with **Type the name instead** underneath. Clive reads the product from the photo and remembers it under that barcode, so the next scan is instant. If the photo can't be read, the same choice comes back.
+- **Ticking is for Shopping mode.** The Shopping tab's main list no longer has tick boxes or Bought / Not available: it is for adding and editing (the pencil). Items are ticked off in Shopping mode, started by the new always-there **Shopping mode** button at the top of the tab (or from Home when someone is at a shop). The walk-through says so.
 
 ## 0.221.1
 
