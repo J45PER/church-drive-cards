@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 0.224.0
+
+- No change in this app (Clive Admin's House PIN page is now behind the phone's fingerprint or screen lock).
+
 ## 0.223.0
 
 - No change to this app (shared code).

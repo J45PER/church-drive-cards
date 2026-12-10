@@ -1,7 +1,6 @@
 package com.churchdrive.admin
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import com.churchdrive.app.ui.BrandSplash
 import com.churchdrive.app.ui.ChurchDriveTheme
 import com.churchdrive.app.ui.LogoKind
@@ -28,7 +28,7 @@ import com.churchdrive.app.ui.LogoMorph
 import com.churchdrive.app.ui.SignInForm
 
 /** Clive Admin: the administrators' app. Sign in with the Home Assistant login, then the admin pages. */
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private val vm: AdminModel by viewModels()
     private var showingCrash = false
 
