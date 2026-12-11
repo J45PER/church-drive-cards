@@ -4,7 +4,7 @@ For the native `custom:church-entrance-card` on the Entrance Shelly Wall Display
 
 ## Entities and config keys (dashboard `entrance-panel`)
 
-Add the panel once, in the **Satellites app > Add** tab (administrators only): scan the QR code the panel shows, like any other Clive device, and it is added and paired in one go. The **Panels** tab then manages panels that exist (status, pair by code, reset, remove). Or, as an administrator, in Developer tools > Actions:
+Add the panel once, in the **Satellites app > Add** tab (anyone signed in can add and pair): scan the QR code the panel shows, like any other Clive device, and it is added and paired in one go. The **Panels** tab then manages panels that exist (status, pair by code, reset, remove). Or, as an administrator, in Developer tools > Actions:
 
 ```yaml
 action: church_drive.panel_add
@@ -25,10 +25,10 @@ The ids follow from the panel id `entrance` and name "Entrance panel". Home Assi
 
 ## How the panel talks to the house
 
-- **Pairing.** The panel shows the code from the sensor, and **the same code as a QR code** for the Satellites app (Panels tab) to scan: `clive://pair?kind=panel&d=<panel id>&t=<6 digits>` (e.g. `clive://pair?kind=panel&d=entrance&t=482913`). The Add tab adds the panel if it isn't there yet (`church_drive/panel/add`) and pairs it (`church_drive/panel/pair`); it sends no Wi-Fi, since the panel is already on the network. The panel app (its own repository) must draw this QR; the Panels tab can also pair a listed panel by typing the code. An administrator confirms it: `church_drive.panel_pair` (`panel`, `code`), or the websocket command `church_drive/panel/pair`. Five wrong codes lock it for 5 minutes. Until paired, nothing is spoken and state reports are refused. Reset (`church_drive.panel_reset`, anyone) unpairs and shows a new code.
+- **Pairing.** The panel shows the code from the sensor, and **the same code as a QR code** for the Satellites app (Panels tab) to scan: `clive://pair?kind=panel&d=<panel id>&t=<6 digits>` (e.g. `clive://pair?kind=panel&d=entrance&t=482913`). The Add tab adds the panel if it isn't there yet (`church_drive/panel/add`) and pairs it (`church_drive/panel/pair`); it sends no Wi-Fi, since the panel is already on the network. The panel app (its own repository) must draw this QR; the Panels tab can also pair a listed panel by typing the code. Anyone signed in can pair it with the websocket command `church_drive/panel/pair`, or an administrator or automation with `church_drive.panel_pair` (`panel`, `code`). Five wrong codes lock it for 5 minutes. Until paired, nothing is spoken and state reports are refused. Reset (`church_drive.panel_reset`, anyone) unpairs and shows a new code.
 - **State.** The panel listens on its own microphone, so it reports what it is doing: `church_drive/panel/state` (`panel`, `state`). While Clive answers a pill or announces, the house sets `processing` and `responding` itself, and it returns to `idle` when the audio has played.
 - **Hearing him.** The panel keeps `church_drive/panel/subscribe` (`panel`) open. When Clive speaks it receives `{type: announce, announce_id, url, preannounce_url}`: the address of audio to play (relative to the house's URL), **never the words**. When it has finished it sends `church_drive/panel/spoken` (`panel`, `announce_id`). If it never does, the house stops waiting after 90 seconds.
-- **Administration.** `church_drive/panel/list|add|remove|pair|reset` (administrators), and the services `church_drive.panel_add|panel_pair|panel_remove` (administrators or automations) and `panel_reset` (anyone).
+- **Administration.** `church_drive/panel/list|add|pair` (anyone signed in: setting up) and `panel/remove|reset` (administrators), and the services `church_drive.panel_add|panel_pair|panel_remove` (administrators or automations) and `panel_reset` (anyone).
 
 Pair by scanning the panel's QR code on the Add tab (or type the 6 digits it shows on the Panels tab), or use `church_drive.panel_pair`.
 
