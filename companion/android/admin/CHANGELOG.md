@@ -20,13 +20,13 @@
 
 - Shared Clive icons: wheelie bin, food caddy and sparkles added.
 
-## 0.226.0
-
-- No change to this app (shared code).
-
 ## 1.0.0
 
 - Version 1.0: feature complete. The apps now have their own version, separate from Home Assistant's. No change to how this app works.
+
+## 0.226.0
+
+- No change to this app (shared code).
 
 ## 0.225.0
 
