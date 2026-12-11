@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 1.7.2
+
+No change in this app.
+
 ## 1.7.1
 
 No change in this app.

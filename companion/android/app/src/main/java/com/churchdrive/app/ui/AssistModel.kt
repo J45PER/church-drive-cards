@@ -244,6 +244,9 @@ class AssistModel(private val context: Context, private val api: HaApi, private 
         stopVoiceRun()
         // A timer or an alarm is set right here on the phone (it rings from the phone, with or without the house); the house is told afterwards.
         ClockText.parse(sentence)?.let { request ->
+            // What was being heard (the faded line) is done with: left up, its last words showed as a second bubble from the person.
+            partial = ""
+            notice = ""
             messages += AssistMessage(true, sentence)
             val reply = com.churchdrive.app.house.ClockRinger.reply(context, request)
             messages += AssistMessage(false, reply.speech, reply.card?.let { AssistantShow(null, null, null, it) })

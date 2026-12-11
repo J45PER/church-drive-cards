@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 1.7.2
+
+A timer or alarm asked for by voice no longer leaves a second, faded speech bubble from you (the last words Clive was still hearing).
+
 ## 1.7.1
 
 A cancelled timer or alarm now stops in Clive's chat: its card turns to Cancelled, and a minute added to a timer moves the card's end.
