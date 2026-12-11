@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 1.2.0
+
+- A notice (that you can close) if this app and the house's Home Assistant versions are too far apart.
+
 ## 1.1.0
 
 - Shared Clive icons: wheelie bin, food caddy and sparkles added.

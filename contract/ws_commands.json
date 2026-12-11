@@ -1,0 +1,954 @@
+{
+ "church_drive/activity": {
+  "optional": [
+   "end",
+   "kinds",
+   "limit",
+   "offset",
+   "since",
+   "start",
+   "until",
+   "who"
+  ],
+  "required": []
+ },
+ "church_drive/airer": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/airer/answer": {
+  "optional": [],
+  "required": [
+   "minutes"
+  ]
+ },
+ "church_drive/airer/dismiss": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/airer/duration": {
+  "optional": [],
+  "required": [
+   "minutes"
+  ]
+ },
+ "church_drive/airer/reset_cooldown": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/airer/set": {
+  "optional": [
+   "ask",
+   "cheap",
+   "daily",
+   "dropout",
+   "limit",
+   "not_heating",
+   "time"
+  ],
+  "required": []
+ },
+ "church_drive/airer/start": {
+  "optional": [
+   "minutes",
+   "normal_ok",
+   "wait_cheap"
+  ],
+  "required": []
+ },
+ "church_drive/airer/stop": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/alarm_lights": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/alarm_lights/set": {
+  "optional": [
+   "blue_seconds",
+   "constant",
+   "enabled",
+   "green_seconds",
+   "lux",
+   "method",
+   "pulse_ms",
+   "rule",
+   "sensors",
+   "strobe"
+  ],
+  "required": []
+ },
+ "church_drive/alarm_lights/stop": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/alarm_lights/test": {
+  "optional": [
+   "seconds",
+   "when"
+  ],
+  "required": [
+   "test"
+  ]
+ },
+ "church_drive/alarm_tests": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/alarm_tests/set": {
+  "optional": [
+   "day",
+   "enabled",
+   "time"
+  ],
+  "required": [
+   "kind"
+  ]
+ },
+ "church_drive/approvals": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/approvals/answer": {
+  "optional": [],
+  "required": [
+   "approve",
+   "id"
+  ]
+ },
+ "church_drive/approvals/cancel": {
+  "optional": [],
+  "required": [
+   "id"
+  ]
+ },
+ "church_drive/approvals/gate": {
+  "optional": [],
+  "required": [
+   "entities"
+  ]
+ },
+ "church_drive/approvals/request": {
+  "optional": [],
+  "required": [
+   "data",
+   "domain",
+   "service"
+  ]
+ },
+ "church_drive/approvals/set": {
+  "optional": [
+   "kinds",
+   "minutes"
+  ],
+  "required": []
+ },
+ "church_drive/assist/info": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/bins": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/bins/lookup": {
+  "optional": [],
+  "required": [
+   "uprn"
+  ]
+ },
+ "church_drive/bins/photo": {
+  "optional": [],
+  "required": [
+   "image"
+  ]
+ },
+ "church_drive/bins/save": {
+  "optional": [
+   "hour",
+   "uprn"
+  ],
+  "required": [
+   "collections"
+  ]
+ },
+ "church_drive/blind_schedule": {
+  "optional": [],
+  "required": [
+   "entity"
+  ]
+ },
+ "church_drive/blind_schedule/set": {
+  "optional": [
+   "enabled",
+   "schedules"
+  ],
+  "required": [
+   "entity"
+  ]
+ },
+ "church_drive/camera/alerts/set": {
+  "optional": [],
+  "required": [
+   "cam",
+   "mode",
+   "on"
+  ]
+ },
+ "church_drive/camera/events": {
+  "optional": [],
+  "required": [
+   "camera"
+  ]
+ },
+ "church_drive/camera/links": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/camera/links/set": {
+  "optional": [
+   "cams",
+   "secs"
+  ],
+  "required": [
+   "mode",
+   "trigger"
+  ]
+ },
+ "church_drive/camera/settings": {
+  "optional": [
+   "cooldown",
+   "folder",
+   "keep_days",
+   "max_gb",
+   "snapshot_battery_minutes",
+   "snapshot_minutes"
+  ],
+  "required": []
+ },
+ "church_drive/chats": {
+  "optional": [
+   "limit",
+   "mark",
+   "offset",
+   "since",
+   "until"
+  ],
+  "required": []
+ },
+ "church_drive/chats/rate": {
+  "optional": [
+   "note",
+   "rating"
+  ],
+  "required": [
+   "id"
+  ]
+ },
+ "church_drive/chats/sent": {
+  "optional": [],
+  "required": [
+   "ids"
+  ]
+ },
+ "church_drive/clive/devices": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/colours": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/colours/set": {
+  "optional": [],
+  "required": [
+   "palettes"
+  ]
+ },
+ "church_drive/compat": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/heating_guard": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/heating_guard/reason": {
+  "optional": [
+   "mode",
+   "target"
+  ],
+  "required": [
+   "action",
+   "reason",
+   "zone"
+  ]
+ },
+ "church_drive/heating_guard/set_off": {
+  "optional": [],
+  "required": [
+   "allowed",
+   "person"
+  ]
+ },
+ "church_drive/house_check": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/house_check/run": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/hybrid/delete": {
+  "optional": [],
+  "required": [
+   "hybrid_id"
+  ]
+ },
+ "church_drive/hybrid/save": {
+  "optional": [],
+  "required": [
+   "hybrid"
+  ]
+ },
+ "church_drive/hybrids": {
+  "optional": [
+   "target"
+  ],
+  "required": []
+ },
+ "church_drive/icons": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/icons/set": {
+  "optional": [
+   "icon"
+  ],
+  "required": [
+   "group",
+   "key"
+  ]
+ },
+ "church_drive/inbox": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/inbox/confirm": {
+  "optional": [
+   "shopping",
+   "tasks"
+  ],
+  "required": [
+   "batch"
+  ]
+ },
+ "church_drive/inbox/dismiss": {
+  "optional": [],
+  "required": [
+   "batch"
+  ]
+ },
+ "church_drive/inbox/submit": {
+  "optional": [
+   "auto_add",
+   "source"
+  ],
+  "required": [
+   "text"
+  ]
+ },
+ "church_drive/layout": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/layout/set": {
+  "optional": [],
+  "required": [
+   "layout"
+  ]
+ },
+ "church_drive/library": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/light_role/set": {
+  "optional": [],
+  "required": [
+   "entity_id",
+   "role"
+  ]
+ },
+ "church_drive/light_scenes": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/light_scenes/set": {
+  "optional": [],
+  "required": [
+   "hidden",
+   "light"
+  ]
+ },
+ "church_drive/lux_history": {
+  "optional": [
+   "lights"
+  ],
+  "required": [
+   "sensors"
+  ]
+ },
+ "church_drive/manager/design": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/manager/groups/set": {
+  "optional": [],
+  "required": [
+   "groups"
+  ]
+ },
+ "church_drive/manager/proposals": {
+  "optional": [
+   "status"
+  ],
+  "required": []
+ },
+ "church_drive/manager/propose": {
+  "optional": [
+   "change",
+   "note",
+   "restore",
+   "urgent"
+  ],
+  "required": [
+   "kind"
+  ]
+ },
+ "church_drive/manager/resolve": {
+  "optional": [
+   "reason"
+  ],
+  "required": [
+   "id",
+   "outcome"
+  ]
+ },
+ "church_drive/manager/versions": {
+  "optional": [],
+  "required": [
+   "kind"
+  ]
+ },
+ "church_drive/manager/whoami": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/maps": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/maps/search": {
+  "optional": [
+   "anywhere"
+  ],
+  "required": [
+   "query"
+  ]
+ },
+ "church_drive/notices/missed": {
+  "optional": [
+   "since"
+  ],
+  "required": []
+ },
+ "church_drive/panel/add": {
+  "optional": [
+   "name"
+  ],
+  "required": [
+   "panel"
+  ]
+ },
+ "church_drive/panel/list": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/panel/pair": {
+  "optional": [],
+  "required": [
+   "code",
+   "panel"
+  ]
+ },
+ "church_drive/panel/remove": {
+  "optional": [],
+  "required": [
+   "panel"
+  ]
+ },
+ "church_drive/panel/reset": {
+  "optional": [],
+  "required": [
+   "panel"
+  ]
+ },
+ "church_drive/panel/spoken": {
+  "optional": [],
+  "required": [
+   "announce_id",
+   "panel"
+  ]
+ },
+ "church_drive/panel/state": {
+  "optional": [],
+  "required": [
+   "panel",
+   "state"
+  ]
+ },
+ "church_drive/panel/subscribe": {
+  "optional": [],
+  "required": [
+   "panel"
+  ]
+ },
+ "church_drive/people": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/people/access": {
+  "optional": [],
+  "required": [
+   "key",
+   "people"
+  ]
+ },
+ "church_drive/people/assign": {
+  "optional": [
+   "person"
+  ],
+  "required": [
+   "kind",
+   "on"
+  ]
+ },
+ "church_drive/people/cars": {
+  "optional": [],
+  "required": [
+   "cars",
+   "person"
+  ]
+ },
+ "church_drive/people/icon": {
+  "optional": [
+   "icon"
+  ],
+  "required": [
+   "kind"
+  ]
+ },
+ "church_drive/people/main_phone": {
+  "optional": [
+   "person"
+  ],
+  "required": [
+   "on",
+   "service"
+  ]
+ },
+ "church_drive/people/mine": {
+  "optional": [],
+  "required": [
+   "kind",
+   "on"
+  ]
+ },
+ "church_drive/people/phone": {
+  "optional": [],
+  "required": [
+   "on",
+   "person",
+   "service"
+  ]
+ },
+ "church_drive/people/places": {
+  "optional": [],
+  "required": [
+   "person",
+   "places"
+  ]
+ },
+ "church_drive/people/settings": {
+  "optional": [],
+  "required": [
+   "stale_hours"
+  ]
+ },
+ "church_drive/people/tracking": {
+  "optional": [],
+  "required": [
+   "on",
+   "person",
+   "tracker"
+  ]
+ },
+ "church_drive/pin/key": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/presence": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/purifier_display": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/purifier_display/set": {
+  "optional": [
+   "enabled",
+   "entity",
+   "modes"
+  ],
+  "required": []
+ },
+ "church_drive/purifier_schedule": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/purifier_schedule/set": {
+  "optional": [
+   "enabled",
+   "entity",
+   "schedules"
+  ],
+  "required": []
+ },
+ "church_drive/reminders": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/reminders/set": {
+  "optional": [
+   "who",
+   "zone"
+  ],
+  "required": [
+   "list",
+   "uid"
+  ]
+ },
+ "church_drive/routines": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/routines/delete": {
+  "optional": [],
+  "required": [
+   "routine_id"
+  ]
+ },
+ "church_drive/routines/set": {
+  "optional": [
+   "action",
+   "enabled",
+   "entities",
+   "name",
+   "routine_id",
+   "value",
+   "when"
+  ],
+  "required": []
+ },
+ "church_drive/saved_colours": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/saved_colours/set": {
+  "optional": [],
+  "required": [
+   "colours"
+  ]
+ },
+ "church_drive/scene/delete": {
+  "optional": [],
+  "required": [
+   "key"
+  ]
+ },
+ "church_drive/scene/look": {
+  "optional": [
+   "icon",
+   "ink"
+  ],
+  "required": [
+   "key"
+  ]
+ },
+ "church_drive/scene/preview": {
+  "optional": [],
+  "required": [
+   "entity_id",
+   "scene"
+  ]
+ },
+ "church_drive/scene/save": {
+  "optional": [],
+  "required": [
+   "scene"
+  ]
+ },
+ "church_drive/schedules": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/sensor_actions": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/sensor_actions/delete": {
+  "optional": [],
+  "required": [
+   "action_id"
+  ]
+ },
+ "church_drive/sensor_actions/set": {
+  "optional": [
+   "action_id",
+   "dark_lux",
+   "dim_pct",
+   "dim_warning",
+   "enabled",
+   "lights",
+   "lux_sensor",
+   "lux_sensors",
+   "name",
+   "off_action",
+   "off_delay",
+   "off_if_on",
+   "on_action",
+   "only_dark",
+   "pct",
+   "scene",
+   "sensor",
+   "sensors",
+   "slots",
+   "window"
+  ],
+  "required": []
+ },
+ "church_drive/shopping": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/shopping/add": {
+  "optional": [],
+  "required": [
+   "items",
+   "list"
+  ]
+ },
+ "church_drive/shopping/create": {
+  "optional": [
+   "date",
+   "include_missed",
+   "items",
+   "kind",
+   "name",
+   "ordered",
+   "people",
+   "places",
+   "time"
+  ],
+  "required": []
+ },
+ "church_drive/shopping/delete": {
+  "optional": [],
+  "required": [
+   "list"
+  ]
+ },
+ "church_drive/shopping/dismiss": {
+  "optional": [],
+  "required": [
+   "text"
+  ]
+ },
+ "church_drive/shopping/fields": {
+  "optional": [
+   "cat",
+   "got",
+   "note",
+   "pack",
+   "qty"
+  ],
+  "required": [
+   "item",
+   "list"
+  ]
+ },
+ "church_drive/shopping/finish": {
+  "optional": [
+   "drop"
+  ],
+  "required": [
+   "list"
+  ]
+ },
+ "church_drive/shopping/found": {
+  "optional": [],
+  "required": [
+   "list",
+   "text"
+  ]
+ },
+ "church_drive/shopping/import": {
+  "optional": [
+   "name",
+   "people"
+  ],
+  "required": []
+ },
+ "church_drive/shopping/item": {
+  "optional": [],
+  "required": [
+   "item",
+   "list",
+   "status"
+  ]
+ },
+ "church_drive/shopping/now": {
+  "optional": [
+   "place"
+  ],
+  "required": [
+   "on"
+  ]
+ },
+ "church_drive/shopping/offer": {
+  "optional": [],
+  "required": [
+   "accept"
+  ]
+ },
+ "church_drive/shopping/rename": {
+  "optional": [],
+  "required": [
+   "item",
+   "list",
+   "text"
+  ]
+ },
+ "church_drive/shopping/split": {
+  "optional": [],
+  "required": [
+   "item",
+   "list"
+  ]
+ },
+ "church_drive/shopping/update": {
+  "optional": [
+   "date",
+   "name",
+   "ordered",
+   "people",
+   "places",
+   "time"
+  ],
+  "required": [
+   "list"
+  ]
+ },
+ "church_drive/snap/add": {
+  "optional": [
+   "list",
+   "new_list"
+  ],
+  "required": [
+   "items"
+  ]
+ },
+ "church_drive/snap/barcode": {
+  "optional": [],
+  "required": [
+   "code"
+  ]
+ },
+ "church_drive/snap/fix": {
+  "optional": [],
+  "required": [
+   "ean",
+   "name"
+  ]
+ },
+ "church_drive/snap/photo": {
+  "optional": [
+   "ean"
+  ],
+  "required": [
+   "image",
+   "mode"
+  ]
+ },
+ "church_drive/snap/settings": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/snap/settings/set": {
+  "optional": [
+   "ai_entity",
+   "keep_days",
+   "pack_sure",
+   "sources",
+   "sure"
+  ],
+  "required": []
+ },
+ "church_drive/subscribe": {
+  "optional": [],
+  "required": [
+   "event_type"
+  ]
+ },
+ "church_drive/task_alerts": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/task_alerts/set": {
+  "optional": [
+   "lead"
+  ],
+  "required": [
+   "list",
+   "uid"
+  ]
+ },
+ "church_drive/tasks/confirm_off": {
+  "optional": [],
+  "required": [
+   "item"
+  ]
+ },
+ "church_drive/tasks/recheck": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/upcoming": {
+  "optional": [
+   "days"
+  ],
+  "required": []
+ },
+ "church_drive/watch": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/watch/set": {
+  "optional": [],
+  "required": [
+   "config"
+  ]
+ }
+}

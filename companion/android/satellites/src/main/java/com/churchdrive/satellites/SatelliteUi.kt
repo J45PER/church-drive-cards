@@ -153,6 +153,7 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
         Box(Modifier.fillMaxSize().acrylicBehind(acrylic)) {
         Column(Modifier.fillMaxSize().padding(padding.withoutBottom()).verticalScroll(pageScroll).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
             com.churchdrive.app.ui.UpdateNotice(BuildConfig.PLAY, vm.updateAvailable, com.churchdrive.app.UpdateCheck.SATELLITES_APK_URL, "Church Drive Satellites")
+            com.churchdrive.app.ui.CompatNotice(vm.api, BuildConfig.VERSION_NAME, "Church Drive Satellites")
             if (tab == 0) SatelliteList(vm) else AddPage(vm)
             androidx.compose.foundation.layout.Spacer(Modifier.height(padding.calculateBottomPadding()))
         }

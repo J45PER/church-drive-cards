@@ -78,7 +78,7 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
         onDead = { if (signedIn) connect() },
     )
     fun onBackground() = freshness.onBackground()
-    private val api = client.asApi()
+    val api = client.asApi()
     /** The house line, for the full-page shopping list the trips open into. */
     val haApi get() = api
 

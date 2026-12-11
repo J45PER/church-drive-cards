@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 1.2.0
+
+- A notice (that you can close) if this app and the house's Home Assistant versions are too far apart.
+
 ## 1.1.0
 
 - Bins are on the Cleaning tab in Blinds sky blue, with new wheelie bin and food caddy icons; the Cleaning tab shows the sparkles and Chores is now "Cleaning Tasks" with the broom.

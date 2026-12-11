@@ -173,6 +173,7 @@ private fun AdminPages(vm: AdminModel, acrylic: HazeState, sidebarOpen: Boolean,
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             com.churchdrive.app.ui.UpdateNotice(BuildConfig.PLAY, vm.updateAvailable, UpdateCheck.ADMIN_APK_URL, "Clive Admin")
+            com.churchdrive.app.ui.CompatNotice(vm.api, BuildConfig.VERSION_NAME, "Clive Admin")
             when {
                 // Nothing to show yet: say so rather than leave the page blank. The pill at the top says Connecting, No connection or Restarting.
                 vm.entities.isEmpty() && (!vm.connected || !vm.userKnown) -> com.churchdrive.app.ui.LoadingNote("Loading from Home Assistant…")

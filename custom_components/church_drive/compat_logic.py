@@ -1,0 +1,29 @@
+"""What the house tells an app about versions (docs/RELEASE-TRACKS.md, phase 3).
+
+The reply of `church_drive/compat`: the integration's own version, and the oldest apps version it still talks to (`min_apps`, from
+compat.json). The app compares: older than `min_apps` and it says "update the app"; needing a newer integration than `integration` and it says
+"Home Assistant needs updating". Both only ever show a notice that can be closed, and anything missing means no notice. The reply only ever
+gains fields (`format` stays 1).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+FORMAT = 1
+_SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+def _clean(value: Any) -> str | None:
+    return value if isinstance(value, str) and _SEMVER.match(value) else None
+
+
+def reply(integration_version: Any, compat_text: Any) -> dict[str, Any]:
+    """The `church_drive/compat` reply. A compat.json that can't be read means no minimum (nobody is told to update)."""
+    try:
+        minimum = _clean(json.loads(compat_text).get("min_apps"))
+    except (ValueError, TypeError, AttributeError):
+        minimum = None
+    return {"format": FORMAT, "integration": _clean(integration_version), "min_apps": minimum}
