@@ -17,8 +17,12 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers import intent
+from homeassistant.helpers import device_registry as dr, intent
+from homeassistant.util import dt as dt_util
 
+from .const import DOMAIN
+
+from .clock_logic import make_alarm, make_timer, parse as parse_clock, sentence as clock_sentence, title_of as clock_title
 from .clive_router_logic import FAST, SIGN_OFFS, STRONG, Router, is_dismissal
 from .panels import SIGNAL_PANEL_ADDED, PanelManager, get_manager
 
@@ -72,6 +76,9 @@ class CliveRouter(ConversationEntity):
             response = intent.IntentResponse(language=user_input.language)
             response.async_set_speech(speech)
             return ConversationResult(response=response, conversation_id=user_input.conversation_id, continue_conversation=False)
+        handled = await self._clock_request(user_input)
+        if handled is not None:
+            return handled
         model = self._router.choose(user_input.text, user_input.conversation_id, self._fast_available())
         result = await self._ask(user_input, FAST_AGENT if model == FAST else STRONG_AGENT)
         if model == FAST and result.response.response_type == intent.IntentResponseType.ERROR:
@@ -80,6 +87,59 @@ class CliveRouter(ConversationEntity):
             result = await self._ask(user_input, STRONG_AGENT)
         self._router.remember(result.conversation_id or user_input.conversation_id, model)
         return result
+
+    def _origin(self, user_input: ConversationInput) -> tuple[str, str, str]:
+        """Who is asking and where: (owner's first name, where it shows, the device) for a phone, or no owner for a satellite or wall panel."""
+        panel = getattr(self, "_panel", None)
+        manager = getattr(self, "_manager", None)
+        if panel and manager is not None:
+            return "", manager.name(panel), f"panel:{panel}"
+        registry = er.async_get(self.hass)
+        satellite = user_input.satellite_id
+        if not satellite and user_input.device_id:
+            satellite = next((e.entity_id for e in er.async_entries_for_device(registry, user_input.device_id) if e.domain == "assist_satellite"), None)
+        if satellite:
+            entry = registry.async_get(satellite)
+            device = dr.async_get(self.hass).async_get(entry.device_id) if entry and entry.device_id else None
+            name = (device.name_by_user or device.name) if device else ""
+            return "", name or satellite, f"sat:{satellite}"
+        people = self.hass.data.get(DOMAIN, {}).get("people")
+        first = next((p["first"] for p in people.people() if p.get("user_id") == user_input.context.user_id), "") if people is not None and user_input.context.user_id else ""
+        return first, (f"{first}'s phone" if first else "A phone"), "phone"
+
+    async def _clock_request(self, user_input: ConversationInput) -> ConversationResult | None:
+        """"Set a timer for 10 minutes", "alarm for 7am", "cancel the timer": done here, with no model (quick and the same every time)."""
+        clock = self.hass.data.get(DOMAIN, {}).get("clock")
+        now = dt_util.now()
+        request = parse_clock(user_input.text, now) if clock is not None else None
+        if request is None:
+            return None
+        owner, where, device = self._origin(user_input)
+        speech = ""
+        if request["op"] == "cancel":
+            mine = [i for i in clock.all() if i["kind"] == request["what"] and i.get("owner", "") == owner and i.get("device") == device]
+            if request["name"]:
+                mine = [i for i in mine if request["name"].lower() in (i.get("name") or "").lower()]
+            if not mine:
+                speech = f"There is no {request['what']} to cancel here."
+            else:
+                chosen = mine if request["all"] else mine[:1]
+                for i in chosen:
+                    await clock.async_remove(i["id"])
+                speech = f"Cancelled {len(chosen)} {request['what']}s." if len(chosen) > 1 else f"Cancelled the {clock_title(chosen[0]).lower()}."
+        else:
+            made = make_timer(request, now, owner, where, device) if request["op"] == "timer" else make_alarm(request, now, owner, where, device)
+            if made is None:
+                return None
+            try:
+                await clock.async_add(made)
+            except ValueError as err:
+                speech = str(err) + "."
+            else:
+                speech = clock_sentence(request, made, now)
+        response = intent.IntentResponse(language=user_input.language)
+        response.async_set_speech(speech)
+        return ConversationResult(response=response, conversation_id=user_input.conversation_id, continue_conversation=False)
 
     async def _ask(self, user_input: ConversationInput, agent_id: str) -> ConversationResult:
         return await conversation.async_converse(

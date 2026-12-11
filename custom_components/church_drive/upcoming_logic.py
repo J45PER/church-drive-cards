@@ -2,7 +2,7 @@
 here, so it can be tested alone).
 
 Each item is one thing that will happen: {"at" (local ISO, to the minute), "date", "time", "title", "kind", "src", "by", "card", "tap"}.
-`kind` says what colour and icon it has (blind, light, fan, plug, heat, task, alarm, timer), `src` who set it (clive, user, or device for a schedule
+`kind` says what colour and icon it has (blind, light, fan, plug, heat, task, alarm, timer, wake), `src` who set it (clive, user, or device for a schedule
 set from a device's own card), and `tap` where tapping goes: {"to": "oneoff" | "routine" | "device" | "page", "id" | "entity" | "page"}.
 """
 
@@ -126,6 +126,27 @@ def from_timers(now: datetime, end: datetime, timers: list[dict[str, Any]]) -> l
     return out
 
 
+def from_clock(now: datetime, end: datetime, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Timers and alarms people asked Clive for on a device (already narrowed to those the caller may see): a timer ends at `ends` (to the second),
+    an alarm rings at its next time. `where` says which device it is on, `mine` whether it is the caller's own, `clock_id` lets it be cancelled."""
+    from .clock_logic import next_ring
+
+    out = []
+    for c in items:
+        at = next_ring(c, now)
+        if at is None or at > end:
+            continue
+        item = _item(at, c["title"], "timer" if c["kind"] == "timer" else "wake", "clive", {"to": "clock", "id": c["id"]}, card=c.get("where", ""))
+        item["where"] = c.get("where", "")
+        item["mine"] = bool(c.get("mine"))
+        item["clock_id"] = c["id"]
+        if c["kind"] == "timer":
+            item["ends"] = at.replace(tzinfo=None).isoformat(timespec="seconds")
+            item["duration"] = int(c.get("duration") or 0)
+        out.append(item)
+    return out
+
+
 def from_overnight(now: datetime, end: datetime, overnight: dict[str, Any] | None) -> list[dict[str, Any]]:
     """Eco or Off overnight: it begins each night at the start time (Smart leaves the heating to Clive, so nothing is set)."""
     if not overnight or overnight.get("mode") not in ("Eco", "Off"):
@@ -227,7 +248,7 @@ def from_automations(now: datetime, end: datetime, automations: list[dict[str, A
 def build(now: datetime, days: int, *, routines: list[dict[str, Any]], names: dict[str, str], blinds: dict[str, dict[str, Any]], words: Any,
           purifier: dict[str, Any] | None, tests: list[dict[str, Any]], overnight: dict[str, Any] | None, tasks: list[dict[str, Any]],
           charging: dict[str, Any] | None = None, automations: list[dict[str, Any]] | None = None, known_automations: dict[str, tuple[str, str, str]] | None = None,
-          sun: Any = None, timers: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+          sun: Any = None, timers: list[dict[str, Any]] | None = None, clock: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Everything due in the next `days` days (1 to 31), soonest first."""
     days = max(1, min(int(days), MAX_DAYS))
     end = now + timedelta(days=days)
@@ -242,6 +263,6 @@ def build(now: datetime, days: int, *, routines: list[dict[str, Any]], names: di
     items = (
         safely(from_routines, now, end, routines, names, sun) + safely(from_blinds, now, end, blinds, words) + safely(from_purifier, now, end, purifier)
         + safely(from_tests, now, end, tests) + safely(from_overnight, now, end, overnight) + safely(from_tasks, now, end, tasks)
-        + safely(from_timers, now, end, timers or []) + safely(from_charging, now, end, charging) + safely(from_automations, now, end, automations or [], known_automations or {})
+        + safely(from_timers, now, end, timers or []) + safely(from_clock, now, end, clock or []) + safely(from_charging, now, end, charging) + safely(from_automations, now, end, automations or [], known_automations or {})
     )
     return sorted(items, key=lambda i: (i["at"], i["title"]))

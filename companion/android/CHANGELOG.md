@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 1.3.0
+
+- Coming up card on Home: Clive's actions for the next day and this phone's timers and alarms. A blind's card shows Next action and the next 24 hours as full-width pills (More opens the blind's page). Timers and alarms: ask Clive on the phone; they ring from the phone itself, with or without the house, and the Upcoming page lists them with where each is set. Needs Home Assistant 1.4.0 for the shared list.
+
 ## 1.2.2
 
 - About page: separate App, Clive and Home Assistant OS versions; the signing certificate is copied by tapping it and is not shown; the build and repository are only in a Developer info card in Clive Admin.

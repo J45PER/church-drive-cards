@@ -138,7 +138,11 @@ class HouseService : Service() {
                     c.subscribe(
                         "mobile_app/push_notification_channel",
                         JSONObject().put("webhook_id", webhook).put("support_confirm", false),
-                    ) { event -> show(event) }.also { catchUp(c) }
+                    ) { event -> show(event) }.also {
+                        catchUp(c)
+                        syncClock(c)
+                        c.subscribe("subscribe_events", JSONObject().put("event_type", "church_drive_clock_changed")) { syncClock(c) }
+                    }
                 // The access token ran out: make a new one and connect again (not more than twice a minute).
                 ConnectionState.AuthFailed ->
                     if (session.refreshToken != null && System.currentTimeMillis() - lastRefresh > 30_000) {
@@ -151,6 +155,12 @@ class HouseService : Service() {
     }
 
     private fun show(event: JSONObject) = postNotice(this, event)
+
+    /** This phone's own timers and alarms and the house's list brought into line (they ring from the phone either way). */
+    private fun syncClock(c: HaClient) {
+        val zone = runCatching { java.time.ZoneId.of(HomeTime.zoneId ?: "") }.getOrDefault(java.time.ZoneId.systemDefault())
+        ClockRinger.sync(this, ClockRinger.House { type, body, done -> c.request(type, body) { done(it) } }, zone)
+    }
 
     /** Asks the house for anything sent while this phone was offline and shows it (a first run only notes where things are up to). */
     private fun catchUp(c: HaClient) {

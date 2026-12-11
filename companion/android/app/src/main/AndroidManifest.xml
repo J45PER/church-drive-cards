@@ -112,6 +112,8 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <!-- This phone's own timers and alarms ringing (set in Android's alarm clock, so they go off with the house down). -->
+        <receiver android:name=".house.ClockRingReceiver" android:exported="false" />
         <!-- The buttons on house notifications: do something, mute, snooze. -->
         <receiver android:name=".house.NoticeActionReceiver" android:exported="false" />
         <receiver android:name=".house.NoticeMuteReceiver" android:exported="false" />

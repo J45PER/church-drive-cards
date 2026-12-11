@@ -30,6 +30,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.produceState
+import com.churchdrive.app.house.ClockRinger
+import kotlinx.coroutines.delay
+import java.time.LocalDateTime
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +74,7 @@ private val UpcomingRowShape = RoundedCornerShape(topStart = 20.dp, bottomStart 
 @Composable
 fun UpcomingPage(isAdmin: Boolean, entities: Map<String, EntityState>, onOpenPage: (String) -> Unit, onOpenDevice: (String) -> Unit) {
     val api = LocalHaApi.current
+    val scope = rememberCoroutineScope()
     var screen by remember { mutableStateOf<UpScreen>(UpScreen.Feed) }
     var show by remember { mutableStateOf(UpcomingShow.All) }
     var dates by remember { mutableStateOf(UpcomingDates.Week) }
@@ -123,7 +128,43 @@ fun UpcomingPage(isAdmin: Boolean, entities: Map<String, EntityState>, onOpenPag
                             if (shown.isEmpty()) "Nothing is coming up with these choices." else "${shown.size} coming up, ${dates.label.replaceFirstChar { it.lowercase() }}",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        upcomingDays(shown, today).forEach { (day, rows) ->
+                        // Timers and alarms first, each with where it is set: an administrator sees everyone's, anyone else their own and the Clive devices' (the house decides).
+                        val context = LocalContext.current
+                        val clockItems = shown.filter { it.kind == "timer" || it.kind == "wake" }
+                        val localIds = remember(ClockRinger.version) { ClockRinger.local(context).map { it.id }.toSet() }
+                        val clockRows = remember(clockItems, ClockRinger.version) {
+                            val houseRows = clockItems.filter { it.clockId !in localIds }.mapNotNull { i ->
+                                val at = runCatching { LocalDateTime.parse(i.at) }.getOrNull() ?: return@mapNotNull null
+                                ComingRow(
+                                    i.clockId.ifBlank { i.title + i.at }, upcomingIcon(i.kind), i.title, "%02d:%02d".format(at.hour, at.minute), upcomingTone(i.kind), at, big = true,
+                                    endsAt = i.ends.takeIf { it.isNotBlank() }?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }, durationSec = i.durationSec,
+                                    where = i.where.ifBlank { "the house" },
+                                ) to (i.mine || isAdmin)
+                            }
+                            val phoneRows = if (show == UpcomingShow.All || show == UpcomingShow.Timers) ClockRinger.local(context).map { a ->
+                                val at = java.time.Instant.ofEpochMilli(a.at).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime()
+                                val timer = a.kind == "timer"
+                                ComingRow(
+                                    a.id, if (timer) "cd:clock" else "cd:clock-alert", a.title, "%02d:%02d".format(at.hour, at.minute), if (timer) Tone.Purple else Tone.Green, at, big = true,
+                                    endsAt = if (timer) at else null, durationSec = a.duration, where = "this phone",
+                                ) to true
+                            } else emptyList()
+                            (houseRows + phoneRows).sortedBy { it.first.at }
+                        }
+                        if (clockRows.isNotEmpty()) {
+                            val tick by produceState(LocalDateTime.now()) { while (true) { delay(1_000); value = LocalDateTime.now() } }
+                            Text(
+                                "Timers and alarms · " + if (isAdmin) "everyone's" else "yours and the Clive devices'",
+                                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
+                            )
+                            clockRows.forEach { (row, may) ->
+                                ComingPill(row, solid = false, now = tick, setOn = true, onCancel = if (may) ({
+                                    if (row.key in localIds) ClockRinger.cancelId(context, row.key)
+                                    else scope.launch { api?.ask("church_drive/clock/cancel", JSONObject().put("id", row.key)); changed++ }
+                                }) else null)
+                            }
+                        }
+                        upcomingDays(shown.filter { it.kind != "timer" && it.kind != "wake" }, today).forEach { (day, rows) ->
                             Text(day, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                             rows.forEach { item ->
                                 UpcomingRow(item) {

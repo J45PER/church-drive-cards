@@ -364,5 +364,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         // An app update ends the location and Wi-Fi requests the old version had made, so they are made again.
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) runCatching { House.sync(context) }
+        // The phone's own timers and alarms are set again (Android forgets them when it restarts).
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) runCatching { ClockRinger.restore(context) }
     }
 }
