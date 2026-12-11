@@ -40,7 +40,7 @@ A sticker is the baseline because it works for every device. An on-screen QR is 
 
 ## Open questions
 
-- Who may add a satellite: any signed-in person, or administrators only (as with the activity log)?
+- Who may add a satellite: **decided: any signed-in person** can add, pair, name and give a room to a satellite or panel. Everything else (design, glances, temperatures, backlight, sound, voice, firmware, presets, reset, remove, the Panels tab) is for administrators. Home Assistant itself would need an administrator for the ESPHome steps and the registries, so Church Drive does them: `church_drive/satellite/add` (only a `<name>.local` host, ESPHome only), `church_drive/satellite/room` and `church_drive/satellite/place` (only an ESPHome `select.*_design` entity: name and room, nothing else). An older house falls back to the app's own administrator-only calls.
 - Is the sticker secret printed at flash time, or is the sticker only an id and the button press is the secret?
 - What does a satellite do when it loses Home Assistant for a long time: keep the clock and a "can't reach the house" line on the idle layout?
 - Where does the date line's inside temperature come from: a chosen room sensor per satellite, set in the app?

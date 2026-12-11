@@ -200,6 +200,9 @@ from .const import (
     WS_COMPAT,
     WS_TRACKS,
     WS_DESIGN,
+    WS_SATELLITE_ADD,
+    WS_SATELLITE_ROOM,
+    WS_SATELLITE_PLACE,
     SERVICE_PANEL_ADD,
     SERVICE_PANEL_PAIR,
     SERVICE_PANEL_RESET,
@@ -2957,6 +2960,45 @@ def _read_design() -> dict[str, bytes | None]:
     return out
 
 
+@websocket_api.websocket_command({vol.Required("type"): WS_SATELLITE_ADD, vol.Required("host"): str, vol.Optional("key"): str})
+@websocket_api.async_response
+async def ws_satellite_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Add a satellite to Home Assistant for the app (any signed-in person: Home Assistant itself would need an administrator, so Church Drive does the
+    ESPHome steps, for a satellite's own name on the local network only)."""
+    from . import satellite_setup  # noqa: PLC0415
+
+    if (code := satellite_setup.check_add(msg["host"], msg.get("key"))) is not None:
+        connection.send_error(msg["id"], code, "That isn't a satellite on the local network")
+        return
+    connection.send_result(msg["id"], await satellite_setup.async_add(hass, msg["host"], msg.get("key") or None))
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_SATELLITE_ROOM, vol.Required("entity_id"): str})
+@websocket_api.async_response
+async def ws_satellite_room(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """A satellite's room and the rooms there are (any signed-in person)."""
+    from . import satellite_setup  # noqa: PLC0415
+
+    found = satellite_setup.room(hass, msg["entity_id"])
+    if found is None:
+        connection.send_error(msg["id"], "not_a_satellite", "That isn't a satellite")
+        return
+    connection.send_result(msg["id"], found)
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_SATELLITE_PLACE, vol.Required("entity_id"): str, vol.Optional("name"): str, vol.Optional("area_id"): vol.Any(str, None)})
+@websocket_api.async_response
+async def ws_satellite_place(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Name a satellite and/or give it a room (any signed-in person; this is the initial assignment)."""
+    from . import satellite_setup  # noqa: PLC0415
+
+    error = satellite_setup.place(hass, msg["entity_id"], msg.get("name"), msg.get("area_id"), "area_id" in msg)
+    if error is not None:
+        connection.send_error(msg["id"], error, "That change isn't possible")
+        return
+    connection.send_result(msg["id"], {})
+
+
 @websocket_api.websocket_command({vol.Required("type"): WS_DESIGN})
 @websocket_api.async_response
 async def ws_design(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -2988,7 +3030,6 @@ async def ws_pin_key(hass: HomeAssistant, connection: websocket_api.ActiveConnec
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_PANEL_LIST})
-@websocket_api.require_admin
 @callback
 def ws_panel_list(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """The wall panels, whether each is paired and connected, and its state (administrators only)."""
@@ -2997,7 +3038,6 @@ def ws_panel_list(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_PANEL_ADD, vol.Required("panel"): str, vol.Optional("name"): str})
-@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_panel_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Add a wall panel: it gets an Assist satellite, a pairing code and its own Clive agent."""
@@ -3026,7 +3066,6 @@ async def ws_panel_remove(hass: HomeAssistant, connection: websocket_api.ActiveC
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_PANEL_PAIR, vol.Required("panel"): str, vol.Required("code"): str})
-@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_panel_pair(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Confirm the six digits the panel shows."""
@@ -3177,7 +3216,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_shopping_split, ws_shopping_found, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
-            ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design,
+            ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design, ws_satellite_add, ws_satellite_room, ws_satellite_place,
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_clock, ws_clock_cancel, ws_clock_armed, ws_clock_add, ws_alarm_tests, ws_alarm_tests_set,
         ):
             websocket_api.async_register_command(hass, command)

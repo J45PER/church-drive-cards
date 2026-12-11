@@ -4,13 +4,17 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 1.6.1
+
+- Timers: a request the recogniser runs together ("Minute timer. Set a one minute timer.") is understood.
+
+## 1.6.0
+
+- Satellites: anyone signed in can add, pair, name and give a room to a satellite or panel; everything else stays for administrators.
+
 ## 1.5.2
 
 - Satellites: panels are added from the Add tab; the Panels tab only manages existing ones, with clear reasons when the house refuses.
-
-## 1.5.2
-
-- Timers: a request the recogniser runs together ("Minute timer. Set a one minute timer.") is understood.
 
 ## 1.5.1
 

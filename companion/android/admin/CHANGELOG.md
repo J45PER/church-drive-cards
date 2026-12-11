@@ -1,12 +1,16 @@
 # Clive Admin: changelog
 
+## 1.6.1
+
+- No change (version moves with the apps).
+
+## 1.6.0
+
+- No change (version moves with the apps).
+
 ## 1.5.2
 
 - No change (version moves with the apps); the Panels page lives in the Satellites app.
-
-## 1.5.2
-
-- No change (version moves with the apps).
 
 ## 1.5.1
 

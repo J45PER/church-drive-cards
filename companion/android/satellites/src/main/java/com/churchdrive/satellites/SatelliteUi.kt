@@ -236,10 +236,7 @@ private fun AddPage(vm: SatelliteModel) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ToneSectionHeader("Add a satellite or panel", painterResource(R.drawable.sat_device_plus), Tone.Teal)
         when (val step = vm.pairStep) {
-            is SatelliteModel.PairStep.Idle -> if (!vm.isAdmin) ToneCard(Tone.Amber) { ink, soft ->
-                Text("Only an administrator can add a satellite or panel", color = ink, style = MaterialTheme.typography.titleMedium)
-                Text("Adding one changes the house's devices in Home Assistant. Sign in as an administrator to add a satellite.", style = MaterialTheme.typography.bodyMedium, color = soft)
-            } else ToneCard(Tone.Teal) { ink, soft ->
+            is SatelliteModel.PairStep.Idle -> ToneCard(Tone.Teal) { ink, soft ->
                 Text("1. On the satellite, open Settings > Pair or reset. A new one shows the code by itself. A wall panel shows its code when it starts.", color = ink, style = MaterialTheme.typography.bodyLarge)
                 Text("2. Scan the QR code on its screen, or on its sticker if it has no screen.", color = ink, style = MaterialTheme.typography.bodyLarge)
                 Text("3. A satellite is given the home Wi-Fi, joins and is added to Home Assistant for you. A wall panel is already on the network, so it is just paired.", color = ink, style = MaterialTheme.typography.bodyLarge)
@@ -269,7 +266,7 @@ private fun AddPage(vm: SatelliteModel) {
                 ToneTile("Try again", true, Tone.Red, ink, Modifier.fillMaxWidth()) { vm.pairReset() }
             }
         }
-        if (vm.pairStep is SatelliteModel.PairStep.Idle && vm.isAdmin) {
+        if (vm.pairStep is SatelliteModel.PairStep.Idle) {
             ToneCard(null) { ink, soft ->
                 Text("Can't scan?", color = ink, style = MaterialTheme.typography.titleMedium)
                 Text("Type the name (or the ID on its sticker) and the six digits shown under the QR code.", style = MaterialTheme.typography.bodySmall, color = soft)
@@ -342,20 +339,23 @@ private fun DetailPage(vm: SatelliteModel, sat: Satellite, onPerson: () -> Unit)
                 Text("Offline", style = MaterialTheme.typography.titleMedium, color = ink)
                 Text("Home Assistant can't reach this satellite, so changes will wait until it is back.", style = MaterialTheme.typography.bodyMedium, color = soft)
             }
-            if (sat.hasScreen) {
-                DesignSection(vm, sat)
-                TemperatureSection(sat)
-                if ((vm.pendingDesign ?: sat.design) == SatDesign.Glance) GlanceSection(vm, sat)
-                BacklightSection(vm, sat)
+            // Anyone can see how a satellite is doing and give it a name and room; everything else changes how the house works, so it is for administrators.
+            if (vm.isAdmin) {
+                if (sat.hasScreen) {
+                    DesignSection(vm, sat)
+                    TemperatureSection(sat)
+                    if ((vm.pendingDesign ?: sat.design) == SatDesign.Glance) GlanceSection(vm, sat)
+                    BacklightSection(vm, sat)
+                }
+                SoundSection(vm, sat)
+                VoiceSection(vm, sat)
+                SwitchSection(vm, sat)
+                PresetsSection(vm, sat)
             }
-            SoundSection(vm, sat)
-            VoiceSection(vm, sat)
-            SwitchSection(vm, sat)
-            PresetsSection(vm, sat)
             StatusSection(sat)
-            UpdateSection(vm, sat)
+            if (vm.isAdmin) UpdateSection(vm, sat)
             NameRoomSection(vm, sat)
-            ActionsSection(vm, sat)
+            if (vm.isAdmin) ActionsSection(vm, sat)
         }
     }
     }
@@ -554,7 +554,7 @@ private fun NameRoomSection(vm: SatelliteModel, sat: Satellite) {
                     if (menu) PickDialog("Room", listOf<String?>(null) + vm.areas.map { it.first }, room, { id -> if (id == null) "No room" else vm.areas.firstOrNull { it.first == id }?.second ?: id }, { menu = false }) { id -> vm.setRoom(sat, id) }
                 }
             }
-            Text("The room is how Clive will know which TV or lights \"here\" means. Both need a Home Assistant administrator.", style = MaterialTheme.typography.bodySmall, color = soft)
+            Text("The room is how Clive will know which TV or lights \"here\" means. Anyone can set these when adding a satellite.", style = MaterialTheme.typography.bodySmall, color = soft)
         }
     }
     if (renaming) {
