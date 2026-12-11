@@ -21,6 +21,10 @@ Then add a line to `CHANGELOG.md` (say which track) and, for the apps, a `## 1.1
 
 `tracks.json` is the newest apps version the house knows. The integration reads it for the "update your app" nudges, so a phone is nudged when its app is older than the apps track, not older than the integration. It moves with each integration release (phase 4 of the plan has Home Assistant read the apps' releases itself).
 
+## Compatibility minimums
+
+`custom_components/church_drive/compat.json` holds `min_apps`, the oldest apps version the house still talks to (1.0.0 from 2026-12-11). Each app's `version.properties` holds `min_integration`, the oldest Home Assistant release it works with. `node tools/versions.mjs` (and CI) checks that every minimum is a real x.y.z and not above the version it constrains. Raise a minimum only when something really needs the newer side; it is never raised just because a new version came out. The integration answers `apps: {newest, min}` in `church_drive/people`, and the Manager marks a phone below `min` "Update needed". Anything unreadable fails open.
+
 ## Releases
 
 - **Home Assistant:** `release.yml` makes `v<version>` when `main` carries a `package.json` version that has no release yet (the cards bundle `church-drive-cards.js` is attached). The Marketplace installs the repository's *latest* release, so this is the one that matters to Home Assistant.

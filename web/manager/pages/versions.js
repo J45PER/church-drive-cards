@@ -83,18 +83,19 @@ export async function readVersions(ctx) {
 }
 
 /** Who is on what: each person's Church Drive app installs (from the phones the house knows) against the newest apps version.
- *  [people] is the `church_drive/people` answer; [newest] the apps track's newest version. Behind first, then by person. */
-export function peopleVersions(people, newest) {
+ *  [people] is the `church_drive/people` answer; [newest] the apps track's newest version; [min] the oldest the house still talks to
+ *  (`apps.min` in the same answer), below which a phone is "tooold" (update needed). Behind first, then by person. */
+export function peopleVersions(people, newest, min = null) {
   const rows = [];
   for (const p of people?.people || []) {
     for (const ph of p.phones || []) {
       if (!ph.own_app) continue;
       const c = compareVersions(ph.version, newest);
       rows.push({ person: p.first || p.name, phone: ph.name, model: ph.model || '', version: parseVersion(ph.version) ? parseVersion(ph.version).join('.') : null, seen: ph.seen || null,
-        status: !parseVersion(ph.version) ? 'unknown' : c == null ? 'unknown' : c === 0 ? 'same' : c < 0 ? 'behind' : 'ahead' });
+        status: !parseVersion(ph.version) ? 'unknown' : min && compareVersions(ph.version, min) < 0 ? 'tooold' : c == null ? 'unknown' : c === 0 ? 'same' : c < 0 ? 'behind' : 'ahead' });
     }
   }
-  const order = { behind: 0, unknown: 1, ahead: 2, same: 3 };
+  const order = { tooold: 0, behind: 1, unknown: 2, ahead: 3, same: 4 };
   return rows.sort((a, b) => order[a.status] - order[b.status] || a.person.localeCompare(b.person) || a.phone.localeCompare(b.phone));
 }
-export async function readPeopleVersions(ctx, newest) { return peopleVersions(await ctx.ha.call('church_drive/people'), newest); }
+export async function readPeopleVersions(ctx, newest) { const r = await ctx.ha.call('church_drive/people'); return peopleVersions(r, newest || r?.apps?.newest || null, r?.apps?.min || null); }

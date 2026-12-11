@@ -20,6 +20,19 @@ class NewestAppsTest(unittest.TestCase):
             self.assertIsNone(n.newest_apps_version(bad), bad)
 
 
+class MinAppsTest(unittest.TestCase):
+    def test_reads_the_minimum(self):
+        self.assertEqual(n.min_apps_version('{"format": 1, "min_apps": "1.0.0"}'), "1.0.0")
+
+    def test_anything_unreadable_means_nobody_is_called_too_old(self):
+        for bad in (None, "", "not json", "[]", '{"min_apps": "x"}', '{"apps": "1.0.0"}', '{"min_apps": null}'):
+            self.assertIsNone(n.min_apps_version(bad), bad)
+
+    def test_below_the_minimum_is_older(self):
+        self.assertTrue(n.is_older("0.226.0 (1413)", "1.0.0"))
+        self.assertFalse(n.is_older("1.0.0", "1.0.0"))
+
+
 class VersionTest(unittest.TestCase):
     def test_the_version_is_read_from_what_the_app_registers(self):
         self.assertEqual(n.parse_version("0.98.0 (123)"), (0, 98, 0))
