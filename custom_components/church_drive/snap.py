@@ -262,6 +262,26 @@ class Snap:
             items.append({"name": f["name"], "size": f["size"], "confidence": f["confidence"], "pack": pack, **route, "on_list": self._on_list(f["name"], route.get("list", main))})
         return {"status": "found", "items": items, "lists": lists}
 
+    async def async_read_image(self, image: str, instructions: str, structure: dict[str, Any], task_name: str, context: Context | None = None) -> dict[str, Any]:
+        """Reads any photo with the AI Task entity that reads snaps (the bin calendar uses this): what the model found, as the structure says."""
+        if not image or len(image) > MAX_IMAGE:
+            raise ValueError("That photo can't be read")
+        entity = self._ai_entity()
+        if entity is None:
+            raise ValueError("No AI Task entity is set up to read photos")
+        raw = base64.b64decode(image.split(",")[-1], validate=False)
+        name = sn.photo_name(dt_util.now().replace(tzinfo=None), uuid.uuid4().hex)
+        await self.hass.async_add_executor_job(self._write, name, raw)
+        result = await self.hass.services.async_call(
+            "ai_task", "generate_data",
+            {
+                "task_name": task_name, "instructions": instructions, "entity_id": entity, "structure": structure,
+                "attachments": [{"media_content_id": f"media-source://media_source/local/{FOLDER}/{name}", "media_content_type": "image/jpeg"}],
+            },
+            blocking=True, return_response=True, context=context,
+        )
+        return (result or {}).get("data") or {}
+
     def _on_list(self, text: str, list_id: str) -> bool:
         lst = next((l for l in self._shopping.lists() if l["id"] == list_id), None)
         return bool(lst) and any(sl.norm(i["text"]) == sl.norm(text) and i["status"] == sl.OPEN for i in lst["items"])

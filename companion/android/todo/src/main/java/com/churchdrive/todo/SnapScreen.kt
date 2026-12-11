@@ -251,7 +251,7 @@ fun SnapScreen(vm: TodoModel, forEan: String? = null, onClose: () -> Unit) {
 }
 
 /** A captured frame as a base64 JPEG no larger than 1280 px on its long side (about 300 kB), the right way up. */
-private fun shrink(image: ImageProxy): String {
+internal fun shrink(image: ImageProxy): String {
     val raw = image.toBitmap()
     val turned = Matrix().apply { postRotate(image.imageInfo.rotationDegrees.toFloat()) }
     var bmp = Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, turned, true)

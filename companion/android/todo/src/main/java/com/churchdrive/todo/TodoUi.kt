@@ -205,6 +205,7 @@ fun TodoApp(vm: TodoModel) {
                     Section(vm, TodoSection.Mine)
                     Section(vm, TodoSection.Shared)
                     StepsSection(vm)
+                    BinsCard(vm)
                     Section(vm, TodoSection.House)
                 }
                 TodoTab.Shopping -> ShoppingPage(vm)
@@ -222,6 +223,7 @@ fun TodoApp(vm: TodoModel) {
     SnapResults(vm)
     if (snapOpen || vm.snapAskPhotoFor != null) SnapScreen(vm, vm.snapAskPhotoFor) { snapOpen = false; vm.snapPhotoClosed() }
     if (vm.shopMode) ShoppingModeScreen(vm)
+    if (vm.binsOpen) BinsPage(vm)
     ShoppingTour(vm, tourTargets)
     }
     }

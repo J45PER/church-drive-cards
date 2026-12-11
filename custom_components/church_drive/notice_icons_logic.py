@@ -29,6 +29,7 @@ DEFAULT_ICONS: dict[str, str] = {
     "night_motion": "cctv",
     "tamper": "shield-alert",
     "shopping_reminder": "cart+clive",
+    "bin_reminder": "todo",
     "shopping_offer": "cart+clive",
     "vacuum": "gregg",
     "vacuum_messages": "gregg",

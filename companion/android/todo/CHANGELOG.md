@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 0.226.0
+
+- New: Bin days. A Bins card on Home shows which bins go out next in the council's colours, and opens a Bins page where you fill the schedule from a photo of the council's calendar, from Bolsover's own lookup (your address number) or by hand, checking it before it is kept. Everyone gets a "Bin day" notice the evening before.
+
 ## 0.225.0
 
 - No change in this app (Clive Admin's House PIN page can now show the PIN for 15 seconds).

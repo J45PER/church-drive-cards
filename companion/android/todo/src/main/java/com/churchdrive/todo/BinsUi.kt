@@ -1,0 +1,175 @@
+package com.churchdrive.todo
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.churchdrive.app.ui.AppAlert
+import com.churchdrive.app.ui.BIN_KINDS
+import com.churchdrive.app.ui.BinDay
+import com.churchdrive.app.ui.BinKind
+import com.churchdrive.app.ui.CdIcon
+import com.churchdrive.app.ui.DatePickDialog
+import com.churchdrive.app.ui.FullPage
+import com.churchdrive.app.ui.PickDialog
+import com.churchdrive.app.ui.TileItem
+import com.churchdrive.app.ui.TileRow
+import com.churchdrive.app.ui.Tone
+import com.churchdrive.app.ui.ToneCard
+import com.churchdrive.app.ui.SectionHeaderRow
+import com.churchdrive.app.ui.WashField
+import com.churchdrive.app.ui.addBinDay
+import com.churchdrive.app.ui.binColours
+import com.churchdrive.app.ui.binDayLabel
+import com.churchdrive.app.ui.binDaysFrom
+import com.churchdrive.app.ui.binKind
+import com.churchdrive.app.ui.hourLabel
+import com.churchdrive.app.ui.toggleBin
+import com.churchdrive.app.ui.toneColors
+import java.time.LocalDate
+
+/** A bin as a small round chip in its colour (dimmed when it is not going out). */
+@Composable
+private fun BinChip(kind: BinKind, on: Boolean, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    Box(
+        modifier.size(40.dp).clip(CircleShape).background(if (on) kind.tint else kind.tint.copy(alpha = 0.18f))
+            .let { if (onClick != null) it.clickable(onClickLabel = kind.name) { onClick() } else it },
+        contentAlignment = Alignment.Center,
+    ) { CdIcon("mdi:trash-can-outline", if (on) Color.White else Color.White.copy(alpha = 0.55f), 22.dp) }
+}
+
+/** The Home card: which bins go out next, with the next few days beneath. Opens the Bins page. */
+@Composable
+fun BinsCard(vm: TodoModel) {
+    val tone = toneColors(Tone.Green)
+    val schedule = vm.bins
+    val today = LocalDate.now()
+    val next = schedule?.let { binDaysFrom(it.days, today) }.orEmpty()
+    SectionHeaderRow("Bins", next.firstOrNull()?.let { binDayLabel(it.date, today) }, tone.accent) { CdIcon("mdi:trash-can-outline", tone.accent, 20.dp) }
+    ToneCard(Tone.Green, onClick = { vm.binsOpen = true }) { ink, soft ->
+        val first = next.firstOrNull()
+        if (first == null) {
+            Text(if (schedule == null) "Loading the bin days…" else "Set up your bin days from a photo of the council's calendar.", color = ink, style = MaterialTheme.typography.bodyMedium)
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { first.bins.mapNotNull { binKind(it) }.forEach { BinChip(it, true) } }
+                Column(Modifier.weight(1f)) {
+                    Text(binColours(first.bins) + if (first.bins.size > 1) " bins" else " bin", color = ink, style = MaterialTheme.typography.titleMedium)
+                    Text(binDayLabel(first.date, today), color = soft, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            next.drop(1).take(2).forEach { d ->
+                Row(Modifier.fillMaxWidth().background(tone.accent.copy(alpha = 0.12f), RoundedCornerShape(18.dp)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(binDayLabel(d.date, today), color = ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { d.bins.mapNotNull { binKind(it) }.forEach { k -> Box(Modifier.size(14.dp).clip(CircleShape).background(k.tint)) } }
+                }
+            }
+        }
+    }
+}
+
+/** The Bins page: the coming days, ways to fill the schedule (photo, the council, by hand), the reminder, and the check-it-first editor. */
+@Composable
+fun BinsPage(vm: TodoModel) {
+    val tone = toneColors(Tone.Green)
+    val schedule = vm.bins
+    val draft = vm.binsDraft
+    val today = LocalDate.now()
+    var camera by remember { mutableStateOf(false) }
+    var asking by remember { mutableStateOf(false) }
+    var hourPick by remember { mutableStateOf(false) }
+    var datePick by remember { mutableStateOf(false) }
+    var uprn by remember(schedule?.uprn) { mutableStateOf(schedule?.uprn.orEmpty()) }
+    if (camera) PhotoCaptureScreen("Bin calendar", "Fit the calendar in view, then take the photo", { vm.readBinPhoto(it) }) { camera = false }
+    if (asking) {
+        AppAlert(
+            onDismissRequest = { asking = false }, title = { Text("Your address number") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("The council looks your bin days up by the number it gives your address (a UPRN). You can find it on findmypostcode.org.uk.")
+                    WashField(uprn, { uprn = it.filter(Char::isDigit).take(12) }, "UPRN", tone, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { asking = false; vm.lookupBins(uprn) }, enabled = uprn.isNotBlank()) { Text("Look up") } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { asking = false }) { Text("Cancel") } },
+        )
+    }
+    if (hourPick) PickDialog("Remind everyone at", (17..22).toList(), schedule?.hour, { hourLabel(it) + " the evening before" }, { hourPick = false }) { vm.saveBins(schedule?.days.orEmpty(), hour = it) }
+    if (datePick) DatePickDialog(today, { d -> vm.binsDraft = addBinDay(draft.orEmpty(), d.toString(), listOf("general")) }) { datePick = false }
+    FullPage("Bins", onBack = { vm.binsOpen = false; vm.binsDraft = null }, handleBack = { if (draft != null) { vm.binsDraft = null; true } else false }, tone = tone) {
+        vm.binsNote?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+        if (vm.binsBusy) ToneCard(Tone.Green) { ink, _ -> Text("Working it out…", color = ink, style = MaterialTheme.typography.titleMedium) }
+        if (draft != null) {
+            ToneCard(Tone.Green) { ink, soft ->
+                Text("Check these days", color = ink, style = MaterialTheme.typography.titleMedium)
+                Text("Tap a bin to put it out or take it back. Nothing is kept until you save.", color = soft, style = MaterialTheme.typography.bodySmall)
+                binDaysFrom(draft, today.minusDays(14)).forEach { d ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(binDayLabel(d.date, today), color = ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        BIN_KINDS.forEach { k -> BinChip(k, k.key in d.bins) { vm.binsDraft = toggleBin(draft, d.date, k.key) } }
+                    }
+                }
+                TileRow(
+                    listOf(
+                        TileItem("mdi:plus", "Add a day", false) { datePick = true },
+                        TileItem("mdi:close", "Cancel", false) { vm.binsDraft = null },
+                        TileItem("mdi:check", "Save", true) { vm.saveBins(draft, uprn = uprn.ifBlank { null }) },
+                    ),
+                    tone, ink,
+                )
+            }
+        } else {
+            ToneCard(Tone.Green) { ink, soft ->
+                Text("Coming up", color = ink, style = MaterialTheme.typography.titleMedium)
+                val days = schedule?.let { binDaysFrom(it.days, today) }.orEmpty()
+                if (days.isEmpty()) Text(if (schedule == null) "Loading…" else "No bin days yet. Add them from a photo of the council's calendar, or from the council's own lookup.", color = soft, style = MaterialTheme.typography.bodyMedium)
+                days.take(10).forEach { d ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(binDayLabel(d.date, today), color = ink, style = MaterialTheme.typography.bodyLarge)
+                            Text(binColours(d.bins), color = soft, style = MaterialTheme.typography.bodySmall)
+                        }
+                        d.bins.mapNotNull { binKind(it) }.forEach { BinChip(it, true) }
+                    }
+                }
+            }
+            ToneCard(Tone.Green) { ink, soft ->
+                Text("Fill in or change the days", color = ink, style = MaterialTheme.typography.titleMedium)
+                TileRow(
+                    listOf(
+                        TileItem("mdi:camera", "From a photo", false) { vm.binsNote = null; camera = true },
+                        TileItem("mdi:home-city-outline", "From the council", false) { asking = true },
+                        TileItem("mdi:pencil", "Edit", false) { vm.binsDraft = schedule?.days.orEmpty() },
+                    ),
+                    tone, ink, perRow = 3,
+                )
+                Text("Whichever you use, the days come back for you to check before they are kept.", color = soft, style = MaterialTheme.typography.bodySmall)
+            }
+            ToneCard(Tone.Green) { ink, soft ->
+                Text("Reminder", color = ink, style = MaterialTheme.typography.titleMedium)
+                Text("Everyone is told which bins go out, ${hourLabel(schedule?.hour ?: 19)} the evening before.", color = soft, style = MaterialTheme.typography.bodyMedium)
+                TileRow(listOf(TileItem("mdi:clock-outline", "Change the time", false) { hourPick = true }), tone, ink, perRow = 1)
+            }
+        }
+    }
+}

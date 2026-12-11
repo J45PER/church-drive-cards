@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 0.226.0
+
+- No change to this app (shared code).
+
 ## 0.225.0
 
 - No change in this app (Clive Admin's House PIN page can now show the PIN for 15 seconds).

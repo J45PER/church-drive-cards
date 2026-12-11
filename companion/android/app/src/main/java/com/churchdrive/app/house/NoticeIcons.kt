@@ -75,7 +75,7 @@ object NoticeIcons {
             k == "filters_due" -> "air-filter"
             k == "updates" -> "update"
             k == "todo_overdue" -> "todo-clock-logo"
-            k.startsWith("todo_") -> "todo"
+            k.startsWith("todo_") || k == "bin_reminder" -> "todo"
             t.startsWith("inbox-") -> "todo-logo+alert-circle-solid"
             t.startsWith("church-drive-task") -> "todo-logo+pin"
             t.startsWith("church-drive-todo") -> "todo"
