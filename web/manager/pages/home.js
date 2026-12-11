@@ -30,7 +30,7 @@ export function homeFacts(states, versions, extra = {}) {
 
 const factHtml = (id, f) => `<a class="hm-fact ${f?.tone || ''}" href="#${GO[id]}"><small><i></i>${LABEL[id]}</small><strong>${f ? esc(f.title) : NA}</strong></a>`;
 
-const tag = (status) => ({ same: ['Same', 'ok'], behind: ['Behind', 'w'], ahead: ['Ahead', 'w'], unknown: ['Unknown', ''] }[status] || ['', '']);
+const tag = (status) => ({ same: ['Same', 'ok'], behind: ['Behind', 'w'], tooold: ['Update needed', 'w'], ahead: ['Ahead', 'w'], unknown: ['Unknown', ''] }[status] || ['', '']);
 const verRow = (name, note, version, status, ref) => { const [t, k] = ref ? ['Newest', 'ok'] : tag(status); return `<div class="hm-ver"><span class="hm-vname">${esc(name)}${note ? ` <span class="sub">${esc(note)}</span>` : ''}</span><code>${esc(version || '–')}</code><span class="tagp ${k}">${t}</span></div>`; };
 
 export function renderHome(el, ctx) {
@@ -67,7 +67,7 @@ export function renderHome(el, ctx) {
     try {
       const people = await readPeopleVersions(ctx, trackVersions(rows).apps);
       const html = people.length ? people.map((r) => verRow(r.person, `${r.phone}${r.model && r.model !== r.phone ? `, ${r.model}` : ''} · ${r.seen ? ago(Date.parse(r.seen)) : 'not heard'}`, r.version, r.status)).join('') : '<p class="sub">No phone with a Church Drive app is known to the house yet.</p>';
-      versions.html = versions.html.replace(/<p class="sub">Reading the phones…<\/p>/, html); extra.behind = people.filter((r) => r.status === 'behind').length;
+      versions.html = versions.html.replace(/<p class="sub">Reading the phones…<\/p>/, html); extra.behind = people.filter((r) => r.status === 'behind' || r.status === 'tooold').length;
       facts = homeFacts(states, versions, extra); if (el.isConnected) draw();
     } catch { const box = el.querySelector('#who-versions'); if (box) box.innerHTML = '<p class="sub">Could not read the people from the house.</p>'; }
   })();
