@@ -197,6 +197,7 @@ from .const import (
     WS_PIN_KEY,
     WS_COMPAT,
     WS_TRACKS,
+    WS_DESIGN,
     SERVICE_PANEL_ADD,
     SERVICE_PANEL_PAIR,
     SERVICE_PANEL_RESET,
@@ -2832,6 +2833,26 @@ async def ws_tracks(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     connection.send_result(msg["id"], await async_tracks(hass))
 
 
+def _read_design() -> dict[str, bytes | None]:
+    base = Path(__file__).parent / "frontend" / "clive"
+    out: dict[str, bytes | None] = {}
+    for name in ("icons.json", "cards.json"):
+        try:
+            out[name] = (base / name).read_bytes()
+        except OSError:
+            out[name] = None
+    return out
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_DESIGN})
+@websocket_api.async_response
+async def ws_design(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Where the shared design files are and their revision, so an app only downloads them when they changed (any signed-in user)."""
+    from .design_logic import manifest
+
+    connection.send_result(msg["id"], manifest(await hass.async_add_executor_job(_read_design)))
+
+
 @websocket_api.websocket_command({vol.Required("type"): WS_COMPAT})
 @websocket_api.async_response
 async def ws_compat(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -3043,7 +3064,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_shopping_split, ws_shopping_found, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
-            ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks,
+            ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design,
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_alarm_tests, ws_alarm_tests_set,
         ):
             websocket_api.async_register_command(hass, command)
