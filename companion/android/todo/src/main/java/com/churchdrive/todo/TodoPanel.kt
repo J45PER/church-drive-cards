@@ -81,6 +81,7 @@ fun TodoPanel(panel: String?, onPanel: (String?) -> Unit, vm: TodoModel, acrylic
         when (which) {
             "settings" -> SettingsPage(vm, onClose = { onPanel(null) }) { onPanel(sidebarParent(which)) }
             "about" -> AboutPage(vm) { onPanel(sidebarParent(which)) }
+            "aisles" -> AislesPage(vm) { onPanel(sidebarParent(which)) }
             else -> AccountPage(vm, onClose = { onPanel(null) }, onOpen = onPanel)
         }
     }
@@ -93,6 +94,7 @@ private fun AccountPage(vm: TodoModel, onClose: () -> Unit, onOpen: (String) -> 
         OpenChurchDriveCard { openChurchDrive(context) }
         PanelCard {
             PanelRow(CdVectors.Cog, "Settings", onClick = { onOpen("settings") }, leading = { Icon(painterResource(com.churchdrive.core.R.drawable.cd_cog_outline), contentDescription = null) })
+            PanelRow(CdVectors.Cart, "Shopping aisles", onClick = { onOpen("aisles") })
             PanelRow(CdVectors.Info, "About", onClick = { onOpen("about") })
         }
         SignOutCard(vm.borrowed) { onClose(); vm.signOut() }

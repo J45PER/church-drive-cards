@@ -132,8 +132,8 @@ private fun MainListCard(vm: TodoModel, state: ShoppingState, main: ShoppingList
     var editing by remember { mutableStateOf<ShoppingItem?>(null) }
     editing?.let { item ->
         EditItemSheet(
-            item, onClose = { editing = null },
-            onSave = { text, qty, pack, note -> vm.editShoppingItem(main, item, text, qty, pack, note); editing = null },
+            item, aisles = state.categories, onNewAisle = { name -> vm.setAisles(state.aisles + name) }, onClose = { editing = null },
+            onSave = { text, qty, pack, note, cat, asked -> vm.editShoppingItem(main, item, text, qty, pack, note, cat, asked); editing = null },
             onDelete = { vm.deleteShoppingItem(main, item); editing = null },
         )
     }

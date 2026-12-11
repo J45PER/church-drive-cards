@@ -19,6 +19,8 @@ data class ShoppingItem(
     val orig: Int = 0,
     /** The unavailable part of a part-bought item on a trip (so Found it can join it back); empty otherwise. */
     val twinOf: String = "",
+    /** Whether the house knows the pack size ("known"), Clive is not sure of it ("unsure"), or it was never asked (empty). */
+    val psize: String = "",
 ) {
     /** "Milk x2" style label of the quantity, or "" for one. */
     val qtyLabel: String get() = if (qty > 1) "x$qty" else ""
@@ -77,6 +79,9 @@ fun mapsWebUrl(p: ShoppingPlace): String = "https://www.google.com/maps/dir/?api
 /** The link the Google Maps app opens straight into turn-by-turn navigation. */
 fun navigationUri(p: ShoppingPlace): String = "google.navigation:q=${p.lat},${p.lon}"
 
+/** A product the house chose an aisle for: it goes there on every list. [key] names it for Forget. */
+data class RememberedAisle(val key: String, val text: String, val cat: String)
+
 /** Something Clive suggests adding: an item usually bought that is due again, its aisle and why. */
 data class ShoppingSuggestion(val text: String, val cat: String, val reason: String)
 
@@ -96,6 +101,9 @@ data class ShoppingState(
     val missedQty: Map<String, Int> = emptyMap(),
     /** The aisles in shop order, what Clive suggests and who is shopping now. */
     val categories: List<String> = emptyList(),
+    /** The aisles the house chose (without the catch-all "Unsorted"), and the products it chose an aisle for. */
+    val aisles: List<String> = emptyList(),
+    val remembered: List<RememberedAisle> = emptyList(),
     val suggestions: List<ShoppingSuggestion> = emptyList(),
     val now: ShoppingNow? = null,
     val offer: ShoppingOffer? = null,
@@ -117,7 +125,7 @@ fun parseShoppingList(o: JSONObject): ShoppingList = ShoppingList(
     places = o.optJSONArray("places").objects().mapNotNull { parsePlace(it) },
     done = o.optBoolean("done"),
     items = o.optJSONArray("items").objects().map {
-        ShoppingItem(it.optString("id"), it.optString("text"), it.optString("status", "open"), it.optInt("qty", 1).coerceAtLeast(1), it.optString("note"), it.optString("cat"), it.optInt("pack", 1).coerceAtLeast(1), it.optInt("got", 0).coerceAtLeast(0), it.optInt("orig", 0).coerceAtLeast(0), it.optString("twin_of"))
+        ShoppingItem(it.optString("id"), it.optString("text"), it.optString("status", "open"), it.optInt("qty", 1).coerceAtLeast(1), it.optString("note"), it.optString("cat"), it.optInt("pack", 1).coerceAtLeast(1), it.optInt("got", 0).coerceAtLeast(0), it.optInt("orig", 0).coerceAtLeast(0), it.optString("twin_of"), it.optString("psize"))
     },
     kind = when (o.optString("kind")) { "steps" -> "steps"; "project" -> "project"; else -> "shopping" },
     main = o.optBoolean("main"),
@@ -135,6 +143,8 @@ fun parseShopping(result: Any?): ShoppingState? {
         missedQty = o.optJSONArray("missed").objects().filter { it.optInt("qty", 1) > 1 }.associate { it.optString("text") to it.optInt("qty", 1) },
         people = o.optJSONArray("people").strings(),
         categories = o.optJSONArray("categories").strings(),
+        aisles = o.optJSONArray("aisles").strings(),
+        remembered = o.optJSONArray("remembered").objects().map { RememberedAisle(it.optString("key"), it.optString("text"), it.optString("cat")) }.filter { it.key.isNotEmpty() },
         suggestions = o.optJSONArray("suggestions").objects().map { ShoppingSuggestion(it.optString("text"), it.optString("cat"), it.optString("reason")) }.filter { it.text.isNotEmpty() },
         offer = o.optJSONObject("offer")?.takeIf { it.optString("date").isNotEmpty() }?.let { ShoppingOffer(it.optString("name"), it.optString("date"), it.optString("time"), it.optString("place"), it.optString("day")) },
         now = o.optJSONObject("now")?.takeIf { it.optString("person").isNotEmpty() }?.let { ShoppingNow(it.optString("person"), it.optString("place"), it.optInt("left")) },

@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 1.8.0
+
+No change in this app.
+
 ## 1.7.2
 
 No change in this app.

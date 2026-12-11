@@ -70,11 +70,11 @@ fun AppDialog(onDismiss: () -> Unit, maxWidth: Dp = 360.dp, inset: Dp = 24.dp, d
 
 /** Cancel, and OK when [onOk] is given, in the tone's accent colour. */
 @Composable
-fun DialogButtons(tone: ToneColors, onCancel: () -> Unit, onOk: (() -> Unit)?) {
+fun DialogButtons(tone: ToneColors, onCancel: () -> Unit, okLabel: String = "OK", onOk: (() -> Unit)?) {
     val colours = ButtonDefaults.textButtonColors(contentColor = tone.accent)
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
         TextButton(onClick = onCancel, colors = colours) { Text("Cancel") }
-        if (onOk != null) TextButton(onClick = onOk, colors = colours) { Text("OK") }
+        if (onOk != null) TextButton(onClick = onOk, colors = colours) { Text(okLabel) }
     }
 }
 
@@ -130,7 +130,7 @@ fun <T> PickDialog(title: String, options: List<T>, selected: T?, label: (T) -> 
                 }
             }
         }
-        DialogButtons(tone, onDismiss, null)
+        DialogButtons(tone, onDismiss, onOk = null)
     }
 }
 

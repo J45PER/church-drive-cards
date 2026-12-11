@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -60,6 +62,21 @@ fun WashField(
             cursorColor = tone.accent,
         ),
     )
+}
+
+/**
+ * A text box with its [title] above it, outside the box (decided 2026-12-11), and only a short [placeholder] inside: the same 18 dp wash as
+ * [WashField]. Use it for new boxes; the older boxes keep their name inside until they are audited.
+ */
+@Composable
+fun TitledField(
+    value: String, onChange: (String) -> Unit, title: String, tone: ToneColors, modifier: Modifier = Modifier, placeholder: String? = null,
+    keyboardOptions: KeyboardOptions? = null, imeAction: ImeAction = ImeAction.Default, onImeAction: (() -> Unit)? = null,
+) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
+        WashField(value, onChange, "", tone, placeholder = placeholder, keyboardOptions = keyboardOptions, imeAction = imeAction, onImeAction = onImeAction)
+    }
 }
 
 /** A time of day as a tile (its name on the left, the time in bold on the right); a tap opens the clock, as every other time in the app does. */

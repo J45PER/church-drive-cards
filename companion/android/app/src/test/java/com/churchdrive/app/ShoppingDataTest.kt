@@ -1,5 +1,6 @@
 package com.churchdrive.app
 
+import com.churchdrive.app.ui.RememberedAisle
 import com.churchdrive.app.ui.isStepsTask
 import com.churchdrive.app.ui.parseShoppingList
 import com.churchdrive.app.ui.mapsWebUrl
@@ -70,6 +71,20 @@ class ShoppingDataTest {
         assertNull(s.offer)
         // The main list is not a trip, so the shopping card leaves it out.
         assertEquals(listOf("bbbbbb222222"), openLists(s).map { it.id })
+    }
+
+    @Test
+    fun readsTheAislesTheRememberedProductsAndWhetherThePackIsKnown() {
+        val s = parseShopping(JSONObject(
+            """{"mine":"Jamie","missed":[],"people":["Jamie"],"categories":["Garden","Dairy","Unsorted"],"aisles":["Garden","Dairy"],
+            "remembered":[{"key":"heinz tomato ketchup","text":"Heinz Tomato Ketchup","cat":"Cupboard","ean":"5000157024671"},{"key":"","text":"x","cat":"y"}],
+            "lists":[{"id":"aaaaaa111111","name":"Shopping","main":true,"people":["Jamie"],"places":[],"done":false,
+              "items":[{"id":"i1","text":"Milk","status":"open","psize":"known"},{"id":"i2","text":"Crisps","status":"open","psize":"unsure"},{"id":"i3","text":"Bread","status":"open"}]}]}""",
+        ))!!
+        assertEquals(listOf("Garden", "Dairy"), s.aisles)
+        assertEquals(listOf("Garden", "Dairy", "Unsorted"), s.categories)
+        assertEquals(listOf(RememberedAisle("heinz tomato ketchup", "Heinz Tomato Ketchup", "Cupboard")), s.remembered)
+        assertEquals(listOf("known", "unsure", ""), s.main!!.items.map { it.psize })
     }
 
     @Test

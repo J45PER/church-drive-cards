@@ -808,6 +808,14 @@
    "list"
   ]
  },
+ "church_drive/shopping/aisles": {
+  "optional": [
+   "renames"
+  ],
+  "required": [
+   "aisles"
+  ]
+ },
  "church_drive/shopping/create": {
   "optional": [
    "date",
@@ -853,6 +861,12 @@
   ],
   "required": [
    "list"
+  ]
+ },
+ "church_drive/shopping/forget_aisle": {
+  "optional": [],
+  "required": [
+   "key"
   ]
  },
  "church_drive/shopping/found": {

@@ -1,7 +1,19 @@
 package com.churchdrive.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -17,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
@@ -50,5 +63,56 @@ fun AppMenuItem(icon: String, label: String, onClick: () -> Unit, selected: Bool
     ) {
         HaIcon(icon, CdVectors.Info, if (destructive) ink else tone.accent, 24.dp)
         Text(label, style = MaterialTheme.typography.bodyLarge, color = ink)
+    }
+}
+
+/**
+ * A drop-down for choosing one value out of a list that can grow (decided 2026-12-11, the shopping aisle): a 52 dp box on the wash with the value and a
+ * chevron, and a tap opens the list starting over the box, so the current value is where the thumb already is. The list scrolls when long. [extra]
+ * is a row pinned under it ("Other…": a plus and the words) for adding a value. The title goes above the box, set by the caller ([TitledField]'s style).
+ */
+@Composable
+fun AppDropdown(value: String, options: List<String>, onPick: (String) -> Unit, tone: ToneColors, extra: String? = null, onExtra: () -> Unit = {}, label: String = "Choose") {
+    var open by remember { mutableStateOf(false) }
+    var widthPx by remember { mutableStateOf(0) }
+    val ink = MaterialTheme.colorScheme.onSurface
+    val grey = toneColors(Tone.Grey)
+    Box {
+        Row(
+            Modifier.fillMaxWidth().height(52.dp).onSizeChanged { widthPx = it.width }.clip(RoundedCornerShape(18.dp)).background(ink.copy(alpha = 0.10f))
+                .clickable(onClickLabel = label) { open = true }.padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(value, style = MaterialTheme.typography.bodyLarge, color = ink, modifier = Modifier.weight(1f), maxLines = 1)
+            CdIcon("cd:chevron", MaterialTheme.colorScheme.onSurfaceVariant, 20.dp, Modifier.then(if (open) Modifier.rotate(180f) else Modifier))
+        }
+        DropdownMenu(
+            expanded = open, onDismissRequest = { open = false },
+            modifier = Modifier.width(with(LocalDensity.current) { widthPx.toDp() }), offset = DpOffset(0.dp, (-52).dp),
+            shape = RoundedCornerShape(18.dp), containerColor = lerp(grey.container, grey.accent, 0.07f).copy(alpha = acrylicTint), tonalElevation = 0.dp,
+        ) {
+            AcrylicWindow(dim = 0f)
+            Column(Modifier.padding(horizontal = 6.dp)) {
+                Column(Modifier.heightIn(max = 250.dp).verticalScroll(rememberScrollState())) {
+                    options.forEach { o ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(14.dp))
+                                .background(if (o == value) grey.onContainer.copy(alpha = 0.10f) else Color.Transparent)
+                                .clickable { open = false; onPick(o) }.padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) { Text(o, style = MaterialTheme.typography.bodyLarge, color = if (o == value) tone.accent else grey.onContainer) }
+                    }
+                }
+                if (extra != null) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(14.dp)).clickable { open = false; onExtra() }.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        CdIcon("cd:plus", tone.accent, 22.dp)
+                        Text(extra, style = MaterialTheme.typography.bodyLarge, color = tone.accent)
+                    }
+                }
+            }
+        }
     }
 }

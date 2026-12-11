@@ -797,17 +797,37 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
      * Saves an edit of a main-list item: its words, how many to buy, the pack size (1 = not a multipack) and its note. Shown at once; the house
      * is then asked (a rename, and the other fields in one call), and its answer replaces the list.
      */
-    fun editShoppingItem(list: ShoppingList, item: ShoppingItem, text: String, qty: Int, pack: Int, note: String) {
+    fun editShoppingItem(list: ShoppingList, item: ShoppingItem, text: String, qty: Int, pack: Int, note: String, cat: String = item.cat, packAsked: Boolean = true) {
         val clean = text.trim().ifEmpty { item.text }
         val q = qty.coerceIn(1, 99)
         val p = pack.coerceIn(1, 99)
         shopping = shopping?.let { st ->
             st.copy(lists = st.lists.map { l ->
-                if (l.id != list.id) l else l.copy(items = l.items.map { if (it.id == item.id) it.copy(text = clean, qty = q, pack = p, note = note.trim()) else it })
+                if (l.id != list.id) l else l.copy(items = l.items.map { if (it.id == item.id) it.copy(text = clean, qty = q, pack = p, note = note.trim(), cat = cat, psize = if (packAsked) "known" else it.psize) else it })
             })
         }
         if (clean != item.text) sendList("church_drive/shopping/rename", JSONObject().put("list", list.id).put("item", item.id).put("text", clean))
-        sendList("church_drive/shopping/fields", JSONObject().put("list", list.id).put("item", item.id).put("qty", q).put("pack", p).put("note", note.trim()))
+        val body = JSONObject().put("list", list.id).put("item", item.id).put("qty", q).put("note", note.trim())
+        if (packAsked) body.put("pack", p)
+        if (cat != item.cat) body.put("cat", cat)  // the house remembers the aisle for this product, on every list
+        sendList("church_drive/shopping/fields", body)
+    }
+
+    /**
+     * Chooses the shopping aisles, in shop order (the catch-all "Unsorted" is always last and is not sent). [renames] says which old name became which
+     * new one, so the items follow it. Shown at once; the house's answer replaces it.
+     */
+    fun setAisles(aisles: List<String>, renames: Map<String, String> = emptyMap()) {
+        val clean = aisles.map { it.trim() }.filter { it.isNotEmpty() && !it.equals("Unsorted", true) && !it.equals("Other", true) }.distinctBy { it.lowercase() }
+        shopping = shopping?.let { it.copy(aisles = clean, categories = clean + "Unsorted") }
+        val rn = JSONObject().also { o -> renames.forEach { (a, b) -> o.put(a, b) } }
+        sendList("church_drive/shopping/aisles", JSONObject().put("aisles", org.json.JSONArray(clean)).put("renames", rn))
+    }
+
+    /** Stops always putting a product in the aisle that was chosen for it. */
+    fun forgetAisle(key: String) {
+        shopping = shopping?.let { st -> st.copy(remembered = st.remembered.filter { it.key != key }) }
+        sendList("church_drive/shopping/forget_aisle", JSONObject().put("key", key))
     }
 
     /** Takes an item off the main list for good (not "not available": that one is remembered for next time). */

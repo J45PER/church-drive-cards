@@ -24,6 +24,7 @@ MARKER = "church-drive-shopping:"
 # A steps task's marker has this word after the id, so the cards and app say "to do" instead of "to get".
 STEPS_WORD = " steps"
 MAX_ITEMS = 200
+PACK_STATES = ("known", "unsure")  # a shopping item's "psize": the pack is known, or Clive is not sure of it; nothing means it was never asked
 
 # The aisles a shopping item is sorted into, in the order a usual shop walks them. Each has words that say an item belongs there.
 CATEGORIES: list[tuple[str, tuple[str, ...]]] = [
@@ -36,8 +37,13 @@ CATEGORIES: list[tuple[str, tuple[str, ...]]] = [
     ("Drinks", ("tea", "coffee", "juice", "squash", "water", "cola", "lemonade", "beer", "wine", "cider", "gin", "vodka", "whisky", "drink", "fizzy", "cordial")),
     ("Household", ("bin bag", "washing", "dishwasher", "tablet", "kitchen roll", "toilet", "tissue", "foil", "cling", "sponge", "bleach", "cleaner", "spray", "detergent", "softener", "nappies", "shampoo", "soap", "toothpaste", "deodorant", "batteries", "bulb", "candle", "wipes")),
 ]
-OTHER = "Other"
-CATEGORY_NAMES = [c for c, _ in CATEGORIES] + [OTHER]
+OTHER = "Unsorted"  # where an item goes when no aisle fits (older lists called it "Other")
+LEGACY_OTHER = "Other"
+DEFAULT_AISLES = [c for c, _ in CATEGORIES]
+CATEGORY_NAMES = DEFAULT_AISLES + [OTHER]
+MAX_AISLES = 30
+MAX_AISLE_NAME = 30
+MAX_REMEMBERED = 400
 
 # Words in a zone's name that mean a shop, so arriving there can bring up the list.
 SHOP_WORDS = (
@@ -65,15 +71,86 @@ def clean_item(text: Any, kind: str = SHOPPING) -> str:
     return (t[:1].upper() + t[1:])[:120]
 
 
-def guess_category(text: Any) -> str:
-    """The aisle an item most likely belongs in, from its words ("Other" when nothing fits)."""
+def clean_aisle(name: Any) -> str:
+    return " ".join(str(name or "").split())[:MAX_AISLE_NAME]
+
+
+def aisle_list(raw: Any) -> list[str]:
+    """The aisles the house chose, in shop order: cleaned, no repeats (any case), never the catch-all. Nothing chosen means the usual ones."""
+    if raw is None:
+        return list(DEFAULT_AISLES)
+    out: list[str] = []
+    for a in raw if isinstance(raw, (list, tuple)) else []:
+        name = clean_aisle(a)
+        if name and name.lower() not in (OTHER.lower(), LEGACY_OTHER.lower()) and name.lower() not in {o.lower() for o in out}:
+            out.append(name)
+    return out[:MAX_AISLES]
+
+
+def aisle_names(aisles: Any = None) -> list[str]:
+    """Every aisle an item can be in: the chosen ones, then the catch-all."""
+    return [*aisle_list(aisles), OTHER]
+
+
+def canon_aisle(cat: Any, names: list[str] | None = None) -> str | None:
+    """[cat] as one of [names] (any case; the old "Other" is the catch-all), or None when it is not one."""
+    names = names or CATEGORY_NAMES
+    c = clean_aisle(cat)
+    if c.lower() == LEGACY_OTHER.lower():
+        c = OTHER
+    return next((n for n in names if n.lower() == c.lower()), None) if c else None
+
+
+# Words that are a size or a joining word, so they say nothing about what the product is (the same as snap_logic's kind_key).
+_SIZE_WORDS = {"ml", "cl", "l", "ltr", "litre", "litres", "g", "kg", "mg", "oz", "pint", "pints", "x", "pack", "packs", "of", "can", "cans", "bottle", "bottles",
+               "multipack", "pk", "the", "and", "with", "in"}
+
+
+def product_key(text: Any) -> str:
+    """What product an item is, ignoring size and case ("Heinz Tomato Ketchup 460g" and "heinz tomato ketchup 700 g" are the same)."""
+    words = dict.fromkeys(w for w in re.findall(r"[a-z]+", str(text or "").lower()) if w not in _SIZE_WORDS and len(w) > 1)
+    return " ".join(words)
+
+
+def remember_aisle(memory: dict[str, Any], text: Any, ean: Any, cat: str) -> dict[str, Any]:
+    """[memory] with the aisle the house chose for this product (kept by name, and by barcode when it has one)."""
+    key = product_key(text)
+    if not key:
+        return memory
+    out = {k: v for k, v in memory.items() if k != key}
+    out[key] = {"text": clean_item(text)[:80], "cat": cat, **({"ean": str(ean)[:14]} if ean else {})}
+    return dict(list(out.items())[-MAX_REMEMBERED:])
+
+
+def recall_aisle(memory: dict[str, Any] | None, text: Any, ean: Any = None, names: list[str] | None = None) -> str | None:
+    """The aisle the house chose for this product: by barcode first, then by name. None when it never chose, or that aisle is gone."""
+    if not memory:
+        return None
+    hit = next((v for v in memory.values() if ean and v.get("ean") == str(ean)), None) or memory.get(product_key(text))
+    return canon_aisle(hit.get("cat"), names) if hit else None
+
+
+def forget_aisle(memory: dict[str, Any], key: str) -> dict[str, Any]:
+    return {k: v for k, v in memory.items() if k != key}
+
+
+def guess_category(text: Any, names: list[str] | None = None, memory: dict[str, Any] | None = None, ean: Any = None) -> str:
+    """The aisle an item belongs in: the one the house chose for this product, else the one its words say, else the catch-all.
+    An aisle that has been removed is never guessed."""
+    names = names or CATEGORY_NAMES
+    chosen = recall_aisle(memory, text, ean, names)
+    if chosen:
+        return chosen
     n = f" {norm(text)} "
+    guess = OTHER
     if any(w in n for w in (" kitchen roll", " toilet roll", " bin bag", " washing ", " dishwasher")):
-        return "Household"
-    for name, words in CATEGORIES:
-        if any(f" {w}" in n or n.strip().startswith(w) for w in words):
-            return name
-    return OTHER
+        guess = "Household"
+    else:
+        for name, words in CATEGORIES:
+            if any(f" {w}" in n or n.strip().startswith(w) for w in words):
+                guess = name
+                break
+    return guess if guess in names else OTHER
 
 
 _QTY_WORD = re.compile(r"^\s*(\d{1,3})\s*(?:x|×)?\s+(?!\d)(.+)$", re.I)
@@ -102,14 +179,14 @@ def parse_item(text: Any, kind: str = SHOPPING) -> tuple[str, int, str]:
     return clean_item(raw, kind), max(1, min(qty, 99)), note[:60]
 
 
-def with_defaults(item: dict[str, Any], kind: str = SHOPPING) -> dict[str, Any]:
+def with_defaults(item: dict[str, Any], kind: str = SHOPPING, names: list[str] | None = None, memory: dict[str, Any] | None = None) -> dict[str, Any]:
     """An item with the fields a shopping item always has (older lists were saved without them)."""
     if checklist(kind):
         return item
-    return {**item, "qty": int(item.get("qty") or 1), "pack": int(item.get("pack") or 1), "note": str(item.get("note") or ""), "cat": item.get("cat") or guess_category(item.get("text"))}
+    return {**item, "qty": int(item.get("qty") or 1), "pack": int(item.get("pack") or 1), "note": str(item.get("note") or ""), "cat": canon_aisle(item.get("cat"), names) or guess_category(item.get("text"), names, memory, item.get("ean"))}
 
 
-def add_items(items: list[dict[str, Any]], texts: list[Any], new_id: Any, kind: str = SHOPPING) -> tuple[list[dict[str, Any]], int]:
+def add_items(items: list[dict[str, Any]], texts: list[Any], new_id: Any, kind: str = SHOPPING, names: list[str] | None = None, memory: dict[str, Any] | None = None) -> tuple[list[dict[str, Any]], int]:
     """[items] with each of [texts] added unless an open item already says the same. Returns (items, how many were added).
     A text may carry a quantity and a note ("milk 2", "bread (seeded)"); an entry may also be a dict with text, qty, note and cat.
     An item that was bought or unavailable and is asked for again is reopened."""
@@ -135,23 +212,27 @@ def add_items(items: list[dict[str, Any]], texts: list[Any], new_id: Any, kind: 
             continue
         entry: dict[str, Any] = {"id": new_id(), "text": text, "status": OPEN}
         if not checklist(kind):
-            cat = given.get("cat") if given.get("cat") in CATEGORY_NAMES else guess_category(text)
+            cat = canon_aisle(given.get("cat"), names) or guess_category(text, names, memory, given.get("ean"))
             entry.update({"qty": qty, "note": note, "cat": cat})
             if given.get("pack") and int(given["pack"]) > 1:
                 entry["pack"] = max(2, min(int(given["pack"]), 99))
             if given.get("ean"):
                 entry["ean"] = str(given["ean"])[:14]
+            if given.get("psize") in PACK_STATES:
+                entry["psize"] = given["psize"]
         out.append(entry)
         added += 1
     return out, added
 
 
-def set_fields(items: list[dict[str, Any]], item_id: str, qty: Any = None, note: Any = None, cat: Any = None, pack: Any = None, got: Any = None) -> list[dict[str, Any]]:
+def set_fields(items: list[dict[str, Any]], item_id: str, qty: Any = None, note: Any = None, cat: Any = None, pack: Any = None, got: Any = None, names: list[str] | None = None) -> list[dict[str, Any]]:
     """[items] with one item's quantity (how many to buy), pack size (how many in one pack, 1 = not a multipack), note or aisle changed."""
     if not any(i["id"] == item_id for i in items):
         raise KeyError(item_id)
-    if cat is not None and cat not in CATEGORY_NAMES:
-        raise ValueError(f"Unknown aisle: {cat}")
+    if cat is not None:
+        cat = canon_aisle(cat, names)
+        if cat is None:
+            raise ValueError("Unknown aisle")
     out = []
     for i in items:
         if i["id"] != item_id:
@@ -161,6 +242,7 @@ def set_fields(items: list[dict[str, Any]], item_id: str, qty: Any = None, note:
         if qty is not None:
             j["qty"] = max(1, min(int(qty), 99))
         if pack is not None:
+            j["psize"] = "known"  # someone said what the pack is, so it is not asked again
             p = max(1, min(int(pack), 99))
             if p > 1:
                 j["pack"] = p
