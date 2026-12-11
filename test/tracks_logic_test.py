@@ -41,6 +41,16 @@ class Build(unittest.TestCase):
     def test_a_newer_release_than_shipped_wins(self):
         self.assertEqual(self.apps(self.TRACKS, self.COMPAT, "1.2.3")["latest"], "1.2.3")
 
+    def test_panels_and_devices_are_listed_with_their_own_minimum(self):
+        tracks = build(self.TRACKS, '{"min_apps": "1.0.0", "min_panels": "0.3.0", "min_devices": "2.1.0"}', None)["tracks"]
+        self.assertEqual(tracks["panels"], {"latest": None, "min": "0.3.0", "url": None})
+        self.assertEqual(tracks["devices"], {"latest": None, "min": "2.1.0", "url": None})
+
+    def test_no_minimum_set_means_nothing_is_too_old(self):
+        tracks = build(self.TRACKS, self.COMPAT, None)["tracks"]
+        self.assertEqual(tracks["panels"], {"latest": None, "min": None, "url": None})
+        self.assertIsNone(tracks["devices"]["min"])
+
     def test_unreadable_input_fails_open(self):
         out = self.apps("", "oops", "bad")
         self.assertEqual(out, {"latest": None, "min": None, "url": None})
