@@ -587,7 +587,10 @@ private fun AssistantBubble(text: String, show: AssistantShow? = null) {
     LaunchedEffect(Unit) {
         if (show?.card != null) {
             kotlinx.coroutines.delay(150)
-            morph.animateTo(1f, tween(520))
+            // A timer or alarm card takes longer: Clive's logo turns into a clock (and the alarm's badge pops in), evenly, so the baked frames play at their own speed.
+            val card = show?.card
+            val clock = card?.kind == ClockCards.KIND
+            morph.animateTo(1f, if (clock && card != null) tween(ClockMotion.totalMs(ClockCards.isAlarm(card)), easing = androidx.compose.animation.core.LinearEasing) else tween(520))
             showBody = true
         }
     }

@@ -13,6 +13,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationCompat
 import com.churchdrive.app.R
+import com.churchdrive.app.ui.AssistantCard
+import com.churchdrive.app.ui.ClockCards
 import com.churchdrive.app.ui.ClockRequest
 import com.churchdrive.app.ui.ClockText
 import androidx.core.app.NotificationManagerCompat
@@ -119,9 +121,35 @@ object ClockRinger {
      * Does what was asked in words, here and now, with no house: sets the timer or alarm in Android's alarm clock, or cancels what this phone has.
      * Returns what to say back. The house hears about it the next time the phone can reach it ([sync]).
      */
-    fun handle(context: Context, request: ClockRequest, now: LocalDateTime = LocalDateTime.now(), zone: ZoneId = ZoneId.systemDefault()): String {
+    fun handle(context: Context, request: ClockRequest, now: LocalDateTime = LocalDateTime.now(), zone: ZoneId = ZoneId.systemDefault()): String = reply(context, request, now, zone).speech
+
+    /** What to say back, and the card to show in his bubble when there is one (a timer or alarm just set, or what is set). */
+    data class ClockReply(val speech: String, val card: AssistantCard? = null)
+
+    /** The words and card for "how long is left?" and "what alarms do I have?", from what is [items] (this phone's). Pure, so it is tested. */
+    fun answer(request: ClockRequest.Query, items: List<Armed>, nowMs: Long, zone: ZoneId): ClockReply {
+        val wanted = items.filter { (request.what == "both" || it.kind == request.what) && it.at > nowMs }.sortedBy { it.at }
+        val named = if (request.name.isNotBlank()) wanted.filter { request.name.lowercase() in it.name.lowercase() || request.name.lowercase() in it.title.lowercase() } else wanted
+        val noun = when (request.what) { "both" -> "timers or alarms"; else -> request.what + "s" }
+        if (named.isEmpty()) return ClockReply(if (request.left) "There is no timer running here." else "There are no $noun set here.")
+        val one = named.singleOrNull()
+        val card = if (one != null) ClockCards.single(one, nowMs, zone) else ClockCards.list(named, nowMs, zone)
+        val speech = when {
+            request.left && one != null -> "${ClockText.sayDuration(((one.at - nowMs + 999) / 1000).toInt())} left on the ${one.title.lowercase()}."
+            request.left -> "You have ${named.size} timers. The next has ${ClockText.sayDuration(((named[0].at - nowMs + 999) / 1000).toInt())} left."
+            else -> {
+                val timers = named.count { it.kind == "timer" }
+                val alarms = named.size - timers
+                "You have " + listOfNotNull(timers.takeIf { it > 0 }?.let { "$it timer${if (it != 1) "s" else ""}" }, alarms.takeIf { it > 0 }?.let { "$alarms alarm${if (alarms != 1) "s" else ""}" }).joinToString(" and ") + "."
+            }
+        }
+        return ClockReply(speech, card)
+    }
+
+    fun reply(context: Context, request: ClockRequest, now: LocalDateTime = LocalDateTime.now(), zone: ZoneId = ZoneId.systemDefault()): ClockReply {
         val known = load(context)
         val speech: String
+        var card: AssistantCard? = null
         when (request) {
             is ClockRequest.Timer -> {
                 val end = now.plusSeconds(request.seconds.toLong())
@@ -129,9 +157,10 @@ object ClockRinger {
                 known[a.id] = a
                 schedule(context, a)
                 speech = "${if (request.name.isNotBlank()) a.title else "Timer"} set for ${ClockText.sayDuration(request.seconds)}."
+                card = ClockCards.single(a, millis(now, zone), zone)
             }
             is ClockRequest.Alarm -> {
-                val at = ClockText.nextTime(request.hour, request.minute, request.ap, now, request.days) ?: return "Sorry, I couldn't work out that time."
+                val at = ClockText.nextTime(request.hour, request.minute, request.ap, now, request.days) ?: return ClockReply("Sorry, I couldn't work out that time.")
                 val time = "%02d:%02d".format(at.hour, at.minute)
                 val a = Armed(newId(), ClockText.title("alarm", request.name), "alarm", request.name, millis(at, zone), "", 0, time, request.days, false)
                 known[a.id] = a
@@ -139,20 +168,22 @@ object ClockRinger {
                 val day = when (at.toLocalDate()) { now.toLocalDate() -> " today"; now.toLocalDate().plusDays(1) -> " tomorrow"; else -> " " + at.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK) }
                 val rep = when (request.days) { (0..6).toList() -> ", every day"; listOf(0, 1, 2, 3, 4) -> ", on weekdays"; listOf(5, 6) -> ", at weekends"; else -> "" }
                 speech = "Alarm set for $time$day$rep."
+                card = ClockCards.single(a, millis(now, zone), zone)
             }
             is ClockRequest.Cancel -> {
                 var mine = known.values.filter { it.kind == request.what }
                 if (request.name.isNotBlank()) mine = mine.filter { request.name.lowercase() in it.name.lowercase() }
-                if (mine.isEmpty()) return "There is no ${request.what} to cancel here."
+                if (mine.isEmpty()) return ClockReply("There is no ${request.what} to cancel here.")
                 val chosen = if (request.all) mine else mine.take(1)
                 val queue = cancelQueue(context)
                 chosen.forEach { unschedule(context, it.id); known.remove(it.id); if (it.synced) queue += it.id }
                 saveCancelQueue(context, queue)
                 speech = if (chosen.size > 1) "Cancelled ${chosen.size} ${request.what}s." else "Cancelled the ${chosen[0].title.lowercase()}."
             }
+            is ClockRequest.Query -> return answer(request, known.values.toList(), millis(now, zone), zone)
         }
         save(context, known)
-        return speech
+        return ClockReply(speech, card)
     }
 
     /** Cancels one of this phone's own by id (from the full list); the house is told when it can be. */

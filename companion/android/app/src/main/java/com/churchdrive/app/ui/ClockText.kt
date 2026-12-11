@@ -10,6 +10,8 @@ sealed interface ClockRequest {
     data class Timer(val seconds: Int, val name: String) : ClockRequest
     data class Alarm(val hour: Int, val minute: Int, val ap: String, val days: List<Int>, val name: String) : ClockRequest
     data class Cancel(val what: String, val name: String, val all: Boolean) : ClockRequest
+    /** Asking what is set: "how long is left?" ([left], about a timer) or "what alarms do I have?" ([what] is "timer", "alarm" or "both"). Answered with a card; the house's parser does not know it. */
+    data class Query(val what: String, val name: String, val left: Boolean) : ClockRequest
 }
 
 object ClockText {
@@ -114,6 +116,19 @@ object ClockText {
         Regex("^$polite(?:cancel|stop|delete|remove|clear|turn off|switch off)\\s+(?:all\\s+(?:of\\s+)?)?(?:my\\s+|the\\s+|that\\s+)?(?:(.+?)\\s+)?(timer|alarm)s?(?:\\s+please)?$").find(low)?.let {
             val name = cleanName(it.groupValues[1])
             return ClockRequest.Cancel(it.groupValues[2], if (name == "all") "" else name, Regex("\\ball\\b").containsMatchIn(low))
+        }
+        // Asking, not setting.
+        Regex("^$polite(?:how long|how much time)(?:'s|\\s+is|\\s+have i got|\\s+do i have)?\\s+(?:left|remaining)(?:\\s+(?:on|for|of)\\s+(?:my\\s+|the\\s+)?(?:(.+?)\\s+)?timer)?(?:\\s+please)?$").find(low)?.let {
+            val name = cleanName(it.groupValues[1])
+            return ClockRequest.Query("timer", name, true)
+        }
+        val things = "(timers and alarms|alarms and timers|timers|alarms|timer|alarm)"
+        val asked = Regex("^$polite(?:what|which)\\s+$things\\s+(?:do i have|have i got|are (?:set|running|on|there)|did i set|i have)(?:\\s+(?:set|running))?(?:\\s+please)?$").find(low)
+            ?: Regex("^$polite(?:do i have|have i got)\\s+any\\s+$things(?:\\s+(?:set|running))?(?:\\s+please)?$").find(low)
+            ?: Regex("^$polite(?:list|show|check|read out|tell me)\\s+(?:me\\s+)?(?:all\\s+)?(?:of\\s+)?(?:my\\s+|the\\s+)?$things(?:\\s+please)?$").find(low)
+        asked?.let { m ->
+            val w = m.groupValues[1]
+            return ClockRequest.Query(if (" and " in w) "both" else if (w.startsWith("timer")) "timer" else "alarm", "", false)
         }
         if (notATimer.containsMatchIn(low) && "timer" in low) return null
         Regex("^$polite(?:set|start|make|create|put on|put)\\s+(?:me\\s+)?(?:a\\s+|an\\s+)?(?:(.*?)\\s*)?timer(?:\\s+(?:for|of))?\\s+($duration)(?:\\s+(?:called|named|for)\\s+(.+))?(?:\\s+please)?$").find(low)?.let {

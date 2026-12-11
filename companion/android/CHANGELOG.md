@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 1.7.0
+
+Timers and alarms show in Clive's chat as a card: his logo morphs into a clock (an alarm's "!" pops in), a timer counts down live and turns to Done. Ask "how long is left?" or "what alarms do I have?" to see what is set.
+
 ## 1.6.1
 
 - Timers: a request the recogniser runs together ("Minute timer. Set a one minute timer.") is understood.
