@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 1.8.0
+
+**Choose a shopping item's aisle, and add your own.** The edit sheet has an Aisle drop-down (Other… adds an aisle), and the product is put in that aisle every time, by barcode or by name ignoring size. The pack size is a box to type in, asked once (or when Clive is not sure) with an Update pack size button after. Boxes have their title above them. Shopping aisles is in the menu: reorder, rename, remove, and Forget a remembered product. What Clive could not place is now Unsorted, not Other.
+
 ## 1.7.2
 
 No change in this app.

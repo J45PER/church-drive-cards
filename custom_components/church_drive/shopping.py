@@ -61,6 +61,8 @@ class Shopping:
         self._offer_told = ""  # the date of the shop the evening offer was sent for
         self._reminded = ""  # when the Thursday reminder was last sent (an ISO time)
         self._added_at = ""  # when something was last added to the main list (an ISO time)
+        self._aisles: list[str] | None = None  # the aisles the house chose, in shop order (None = the usual ones)
+        self._aisle_memory: dict[str, Any] = {}  # the aisle chosen for a product (sl.remember_aisle)
         self._unsub: list[Callable[[], None]] = []
         self._last: dict[tuple[str, str], Any] = {}
 
@@ -77,6 +79,8 @@ class Shopping:
         self._offer_told = data.get("offer_told", "")
         self._reminded = data.get("reminded", "")
         self._added_at = data.get("added_at", "")
+        self._aisles = sl.aisle_list(data["aisles"]) if data.get("aisles") is not None else None
+        self._aisle_memory = dict(data.get("aisle_memory", {}))
         changed = False
         if not any(l.get("main") for l in self._lists):
             self._lists.insert(0, self._new_main())
@@ -111,7 +115,8 @@ class Shopping:
     async def _async_save(self) -> None:
         await self._store.async_save(
             {"lists": self._lists, "missed": self._missed, "history": self._history, "dismissed": self._dismissed,
-             "habits": self._habits, "offer_dismissed": self._offer_dismissed, "offer_told": self._offer_told, "reminded": self._reminded, "added_at": self._added_at}
+             "habits": self._habits, "offer_dismissed": self._offer_dismissed, "offer_told": self._offer_told, "reminded": self._reminded, "added_at": self._added_at,
+             "aisles": self._aisles, "aisle_memory": self._aisle_memory}
         )
 
     def _changed(self, context: Context | None = None) -> None:
@@ -166,6 +171,49 @@ class Shopping:
 
     def missed(self) -> list[dict[str, Any]]:
         return [dict(m) for m in self._missed]
+
+    def aisles(self) -> list[str]:
+        """The aisles the house chose, in shop order (without the catch-all)."""
+        return sl.aisle_list(self._aisles)
+
+    def aisle_names(self) -> list[str]:
+        """Every aisle an item can be in: the chosen ones, then the catch-all."""
+        return sl.aisle_names(self._aisles)
+
+    def remembered(self) -> list[dict[str, Any]]:
+        """The products the house chose an aisle for: {key, text, cat, ean?}."""
+        names = self.aisle_names()
+        return [{"key": k, **v} for k, v in self._aisle_memory.items() if sl.canon_aisle(v.get("cat"), names)]
+
+    async def async_set_aisles(self, aisles: list[Any], renames: dict[str, str] | None = None, context: Context | None = None) -> list[str]:
+        """Choose the aisles (in shop order). [renames] says which old name became which new one, so their items follow; an item whose aisle
+        is gone goes to the catch-all, and the choices remembered for a gone aisle are forgotten."""
+        new = sl.aisle_list(aisles)
+        low = {a.lower() for a in new}
+        move = {sl.clean_aisle(o).lower(): sl.clean_aisle(n) for o, n in (renames or {}).items() if sl.clean_aisle(n).lower() in low}
+        names = sl.aisle_names(new)
+        for lst in self._lists:
+            if sl.kind_of(lst) != sl.SHOPPING:
+                continue
+            for i in lst["items"]:
+                cat = move.get(str(i.get("cat") or "").lower(), i.get("cat"))
+                i["cat"] = sl.canon_aisle(cat, names) or sl.OTHER
+        kept: dict[str, Any] = {}
+        for k, v in self._aisle_memory.items():
+            cat = sl.canon_aisle(move.get(str(v.get("cat") or "").lower(), v.get("cat")), names)
+            if cat and cat != sl.OTHER:
+                kept[k] = {**v, "cat": cat}
+        self._aisle_memory = kept
+        self._aisles = new
+        await self._async_save()
+        self._changed(context)
+        return self.aisle_names()
+
+    async def async_forget_aisle(self, key: str, context: Context | None = None) -> None:
+        """The house no longer wants this product always put in the aisle it chose."""
+        self._aisle_memory = sl.forget_aisle(self._aisle_memory, key)
+        await self._async_save()
+        self._changed(context)
 
     def default_for(self, first: str | None) -> dict[str, Any] | None:
         """Where shared and spoken items go unless a list is named: the main list, whoever is asking."""
@@ -230,7 +278,7 @@ class Shopping:
         if not who:
             raise ValueError("A list needs at least one person")
         offered = [m["text"] for m in self._missed] if include_missed and kind == sl.SHOPPING else []
-        entries, _ = sl.add_items([], [*(items or []), *({"text": m["text"], "qty": m.get("qty", 1)} for m in self._missed if m["text"] in offered)], lambda: uuid.uuid4().hex[:8], kind)
+        entries, _ = sl.add_items([], [*(items or []), *({"text": m["text"], "qty": m.get("qty", 1)} for m in self._missed if m["text"] in offered)], lambda: uuid.uuid4().hex[:8], kind, self.aisle_names(), self._aisle_memory)
         lst = {
             "id": uuid.uuid4().hex[:12],
             "kind": kind,
@@ -284,7 +332,7 @@ class Shopping:
 
     async def async_add_items(self, list_id: str, texts: list[Any], context: Context | None = None) -> dict[str, Any]:
         lst = self._find(list_id)
-        lst["items"], added = sl.add_items(lst["items"], texts, lambda: uuid.uuid4().hex[:8], sl.kind_of(lst))
+        lst["items"], added = sl.add_items(lst["items"], texts, lambda: uuid.uuid4().hex[:8], sl.kind_of(lst), self.aisle_names(), self._aisle_memory)
         if sl.kind_of(lst) == sl.SHOPPING:
             lst["items"] = sl.carry_over(lst["items"], self._missed)
             self._missed = sl.drop_missed(self._missed, [i["text"] for i in lst["items"] if i["status"] == sl.OPEN])
@@ -304,7 +352,7 @@ class Shopping:
             item = next(i for i in lst["items"] if i["id"] == item_id)
             if status == sl.BOUGHT:
                 item["bought_at"] = dt_util.utcnow().isoformat()
-                self._history = sl.record_bought(self._history, item["text"], item.get("cat") or sl.guess_category(item["text"]), dt_util.now().date().isoformat())
+                self._history = sl.record_bought(self._history, item["text"], item.get("cat") or sl.guess_category(item["text"], self.aisle_names(), self._aisle_memory, item.get("ean")), dt_util.now().date().isoformat())
             else:
                 item.pop("bought_at", None)
         await self._async_after(lst, context)
@@ -315,7 +363,15 @@ class Shopping:
     ) -> dict[str, Any]:
         """Change an item's quantity, pack size, note or aisle, or how many are in the trolley so far."""
         lst = self._find(list_id)
-        lst["items"] = sl.set_fields(lst["items"], item_id, qty, note, cat, pack, got)
+        lst["items"] = sl.set_fields(lst["items"], item_id, qty, note, cat, pack, got, self.aisle_names())
+        if cat is not None:
+            # The house chose this product's aisle: it goes there every time, on any list.
+            item = next(i for i in lst["items"] if i["id"] == item_id)
+            chosen = sl.canon_aisle(cat, self.aisle_names())
+            if chosen and chosen != sl.guess_category(item["text"], self.aisle_names(), None, item.get("ean")):
+                self._aisle_memory = sl.remember_aisle(self._aisle_memory, item["text"], item.get("ean"), chosen)
+            else:
+                self._aisle_memory = sl.forget_aisle(self._aisle_memory, sl.product_key(item["text"]))
         await self._async_after(lst, context)
         return self._public(lst)
 
@@ -326,7 +382,7 @@ class Shopping:
         item = next((i for i in lst["items"] if i["id"] == item_id), None)
         if item is not None and item["status"] == sl.BOUGHT:
             item["bought_at"] = dt_util.utcnow().isoformat()
-            self._history = sl.record_bought(self._history, item["text"], item.get("cat") or sl.guess_category(item["text"]), dt_util.now().date().isoformat())
+            self._history = sl.record_bought(self._history, item["text"], item.get("cat") or sl.guess_category(item["text"], self.aisle_names(), self._aisle_memory, item.get("ean")), dt_util.now().date().isoformat())
         await self._async_after(lst, context)
         return self._public(lst)
 
@@ -344,11 +400,11 @@ class Shopping:
             for k in ("orig", "twin"):
                 twin.pop(k, None)
         else:
-            lst["items"], _ = sl.add_items(lst["items"], [{"text": entry["text"], "qty": qty}], lambda: uuid.uuid4().hex[:8])
+            lst["items"], _ = sl.add_items(lst["items"], [{"text": entry["text"], "qty": qty}], lambda: uuid.uuid4().hex[:8], names=self.aisle_names(), memory=self._aisle_memory)
             new = next(i for i in lst["items"] if sl.norm(i["text"]) == sl.norm(entry["text"]))
             new["status"] = sl.BOUGHT
             new["bought_at"] = dt_util.utcnow().isoformat()
-            self._history = sl.record_bought(self._history, new["text"], new.get("cat") or sl.guess_category(new["text"]), dt_util.now().date().isoformat())
+            self._history = sl.record_bought(self._history, new["text"], new.get("cat") or sl.guess_category(new["text"], self.aisle_names(), self._aisle_memory, new.get("ean")), dt_util.now().date().isoformat())
         await self._async_after(lst, context)
         return self._public(lst)
 
@@ -396,10 +452,10 @@ class Shopping:
             await self.hass.services.async_call("todo", "remove_item", {"entity_id": HA_SHOPPING, "item": i["uid"]}, blocking=True, context=context)
         return made
 
-    @staticmethod
-    def _public(lst: dict[str, Any]) -> dict[str, Any]:
+    def _public(self, lst: dict[str, Any]) -> dict[str, Any]:
         kind = sl.kind_of(lst)
-        return {**lst, "items": [sl.with_defaults(i, kind) for i in lst["items"]], "counts": sl.counts(lst["items"])}
+        names = self.aisle_names()
+        return {**lst, "items": [sl.with_defaults(i, kind, names, self._aisle_memory) for i in lst["items"]], "counts": sl.counts(lst["items"])}
 
     # ---- keeping the to-do tasks and the finished state in step -----------------
 

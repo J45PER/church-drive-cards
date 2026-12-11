@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -34,56 +35,82 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.churchdrive.app.ui.AppDialog
+import com.churchdrive.app.ui.AppDropdown
 import com.churchdrive.app.ui.BarSheet
+import com.churchdrive.app.ui.DialogButtons
+import com.churchdrive.app.ui.TitledField
 import com.churchdrive.app.ui.CdIcon
 import com.churchdrive.app.ui.ShoppingItem
 import com.churchdrive.app.ui.Tone
-import com.churchdrive.app.ui.WashField
 import com.churchdrive.app.ui.toneColors
 
-/** The pack sizes offered as tiles; the item's own size is added when it is none of these, and "Other" takes any number. */
-private val PACKS = listOf(1, 4, 6, 8, 12, 24)
-
 /**
- * Edit one item on the Shopping list: its words, whether it is a multipack and of how many, how many to buy (of the pack, or of the single item),
- * a note, and Delete. The pencil on the row opens it; tapping the item itself opens Bought / Not available.
+ * Edit one item on the Shopping list: its words, its aisle (a drop-down; Other… adds an aisle), the pack size, how many to buy (of the pack, or
+ * of the single item), notes, and Delete. The pencil on the row opens it; tapping the item itself opens Bought / Not available.
+ * The pack size is a box to type in. It shows while the house does not know it (or Clive is not sure of it); once it is known the sheet says it
+ * and offers Update pack size. A changed aisle is remembered for the product (by barcode, or by name ignoring size and case).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditItemSheet(item: ShoppingItem, onClose: () -> Unit, onSave: (text: String, qty: Int, pack: Int, note: String) -> Unit, onDelete: () -> Unit) {
+fun EditItemSheet(
+    item: ShoppingItem, aisles: List<String>, onNewAisle: (String) -> Unit, onClose: () -> Unit,
+    onSave: (text: String, qty: Int, pack: Int, note: String, cat: String, packAsked: Boolean) -> Unit, onDelete: () -> Unit,
+) {
     val tone = toneColors(Tone.Shopping)
     var text by remember { mutableStateOf(item.text) }
     var qty by remember { mutableStateOf(item.qty) }
-    var pack by remember { mutableStateOf(item.pack) }
-    var other by remember { mutableStateOf(if (item.pack !in PACKS) item.pack.toString() else "") }
+    var packText by remember { mutableStateOf(if (item.pack > 1) item.pack.toString() else "") }
+    var updating by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf(item.note) }
+    var cat by remember { mutableStateOf(item.cat.ifBlank { "Unsorted" }) }
+    var newAisle by remember { mutableStateOf(false) }
+    val known = item.psize == "known" && !updating
+    val pack = (packText.toIntOrNull() ?: 1).coerceIn(1, 99)
+    val options = aisles.ifEmpty { listOf("Unsorted") }.let { if (cat in it) it else it + cat }
+    if (newAisle) NewAisleDialog(options.filter { it != "Unsorted" }, onDismiss = { newAisle = false }) { name ->
+        onNewAisle(name); cat = name; newAisle = false
+    }
     BarSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.fillMaxWidth().imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text("Edit item", style = MaterialTheme.typography.titleMedium)
-            WashField(text, { text = it }, "What it is", tone)
-            Text("Pack size", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PACKS.forEach { n -> Chip(if (n == 1) "Single" else "$n", pack == n && other.isEmpty(), Modifier.weight(1f)) { pack = n; other = "" } }
+            TitledField(text, { text = it }, "Item", tone, placeholder = "Enter item")
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FieldTitle("Aisle")
+                AppDropdown(cat, options, { cat = it }, tone, extra = "Other…", onExtra = { newAisle = true }, label = "Choose aisle")
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Other pack of", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(110.dp))
-                WashField(
-                    other, { v -> other = v.filter { it.isDigit() }.take(2); other.toIntOrNull()?.let { pack = it.coerceIn(1, 99) } }, "", tone,
-                    modifier = Modifier.weight(1f), placeholder = "For example 10", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            if (known) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FieldTitle("Pack size")
+                    Row(
+                        Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)).padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) { Text(if (item.pack > 1) "Pack of ${item.pack}" else "Single", style = MaterialTheme.typography.bodyLarge) }
+                    Box(
+                        Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                            .clickable(onClickLabel = "Update pack size") { updating = true },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("Update pack size", color = tone.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                }
+            } else {
+                TitledField(
+                    packText, { v -> packText = v.filter { it.isDigit() }.take(2) }, "Pack size", tone,
+                    placeholder = if (item.psize == "unsure") "Check pack size. Leave blank for singles." else "Enter pack size. Leave blank for singles.",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
             }
-            Text(if (pack > 1) "How many packs to buy" else "How many to buy", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Round("cd:minus", "One fewer", qty > 1) { qty = (qty - 1).coerceAtLeast(1) }
                 Text(qty.toString(), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(48.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Round("cd:plus", "One more", qty < 99) { qty = (qty + 1).coerceAtMost(99) }
             }
-            WashField(note, { note = it }, "Note", tone, placeholder = "For example semi-skimmed")
+            TitledField(note, { note = it }, "Notes", tone, placeholder = "Enter shopping notes")
             Box(
-                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(18.dp)).background(tone.accent).clickable(onClickLabel = "Save") { onSave(text, qty, pack, note) },
+                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(18.dp)).background(tone.accent)
+                    .clickable(onClickLabel = "Save") { onSave(text, qty, if (known) item.pack else pack, note, cat, !known) },
                 contentAlignment = Alignment.Center,
             ) { Text("Save", color = tone.onAccent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
             Row(
@@ -94,6 +121,26 @@ fun EditItemSheet(item: ShoppingItem, onClose: () -> Unit, onSave: (text: String
                 Text("  Delete", color = MaterialTheme.colorScheme.error, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
+    }
+}
+
+@Composable
+private fun FieldTitle(title: String) {
+    Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
+}
+
+/** Other… in the aisle drop-down: asks for the new aisle's name. An aisle that already exists (any case) is not added twice. */
+@Composable
+fun NewAisleDialog(existing: List<String>, onDismiss: () -> Unit, onAdd: (String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    AppDialog(onDismiss) { tone ->
+        Text("New aisle", style = MaterialTheme.typography.headlineSmall, color = tone.onContainer)
+        Spacer(Modifier.height(14.dp))
+        TitledField(name, { name = it.take(30) }, "Aisle name", tone, placeholder = "Enter aisle name")
+        DialogButtons(tone, onDismiss, okLabel = "Add", onOk = {
+            val clean = name.trim()
+            if (clean.isNotEmpty()) onAdd(existing.firstOrNull { it.equals(clean, true) } ?: clean)
+        })
     }
 }
 

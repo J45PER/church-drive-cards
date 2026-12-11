@@ -78,3 +78,7 @@ Snap sets a pack size when it adds an item and says so on the toast. Order of tr
 - **List photo:** an item Clive is unsure about, or that needs a new list, goes on the main list instead of asking one by one.
 - **Seeing and correcting cached items** in Manager (`snap/fix` exists).
 - **Kotlin unit tests** for the answer parser. The Android code was written without a local build; CI is its first compile.
+
+## Aisles you choose (1.7.0)
+
+Shopping aisles are the house's own list (`Shopping._aisles`, default the usual eight, always followed by the catch-all `Unsorted`, which replaced `Other`). Changing an item's aisle (`church_drive/shopping/fields` with `cat`) remembers it for the product: by barcode first, then by the name ignoring size and case (`shopping_logic.product_key`), and every later add (a snap, voice, the app) uses it before the keyword guess. Setting it back to what the words guess forgets it. `church_drive/shopping/aisles` sets the list (with `renames` so items follow) and `church_drive/shopping/forget_aisle` drops one remembered product; both are on the Manager website under Clive > Shopping aisles and in the To-Do app's menu. An item gains `psize`: `known` (set by hand, the barcode, a learned kind or a sure guess), `unsure` (Clive saw a multipack but was not sure) or nothing (never asked); the edit sheet shows the pack box only for the last two.

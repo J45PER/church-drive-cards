@@ -101,6 +101,7 @@ class Snap:
         self._store: Store = Store(hass, 1, STORE_KEY)
         self._cache: dict[str, Any] = {}
         self._kinds: dict[str, int] = {}  # pack size learned for a kind of item ("pepsi max no sugar" -> 8, "weetabix" -> 1)
+        self._pstate: dict[str, str] = {}  # whether the pack size of an item just read is known or not sure, until it is added (sl.PACK_STATES)
         self._guess: dict[str, int] = {}  # pack sizes guessed for the items of the last photo, until they are added
         self._settings: dict[str, Any] = {"sources": list(SOURCES), "ai_entity": "", "sure": sn.SURE, "keep_days": 7, "pack_sure": sn.MODEL_PACK_SURE}
         self._unsub: list[Callable[[], None]] = []
@@ -205,10 +206,25 @@ class Snap:
         """{"status": "added", ...} when the list was clear, or {"status": "ask", "ask": "choose" | "make", ...} when the person decides."""
         route = self._decide(item, usual)
         pack = self._pack_of(item)
-        base = {"item": item["name"], "size": item.get("size", ""), "pack": pack, "ean": ean, "lists": self._lists(), "suggested": item.get("list", "")}
+        state = self._pack_state(item)
+        self._pstate[ean or sl.norm(item["name"])] = state
+        base = {"item": item["name"], "size": item.get("size", ""), "pack": pack, "pack_state": state, "ean": ean, "lists": self._lists(), "suggested": item.get("list", "")}
         if "list" in route:
-            return {**base, **await self.async_add(route["list"], None, [{"text": item["name"], "ean": ean, "pack": pack}], context), "status": "added"}
+            return {**base, **await self.async_add(route["list"], None, [{"text": item["name"], "ean": ean, "pack": pack, "psize": state}], context), "status": "added"}
         return {**base, "status": "ask", **route}
+
+    def _pack_state(self, item: dict[str, Any]) -> str:
+        """"known" when the pack size is set for the barcode, read from its size, learned or guessed with confidence; "unsure" when the model saw a
+        multipack but is not sure; "" when nothing says (the person is asked once)."""
+        if item.get("pack_fixed") or int(item.get("pack") or 1) > 1 or sn.kind_pack(self._kinds, item.get("name")) is not None or item.get("size"):
+            return "known"
+        try:
+            model = int(item.get("model_pack") or 1)
+        except (TypeError, ValueError):
+            model = 1
+        if model > 1:
+            return "known" if self._pack_of(item) > 1 else "unsure"
+        return "known" if sn._conf(item.get("pack_confidence"), 0.0) >= float(self._settings.get("pack_sure", sn.MODEL_PACK_SURE)) else ""
 
     def _pack_of(self, item: dict[str, Any]) -> int:
         """The pack size to put on an item: set for its barcode, or read from its size, or learned for this kind of item, or the model's sure guess."""
@@ -257,8 +273,10 @@ class Snap:
         items = []
         for f in found:
             route = self._decide(f)
-            pack = self._pack_of({"name": f["name"], "model_pack": f.get("pack"), "pack_confidence": f.get("pack_confidence")})
+            guessed = {"name": f["name"], "model_pack": f.get("pack"), "pack_confidence": f.get("pack_confidence")}
+            pack = self._pack_of(guessed)
             self._guess[sl.norm(f["name"])] = pack
+            self._pstate[sl.norm(f["name"])] = self._pack_state(guessed)
             items.append({"name": f["name"], "size": f["size"], "confidence": f["confidence"], "pack": pack, **route, "on_list": self._on_list(f["name"], route.get("list", main))})
         return {"status": "found", "items": items, "lists": lists}
 
@@ -308,7 +326,8 @@ class Snap:
         entries = []
         for i in items:
             pack = int(i.get("pack") or self._guess.pop(sl.norm(sl.clean_item(i.get("text"))), 0) or sn.kind_pack(self._kinds, i.get("text")) or 1)
-            entries.append({"text": i["text"], **({"pack": pack} if pack > 1 else {}), **({"ean": i["ean"]} if i.get("ean") else {})})
+            state = i.get("psize") or self._pstate.pop(i.get("ean") or "", "") or self._pstate.pop(sl.norm(sl.clean_item(i.get("text"))), "")
+            entries.append({"text": i["text"], **({"pack": pack} if pack > 1 else {}), **({"ean": i["ean"]} if i.get("ean") else {}), **({"psize": state} if state else {})})
         await self._shopping.async_add_items(list_id, entries, context)
         lst = next(l for l in self._shopping.lists() if l["id"] == list_id)
         ids, already = [], []

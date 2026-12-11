@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 1.8.0
+
+The shared shopping code now reads the aisles and remembered products (the aisle choosing itself is in the To-Do app). Clive's log tells you about it.
+
 ## 1.7.2
 
 A timer or alarm asked for by voice no longer leaves a second, faded speech bubble from you (the last words Clive was still hearing).

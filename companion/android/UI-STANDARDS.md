@@ -77,7 +77,8 @@ The reference is the "Switches, sliders and menus" board.
 
 - **Switch**: `AppSwitch` (core `SwitchKit.kt`), for a setting that stays as set. Off is a faint track and a light thumb, on is the strong colour with the dark ink as the thumb. Never Material's `Switch`. A choice you apply (a mode, a scene) is a tile, not a switch.
 - **Slider**: `BarSlider` (the shared kit, `cd-ui-kit/.../BarSlider.kt`: also used by the Entrance wall panel, so change it there and read `cd-ui-kit/README.md`), the 60 dp bar with the fill as the level and a white handle; the label on the left and the value on the right (`header = false` and a shorter `height` where the row already says it). Never Material's `Slider`, and never a thin track.
-- **Menu**: `AppMenu` with `AppMenuItem` rows (core `MenuKit.kt`), for more actions than there is room for. Choosing a value is a picker dialog (`PickDialog`) or a row of tiles, never a menu.
+- **Menu**: `AppMenu` with `AppMenuItem` rows (core `MenuKit.kt`), for more actions than there is room for. Choosing a value is a picker dialog (`PickDialog`) or a row of tiles, never a menu, with one exception: a list that grows (the shopping aisle) is `AppDropdown` (core `MenuKit.kt`, decided 2026-12-11): a 52 dp box with the value and a chevron, its list opening over the box, scrolling when long, with an "Other…" row pinned under it that asks for a new value.
+- **Text box, new ones**: `TitledField` (core `TaskFormKit.kt`, decided 2026-12-11): the title above the box, outside it, and only a short placeholder inside ("Enter shopping notes", "Enter pack size. Leave blank for singles."), no examples and no description under it. The older `WashField` boxes keep their name inside until they are audited; the same goes for their wording.
 
 ## Headers, cards and rows (decided 2026-11-28)
 

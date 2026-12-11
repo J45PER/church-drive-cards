@@ -135,7 +135,7 @@ class ShoppingMainList(unittest.TestCase):
 
     def test_items_are_sorted_into_aisles(self):
         for text, cat in [("Bananas", "Fruit and veg"), ("Cheddar", "Dairy"), ("Sourdough loaf", "Bakery"), ("Kitchen roll", "Household"),
-                          ("Tea bags", "Drinks"), ("Smoked salmon", "Meat and fish"), ("Lightbulbs", "Other")]:
+                          ("Tea bags", "Drinks"), ("Smoked salmon", "Meat and fish"), ("Lightbulbs", "Unsorted")]:
             self.assertEqual(sl.guess_category(text), cat, text)
 
     def test_an_added_item_carries_its_quantity_note_and_aisle(self):
@@ -401,3 +401,53 @@ class Steps(unittest.TestCase):
         title, message = sl.arrival_message("Home", [steps], [])
         self.assertEqual(title, "At Home: steps to do")
         self.assertIn("Ring Talk (2 to do)", message)
+
+
+class AisleOverrideTest(unittest.TestCase):
+    def test_aisles_cleaned_and_catch_all_last(self):
+        self.assertEqual(sl.aisle_list(None), sl.DEFAULT_AISLES)
+        self.assertEqual(sl.aisle_list(["  Garden ", "garden", "Other", "Unsorted", "Pet  shop", ""]), ["Garden", "Pet shop"])
+        self.assertEqual(sl.aisle_names(["Garden"]), ["Garden", "Unsorted"])
+        self.assertEqual(sl.canon_aisle("other"), "Unsorted")
+        self.assertEqual(sl.canon_aisle("pet shop", ["Pet shop", "Unsorted"]), "Pet shop")
+        self.assertIsNone(sl.canon_aisle("Nope"))
+
+    def test_product_key_ignores_size_and_case(self):
+        self.assertEqual(sl.product_key("Heinz Tomato Ketchup 460g"), sl.product_key("heinz tomato ketchup 700 g"))
+        self.assertNotEqual(sl.product_key("Heinz Tomato Ketchup"), sl.product_key("Heinz Tomato Soup"))
+
+    def test_remembered_aisle_wins_by_name_and_by_barcode(self):
+        mem = sl.remember_aisle({}, "Heinz Tomato Ketchup 460g", "5000157024671", "Snacks")
+        self.assertEqual(sl.guess_category("Heinz Tomato Ketchup 460g"), "Fruit and veg")  # the words alone get it wrong
+        self.assertEqual(sl.guess_category("heinz tomato ketchup 700g", None, mem), "Snacks")
+        self.assertEqual(sl.guess_category("Something renamed", None, mem, "5000157024671"), "Snacks")
+        self.assertEqual(sl.guess_category("Something renamed", None, mem, "999"), "Unsorted")
+
+    def test_gone_aisle_is_never_used(self):
+        mem = sl.remember_aisle({}, "Fairy Dishwasher Tablets 60", None, "Household")
+        names = sl.aisle_names(["Garden"])
+        self.assertIsNone(sl.recall_aisle(mem, "Fairy Dishwasher Tablets 60", None, names))
+        self.assertEqual(sl.guess_category("milk", names), "Unsorted")
+
+    def test_add_items_uses_memory_and_new_aisles(self):
+        names = sl.aisle_names(["Garden", "Cupboard"])
+        mem = sl.remember_aisle({}, "Compost", None, "Garden")
+        items, _ = sl.add_items([], ["Compost 50l", {"text": "Pegs", "cat": "garden"}, {"text": "Rice", "cat": "Nowhere"}], nid, sl.SHOPPING, names, mem)
+        self.assertEqual([i["cat"] for i in items], ["Garden", "Garden", "Cupboard"])
+
+    def test_set_fields_checks_aisle_and_marks_pack_asked(self):
+        items = mk("Milk")
+        names = sl.aisle_names(["Garden"])
+        out = sl.set_fields(items, items[0]["id"], cat="garden", names=names)
+        self.assertEqual(out[0]["cat"], "Garden")
+        with self.assertRaises(ValueError):
+            sl.set_fields(items, items[0]["id"], cat="Dairy", names=names)
+        out = sl.set_fields(items, items[0]["id"], pack=1)
+        self.assertEqual(out[0]["psize"], "known")
+        self.assertNotIn("pack", out[0])
+
+    def test_old_other_shows_as_unsorted(self):
+        item = sl.with_defaults({"id": "a", "text": "Caviar", "status": "open", "cat": "Other"})
+        self.assertEqual(item["cat"], "Unsorted")
+        item = sl.with_defaults({"id": "a", "text": "Milk", "status": "open", "cat": "Gone"}, sl.SHOPPING, sl.aisle_names(["Garden"]))
+        self.assertEqual(item["cat"], "Unsorted")
