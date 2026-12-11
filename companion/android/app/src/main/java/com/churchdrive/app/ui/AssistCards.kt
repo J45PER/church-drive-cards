@@ -101,13 +101,14 @@ private fun cardSides(card: AssistantCard): List<JSONObject> {
 }
 
 /** Whether a card draws pictures that have to be fetched. */
-fun cardHasPictures(card: AssistantCard): Boolean = cardSides(card).isNotEmpty()
+fun cardHasPictures(card: AssistantCard): Boolean = cardSides(card).isNotEmpty() || card.kind == ClockCards.KIND
 
 /**
  * Finds and downloads every badge in [card] before it is shown, so the card appears finished and nothing pops in afterwards. Gives up after a few
  * seconds (a slow or missing picture then falls back to the club's letters when it fails).
  */
 suspend fun preloadCardImages(context: android.content.Context, card: AssistantCard) {
+    if (card.kind == ClockCards.KIND) { runCatching { ClockMorph.load(context) }; return }
     kotlinx.coroutines.withTimeoutOrNull(4_000) {
         kotlinx.coroutines.coroutineScope {
             cardSides(card).map { side ->
@@ -170,6 +171,7 @@ fun AssistantCardView(card: AssistantCard, modifier: Modifier = Modifier, morph:
         AnimatedVisibility(showBody, enter = fadeIn(tween(350)) + expandVertically(tween(450))) {
         Column(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         when (card.kind) {
+            ClockCards.KIND -> ClockCardBody(card, ink, soft)
             "score" -> {
                 val home = f.side("home")
                 val away = f.side("away")
@@ -427,6 +429,11 @@ fun CardIcon(card: AssistantCard, tint: Color, size: Dp, play: Boolean = true) {
  */
 @Composable
 fun CardIconZone(card: AssistantCard, tint: Color, morph: Float = 1f) {
+    // A timer or alarm: Clive's logo turns into a clock with the real morph (the "!" badge then pops in for an alarm), and the icon is that clock.
+    if (card.kind == ClockCards.KIND) {
+        Box(Modifier.fillMaxWidth().height(CARD_ICON_ZONE), contentAlignment = Alignment.Center) { ClockCardIcon(card, tint, CARD_ICON_SIZE, morph) }
+        return
+    }
     Box(Modifier.fillMaxWidth().height(CARD_ICON_ZONE), contentAlignment = Alignment.Center) {
         if (morph < 1f) Box(Modifier.graphicsLayer { alpha = 1f - morph; val k = 1f - 0.35f * morph; scaleX = k; scaleY = k; rotationZ = 25f * morph }) {
             AssistantGlyph(AssistantGlyphPose.Thinking, tint, CARD_ICON_SIZE)

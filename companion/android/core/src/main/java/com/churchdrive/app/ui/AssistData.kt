@@ -85,6 +85,7 @@ fun cardIcon(card: AssistantCard): String {
         "shop" -> "mdi:cart"
         "event" -> "mdi:calendar-check"
         "reminder" -> "mdi:bell-ring"
+        "clock" -> if (f.optString("mode") == "alarm") "cd:clock-alert" else "cd:clock"
         "media" -> "mdi:television-play"
         else -> "mdi:message-text"
     }
@@ -309,6 +310,7 @@ fun introDue(introducedEver: Boolean, told: Set<String>?, log: List<AssistFeatur
  * ever do they get the full introduction. Features also make up that introduction's "what I can do".
  */
 private val RAW_ASSIST_FEATURES = listOf(
+    AssistFeature("cd:clock", "Timers and alarms in the chat", "How long is left?", id = "timer-alarm-cards", detail = "When you ask {name} on your phone for a timer or an alarm, his answer is now a card: his logo turns into a clock, and a timer counts down live until it says Done. Ask \"how long is left?\" or \"what alarms do I have?\" and he shows what is set.", kind = AssistantChange.Change),
     AssistFeature("cd:clock", "Timers and alarms", "Set a timer for 10 minutes", id = "timers-alarms", detail = "Ask {name} on your phone to set a timer (\"set a timer for 10 minutes\") or an alarm (\"alarm for 7am on weekdays\"), or to cancel one. They are kept on your phone and ring from it, even with the house off. Home Assistant keeps the shared list, which is on Home under Coming up and on the Upcoming page.", kind = AssistantChange.Change),
     AssistFeature("mdi:image-text", "Pictures on every phone", "", id = "show-for-everyone", detail = "A fix: the pictures and links {name} shows under his answers now reach every phone, not only the administrators' phones.", kind = AssistantChange.Fix),
     AssistFeature("mdi:calendar-clock", "Do it later", "Open the bedroom blind at 8:15 tomorrow", id = "schedule-actions", detail = "{name} can now do things later or on repeat: open a blind at 8:15 tomorrow, turn the landing light off at 11 every night, put the heating down on weekdays. Ask him what is scheduled, or to cancel one, any time. The house does them, even with your phone off.", kind = AssistantChange.Change),

@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 1.7.0
+
+No change in this app (the phone app's Clive chat shows timers and alarms as cards).
+
 ## 1.6.1
 
 - No change (version moves with the apps).

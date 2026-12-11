@@ -118,4 +118,68 @@ class ClockTextTest {
         assertEquals(3 to 0, comingShown(rows.take(3)).let { it.first.size to it.second })
         assertEquals(2 to 3, comingShown(rows).let { it.first.size to it.second })
     }
+
+    @Test fun askingHowLongIsLeftOrWhatIsSet() {
+        assertEquals(ClockRequest.Query("timer", "", true), ClockText.parse("How long is left?"))
+        assertEquals(ClockRequest.Query("timer", "", true), ClockText.parse("how long is left on my timer"))
+        assertEquals(ClockRequest.Query("timer", "pasta", true), ClockText.parse("how much time is left on the pasta timer"))
+        assertEquals(ClockRequest.Query("alarm", "", false), ClockText.parse("What alarms do I have?"))
+        assertEquals(ClockRequest.Query("timer", "", false), ClockText.parse("do I have any timers"))
+        assertEquals(ClockRequest.Query("both", "", false), ClockText.parse("what timers and alarms do I have"))
+        assertEquals(ClockRequest.Query("both", "", false), ClockText.parse("show my alarms and timers"))
+        assertNull(ClockText.parse("what time is it"))
+        assertNull(ClockText.parse("how long is the film"))
+    }
+
+    private val zone = java.time.ZoneId.of("Europe/London")
+    private fun ms(t: LocalDateTime) = t.atZone(zone).toInstant().toEpochMilli()
+    private fun timer(id: String, name: String, endsIn: Long, nowMs: Long) = ClockRinger.Armed(id, ClockText.title("timer", name), "timer", name, nowMs + endsIn * 1000, "", 480, "", emptyList(), false)
+    private fun alarm(id: String, at: LocalDateTime, days: List<Int>) = ClockRinger.Armed(id, "Alarm", "alarm", "", ms(at), "", 0, "%02d:%02d".format(at.hour, at.minute), days, false)
+
+    @Test fun theTimerAndAlarmCardsSayWhatIsSet() {
+        val nowMs = ms(now)
+        val t = com.churchdrive.app.ui.ClockCards.single(timer("t1", "pasta", 480, nowMs), nowMs, zone).fields
+        assertEquals("timer", t.getString("mode")); assertEquals("Pasta timer", t.getString("title")); assertEquals("20:38", t.getString("clock"))
+        assertEquals("Rings 20:38 · This phone", com.churchdrive.app.ui.ClockCards.detail(t, false))
+        assertEquals("Rang 20:38 · This phone", com.churchdrive.app.ui.ClockCards.detail(t, true))
+        assertEquals("Pasta timer finished", com.churchdrive.app.ui.ClockCards.doneTitle(t))
+        val a = com.churchdrive.app.ui.ClockCards.single(alarm("a1", LocalDateTime.of(2026, 12, 12, 7, 0), listOf(0, 1, 2, 3, 4)), nowMs, zone).fields
+        assertEquals("Weekdays · Rings tomorrow · This phone", com.churchdrive.app.ui.ClockCards.detail(a, false))
+        assertEquals("Weekdays · Rang 07:00 · This phone", com.churchdrive.app.ui.ClockCards.detail(a, true))
+    }
+
+    @Test fun aCountdownReadsAsAClock() {
+        assertEquals("8:00", com.churchdrive.app.ui.ClockCards.left(480_000))
+        assertEquals("0:01", com.churchdrive.app.ui.ClockCards.left(1))
+        assertEquals("1:05:00", com.churchdrive.app.ui.ClockCards.left(3_900_000))
+        assertEquals("0:00", com.churchdrive.app.ui.ClockCards.left(-5))
+        assertEquals("Weekdays", com.churchdrive.app.ui.ClockCards.repeatWord(listOf(4, 3, 2, 1, 0)))
+        assertEquals("Mon, Wed", com.churchdrive.app.ui.ClockCards.repeatWord(listOf(0, 2)))
+        assertEquals("", com.churchdrive.app.ui.ClockCards.repeatWord(emptyList()))
+    }
+
+    @Test fun theMorphRunsThenTheBadgePops() {
+        val m = com.churchdrive.app.ui.ClockMotion
+        assertEquals(0f, m.morph(0f, true), 0.001f); assertEquals(1f, m.morph(1f, true), 0.001f); assertEquals(1f, m.morph(1f, false), 0.001f)
+        assertEquals(0f, m.badge(0.5f, false), 0f); assertEquals(0f, m.badge(0.7f, true), 0f); assertEquals(1f, m.badge(1f, true), 0.001f)
+        assertEquals(0f, m.pop(0f), 0.001f); assertEquals(1f, m.pop(1f), 0.001f)
+        assertTrue(m.pop(0.8f) > 1f)
+        assertEquals(0f, m.ease(0f), 0f); assertEquals(1f, m.ease(1f), 0.001f)
+    }
+
+    @Test fun answeringWhatIsSetOrHowLongIsLeft() {
+        val nowMs = ms(now)
+        val pasta = timer("t1", "pasta", 125, nowMs)
+        val wake = alarm("a1", LocalDateTime.of(2026, 12, 12, 7, 0), emptyList())
+        val one = ClockRinger.answer(ClockRequest.Query("timer", "", true), listOf(pasta, wake), nowMs, zone)
+        assertEquals("2 minutes 5 seconds left on the pasta timer.", one.speech)
+        assertEquals("timer", one.card!!.fields.getString("mode"))
+        val all = ClockRinger.answer(ClockRequest.Query("both", "", false), listOf(pasta, wake), nowMs, zone)
+        assertEquals("You have 1 timer and 1 alarm.", all.speech)
+        assertEquals("list", all.card!!.fields.getString("mode"))
+        assertEquals(2, all.card!!.fields.getJSONArray("rows").length())
+        val none = ClockRinger.answer(ClockRequest.Query("alarm", "", false), listOf(pasta), nowMs, zone)
+        assertEquals("There are no alarms set here.", none.speech); assertNull(none.card)
+        assertEquals("There is no timer running here.", ClockRinger.answer(ClockRequest.Query("timer", "", true), emptyList(), nowMs, zone).speech)
+    }
 }
