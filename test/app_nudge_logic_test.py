@@ -11,6 +11,15 @@ spec.loader.exec_module(n)
 NOW = datetime(2026, 11, 6, 12, 0)
 
 
+class NewestAppsTest(unittest.TestCase):
+    def test_reads_the_apps_track(self):
+        self.assertEqual(n.newest_apps_version('{"apps": "1.0.0"}'), "1.0.0")
+
+    def test_anything_unreadable_means_nobody_is_nudged(self):
+        for bad in (None, "", "not json", "[]", '{"apps": "x"}', '{"ha": "1.0.0"}', '{"apps": null}'):
+            self.assertIsNone(n.newest_apps_version(bad), bad)
+
+
 class VersionTest(unittest.TestCase):
     def test_the_version_is_read_from_what_the_app_registers(self):
         self.assertEqual(n.parse_version("0.98.0 (123)"), (0, 98, 0))

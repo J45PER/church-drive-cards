@@ -4,6 +4,10 @@
 
 - No change to this app (shared code).
 
+## 1.0.0
+
+- Version 1.0: feature complete. The apps now have their own version, separate from Home Assistant's. No change to how this app works.
+
 ## 0.225.0
 
 - No change in this app (Clive Admin's House PIN page can now show the PIN for 15 seconds).

@@ -33,6 +33,7 @@ can follow every list without naming them.
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from datetime import timedelta
 from typing import Any
 
@@ -46,7 +47,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, location, slugify
 
 from .access_logic import visible_map
-from .app_nudge_logic import oldest_running, should_nudge
+from .app_nudge_logic import newest_apps_version, oldest_running, should_nudge
 from .notice_log import NoticeLog
 from .phone_logic import OWN_APP_IDS, leftover_entries, location_trackers
 from .kinds import ARRIVALS, JOB_KINDS, KINDS, arrival_kind
@@ -178,14 +179,15 @@ class People:
 
     async def _async_nudge_app_updates(self, _now: Any = None) -> None:
         """Hourly: tell anyone whose Church Drive app is older than the house's version to update it (once per version,
-        again after a few days if they haven't, and only in the day). The apps and the integration share one version
-        number, so the integration's version is the newest app there is."""
-        from homeassistant.loader import async_get_integration
-
+        again after a few days if they haven't, and only in the day). The apps have their own version track: the newest
+        is the one in tracks.json, shipped with the integration (so it moves with each integration release)."""
         try:
-            newest = str((await async_get_integration(self.hass, "church_drive")).version)
-        except Exception as err:  # noqa: BLE001 - never stop the other checks for this
-            _LOGGER.debug("Couldn't read the house's version: %s", err)
+            text = await self.hass.async_add_executor_job(Path(__file__).with_name("tracks.json").read_text)
+        except OSError as err:
+            _LOGGER.debug("Couldn't read tracks.json: %s", err)
+            return
+        newest = newest_apps_version(text)
+        if newest is None:
             return
         now = dt_util.now()
         sent = self._data.setdefault("nudged", {})
