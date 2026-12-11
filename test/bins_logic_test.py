@@ -106,17 +106,41 @@ class Bolsover(unittest.TestCase):
         self.assertEqual(bo.week_parity(date(2026, 12, 17)), "2")
         got = bo.collections_from({"Route": "Thursday B", "WeekBlack": "2", "WeekBandG": "1"}, TODAY, weeks=4)
         self.assertEqual(got, [
-            {"date": "2026-12-17", "bins": ["general"]},
-            {"date": "2026-12-24", "bins": ["recycling"]},  # garden is on its winter break
-            {"date": "2026-12-31", "bins": ["general"]},
-            {"date": "2027-01-07", "bins": ["recycling"]},
+            {"date": "2026-12-17", "bins": ["general", "food"]},
+            {"date": "2026-12-24", "bins": ["recycling", "food"]},  # garden is on its winter break; the food caddy goes out every week
+            {"date": "2026-12-31", "bins": ["general", "food"]},
+            {"date": "2027-01-07", "bins": ["recycling", "food"]},
         ])
 
-    def test_the_garden_bin_comes_back_in_spring(self):
-        got = bo.collections_from({"Route": "Thursday", "WeekBlack": "2", "WeekBandG": "1"}, date(2027, 3, 15), weeks=4)
-        self.assertEqual([(c["date"], "garden" in c["bins"]) for c in got if "recycling" in c["bins"]], [("2027-03-18", True), ("2027-04-01", True)])
-        winter = bo.collections_from({"Route": "Thursday", "WeekBlack": "2", "WeekBandG": "1"}, date(2027, 3, 1), weeks=2)
-        self.assertTrue(all("garden" not in c["bins"] for c in winter))
+    def test_this_is_the_councils_own_answer_for_a_south_thursday(self):
+        # What the council's page showed on 2026-12-11 for a Thursday route "ThS": 17/12 black and brown, 31/12 black and brown, 07/01 burgundy and brown.
+        got = bo.collections_from({"Route": "ThS", "WeekBlack": "2", "WeekBandG": "1"}, TODAY, weeks=4)
+        self.assertEqual([(c["date"], c["bins"]) for c in got], [
+            ("2026-12-17", ["general", "food"]), ("2026-12-24", ["recycling", "food"]), ("2026-12-31", ["general", "food"]), ("2027-01-07", ["recycling", "food"]),
+        ])
+
+    def test_the_garden_bin_comes_back_the_week_the_council_says(self):
+        self.assertEqual(bo.garden_restart(2027, north=False), date(2027, 3, 15))  # "week commencing 15th March 2027"
+        self.assertEqual(bo.garden_restart(2027, north=True), date(2027, 3, 22))  # "week commencing 22nd March 2027"
+        # Burgundy days that spring are 18 March and 1 April (black is the week between).
+        south = bo.collections_from({"Route": "ThS", "WeekBlack": "2", "WeekBandG": "1"}, date(2027, 3, 8), weeks=5)
+        self.assertEqual([(c["date"], "garden" in c["bins"]) for c in south if "recycling" in c["bins"]], [("2027-03-18", True), ("2027-04-01", True)])
+        # The north restarts a week later: the 18th (week of the 15th) still has no garden bin, 1 April does.
+        north = bo.collections_from({"Route": "ThN", "WeekBlack": "2", "WeekBandG": "1"}, date(2027, 3, 8), weeks=5)
+        self.assertEqual([(c["date"], "garden" in c["bins"]) for c in north if "recycling" in c["bins"]], [("2027-03-18", False), ("2027-04-01", True)])
+
+    def test_the_garden_bin_runs_through_the_summer(self):
+        summer = bo.collections_from({"Route": "ThS", "WeekBlack": "2", "WeekBandG": "1"}, date(2027, 6, 1), weeks=4)
+        self.assertTrue(all("garden" in c["bins"] for c in summer if "recycling" in c["bins"]))
+
+    def test_north_and_south_are_told_by_the_routes_last_letter(self):
+        self.assertTrue(bo.is_north("ThN"))
+        self.assertFalse(bo.is_north("ThS"))
+        self.assertFalse(bo.is_north(None))
+
+    def test_the_lookup_wants_twelve_digits(self):
+        self.assertEqual(bo.lookup_key("10013065085"), "010013065085")
+        self.assertEqual(bo.lookup_key("100030064601"), "100030064601")
 
     def test_it_starts_today_when_today_is_the_day(self):
         got = bo.collections_from({"Route": "Friday", "WeekBlack": "2", "WeekBandG": "1"}, TODAY, weeks=2)

@@ -113,7 +113,7 @@ class Bins:
                 r.raise_for_status()
                 sid = (await r.json(content_type=None))["auth-session"]
             params = {"id": "6023d37e037c3", "repeat_against": "", "noRetry": "true", "getOnlyTokens": "undefined", "log_id": "", "app_name": "AF-Renderer::Self", "_": str(int(dt_util.utcnow().timestamp() * 1000)), "sid": sid}
-            body = {"formValues": {"Bin Collection": {"uprnLoggedIn": {"value": number}}}}
+            body = {"formValues": {"Bin Collection": {"uprnLoggedIn": {"value": bo.lookup_key(number)}}}}
             async with session.post(LOOKUP_URL, json=body, headers=HEADERS, params=params, timeout=timeout) as r:
                 r.raise_for_status()
                 answer = await r.json(content_type=None)
