@@ -2430,10 +2430,23 @@ async def ws_upcoming(hass: HomeAssistant, connection: websocket_api.ActiveConne
         automations = [a for a in loaded if isinstance(a, dict)] if isinstance(loaded, list) else []
     except Exception:  # noqa: BLE001 - a bonus: the rest of the list still goes
         automations = []
+    # Clive's running timers (timer.clive_*): the app counts them down.
+    timers: list[dict[str, Any]] = []
+    for st in hass.states.async_all("timer"):
+        fin = st.attributes.get("finishes_at")
+        if st.state == "active" and fin and st.entity_id.startswith("timer.clive_"):
+            name = str(st.attributes.get("friendly_name") or st.entity_id).strip()
+            name = name[6:] if name.lower().startswith("clive ") else name
+            raw = str(st.attributes.get("duration") or "0:00:00").split(":")
+            try:
+                secs = int(raw[0]) * 3600 + int(raw[1]) * 60 + int(float(raw[2]))
+            except (ValueError, IndexError):
+                secs = 0
+            timers.append({"name": name[:1].upper() + name[1:] + " timer", "finishes": fin, "duration": secs, "entity": st.entity_id})
     items = build_upcoming(
         now, msg.get("days", 7), routines=routines.items() if routines else [], names={}, blinds=blinds, words=blind_words,
         purifier=purifier, tests=tests, overnight=overnight, tasks=tasks,
-        charging=charging, automations=automations, known_automations=UPCOMING_AUTOMATIONS, sun=routines.sun if routines else None,
+        charging=charging, automations=automations, known_automations=UPCOMING_AUTOMATIONS, sun=routines.sun if routines else None, timers=timers,
     )
     connection.send_result(msg["id"], {"items": items, "now": now.replace(tzinfo=None).isoformat(timespec="minutes")})
 

@@ -23,6 +23,11 @@ data class UpcomingItem(
     val tapId: String,
     val tapEntity: String,
     val tapPage: String,
+    /** The device it acts on ("cover.roller_blind"), or empty. A blind's card lists its own. */
+    val entity: String = "",
+    /** A timer's end to the second (local ISO) and how long it was in seconds; empty and 0 for everything else. */
+    val ends: String = "",
+    val durationSec: Int = 0,
 )
 
 fun parseUpcoming(result: Any?): List<UpcomingItem>? {
@@ -35,6 +40,7 @@ fun parseUpcoming(result: Any?): List<UpcomingItem>? {
             kind = o.optString("kind"), src = o.optString("src"), by = o.optString("by"), card = o.optString("card"),
             tapTo = tap?.optString("to").orEmpty(), tapId = tap?.optString("id").orEmpty(),
             tapEntity = tap?.optString("entity").orEmpty(), tapPage = tap?.optString("page").orEmpty(),
+            entity = o.optString("entity"), ends = o.optString("ends"), durationSec = o.optInt("duration"),
         )
     }
 }
@@ -44,6 +50,7 @@ enum class UpcomingShow(val label: String, val kinds: Set<String>?) {
     All("All", null),
     Actions("Actions", setOf("blind", "light", "fan", "plug")),
     Reminders("Reminders", setOf("task", "report")),
+    Timers("Timers", setOf("timer")),
     Alarms("Alarms", setOf("alarm")),
     Heating("Heating", setOf("heat")),
     Car("Car", setOf("car")),
@@ -93,6 +100,7 @@ fun upcomingTone(kind: String): Tone = when (kind) {
     "task" -> Tone.Tasks
     "alarm" -> Tone.Alarm
     "car" -> Tone.Car
+    "timer" -> Tone.Purple
     else -> Tone.Grey
 }
 
@@ -105,6 +113,7 @@ fun upcomingIcon(kind: String): String = when (kind) {
     "task" -> "cd:checklist"
     "alarm" -> "cd:shield-home"
     "car" -> "cd:ev"
+    "timer" -> "cd:timer"
     else -> "cd:calendar-clock"
 }
 
