@@ -140,12 +140,14 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            MediumTopAppBar(title = { Text(if (tab == 0) "Satellites" else "Add a satellite") }, actions = { PersonButton(vm.personName, onPerson) }, scrollBehavior = scroll)
+            MediumTopAppBar(title = { Text(when (tab) { 0 -> "Satellites"; 1 -> "Add a satellite"; else -> "Panels" }) }, actions = { PersonButton(vm.personName, onPerson) }, scrollBehavior = scroll)
         },
         bottomBar = {
             AppNavigationBar(acrylic, sidebarOpen = sidebarOpen, onSidebar = onSidebar) {
                 NavigationBarItem(colors = navBarItemColors(), selected = tab == 0 && !sidebarOpen, onClick = { onPage(); tab = 0; toTop() }, icon = { Icon(painterResource(R.drawable.sat_device), null) }, label = { Text("Satellites", fontSize = 11.sp) })
                 NavigationBarItem(colors = navBarItemColors(), selected = tab == 1 && !sidebarOpen, onClick = { onPage(); tab = 1; toTop() }, icon = { Icon(painterResource(R.drawable.mdi_plus), null) }, label = { Text("Add", fontSize = 11.sp) })
+                // Wall panels (the entrance panel) are set up here, by an administrator: Home Assistant refuses these commands to anyone else.
+                if (vm.isAdmin) NavigationBarItem(colors = navBarItemColors(), selected = tab == 2 && !sidebarOpen, onClick = { onPage(); tab = 2; toTop() }, icon = { com.churchdrive.app.ui.HaIcon("cd:device-screen", com.churchdrive.app.ui.CdVectors.Info, androidx.compose.material3.LocalContentColor.current, 24.dp) }, label = { Text("Panels", fontSize = 11.sp) })
             }
         },
     ) { padding ->
@@ -154,7 +156,11 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
         Column(Modifier.fillMaxSize().padding(padding.withoutBottom()).verticalScroll(pageScroll).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
             com.churchdrive.app.ui.UpdateNotice(BuildConfig.PLAY, vm.updateAvailable, com.churchdrive.app.UpdateCheck.SATELLITES_APK_URL, "Church Drive Satellites")
             com.churchdrive.app.ui.CompatNotice(vm.api, BuildConfig.VERSION_NAME, "Church Drive Satellites")
-            if (tab == 0) SatelliteList(vm) else AddPage(vm)
+            when {
+                tab == 0 -> SatelliteList(vm)
+                tab == 1 -> AddPage(vm)
+                vm.isAdmin -> PanelsTab(vm)
+            }
             androidx.compose.foundation.layout.Spacer(Modifier.height(padding.calculateBottomPadding()))
         }
         }
@@ -204,6 +210,21 @@ private fun SatelliteList(vm: SatelliteModel) {
     }
 }
 
+/** The wall panels (the entrance panel): scan the QR code it shows, like any other Clive device, and it is added and paired. */
+@Composable
+private fun PanelsTab(vm: SatelliteModel) {
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
+    var scanning by remember { mutableStateOf(false) }
+    var scanned by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted = it; if (it) scanning = true }
+    if (scanning) CliveScanner(
+        onResult = { scanning = false; if (it.panel) scanned = it.device to it.code else vm.notice = "That is a satellite's code, not a panel's. Use the Add tab for it." },
+        onClose = { scanning = false },
+    )
+    com.churchdrive.app.ui.PanelsPage(vm.api, scanned, { scanned = null }, { if (granted) scanning = true else ask.launch(android.Manifest.permission.CAMERA) })
+}
+
 @Composable
 private fun AddPage(vm: SatelliteModel) {
     val context = LocalContext.current
@@ -223,7 +244,7 @@ private fun AddPage(vm: SatelliteModel) {
     var scanning by remember { mutableStateOf(false) }
     fun scan() { scanError = null; scanning = true }
     if (scanning) CliveScanner(
-        onResult = { scanning = false; vm.pairScanned(it) },
+        onResult = { scanning = false; if (it.panel) vm.notice = "That is a wall panel's code. Use the Panels tab for it." else vm.pairScanned(it) },
         onClose = { scanning = false },
     )
 
