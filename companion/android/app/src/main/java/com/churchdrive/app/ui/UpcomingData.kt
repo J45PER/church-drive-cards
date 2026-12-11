@@ -23,6 +23,15 @@ data class UpcomingItem(
     val tapId: String,
     val tapEntity: String,
     val tapPage: String,
+    /** The device it acts on ("cover.roller_blind"), or empty. A blind's card lists its own. */
+    val entity: String = "",
+    /** A timer's end to the second (local ISO) and how long it was in seconds; empty and 0 for everything else. */
+    val ends: String = "",
+    val durationSec: Int = 0,
+    /** A timer's or alarm's device ("Jamie's phone", "Kitchen satellite"), whether it is this person's own, and its id (to cancel it); empty for anything else. */
+    val where: String = "",
+    val mine: Boolean = false,
+    val clockId: String = "",
 )
 
 fun parseUpcoming(result: Any?): List<UpcomingItem>? {
@@ -35,6 +44,8 @@ fun parseUpcoming(result: Any?): List<UpcomingItem>? {
             kind = o.optString("kind"), src = o.optString("src"), by = o.optString("by"), card = o.optString("card"),
             tapTo = tap?.optString("to").orEmpty(), tapId = tap?.optString("id").orEmpty(),
             tapEntity = tap?.optString("entity").orEmpty(), tapPage = tap?.optString("page").orEmpty(),
+            entity = o.optString("entity"), ends = o.optString("ends"), durationSec = o.optInt("duration"),
+            where = o.optString("where"), mine = o.optBoolean("mine"), clockId = o.optString("clock_id"),
         )
     }
 }
@@ -44,6 +55,7 @@ enum class UpcomingShow(val label: String, val kinds: Set<String>?) {
     All("All", null),
     Actions("Actions", setOf("blind", "light", "fan", "plug")),
     Reminders("Reminders", setOf("task", "report")),
+    Timers("Timers and alarms", setOf("timer", "wake")),
     Alarms("Alarms", setOf("alarm")),
     Heating("Heating", setOf("heat")),
     Car("Car", setOf("car")),
@@ -93,6 +105,8 @@ fun upcomingTone(kind: String): Tone = when (kind) {
     "task" -> Tone.Tasks
     "alarm" -> Tone.Alarm
     "car" -> Tone.Car
+    "timer" -> Tone.Purple
+    "wake" -> Tone.Green
     else -> Tone.Grey
 }
 
@@ -105,6 +119,8 @@ fun upcomingIcon(kind: String): String = when (kind) {
     "task" -> "cd:checklist"
     "alarm" -> "cd:shield-home"
     "car" -> "cd:ev"
+    "timer" -> "cd:clock"
+    "wake" -> "cd:clock-alert"
     else -> "cd:calendar-clock"
 }
 

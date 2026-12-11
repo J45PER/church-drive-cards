@@ -69,6 +69,8 @@ from .heating_guard import HeatingGuard
 from .heating_guard_logic import REASONS as GUARD_REASONS
 from .live_logic import for_person as live_for_person, may_follow as live_may_follow, message as live_message
 from .routines import Routines
+from .clock import Clock
+from .clock_logic import mine as clock_mine, next_ring as clock_next, title_of as clock_title, visible as clock_visible
 from .upcoming_logic import build as build_upcoming
 from homeassistant.util.yaml import load_yaml
 from .blind_schedule_logic import words_for as blind_words
@@ -210,6 +212,10 @@ from .const import (
     WS_ROUTINES,
     WS_SCHEDULES,
     WS_UPCOMING,
+    WS_CLOCK,
+    WS_CLOCK_CANCEL,
+    WS_CLOCK_ARMED,
+    WS_CLOCK_ADD,
     WS_ROUTINES_DELETE,
     WS_ROUTINES_SET,
     WS_SENSOR_ACTIONS,
@@ -2361,6 +2367,94 @@ def _hm(value: Any) -> str | None:
     return text if len(text) == 5 and text[2] == ":" else None
 
 
+def _clock(hass: HomeAssistant) -> Clock | None:
+    return hass.data.get(DOMAIN, {}).get("clock")
+
+
+def _clock_view(item: dict[str, Any], who: str, now: Any) -> dict[str, Any]:
+    ring = clock_next(item, now)
+    return {
+        "id": item["id"], "kind": item["kind"], "title": clock_title(item), "where": item.get("where", ""), "owner": item.get("owner", ""),
+        "mine": clock_mine(item, who), "time": item.get("time", ""), "days": item.get("days", []), "duration": item.get("duration", 0),
+        "ends": item.get("ends", ""), "device": item.get("device", ""), "at": ring.replace(tzinfo=None).isoformat(timespec="minutes") if ring else "",
+    }
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_CLOCK})
+@callback
+def ws_clock(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Timers and alarms the signed-in person may see: an administrator sees everyone's, anyone else their own and the Clive devices' (satellites, wall
+    panels). Each: id, kind (timer or alarm), title, where (where it was set), owner, mine, time, days, duration, ends and at (when it next rings)."""
+    clock = _clock(hass)
+    if clock is None:
+        connection.send_error(msg["id"], "not_ready", "Timers and alarms aren't running")
+        return
+    who = _person_of(hass, connection) or ""
+    now = dt_util.now()
+    items = clock_visible(clock.all(), who, bool(connection.user and connection.user.is_admin))
+    connection.send_result(msg["id"], {"items": [_clock_view(i, who, now) for i in items]})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_CLOCK_CANCEL, vol.Required("id"): str})
+@websocket_api.async_response
+async def ws_clock_cancel(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Cancel a timer or alarm: its owner may, and so may an administrator."""
+    clock = _clock(hass)
+    item = clock.get(msg["id"]) if clock else None
+    if clock is None or item is None:
+        connection.send_error(msg["id"], "not_found", "That timer or alarm has gone")
+        return
+    who = _person_of(hass, connection) or ""
+    if not (connection.user and connection.user.is_admin) and not clock_mine(item, who):
+        connection.send_error(msg["id"], "unauthorized", "That one is not yours")
+        return
+    connection.send_result(msg["id"], {"removed": await clock.async_remove(msg["id"])})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_CLOCK_ADD, vol.Required("id"): str, vol.Required("kind"): vol.In(["timer", "alarm"]), vol.Optional("name", default=""): str,
+        vol.Optional("ends", default=""): str, vol.Optional("duration", default=0): int, vol.Optional("time", default=""): str, vol.Optional("days", default=[]): [int],
+    }
+)
+@websocket_api.async_response
+async def ws_clock_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """A phone made a timer or alarm for itself (it works with no house, so it is made there first) and tells the house, so it is in the list.
+    Phones only: the owner is the signed-in person, and the phone rings it itself (armed)."""
+    clock = _clock(hass)
+    who = _person_of(hass, connection) or ""
+    if clock is None or not who:
+        connection.send_error(msg["id"], "not_ready", "Timers and alarms aren't running, or you are not a person here")
+        return
+    if clock.get(msg["id"]) is not None:
+        connection.send_result(msg["id"], {"ok": True, "known": True})
+        return
+    from .clock_logic import clean_phone_item
+
+    item = clean_phone_item(msg, who, dt_util.now())
+    if item is None:
+        connection.send_error(msg["id"], "invalid_format", "That timer or alarm doesn't make sense")
+        return
+    try:
+        await clock.async_add(item)
+    except ValueError as err:
+        connection.send_error(msg["id"], "too_many", str(err))
+        return
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_CLOCK_ARMED, vol.Required("id"): str, vol.Optional("armed", default=True): bool})
+@websocket_api.async_response
+async def ws_clock_armed(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The owner's phone says it has set (or dropped) its own alarm for one of its timers or alarms: while it has, the house does not ring it as well."""
+    clock = _clock(hass)
+    item = clock.get(msg["id"]) if clock else None
+    if clock is None or item is None or not clock_mine(item, _person_of(hass, connection) or ""):
+        connection.send_error(msg["id"], "not_found", "That timer or alarm is not yours or has gone")
+        return
+    connection.send_result(msg["id"], {"ok": await clock.async_mark_armed(msg["id"], msg["armed"])})
+
+
 @websocket_api.websocket_command({vol.Required("type"): WS_UPCOMING, vol.Optional("days"): vol.All(vol.Coerce(int), vol.Range(min=1, max=31))})
 @websocket_api.async_response
 async def ws_upcoming(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -2431,10 +2525,29 @@ async def ws_upcoming(hass: HomeAssistant, connection: websocket_api.ActiveConne
         automations = [a for a in loaded if isinstance(a, dict)] if isinstance(loaded, list) else []
     except Exception:  # noqa: BLE001 - a bonus: the rest of the list still goes
         automations = []
+    # Clive's running timers (timer.clive_*): the app counts them down.
+    timers: list[dict[str, Any]] = []
+    for st in hass.states.async_all("timer"):
+        fin = st.attributes.get("finishes_at")
+        if st.state == "active" and fin and st.entity_id.startswith("timer.clive_"):
+            name = str(st.attributes.get("friendly_name") or st.entity_id).strip()
+            name = name[6:] if name.lower().startswith("clive ") else name
+            raw = str(st.attributes.get("duration") or "0:00:00").split(":")
+            try:
+                secs = int(raw[0]) * 3600 + int(raw[1]) * 60 + int(float(raw[2]))
+            except (ValueError, IndexError):
+                secs = 0
+            timers.append({"name": name[:1].upper() + name[1:] + " timer", "finishes": fin, "duration": secs, "entity": st.entity_id})
+    clock_items: list[dict[str, Any]] = []
+    clock_obj = _clock(hass)
+    if clock_obj is not None:
+        who = _person_of(hass, connection) or ""
+        for c in clock_visible(clock_obj.all(), who, bool(connection.user and connection.user.is_admin)):
+            clock_items.append({**c, "title": clock_title(c), "mine": clock_mine(c, who)})
     items = build_upcoming(
         now, msg.get("days", 7), routines=routines.items() if routines else [], names={}, blinds=blinds, words=blind_words,
         purifier=purifier, tests=tests, overnight=overnight, tasks=tasks,
-        charging=charging, automations=automations, known_automations=UPCOMING_AUTOMATIONS, sun=routines.sun if routines else None,
+        charging=charging, automations=automations, known_automations=UPCOMING_AUTOMATIONS, sun=routines.sun if routines else None, timers=timers, clock=clock_items,
     )
     connection.send_result(msg["id"], {"items": items, "now": now.replace(tzinfo=None).isoformat(timespec="minutes")})
 
@@ -3065,7 +3178,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
             ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design,
-            ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_alarm_tests, ws_alarm_tests_set,
+            ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_clock, ws_clock_cancel, ws_clock_armed, ws_clock_add, ws_alarm_tests, ws_alarm_tests_set,
         ):
             websocket_api.async_register_command(hass, command)
     # The version in the URL makes browsers fetch the new bundle after an
@@ -3369,6 +3482,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception:  # noqa: BLE001
         _LOGGER.exception("Scheduled actions couldn't start; everything else still works")
         data["routines"] = None
+
+    # Timers and alarms (Clive's router makes them; the house rings them).
+    clock = Clock(hass, data.get("people"), data.get("panels"))
+    try:
+        await clock.async_start()
+        entry.async_on_unload(clock.async_stop)
+        data["clock"] = clock
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("Timers and alarms couldn't start; everything else still works")
+        data["clock"] = None
 
     sensor_actions = SensorActions(hass)
     try:

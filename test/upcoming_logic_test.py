@@ -30,6 +30,23 @@ def build(**kw):
 
 
 class Sources(unittest.TestCase):
+    def test_items_that_act_on_a_device_name_it_so_its_card_can_list_them(self):
+        r = routine("cover.roller_blind", "open", {"kind": "once", "at": "2026-11-21T08:15"}, name="Open the blind")
+        [item] = build(routines=[r])
+        self.assertEqual(item["entity"], "cover.roller_blind")
+        blinds = {"cover.roller_blind": {"name": "Blind", "schedules": [{"days": [5], "open": "09:00", "close": None}]}}
+        [sched] = build(blinds=blinds)
+        self.assertEqual(sched["entity"], "cover.roller_blind")
+
+    def test_a_running_timer_is_listed_with_the_second_it_ends_and_how_long_it_was(self):
+        timers = [{"name": "Bedroom fan timer", "finishes": "2026-11-20T20:38:30+00:00", "duration": 900, "entity": "timer.clive_bedroom_fan"}]
+        [item] = build(timers=timers)
+        self.assertEqual((item["kind"], item["src"], item["title"], item["time"]), ("timer", "clive", "Bedroom fan timer", "20:38"))
+        self.assertEqual((item["ends"], item["duration"], item["entity"]), ("2026-11-20T20:38:30", 900, "timer.clive_bedroom_fan"))
+
+    def test_a_timer_that_has_already_ended_is_left_out(self):
+        self.assertEqual(build(timers=[{"name": "Old", "finishes": "2026-11-20T20:00:00+00:00", "duration": 60}]), [])
+
     def test_a_clive_one_off_is_a_one_off_you_can_open(self):
         r = routine("cover.roller_blind", "open", {"kind": "once", "at": "2026-11-21T08:15"}, by="Jamie", name="Open Hayley's bedroom blind")
         [item] = build(routines=[r])

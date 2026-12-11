@@ -305,11 +305,12 @@ fun HomeScreen(
             }
 
             androidx.compose.runtime.CompositionLocalProvider(LocalIsAdmin provides isAdmin) {
+            ClockSync()
             AdaptiveColumns {
             if (page == Page.Home) {
                 val houseHome = panels["home"].orEmpty()
                 CustomisablePage("home", "Home", houseHome, entities, editCards = false, own = true) { shown ->
-                    HomePage(lights, areaNames, shown, houseHome.isEmpty(), entities, registry, call, onOpen = { if (it == Page.Todo) openTodo() else go(it) }, onOpenTask = openTask)
+                    HomePage(lights, areaNames, shown, houseHome.isEmpty(), entities, registry, call, onOpen = { if (it == Page.Todo) openTodo() else go(it) }, onOpenTask = openTask, onOpenUpcoming = { panel = "upcoming" })
                 }
             } else if (page == Page.Lighting) {
                 LightingPage(lights, entities, areaNames, call)
@@ -410,6 +411,7 @@ private fun HomePage(
     call: CallService,
     onOpen: (Page) -> Unit,
     onOpenTask: (Highlight) -> Unit,
+    onOpenUpcoming: () -> Unit = {},
 ) {
     val quality = entities[CLIMATE_QUALITY_ENTITY]?.state?.toIntOrNull()
     val alarm = entities[ALARM_ENTITY]
@@ -457,6 +459,8 @@ private fun HomePage(
 
     // The panels are the dashboard's own, in its order, so a card added in Home Assistant appears here too. The ones the
     // app draws its own way (alarm, climate, lights, vacuum) keep that; any other panel shows its cards as they are.
+    // Coming up: what Clive has set for the next day and this phone's timers and alarms, near the top; nothing shows when nothing is set.
+    ComingUpCard(onOpenUpcoming)
     TodoHighlights(entities, call, onOpen = { onOpen(Page.Todo) }, onOpenTask = onOpenTask)
     // "Heating set by hand": the assistant has stepped back from a zone for a while; a reminder with a button to hand it back now.
     AssistantPauseCard(entities, call)

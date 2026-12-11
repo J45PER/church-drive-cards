@@ -2593,6 +2593,21 @@
     }
    ]
   },
+  "cd:more": {
+   "file": "cd_more.xml",
+   "label": "More",
+   "paths": [
+    {
+     "d": "M50,82 A18,18 0 1 0 50,118 A18,18 0 1 0 50,82 Z M100,82 A18,18 0 1 0 100,118 A18,18 0 1 0 100,82 Z M150,82 A18,18 0 1 0 150,118 A18,18 0 1 0 150,82 Z",
+     "evenOdd": false,
+     "alpha": 1.0,
+     "sx": 1.0,
+     "sy": 1.0,
+     "tx": 0.0,
+     "ty": 0.0
+    }
+   ]
+  },
   "cd:motion-sensor": {
    "file": "cd_motion_sensor.xml",
    "label": "Motion sensor",

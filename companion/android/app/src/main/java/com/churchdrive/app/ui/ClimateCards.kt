@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -392,9 +393,11 @@ fun CoverCard(config: JSONObject, entities: Map<String, EntityState>, call: Call
     }
     val ink = tone.onContainer
     val fold = rememberFold("grid-fold|$id")
-    // Holding the card opens the blind's device page, as every card; an administrator finds its Schedule there. The card only says when it next moves.
-    val schedule = rememberBlindSchedule(id)
-    val hint = schedule.value?.takeIf { it.enabled }?.next?.let { "Next: $it" }.orEmpty()
+    // Holding the card opens the blind's device page, as every card; an administrator finds its Schedule there. The card says what happens next: Clive's
+    // action first, then what is scheduled in the next 24 hours.
+    val upcoming by rememberUpcomingItems(2)
+    val plan = blindPlan(upcoming.orEmpty(), id, java.time.LocalDateTime.now(), LocalIsAdmin.current)
+    val openDevice = LocalOpenDevice.current
     val info = listOf(config.optString("subtitle"), word).filter { it.isNotBlank() }.joinToString(" · ")
     val items = listOf(
         TileItem(IconMap.of("cover", "open", "mdi:arrow-up"), "Open", cover?.state == "open") { last = "open"; call("cover", "open_cover", id, data()) },
@@ -402,12 +405,19 @@ fun CoverCard(config: JSONObject, entities: Map<String, EntityState>, call: Call
         TileItem(IconMap.of("cover", "close", "mdi:arrow-down"), "Close", cover?.state == "closed") { last = "closed"; call("cover", "close_cover", id, data()) },
     )
     if (fold.value) {
-        GridCard(tone.container, ink, 2.5f, name, deviceEntity = id, fold = fold) { FoldBand(0.5f, 5f, ink, word, config.optString("subtitle").ifBlank { null }, items, tone, enabled) }
+        // Folded: the title, what it is doing, the small Open, Stop and Close buttons, and the next action under them.
+        GridCard(tone.container, ink, if (plan.next != null) 3.9f else 2.5f, name, deviceEntity = id, fold = fold) {
+            FoldBand(0.5f, 5f, ink, word, config.optString("subtitle").ifBlank { null }, items, tone, enabled)
+            plan.next?.let { BlindPill(2.4f, it, tone) }
+        }
         return
     }
     val slider = position != null
     val tilesY = if (slider) 3.5f else 2.5f
-    GridCard(tone.container, ink, tilesY + (if (hint.isNotEmpty()) 2.5f else 2f), name, deviceEntity = id, fold = fold) {
+    var y = tilesY + 1.5f + 0.3f
+    val nextY = if (plan.next != null) y.also { y += 0.6f + 1.15f } else 0f
+    val schedY = if (plan.shown.isNotEmpty()) y.also { y += 0.6f + plan.shown.size * 1.15f + (if (plan.more) 1.15f else 0f) } else 0f
+    GridCard(tone.container, ink, y + 0.35f, name, deviceEntity = id, fold = fold) {
         Text(info, style = MaterialTheme.typography.bodyMedium, color = ink, modifier = Modifier.at(0.5f, 1f, 7f, 1f).wrapContentHeight(Alignment.CenterVertically))
         if (position != null) {
             Box(Modifier.at(0.5f, 2.25f, 7f, 1f)) {
@@ -419,7 +429,71 @@ fun CoverCard(config: JSONObject, entities: Map<String, EntityState>, call: Call
             }
         }
         GridTiles(items, tilesY, 1.5f, tone, ink, enabled, stacked = true)
-        if (hint.isNotEmpty()) Text(hint, style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.7f), modifier = Modifier.at(0.5f, tilesY + 1.55f, 7f, 0.5f))
+        plan.next?.let {
+            Text("Next action", style = MaterialTheme.typography.titleSmall, color = ink, modifier = Modifier.at(0.5f, nextY, 7f, 0.6f).wrapContentHeight(Alignment.CenterVertically))
+            BlindPill(nextY + 0.6f, it, tone)
+        }
+        if (plan.shown.isNotEmpty()) {
+            Text("Scheduled, next 24 hours", style = MaterialTheme.typography.titleSmall, color = ink, modifier = Modifier.at(0.5f, schedY, 7f, 0.6f).wrapContentHeight(Alignment.CenterVertically))
+            plan.shown.forEachIndexed { i, item -> BlindPill(schedY + 0.6f + i * 1.15f, item, tone, solid = i == 0 && plan.next == null) }
+            if (plan.more) BlindMorePill(schedY + 0.6f + plan.shown.size * 1.15f, tone) { openDevice(id) }
+        }
+    }
+}
+
+/** What a blind's card lists under its buttons: [next] is the next action (Clive's first, else the next scheduled one), [shown] the scheduled ones (the next 24 hours, at most three, or two and a More pill when there are more), [more] whether to show More. */
+data class BlindPlan(val next: UpcomingItem?, val shown: List<UpcomingItem>, val more: Boolean)
+
+fun blindPlan(items: List<UpcomingItem>, entity: String, now: java.time.LocalDateTime, admin: Boolean): BlindPlan {
+    val end = now.plusHours(24)
+    val mine = items.filter { it.entity == entity && it.kind == "blind" }.mapNotNull { i ->
+        runCatching { java.time.LocalDateTime.parse(i.at) }.getOrNull()?.takeIf { it.isAfter(now.minusMinutes(1)) && !it.isAfter(end) }?.let { i to it }
+    }.sortedBy { it.second }.map { it.first }
+    val clive = mine.firstOrNull { it.src == "clive" }
+    val scheduled = mine.filter { it.src != "clive" }
+    // The next action is Clive's; with none of his, it is the next scheduled one (and is then not listed again below).
+    val next = clive ?: scheduled.firstOrNull()
+    val rest = if (clive == null) scheduled.drop(1) else scheduled
+    // More than three: the last pill becomes More (only for an administrator, who has the schedule on the blind's page).
+    return if (rest.size > 3 && admin) BlindPlan(next, rest.take(2), true) else BlindPlan(next, rest.take(3), false)
+}
+
+private fun blindWhen(item: UpcomingItem): String {
+    val day = when (item.date) {
+        java.time.LocalDate.now().toString() -> "Today"
+        java.time.LocalDate.now().plusDays(1).toString() -> "Tomorrow"
+        else -> item.date
+    }
+    return "$day ${item.time}"
+}
+
+/** A pill the width of the card: the blind icon and "Open" or "Close" on the left, the day and time on the right, and Clive's mark at the end when he set it. */
+@Composable
+private fun GridScope.BlindPill(y: Float, item: UpcomingItem, tone: ToneColors, solid: Boolean = true) {
+    val ground = if (solid) tone.accent else tone.accent.copy(alpha = 0.22f)
+    val ink = if (solid) tone.onAccent else tone.onContainer
+    val word = item.title.substringBefore(' ')
+    androidx.compose.foundation.layout.Row(
+        Modifier.at(0.5f, y, 7f, 1f).clip(androidx.compose.foundation.shape.CircleShape).background(ground).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        HaIcon(if (word.equals("Close", true)) "cd:blind-closed" else "cd:blind-open", CdVectors.Info, ink, 22.dp)
+        Text(word, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = ink, modifier = Modifier.weight(1f))
+        Text(blindWhen(item), style = MaterialTheme.typography.bodyMedium, color = ink)
+        if (item.src == "clive") AssistantLogo(ink, 22.dp)
+    }
+}
+
+/** The last pill when there is more than fits: it opens the blind's page, where the whole schedule is. */
+@Composable
+private fun GridScope.BlindMorePill(y: Float, tone: ToneColors, onClick: () -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.at(0.5f, y, 7f, 1f).clip(androidx.compose.foundation.shape.CircleShape).background(tone.accent.copy(alpha = 0.22f)).clickable(onClickLabel = "Open the blind's page", onClick = onClick).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        HaIcon("cd:more", CdVectors.Info, tone.onContainer, 22.dp)
+        Text("More", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = tone.onContainer, modifier = Modifier.weight(1f))
+        Text("All times", style = MaterialTheme.typography.bodyMedium, color = tone.onContainer.copy(alpha = 0.8f))
     }
 }
 

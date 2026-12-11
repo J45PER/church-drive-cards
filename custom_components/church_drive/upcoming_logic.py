@@ -2,7 +2,7 @@
 here, so it can be tested alone).
 
 Each item is one thing that will happen: {"at" (local ISO, to the minute), "date", "time", "title", "kind", "src", "by", "card", "tap"}.
-`kind` says what colour and icon it has (blind, light, fan, plug, heat, task, alarm), `src` who set it (clive, user, or device for a schedule
+`kind` says what colour and icon it has (blind, light, fan, plug, heat, task, alarm, timer, wake), `src` who set it (clive, user, or device for a schedule
 set from a device's own card), and `tap` where tapping goes: {"to": "oneoff" | "routine" | "device" | "page", "id" | "entity" | "page"}.
 """
 
@@ -24,8 +24,11 @@ def kind_of(entity: str) -> str:
     return KIND_OF_DOMAIN.get(domain_of(entity), "light")
 
 
-def _item(at: datetime, title: str, kind: str, src: str, tap: dict[str, Any], *, by: str = "", card: str = "") -> dict[str, Any]:
-    return {"at": at.replace(tzinfo=None).isoformat(timespec="minutes"), "date": at.date().isoformat(), "time": at.strftime("%H:%M"), "title": title, "kind": kind, "src": src, "by": by, "card": card, "tap": tap}
+def _item(at: datetime, title: str, kind: str, src: str, tap: dict[str, Any], *, by: str = "", card: str = "", entity: str = "") -> dict[str, Any]:
+    out = {"at": at.replace(tzinfo=None).isoformat(timespec="minutes"), "date": at.date().isoformat(), "time": at.strftime("%H:%M"), "title": title, "kind": kind, "src": src, "by": by, "card": card, "tap": tap}
+    if entity:
+        out["entity"] = entity  # the device it acts on (a blind's card lists its own); only ever added to
+    return out
 
 
 def _dt(value: Any) -> datetime:
@@ -49,7 +52,7 @@ def from_routines(now: datetime, end: datetime, routines: list[dict[str, Any]], 
         kind = kind_of(r["entities"][0])
         once = r["when"]["kind"] == "once"
         for at in occurrences(r, now, end, sun):
-            out.append(_item(at, r["name"], kind, "user" if r.get("src") == "user" else "clive", {"to": "oneoff" if once else "routine", "id": r["id"]}, by=r.get("by", ""), card=""))
+            out.append(_item(at, r["name"], kind, "user" if r.get("src") == "user" else "clive", {"to": "oneoff" if once else "routine", "id": r["id"]}, by=r.get("by", ""), card="", entity=r["entities"][0]))
     return out
 
 
@@ -70,7 +73,7 @@ def from_blinds(now: datetime, end: datetime, blinds: dict[str, dict[str, Any]],
                         continue
                     at = _at(day, hhmm, now.tzinfo)
                     if now < at <= end:
-                        out.append(_item(at, f"{word} {str(cfg.get('name', entity)).strip()}", kind, "device", {"to": "device", "entity": entity}, card="Blind card" if kind == "blind" else "Device card"))
+                        out.append(_item(at, f"{word} {str(cfg.get('name', entity)).strip()}", kind, "device", {"to": "device", "entity": entity}, card="Blind card" if kind == "blind" else "Device card", entity=entity))
     return out
 
 
@@ -86,7 +89,7 @@ def from_purifier(now: datetime, end: datetime, purifier: dict[str, Any] | None)
                 if hhmm:
                     at = _at(day, hhmm, now.tzinfo)
                     if now < at <= end:
-                        out.append(_item(at, f"{str(purifier.get('name', 'Air purifier')).strip()} to {mode}", "fan", "device", {"to": "device", "entity": purifier["entity"]}, card="Purifier card"))
+                        out.append(_item(at, f"{str(purifier.get('name', 'Air purifier')).strip()} to {mode}", "fan", "device", {"to": "device", "entity": purifier["entity"]}, card="Purifier card", entity=purifier["entity"]))
     return out
 
 
@@ -101,6 +104,46 @@ def from_tests(now: datetime, end: datetime, tests: list[dict[str, Any]]) -> lis
             when = when.replace(tzinfo=now.tzinfo)
         if now < when <= end:
             out.append(_item(when, f"{t['name']} test", "alarm", "device", {"to": "page", "page": "security"}, card="Alarm tests"))
+    return out
+
+
+def from_timers(now: datetime, end: datetime, timers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Clive's running timers (the `timer.clive_*` helpers): each one ends at `finishes` (a time with a zone, to the second, sent as `ends`), and
+    `duration` (seconds) lets the app draw how much is left. Timers are Clive's own, so they always carry his name as `src`."""
+    out = []
+    for t in timers:
+        fin = t.get("finishes")
+        if not fin:
+            continue
+        when = _dt(fin)
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=now.tzinfo)
+        if now < when <= end:
+            item = _item(when.astimezone(now.tzinfo), t["name"], "timer", "clive", {"to": "none"}, card="Timer", entity=t.get("entity", ""))
+            item["ends"] = when.astimezone(now.tzinfo).replace(tzinfo=None).isoformat(timespec="seconds")
+            item["duration"] = int(t.get("duration") or 0)
+            out.append(item)
+    return out
+
+
+def from_clock(now: datetime, end: datetime, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Timers and alarms people asked Clive for on a device (already narrowed to those the caller may see): a timer ends at `ends` (to the second),
+    an alarm rings at its next time. `where` says which device it is on, `mine` whether it is the caller's own, `clock_id` lets it be cancelled."""
+    from .clock_logic import next_ring
+
+    out = []
+    for c in items:
+        at = next_ring(c, now)
+        if at is None or at > end:
+            continue
+        item = _item(at, c["title"], "timer" if c["kind"] == "timer" else "wake", "clive", {"to": "clock", "id": c["id"]}, card=c.get("where", ""))
+        item["where"] = c.get("where", "")
+        item["mine"] = bool(c.get("mine"))
+        item["clock_id"] = c["id"]
+        if c["kind"] == "timer":
+            item["ends"] = at.replace(tzinfo=None).isoformat(timespec="seconds")
+            item["duration"] = int(c.get("duration") or 0)
+        out.append(item)
     return out
 
 
@@ -205,7 +248,7 @@ def from_automations(now: datetime, end: datetime, automations: list[dict[str, A
 def build(now: datetime, days: int, *, routines: list[dict[str, Any]], names: dict[str, str], blinds: dict[str, dict[str, Any]], words: Any,
           purifier: dict[str, Any] | None, tests: list[dict[str, Any]], overnight: dict[str, Any] | None, tasks: list[dict[str, Any]],
           charging: dict[str, Any] | None = None, automations: list[dict[str, Any]] | None = None, known_automations: dict[str, tuple[str, str, str]] | None = None,
-          sun: Any = None) -> list[dict[str, Any]]:
+          sun: Any = None, timers: list[dict[str, Any]] | None = None, clock: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Everything due in the next `days` days (1 to 31), soonest first."""
     days = max(1, min(int(days), MAX_DAYS))
     end = now + timedelta(days=days)
@@ -220,6 +263,6 @@ def build(now: datetime, days: int, *, routines: list[dict[str, Any]], names: di
     items = (
         safely(from_routines, now, end, routines, names, sun) + safely(from_blinds, now, end, blinds, words) + safely(from_purifier, now, end, purifier)
         + safely(from_tests, now, end, tests) + safely(from_overnight, now, end, overnight) + safely(from_tasks, now, end, tasks)
-        + safely(from_charging, now, end, charging) + safely(from_automations, now, end, automations or [], known_automations or {})
+        + safely(from_timers, now, end, timers or []) + safely(from_clock, now, end, clock or []) + safely(from_charging, now, end, charging) + safely(from_automations, now, end, automations or [], known_automations or {})
     )
     return sorted(items, key=lambda i: (i["at"], i["title"]))
