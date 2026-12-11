@@ -1,7 +1,7 @@
 // The Home page, as signed off on the example site: a greeting, a row of status tiles (each opens its page), the versions folded under them, then the pages in
 // three groups as small tone cards (a number badge where something waits). The four status tiles are Versions, Device health, Energy now and Edits.
 import { esc, NA, ic, circ, toneVars } from '../ui.js';
-import { readVersions, summary as versionSummary, readPeopleVersions } from './versions.js';
+import { readVersions, summary as versionSummary, readPeopleVersions, trackVersions } from './versions.js';
 import { ago, activityQuery, parseActivity } from './logic.js';
 import { SLOT_CATALOG, getSlots } from './home-slots.js';
 
@@ -18,7 +18,7 @@ export function homeFacts(states, versions, extra = {}) {
   const out = {};
   const edits = num('sensor.church_drive_proposals');
   if (edits != null) out.edits = { title: edits ? `${edits} waiting` : 'None waiting', tone: '', badge: edits };
-  if (versions) out.versions = { title: versions.rows[0]?.version || '–', tone: versions.tone === 'ok' ? 'ok' : 'warn' };
+  if (versions) out.versions = { title: versions.rows.length ? `${trackVersions(versions.rows).ha || '–'} · apps ${trackVersions(versions.rows).apps || '–'}` : '–', tone: versions.tone === 'ok' ? 'ok' : 'warn' };
   if (extra.behind != null) out.behind = { title: extra.behind ? String(extra.behind) : 'None', tone: extra.behind ? 'warn' : 'ok' };
   if (extra.lastAt) out.lastact = { title: ago(extra.lastAt), tone: '' };
   if (extra.devices) { const sats = extra.devices.satellites || [], down = sats.filter((d) => !d.answering), busy = sats.filter((d) => d.answering && d.state !== 'Waiting');
@@ -31,7 +31,7 @@ export function homeFacts(states, versions, extra = {}) {
 const factHtml = (id, f) => `<a class="hm-fact ${f?.tone || ''}" href="#${GO[id]}"><small><i></i>${LABEL[id]}</small><strong>${f ? esc(f.title) : NA}</strong></a>`;
 
 const tag = (status) => ({ same: ['Same', 'ok'], behind: ['Behind', 'w'], ahead: ['Ahead', 'w'], unknown: ['Unknown', ''] }[status] || ['', '']);
-const verRow = (name, note, version, status) => { const [t, k] = tag(status); return `<div class="hm-ver"><span class="hm-vname">${esc(name)}${note ? ` <span class="sub">${esc(note)}</span>` : ''}</span><code>${esc(version || '–')}</code><span class="tagp ${k}">${t}</span></div>`; };
+const verRow = (name, note, version, status, ref) => { const [t, k] = ref ? ['Newest', 'ok'] : tag(status); return `<div class="hm-ver"><span class="hm-vname">${esc(name)}${note ? ` <span class="sub">${esc(note)}</span>` : ''}</span><code>${esc(version || '–')}</code><span class="tagp ${k}">${t}</span></div>`; };
 
 export function renderHome(el, ctx) {
   const hour = new Date().getHours(), first = (ctx.user?.name || '').split(' ')[0] || 'there';
@@ -60,12 +60,12 @@ export function renderHome(el, ctx) {
     try { rows = await readVersions(ctx); } catch (e) { versions = { text: `Could not read the versions: ${e.message}`, tone: 'warn', rows: [], html: '' }; }
     if (rows) {
       const sum = versionSummary(rows);
-      versions = { text: sum.text, tone: sum.tone, rows, html: `<div class="hm-vgrid">${rows.map((r) => verRow(r.name, r.note.replace(/^latest test build /, 'build '), r.version, r.status)).join('')}</div><p class="label" style="margin-top:12px">On each phone</p><div class="hm-vgrid" id="who-versions"><p class="sub">Reading the phones…</p></div>` };
+      versions = { text: sum.text, tone: sum.tone, rows, html: `<div class="hm-vgrid">${rows.map((r) => verRow(r.name, r.note.replace(/^latest test build /, 'build '), r.version, r.status, r.ref)).join('')}</div><p class="label" style="margin-top:12px">On each phone</p><div class="hm-vgrid" id="who-versions"><p class="sub">Reading the phones…</p></div>` };
     }
     facts = homeFacts(states, versions, extra); if (!el.isConnected) return; draw();
     if (!rows) return;
     try {
-      const people = await readPeopleVersions(ctx, rows[0].version || rows[1]?.version);
+      const people = await readPeopleVersions(ctx, trackVersions(rows).apps);
       const html = people.length ? people.map((r) => verRow(r.person, `${r.phone}${r.model && r.model !== r.phone ? `, ${r.model}` : ''} · ${r.seen ? ago(Date.parse(r.seen)) : 'not heard'}`, r.version, r.status)).join('') : '<p class="sub">No phone with a Church Drive app is known to the house yet.</p>';
       versions.html = versions.html.replace(/<p class="sub">Reading the phones…<\/p>/, html); extra.behind = people.filter((r) => r.status === 'behind').length;
       facts = homeFacts(states, versions, extra); if (el.isConnected) draw();
