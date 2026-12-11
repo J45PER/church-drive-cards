@@ -8,6 +8,10 @@ with the APK, so there is a record of what shipped. Newest first.
 
 - Satellites: panels are added from the Add tab; the Panels tab only manages existing ones, with clear reasons when the house refuses.
 
+## 1.5.2
+
+- Timers: a request the recogniser runs together ("Minute timer. Set a one minute timer.") is understood.
+
 ## 1.5.1
 
 - Bins: the black bin is a soft black (it was a pale blue-grey that nearly disappeared on the card).

@@ -123,6 +123,21 @@ def next_time(hour: int, minute: int, ap: str, now: datetime, days: list[int] | 
 
 
 def parse(text: str, now: datetime) -> dict[str, Any] | None:
+    """The request in what was said. A recogniser can run two sentences together ("Minute timer. Set a one minute timer."): the whole is tried, then each sentence from the last."""
+    found = _parse_one(text, now)
+    if found is not None:
+        return found
+    parts = [p for p in re.split(r"(?<=[.!?])\s+", str(text or "").strip()) if p.strip()]
+    if len(parts) < 2:
+        return None
+    for part in reversed(parts):
+        found = _parse_one(part, now)
+        if found is not None:
+            return found
+    return None
+
+
+def _parse_one(text: str, now: datetime) -> dict[str, Any] | None:
     """What a timer or alarm request asks for: {"op": "timer", "seconds", "name"}, {"op": "alarm", "time", "days", "name"} or
     {"op": "cancel", "what": "timer" | "alarm", "name", "all"}; None when it is something else (then the usual Clive answers)."""
     said = " ".join(str(text or "").replace("’", "'").split())

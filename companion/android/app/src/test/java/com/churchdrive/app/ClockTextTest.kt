@@ -31,6 +31,11 @@ class ClockTextTest {
         assertEquals(ClockRequest.Timer(120, ""), ClockText.parse("timer for two minutes"))
     }
 
+    @Test fun twoSentencesRunTogetherByTheRecogniser() {
+        assertEquals(ClockRequest.Timer(60, ""), ClockText.parse("Minute timer. Set a one minute timer."))
+        assertEquals(null, ClockText.parse("Hello there. How are you?"))
+    }
+
     @Test fun aHeatingTimerIsLeftToClive() {
         assertNull(ClockText.parse("set the heating timer for 10 minutes"))
         assertNull(ClockText.parse("what is the weather"))

@@ -4,6 +4,10 @@
 
 - Scan a wall panel's QR code on the Add tab to add and pair it. The Panels tab only manages existing panels (status, pair by code, reset, remove) in the satellite list's cards, and says why when the house refuses (it used to always say the house needed the 0.222.0 update).
 
+## 1.5.2
+
+- No change (version moves with the apps).
+
 ## 1.5.1
 
 - No change (version moves with the apps).

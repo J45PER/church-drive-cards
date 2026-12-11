@@ -101,6 +101,14 @@ object ClockText {
     }
 
     fun parse(text: String): ClockRequest? {
+        // A recogniser can run two sentences together ("Minute timer. Set a one minute timer."): the whole is tried, then each sentence from the last.
+        parseOne(text)?.let { return it }
+        val parts = text.trim().split(Regex("(?<=[.!?])\\s+")).filter { it.isNotBlank() }
+        if (parts.size < 2) return null
+        return parts.asReversed().firstNotNullOfOrNull { parseOne(it) }
+    }
+
+    private fun parseOne(text: String): ClockRequest? {
         val low = text.replace('\u2019', '\'').trim().split(Regex("\\s+")).joinToString(" ").lowercase().trimEnd(' ', '.', '!', '?').replace(Regex("(?<=\\w)-(?=\\w)"), " ")
         if (low.isEmpty() || low.length > 140) return null
         Regex("^$polite(?:cancel|stop|delete|remove|clear|turn off|switch off)\\s+(?:all\\s+(?:of\\s+)?)?(?:my\\s+|the\\s+|that\\s+)?(?:(.+?)\\s+)?(timer|alarm)s?(?:\\s+please)?$").find(low)?.let {

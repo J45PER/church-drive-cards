@@ -28,6 +28,10 @@ class Parsing(unittest.TestCase):
         self.assertEqual(c.parse("timer for two minutes", NOW)["seconds"], 120)
         self.assertEqual(c.parse("a timer for 5 minutes", NOW)["seconds"], 300)
 
+    def test_two_sentences_run_together_by_the_recogniser(self):
+        self.assertEqual(c.parse("Minute timer. Set a one minute timer.", NOW), {"op": "timer", "seconds": 60, "name": ""})
+        self.assertIsNone(c.parse("Hello there. How are you?", NOW))
+
     def test_a_heating_or_fan_timer_is_left_to_clive_himself(self):
         self.assertIsNone(c.parse("set the heating timer for 10 minutes", NOW))
         self.assertIsNone(c.parse("what is the weather", NOW))

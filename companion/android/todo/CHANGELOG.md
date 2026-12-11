@@ -7,6 +7,10 @@ Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newe
 
 - No change (version moves with the apps).
 
+## 1.5.2
+
+- No change (version moves with the apps).
+
 ## 1.5.1
 
 - Bins: the black bin is a soft black (it was a pale blue-grey that nearly disappeared on the card).
