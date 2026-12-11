@@ -199,6 +199,7 @@ fun TodoApp(vm: TodoModel) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             com.churchdrive.app.ui.UpdateNotice(BuildConfig.PLAY, vm.updateAvailable, com.churchdrive.app.UpdateCheck.TODO_APK_URL, "Church Drive To-Do")
+            com.churchdrive.app.ui.CompatNotice(vm.api, BuildConfig.VERSION_NAME, "Church Drive To-Do")
             TodoSummary(vm) { panel = null; vm.openTab(TodoTab.Home); toTop() }
             when (tab) {
                 TodoTab.Home -> {

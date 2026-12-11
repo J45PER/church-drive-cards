@@ -13,6 +13,7 @@ import com.churchdrive.app.freshToken
 import com.churchdrive.app.ha.ConnectionState
 import com.churchdrive.app.ha.HaAuth
 import com.churchdrive.app.ha.HaClient
+import com.churchdrive.app.ha.asApi
 import com.churchdrive.app.ha.LoginStep
 import com.churchdrive.app.ha.data
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,7 @@ import kotlinx.coroutines.withContext
 class SatelliteModel(app: Application) : AndroidViewModel(app) {
     private val session = Session(app)
     private val client = HaClient(viewModelScope)
+    val api: com.churchdrive.app.ui.HaApi = client.asApi()
 
     /** Reads the whole house again after a minute away and every five minutes while open, so anything that missed a live event does not stay stale. */
     private val freshness = com.churchdrive.app.ha.FreshnessWatcher(viewModelScope, client, onDead = { if (signedIn) connect() })
