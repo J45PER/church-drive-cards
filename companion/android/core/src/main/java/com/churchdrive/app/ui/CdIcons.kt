@@ -129,10 +129,7 @@ object CdIcons {
         "sparkles" to listOf(
             Shape("M84,50 Q95,103 148,114 Q95,125 84,178 Q73,125 20,114 Q73,103 84,50 Z M150,24 Q156,48 180,54 Q156,60 150,84 Q144,60 120,54 Q144,48 150,24 Z M154,135 Q157.5,148.5 171,152 Q157.5,155.5 154,169 Q150.5,155.5 137,152 Q150.5,148.5 154,135 Z", 1.0000f, 1.00f),
         ),
-        // Coming up and the blind's schedule (drawn 2026-12-11): a timer (stopwatch with hands) and the three dots of "More".
-        "timer" to listOf(
-            Shape("M80,24 H120 A10,10 0 0 1 120,44 H80 A10,10 0 0 1 80,24 Z M100,58 A66,66 0 1 0 100,190 A66,66 0 1 0 100,58 Z M100,80 A10,10 0 0 1 110,90 V110 H140 A10,10 0 0 1 140,130 H100 A10,10 0 0 1 90,120 V90 A10,10 0 0 1 100,80 Z", 1.0000f, 1.00f),
-        ),
+        // Coming up and the blind's schedule (drawn 2026-12-11): the three dots of "More".
         "more" to listOf(
             Shape("M50,82 A18,18 0 1 0 50,118 A18,18 0 1 0 50,82 Z M100,82 A18,18 0 1 0 100,118 A18,18 0 1 0 100,82 Z M150,82 A18,18 0 1 0 150,118 A18,18 0 1 0 150,82 Z", 1.0000f, 1.00f),
         ),

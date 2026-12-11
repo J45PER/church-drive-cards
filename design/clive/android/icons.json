@@ -4120,21 +4120,6 @@
     }
    ]
   },
-  "cd:timer": {
-   "file": "cd_timer.xml",
-   "label": "Timer",
-   "paths": [
-    {
-     "d": "M80,24 H120 A10,10 0 0 1 120,44 H80 A10,10 0 0 1 80,24 Z M100,58 A66,66 0 1 0 100,190 A66,66 0 1 0 100,58 Z M100,80 A10,10 0 0 1 110,90 V110 H140 A10,10 0 0 1 140,130 H100 A10,10 0 0 1 90,120 V90 A10,10 0 0 1 100,80 Z",
-     "evenOdd": true,
-     "alpha": 1.0,
-     "sx": 1.0,
-     "sy": 1.0,
-     "tx": 0.0,
-     "ty": 0.0
-    }
-   ]
-  },
   "cd:toggle-off": {
    "file": "cd_toggle_off.xml",
    "label": "Switch, off",
