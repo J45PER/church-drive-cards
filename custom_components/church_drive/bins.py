@@ -17,7 +17,7 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from . import bins_logic as bl
 from . import bolsover_logic as bo
@@ -49,6 +49,7 @@ class Bins:
         self._hour = bl.DEFAULT_HOUR
         self._last = ""  # the day the reminder last went, so it goes once
         self._uprn = ""  # the house's address number for the council's bin day lookup
+        self._web: Any = None  # a web session that keeps cookies (the council's lookup needs the cookie it gives with its session)
         self._unsub: list[Callable[[], None]] = []
 
     # ---- life ------------------------------------------------------------
@@ -101,7 +102,11 @@ class Bins:
         number = bo.uprn_ok(uprn)
         if not number:
             raise ValueError("That isn't an address number (a UPRN is digits only)")
-        session = async_get_clientsession(self.hass)
+        # Home Assistant's shared web session keeps no cookies, and the council refuses the lookup without the ones its session call sets.
+        if self._web is None:
+            self._web = async_create_clientsession(self.hass, cookie_jar=aiohttp.CookieJar())
+        session = self._web
+        session.cookie_jar.clear()
         timeout = aiohttp.ClientTimeout(total=20)
         try:
             async with session.get(SESSION_URL, timeout=timeout) as r:
