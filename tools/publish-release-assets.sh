@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Adds one app's files to the version's single GitHub release (`v<version>`), once.
+# Adds one app's files to the apps track's GitHub release for that version (`apps-v<version>`), once.
 #
-# Everything shares one version (docs/VERSIONING.md), so there is one release per version: release.yml makes `v<version>` for the Home
-# Assistant integration and the apps' files (APKs and Play bundles) are added to it here. Whichever job gets there first creates it.
+# The apps share one version (docs/VERSIONING.md), so there is one release per apps version, separate from the Home Assistant integration's
+# `v<version>` (release.yml). It is made as a pre-release and never "latest", so the Marketplace, which installs the repository's latest release,
+# never offers it as an update. The apps' files (APKs and Play bundles) are added to it here; whichever job gets there first creates it.
 #
 #   tools/publish-release-assets.sh <version> <marker> <file>...
 #
@@ -12,11 +13,11 @@
 # Needs GH_TOKEN and GITHUB_SHA (the commit a new release is made from).
 set -euo pipefail
 version=${1:?version}; marker=${2:?marker}; shift 2
-tag="v${version}"
+tag="apps-v${version}"
 
 if ! gh release view "$tag" >/dev/null 2>&1; then
   # Another job may make it between the check and the create: that is fine, the release exists either way.
-  gh release create "$tag" --target "${GITHUB_SHA:?}" --title "$tag" --generate-notes >&2 || gh release view "$tag" >/dev/null
+  gh release create "$tag" --prerelease --latest=false --target "${GITHUB_SHA:?}" --title "$tag" --generate-notes >&2 || gh release view "$tag" >/dev/null
 fi
 
 if gh release view "$tag" --json assets --jq '.assets[].name' | grep -q "^${marker}"; then

@@ -7,6 +7,10 @@ Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newe
 
 - New: Bin days. A Bins card on Home shows which bins go out next in the council's colours, and opens a Bins page where you fill the schedule from a photo of the council's calendar, from Bolsover's own lookup (your address number) or by hand, checking it before it is kept. Everyone gets a "Bin day" notice the evening before, a nudge when the dates are running low, and a nudge before each bank holiday to photograph the council's holiday calendar.
 
+## 1.0.0
+
+- Version 1.0: feature complete. The apps now have their own version, separate from Home Assistant's. No change to how this app works.
+
 ## 0.225.0
 
 - No change in this app (Clive Admin's House PIN page can now show the PIN for 15 seconds).

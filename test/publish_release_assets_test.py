@@ -30,6 +30,7 @@ if cmd == "create":
     if state.get("race"):   # someone else made it first
         state["releases"][tag] = state["releases"].get(tag, []); state["race"] = False; save(); sys.exit(1)
     state["releases"][tag] = []
+    state.setdefault("created_with", []).append([a for a in args if a.startswith("--")])
     save(); sys.exit(0)
 if cmd == "upload":
     files = [a for a in args[3:] if not a.startswith("--")]
@@ -51,32 +52,39 @@ class PublishReleaseAssets(unittest.TestCase):
             done = subprocess.run([str(SCRIPT), "0.80.0", marker, *files], capture_output=True, text=True, env=env)
             return done, json.loads(state.read_text())
 
+    def test_the_apps_release_is_a_prerelease_and_never_latest(self):
+        # The Marketplace installs the repository's latest release: the apps' must never be it.
+        _, state = self.run_script({}, "church-drive-todo-0.80.0-", ["church-drive-todo-0.80.0-b1.aab"])
+        flags = state["created_with"][0]
+        self.assertIn("--prerelease", flags)
+        self.assertIn("--latest=false", flags)
+
     def test_missing_release_is_created_and_files_added(self):
         done, state = self.run_script({}, "church-drive-todo-0.80.0-", ["x/church-drive-todo-0.80.0-b1.apk", "x/church-drive-todo-0.80.0-b1.aab"])
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout.strip().splitlines()[-1], "new=true")
-        self.assertEqual(sorted(state["releases"]["v0.80.0"]), ["church-drive-todo-0.80.0-b1.aab", "church-drive-todo-0.80.0-b1.apk"])
+        self.assertEqual(sorted(state["releases"]["apps-v0.80.0"]), ["church-drive-todo-0.80.0-b1.aab", "church-drive-todo-0.80.0-b1.apk"])
 
     def test_existing_release_gets_the_apps_files_beside_the_others(self):
-        done, state = self.run_script({"v0.80.0": ["church-drive-cards.js", "church-drive-todo-0.80.0-b1.aab"]}, "church-drive-satellites-0.80.0-", ["church-drive-satellites-0.80.0-b1.aab"])
+        done, state = self.run_script({"apps-v0.80.0": ["church-drive-cards.js", "church-drive-todo-0.80.0-b1.aab"]}, "church-drive-satellites-0.80.0-", ["church-drive-satellites-0.80.0-b1.aab"])
         self.assertEqual(done.stdout.strip().splitlines()[-1], "new=true")
-        self.assertEqual(state["releases"]["v0.80.0"], ["church-drive-cards.js", "church-drive-todo-0.80.0-b1.aab", "church-drive-satellites-0.80.0-b1.aab"])
+        self.assertEqual(state["releases"]["apps-v0.80.0"], ["church-drive-cards.js", "church-drive-todo-0.80.0-b1.aab", "church-drive-satellites-0.80.0-b1.aab"])
 
     def test_a_second_build_of_the_same_version_is_not_added(self):
-        done, state = self.run_script({"v0.80.0": ["church-drive-todo-0.80.0-b1.aab"]}, "church-drive-todo-0.80.0-", ["church-drive-todo-0.80.0-b2.aab"])
+        done, state = self.run_script({"apps-v0.80.0": ["church-drive-todo-0.80.0-b1.aab"]}, "church-drive-todo-0.80.0-", ["church-drive-todo-0.80.0-b2.aab"])
         self.assertEqual(done.stdout.strip().splitlines()[-1], "new=false")
-        self.assertEqual(state["releases"]["v0.80.0"], ["church-drive-todo-0.80.0-b1.aab"])
+        self.assertEqual(state["releases"]["apps-v0.80.0"], ["church-drive-todo-0.80.0-b1.aab"])
 
     def test_phone_and_watch_markers_do_not_clash(self):
         # the watch bundle is church-drive-manager-wear-<version>-..., the phone's church-drive-manager-<version>-...
-        done, _ = self.run_script({"v0.80.0": ["church-drive-manager-wear-0.80.0-b1.aab"]}, "church-drive-manager-0.80.0-", ["church-drive-manager-0.80.0-b1.aab"])
+        done, _ = self.run_script({"apps-v0.80.0": ["church-drive-manager-wear-0.80.0-b1.aab"]}, "church-drive-manager-0.80.0-", ["church-drive-manager-0.80.0-b1.aab"])
         self.assertEqual(done.stdout.strip().splitlines()[-1], "new=true")
 
     def test_losing_the_race_to_create_is_fine(self):
         done, state = self.run_script({}, "church-drive-todo-0.80.0-", ["church-drive-todo-0.80.0-b1.aab"], race=True)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout.strip().splitlines()[-1], "new=true")
-        self.assertEqual(state["releases"]["v0.80.0"], ["church-drive-todo-0.80.0-b1.aab"])
+        self.assertEqual(state["releases"]["apps-v0.80.0"], ["church-drive-todo-0.80.0-b1.aab"])
 
 
 if __name__ == "__main__":

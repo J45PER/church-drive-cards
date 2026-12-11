@@ -1,6 +1,6 @@
 # Release tracks (plan, 2026-12-11)
 
-**Status: plan, agreed in outline with Jamie; built in phases (below). Until phase 2 lands, [VERSIONING.md](VERSIONING.md) still rules: one version for everything.**
+**Status: plan agreed with Jamie; built in phases (below). Phase 1 (this plan) and phase 2 (the `ha` and `apps` tracks, releases and tooling, both at 1.0.0 on 2026-12-11) are done: see [VERSIONING.md](VERSIONING.md). Phases 3 to 6 are still to do.**
 
 ## Why
 
@@ -53,8 +53,8 @@ Native icons are drawn from the path data (`panel-icons.json` is the start of th
 
 ## Phases
 
-1. **This PR:** the plan and the CLAUDE.md pointer. No code.
-2. **Tooling and releases.** `tools/versions.mjs` checks and sets per track (`set ha|apps|satellite <x.y.z>`); CI filters by track so an app-only change doesn't build or release Home Assistant; `release.yml` publishes `v<ver>` only when the integration's version changes; the Companion Android workflow publishes `apps-v<ver>`; changelogs per track. **Must be checked first:** the Marketplace takes the repository's *latest* release, so `apps-v...` releases are created as pre-releases (or not "latest") or the Marketplace would offer apps as updates; and `play-upload.yml` and the apps' update checks (which read `companion-android-latest` and `todo-latest`) are repointed.
+1. **Done:** the plan and the CLAUDE.md pointer. No code.
+2. **Done (1.0.0):** tooling and releases. `tools/versions.mjs` checks and sets per track (`set ha|apps|satellite <x.y.z>`); CI filters by track so an app-only change doesn't build or release Home Assistant; `release.yml` publishes `v<ver>` only when the integration's version changes; the Companion Android workflow publishes `apps-v<ver>`; changelogs per track. **Must be checked first:** the Marketplace takes the repository's *latest* release, so `apps-v...` releases are created as pre-releases (or not "latest") or the Marketplace would offer apps as updates; and `play-upload.yml` and the apps' update checks (which read `companion-android-latest` and `todo-latest`) are repointed.
 3. **Compatibility.** `compat.json`, `min_*` in the version files, the notice in each app, the contract test.
 4. **Update list** (`church_drive/tracks`) and the apps' notice reading it.
 5. **Designs from Home Assistant** (`church_drive/design`), app by app, with the bundled fallback.

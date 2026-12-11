@@ -1,12 +1,14 @@
 """When to tell someone their Church Drive app is out of date.
 
 Each phone tells Home Assistant its app's version when it registers (and again whenever the app opens on a new version),
-and Home Assistant keeps it on the phone's mobile app entry. The house's own version is the newest app there is, because
-the integration and every app share one number (docs/VERSIONING.md). This file only decides; people.py sends.
+and Home Assistant keeps it on the phone's mobile app entry. The newest app there is comes from `tracks.json` (the apps track's
+version, docs/VERSIONING.md), not from the integration's own version: the two tracks have their own numbers. This file only decides;
+people.py sends.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import datetime, timedelta
 from typing import Any
@@ -22,6 +24,15 @@ def parse_version(text: Any) -> tuple[int, int, int] | None:
     """The x.y.z at the start of "0.98.0 (123)" or "0.98.0", or None when there isn't one (a build number alone is not a version)."""
     found = re.match(r"\s*v?(\d+)\.(\d+)\.(\d+)", str(text or ""))
     return (int(found.group(1)), int(found.group(2)), int(found.group(3))) if found else None
+
+
+def newest_apps_version(text: Any) -> str | None:
+    """The apps track's version from the text of tracks.json (`{"apps": "1.0.0"}`), or None when it can't be read: then nobody is nudged."""
+    try:
+        value = json.loads(text).get("apps")
+    except (ValueError, TypeError, AttributeError):
+        return None
+    return str(value) if parse_version(value) is not None else None
 
 
 def is_older(running: Any, newest: Any) -> bool:

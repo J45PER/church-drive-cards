@@ -157,7 +157,7 @@ jobs:
           # The app looks for updates through the public releases API, which cannot see a draft: make sure this one is published.
           gh release edit companion-android-latest --draft=false --prerelease
           gh release view companion-android-latest --json isDraft,isPrerelease,tagName
-          # One release per version for everything, `v<version>` (release.yml makes it for the Home Assistant integration): this app's files are
+          # One release per apps version, `apps-v<version>` (a pre-release; the Home Assistant integration has its own `v<version>`): this app's files are
           # added to it, once, the first time a build has that version (a permanent record of what shipped). The files carry the version and
           # build number, so a download or a Play upload says which build it is (the "latest" release keeps the plain names).
           for f in church-drive.apk church-drive-wear.apk church-drive-manager.aab church-drive-manager-wear.aab; do
@@ -188,7 +188,7 @@ jobs:
             --title "Church Drive To-Do ${version} (test build ${GITHUB_RUN_NUMBER})" \
             --notes "Latest test build of Church Drive To-Do, version ${version}, build ${GITHUB_RUN_NUMBER}, from the ${GITHUB_REF_NAME} branch (commit ${GITHUB_SHA::7}). Download church-drive-todo.apk on an Android phone and install it."
           gh release edit todo-latest --draft=false --prerelease --latest=false
-          # One release per version for everything, `v<version>` (release.yml makes it for the Home Assistant integration): this app's files are
+          # One release per apps version, `apps-v<version>` (a pre-release; the Home Assistant integration has its own `v<version>`): this app's files are
           # added to it, once, the first time a build has that version (a permanent record of what shipped). The files carry the version and
           # build number, so a download or a Play upload says which build it is (the "latest" release keeps the plain names).
           for f in church-drive-todo.apk church-drive-todo.aab; do
@@ -218,7 +218,7 @@ jobs:
             --title "Church Drive Satellites ${version} (test build ${GITHUB_RUN_NUMBER})" \
             --notes "Latest test build of Church Drive Satellites, version ${version}, build ${GITHUB_RUN_NUMBER}, from the ${GITHUB_REF_NAME} branch (commit ${GITHUB_SHA::7}). Download church-drive-satellites.apk on an Android phone and install it."
           gh release edit satellites-latest --draft=false --prerelease --latest=false
-          # One release per version for everything, `v<version>` (release.yml makes it for the Home Assistant integration): this app's files are
+          # One release per apps version, `apps-v<version>` (a pre-release; the Home Assistant integration has its own `v<version>`): this app's files are
           # added to it, once, the first time a build has that version (a permanent record of what shipped). The files carry the version and
           # build number, so a download or a Play upload says which build it is (the "latest" release keeps the plain names).
           for f in church-drive-satellites.apk church-drive-satellites.aab; do
@@ -248,7 +248,7 @@ jobs:
             --title "Clive Admin ${version} (test build ${GITHUB_RUN_NUMBER})" \
             --notes "Latest test build of Clive Admin, version ${version}, build ${GITHUB_RUN_NUMBER}, from the ${GITHUB_REF_NAME} branch (commit ${GITHUB_SHA::7}). Download church-drive-admin.apk on an Android phone and install it."
           gh release edit admin-latest --draft=false --prerelease --latest=false
-          # One release per version for everything, `v<version>` (release.yml makes it for the Home Assistant integration): this app's files are
+          # One release per apps version, `apps-v<version>` (a pre-release; the Home Assistant integration has its own `v<version>`): this app's files are
           # added to it, once, the first time a build has that version (a permanent record of what shipped). The files carry the version and
           # build number, so a download or a Play upload says which build it is (the "latest" release keeps the plain names).
           for f in church-drive-admin.apk church-drive-admin.aab; do

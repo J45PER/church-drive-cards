@@ -4,6 +4,10 @@
 
 - No change to this app (shared code).
 
+## 1.0.0
+
+- Version 1.0: feature complete. The apps now have their own version, separate from Home Assistant's. No change to how this app works.
+
 ## 0.225.0
 
 - **House PIN reminder.** The House PIN page shows the current PIN as dots, with a button at the side to show it for 15 seconds (screenshots are blocked while it shows). It is behind the same fingerprint / face / screen lock. Any administrator's phone can show it: Home Assistant holds the PIN only encrypted, and gives the key to administrators only. A PIN set before this update has no reminder until you set it again. Needs the 0.225.0 integration and `input_text.house_pin_reminder`.
