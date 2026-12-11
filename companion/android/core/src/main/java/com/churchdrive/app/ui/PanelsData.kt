@@ -1,4 +1,4 @@
-package com.churchdrive.admin
+package com.churchdrive.app.ui
 
 import org.json.JSONObject
 
@@ -20,6 +20,9 @@ object PanelsData {
         val id = name.trim().lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').removeSuffix("_panel").trim('_')
         return if (Regex("^[a-z][a-z0-9_]{0,31}$").matches(id)) id else null
     }
+
+    /** A name for a panel added from its QR code ("entrance" gives "Entrance panel"). */
+    fun nameFor(id: String) = id.replace('_', ' ').replaceFirstChar { it.uppercase() } + " panel"
 
     fun isCode(text: String) = text.length == 6 && text.all { it in '0'..'9' }
 

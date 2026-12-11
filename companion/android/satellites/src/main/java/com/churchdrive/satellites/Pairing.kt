@@ -6,8 +6,10 @@ package com.churchdrive.satellites
  *    it is never the encryption key.
  *  - a sticker: `clive://pair?id=RND1-000123-4&d=<device name>&k=<its own API key>` (satellite/tools/make_device.py). There is no screen to check
  *    against, so the person checks the ID on the sticker, and the satellite's own key is in the code, so there is no shared key to type.
+ *  - a wall panel (the entrance panel): `clive://pair?kind=panel&d=<panel id>&t=<six digit code>`. It has no Wi-Fi to send (it is already on the
+ *    network and signed in to Home Assistant): the app only gives Home Assistant the code, on the Panels tab.
  */
-data class PairCode(val device: String, val code: String, val id: DeviceId? = null, val key: String? = null) {
+data class PairCode(val device: String, val code: String, val id: DeviceId? = null, val key: String? = null, val panel: Boolean = false) {
     /** "482 913", as the screen shows it. Empty for a sticker. */
     val spaced: String get() = if (code.length == 6) "${code.take(3)} ${code.drop(3)}" else code
 
@@ -22,6 +24,11 @@ data class PairCode(val device: String, val code: String, val id: DeviceId? = nu
                 val i = part.indexOf('=')
                 if (i <= 0) null else part.substring(0, i) to java.net.URLDecoder.decode(part.substring(i + 1), "UTF-8")
             }.toMap()
+            if (query["kind"] == "panel") {
+                val panelCode = query["t"]?.takeIf { it.length == 6 && it.all(Char::isDigit) } ?: return null
+                val panelId = query["d"]?.let { com.churchdrive.app.ui.PanelsData.idFor(it) } ?: return null
+                return PairCode(panelId, panelCode, panel = true)
+            }
             val id = query["id"]?.let { DeviceId.parse(it) ?: return null }
             val device = (query["d"] ?: id?.deviceName)?.takeIf { it.isNotBlank() } ?: return null
             val key = query["k"]?.takeIf { it.length in 40..48 }

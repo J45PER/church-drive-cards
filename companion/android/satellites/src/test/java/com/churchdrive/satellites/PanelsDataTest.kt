@@ -1,4 +1,7 @@
-package com.churchdrive.admin
+package com.churchdrive.satellites
+
+import com.churchdrive.app.ui.PanelInfo
+import com.churchdrive.app.ui.PanelsData
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -44,5 +47,10 @@ class PanelsDataTest {
 
     @Test fun everyKnownErrorHasWords() {
         listOf("wrong", "expired", "locked", "exists", "bad_id", "unknown_panel", "unknown_command", null, "zzz").forEach { assertTrue(PanelsData.errorText(it).isNotBlank()) }
+    }
+
+    @Test fun namesAPanelAddedFromItsQrCode() {
+        assertEquals("Entrance panel", PanelsData.nameFor("entrance"))
+        assertEquals("Front door panel", PanelsData.nameFor("front_door"))
     }
 }

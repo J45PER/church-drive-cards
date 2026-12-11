@@ -1,4 +1,4 @@
-package com.churchdrive.admin
+package com.churchdrive.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,22 +20,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.churchdrive.app.ui.HaApi
-import com.churchdrive.app.ui.PanelCard
-import com.churchdrive.app.ui.Tone
-import com.churchdrive.app.ui.WashField
-import com.churchdrive.app.ui.toneColors
-import com.churchdrive.app.ui.ask
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
  * The wall panels (the entrance panel): add one, confirm the 6 digits it shows, reset it or remove it. Administrators only (Home Assistant
- * refuses everything here for anyone else, and Clive Admin only offers it to an administrator). The list refreshes every few seconds.
+ * refuses everything here for anyone else, and the Satellites app only offers it to an administrator). The list refreshes every few seconds.
+ * A panel shows a QR code like any other Clive device; `onScan` opens the scanner and `scanned` is what it read (panel id and the 6 digits):
+ * the panel is added if it isn't there yet and then paired with that code.
  */
 @Composable
-fun PanelsPage(api: HaApi) {
+fun PanelsPage(api: HaApi, scanned: Pair<String, String>? = null, onScanned: () -> Unit = {}, onScan: (() -> Unit)? = null) {
     var panels by remember { mutableStateOf<List<PanelInfo>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -52,6 +48,15 @@ fun PanelsPage(api: HaApi) {
         }
     }
 
+    LaunchedEffect(scanned) {
+        val (panel, code) = scanned ?: return@LaunchedEffect
+        if (panels.orEmpty().none { it.id == panel }) api.ask("church_drive/panel/add", JSONObject().put("panel", panel).put("name", PanelsData.nameFor(panel)))
+        val result = api.ask("church_drive/panel/pair", JSONObject().put("panel", panel).put("code", code))
+        message = if (result != null) "Paired." else PanelsData.errorText(api.lastErrorCode)
+        onScanned()
+        refresh++
+    }
+
     /** Runs one command, then says how it went and reads the list again. */
     fun run(type: String, params: JSONObject, ok: String) {
         scope.launch {
@@ -66,7 +71,14 @@ fun PanelsPage(api: HaApi) {
             PanelCard { Text("The house can't list panels yet. It needs the 0.222.0 update first.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium) }
         }
         if (panels?.isEmpty() == true) {
-            PanelCard { Text("No panels yet. Add the entrance panel below.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium) }
+            PanelCard { Text("No panels yet. Scan its QR code above, or add it below.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium) }
+        }
+        if (onScan != null) PanelCard {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Scan a panel's QR code", style = MaterialTheme.typography.titleMedium)
+                Text("A new panel shows a QR code, like a satellite does. Scan it to add and pair the panel in one go.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = onScan) { Text("Scan") }
+            }
         }
         panels.orEmpty().forEach { p -> PanelCardFor(p, ::run) }
         PanelCard {
