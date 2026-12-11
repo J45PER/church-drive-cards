@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 1.6.1
+
+- No change (version moves with the apps).
+
 ## 1.6.0
 
 - Anyone signed in can add a satellite or panel and set its name and room (needs the house on Home Assistant 1.6.0; an older house keeps administrators only). Non-administrators see Status and Name and room on a satellite; the other sections and the Panels tab are for administrators.
