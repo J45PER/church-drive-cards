@@ -41,4 +41,23 @@ class PairingTest {
         assertEquals(true, Improv.errorText(0x03)!!.contains("Wi-Fi"))
         assertEquals(true, Improv.errorText(0x04)!!.contains("Pair or reset"))
     }
+
+    @Test fun aWallPanelCodeIsOnlyAPanelCode() {
+        val p = PairCode.parse("clive://pair?kind=panel&d=Entrance%20panel&t=482913")!!
+        assertEquals(true, p.panel)
+        assertEquals("entrance", p.device)
+        assertEquals("482913", p.code)
+        // Not a satellite's code: no Wi-Fi, no key, no ID.
+        assertNull(p.key)
+        assertNull(p.id)
+        assertEquals(false, PairCode.parse("clive://pair?d=clive-round&t=482913")!!.panel)
+    }
+
+    @Test fun aBadPanelCodeIsRefused() {
+        assertNull(PairCode.parse("clive://pair?kind=panel&d=entrance"))
+        assertNull(PairCode.parse("clive://pair?kind=panel&d=entrance&t=12345"))
+        assertNull(PairCode.parse("clive://pair?kind=panel&d=entrance&t=12345a"))
+        assertNull(PairCode.parse("clive://pair?kind=panel&d=123&t=482913"))
+        assertNull(PairCode.parse("clive://pair?kind=panel&t=482913"))
+    }
 }

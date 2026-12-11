@@ -1,8 +1,12 @@
 # Clive Admin: changelog
 
-## 1.3.0
+## 1.4.0
 
 - Coming up card on Home: Clive's actions for the next day and this phone's timers and alarms. A blind's card shows Next action and the next 24 hours as full-width pills (More opens the blind's page). Timers and alarms: ask Clive on the phone; they ring from the phone itself, with or without the house, and the Upcoming page lists them with where each is set. Needs Home Assistant 1.4.0 for the shared list.
+
+## 1.3.0
+
+- The Panels page moved to the Satellites app (Panels tab). The House PIN page stays here.
 
 ## 1.2.2
 
