@@ -126,7 +126,7 @@ def parse(text: str, now: datetime) -> dict[str, Any] | None:
     """What a timer or alarm request asks for: {"op": "timer", "seconds", "name"}, {"op": "alarm", "time", "days", "name"} or
     {"op": "cancel", "what": "timer" | "alarm", "name", "all"}; None when it is something else (then the usual Clive answers)."""
     said = " ".join(str(text or "").replace("’", "'").split())
-    low = said.lower().rstrip(" .!?")
+    low = re.sub(r"(?<=\w)-(?=\w)", " ", said.lower().rstrip(" .!?"))  # "2-minute" is how a recogniser writes "2 minute"
     if not low or len(low) > 140:
         return None
     m = re.match(r"^(?:please\s+|hey\s+|clive\s+|okay\s+|ok\s+|can you\s+|could you\s+|would you\s+)*(?:cancel|stop|delete|remove|clear|turn off|switch off)\s+(?:all\s+(?:of\s+)?)?(?:my\s+|the\s+|that\s+)?(?:(.+?)\s+)?(timer|alarm)s?(?:\s+please)?$", low)
@@ -141,6 +141,11 @@ def parse(text: str, now: datetime) -> dict[str, Any] | None:
         secs = parse_duration(m[2])
         if secs:
             return {"op": "timer", "seconds": min(secs, MAX_SECONDS), "name": _clean_name(m[1] or m[3] or "")}
+    m = re.match(rf"^(?:please\s+|hey\s+|clive\s+|okay\s+|ok\s+|can you\s+|could you\s+|would you\s+)*(?:a\s+)?timer\s+(?:for|of)\s+({_DURATION})(?:\s+please)?$", low)
+    if m:
+        secs = parse_duration(m[1])
+        if secs:
+            return {"op": "timer", "seconds": min(secs, MAX_SECONDS), "name": ""}
     m = re.match(rf"^(?:please\s+|hey\s+|clive\s+|okay\s+|ok\s+|can you\s+|could you\s+|would you\s+)*(?:set|start|make|create)\s+(?:me\s+)?(?:a\s+|an\s+)?({_DURATION})\s+(?:(.*?)\s*)?timer(?:\s+please)?$", low)
     if m:
         secs = parse_duration(m[1])
