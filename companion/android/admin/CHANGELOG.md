@@ -4,6 +4,10 @@
 
 - A notice (that you can close) if this app and the house's Home Assistant versions are too far apart.
 
+## 1.1.1
+
+- No changes to this app; the version moves with the shared apps track.
+
 ## 1.1.0
 
 - Shared Clive icons: wheelie bin, food caddy and sparkles added.

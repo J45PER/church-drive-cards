@@ -8,6 +8,10 @@ with the APK, so there is a record of what shipped. Newest first.
 
 - A notice (that you can close) if this app and the house's Home Assistant versions are too far apart.
 
+## 1.1.1
+
+- Bins are named by type with the colour beside them (General Waste (Black), Recycling Bin (Burgundy), Garden Waste (Green), Food Caddy (Brown)).
+
 ## 1.1.0
 
 - Bins are on the Cleaning tab in Blinds sky blue, with new wheelie bin and food caddy icons; the Cleaning tab shows the sparkles and Chores is now "Cleaning Tasks" with the broom.
