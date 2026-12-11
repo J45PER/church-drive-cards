@@ -24,6 +24,12 @@ class ClockTextTest {
         assertEquals(ClockRequest.Timer(90, "eggs"), ClockText.parse("start a timer for 90 seconds called eggs"))
     }
 
+    @Test fun aRecogniserWritesAHyphenAndMayLeaveOutTheVerb() {
+        assertEquals(ClockRequest.Timer(120, ""), ClockText.parse("set a 2-minute timer"))
+        assertEquals(ClockRequest.Timer(600, ""), ClockText.parse("Set a 10-minute timer."))
+        assertEquals(ClockRequest.Timer(120, ""), ClockText.parse("timer for two minutes"))
+    }
+
     @Test fun aHeatingTimerIsLeftToClive() {
         assertNull(ClockText.parse("set the heating timer for 10 minutes"))
         assertNull(ClockText.parse("what is the weather"))

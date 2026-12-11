@@ -101,7 +101,7 @@ object ClockText {
     }
 
     fun parse(text: String): ClockRequest? {
-        val low = text.replace('\u2019', '\'').trim().split(Regex("\\s+")).joinToString(" ").lowercase().trimEnd(' ', '.', '!', '?')
+        val low = text.replace('\u2019', '\'').trim().split(Regex("\\s+")).joinToString(" ").lowercase().trimEnd(' ', '.', '!', '?').replace(Regex("(?<=\\w)-(?=\\w)"), " ")
         if (low.isEmpty() || low.length > 140) return null
         Regex("^$polite(?:cancel|stop|delete|remove|clear|turn off|switch off)\\s+(?:all\\s+(?:of\\s+)?)?(?:my\\s+|the\\s+|that\\s+)?(?:(.+?)\\s+)?(timer|alarm)s?(?:\\s+please)?$").find(low)?.let {
             val name = cleanName(it.groupValues[1])
@@ -111,6 +111,10 @@ object ClockText {
         Regex("^$polite(?:set|start|make|create|put on|put)\\s+(?:me\\s+)?(?:a\\s+|an\\s+)?(?:(.*?)\\s*)?timer(?:\\s+(?:for|of))?\\s+($duration)(?:\\s+(?:called|named|for)\\s+(.+))?(?:\\s+please)?$").find(low)?.let {
             val secs = parseDuration(it.groupValues[2])
             if (secs != null) return ClockRequest.Timer(minOf(secs, MAX_SECONDS), cleanName(it.groupValues[1].ifEmpty { it.groupValues[3] }))
+        }
+        Regex("^$polite(?:a\\s+)?timer\\s+(?:for|of)\\s+($duration)(?:\\s+please)?$").find(low)?.let {
+            val secs = parseDuration(it.groupValues[1])
+            if (secs != null) return ClockRequest.Timer(minOf(secs, MAX_SECONDS), "")
         }
         Regex("^$polite(?:set|start|make|create)\\s+(?:me\\s+)?(?:a\\s+|an\\s+)?($duration)\\s+(?:(.*?)\\s*)?timer(?:\\s+please)?$").find(low)?.let {
             val secs = parseDuration(it.groupValues[1])
