@@ -55,7 +55,7 @@ Native icons are drawn from the path data (`panel-icons.json` is the start of th
 
 1. **Done:** the plan and the CLAUDE.md pointer. No code.
 2. **Done (1.0.0):** tooling and releases. `tools/versions.mjs` checks and sets per track (`set ha|apps|satellite <x.y.z>`); CI filters by track so an app-only change doesn't build or release Home Assistant; `release.yml` publishes `v<ver>` only when the integration's version changes; the Companion Android workflow publishes `apps-v<ver>`; changelogs per track. **Must be checked first:** the Marketplace takes the repository's *latest* release, so `apps-v...` releases are created as pre-releases (or not "latest") or the Marketplace would offer apps as updates; and `play-upload.yml` and the apps' update checks (which read `companion-android-latest` and `todo-latest`) are repointed.
-3. **Compatibility.** `compat.json`, `min_*` in the version files, the notice in each app, the contract test.
+3. **Compatibility.** **First part done (HA 1.1.0):** `compat.json` (`min_apps`), `min_integration` in the version files, the CI check, and the Manager's "Update needed" mark. **Still to do:** the notice inside each app, the contract test, and `min_panels` / `min_devices`.
 4. **Update list** (`church_drive/tracks`) and the apps' notice reading it.
 5. **Designs from Home Assistant** (`church_drive/design`), app by app, with the bundled fallback.
 6. **Panels and devices** adopt `min_integration` and the list; the panel app is already its own repo.

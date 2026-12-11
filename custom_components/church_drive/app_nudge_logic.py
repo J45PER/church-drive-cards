@@ -35,6 +35,16 @@ def newest_apps_version(text: Any) -> str | None:
     return str(value) if parse_version(value) is not None else None
 
 
+def min_apps_version(text: Any) -> str | None:
+    """The oldest apps version the house still talks to, from the text of compat.json (`{"min_apps": "1.0.0"}`), or None when it can't be read:
+    then no app is called too old (anything unreadable fails open, docs/RELEASE-TRACKS.md rule 3)."""
+    try:
+        value = json.loads(text).get("min_apps")
+    except (ValueError, TypeError, AttributeError):
+        return None
+    return str(value) if parse_version(value) is not None else None
+
+
 def is_older(running: Any, newest: Any) -> bool:
     """True when the phone's app is a lower version than the house's. A version that can't be read is never 'older': no guessing."""
     a, b = parse_version(running), parse_version(newest)

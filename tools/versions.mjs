@@ -26,6 +26,8 @@ const MANIFEST = 'custom_components/church_drive/manifest.json';
 const TRACKS = 'custom_components/church_drive/tracks.json';
 // The Clive Manager website shows its own version on its Home page (it is part of the Home Assistant track).
 const SITE = 'web/manager/version.json';
+// The oldest apps version the integration still talks to (min_apps); each app's version.properties says the oldest integration it works with (min_integration).
+const COMPAT = 'custom_components/church_drive/compat.json';
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
 const propVersion = (file) => (readFileSync(file, 'utf8').match(/^version=(.*)$/m) || [])[1]?.trim();
@@ -41,6 +43,19 @@ const apps = () => [
   ...PROPS.map(([name, file]) => [name, propVersion(file)]),
   ['Newest apps version the house knows (tracks.json)', tracksApps()],
 ];
+
+const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1; return 0; };
+/** Compatibility (rule 2): every minimum is a real version, and none is above the version it constrains (a minimum above the newest would lock everyone out). */
+function compatProblems() {
+  const out = [], haVersion = JSON.parse(readFileSync('package.json', 'utf8')).version, appsVersion = propVersion(PROPS[0][1]);
+  let minApps; try { minApps = JSON.parse(readFileSync(COMPAT, 'utf8')).min_apps; } catch { /* reported below */ }
+  if (!SEMVER.test(minApps || '')) out.push(`${COMPAT}: min_apps is missing or not x.y.z`); else if (SEMVER.test(appsVersion || '') && cmp(minApps, appsVersion) > 0) out.push(`min_apps ${minApps} is above the apps version ${appsVersion}`);
+  for (const [name, file] of PROPS) {
+    const min = (readFileSync(file, 'utf8').match(/^min_integration=(.*)$/m) || [])[1]?.trim();
+    if (!SEMVER.test(min || '')) out.push(`${name} (${file}): min_integration is missing or not x.y.z`); else if (cmp(min, haVersion) > 0) out.push(`${name}: min_integration ${min} is above the Home Assistant version ${haVersion}`);
+  }
+  return out;
+}
 
 const [cmd, track, arg] = process.argv.slice(2);
 if (cmd === 'set') {
@@ -72,5 +87,7 @@ if (cmd === 'set') {
       console.log(`${label} track: all ${rows.length} agree: ${[...versions][0]}\n`);
     }
   }
+  const problems = compatProblems();
+  if (problems.length) { console.error(`Compatibility:\n  ${problems.join('\n  ')}`); bad = true; } else console.log('Compatibility: min_apps and every min_integration are valid and not above what they constrain.');
   if (bad) process.exit(1);
 }

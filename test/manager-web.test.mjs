@@ -288,6 +288,11 @@ test('who is on what: behind first, only the house\'s own app, versions read fro
   const rows = peopleVersions(people, '0.143.0');
   assert.deepEqual(rows.map((r) => [r.person, r.phone, r.status]), [['Sam', 'A', 'behind'], ['Jamie', 'C', 'unknown'], ['Jamie', 'B', 'same']]);
 });
+test('a phone below the house minimum is "tooold" (update needed), listed first; with no minimum nothing changes', () => {
+  const people = { people: [{ first: 'Sam', phones: [{ own_app: true, name: 'A', version: '0.226.0 (1)' }, { own_app: true, name: 'B', version: '1.0.0' }, { own_app: true, name: 'C', version: '1.1.0' }] }] };
+  assert.deepEqual(peopleVersions(people, '1.1.0', '1.0.0').map((r) => [r.phone, r.status]), [['A', 'tooold'], ['B', 'behind'], ['C', 'same']]);
+  assert.deepEqual(peopleVersions(people, '1.1.0').map((r) => [r.phone, r.status]), [['A', 'behind'], ['B', 'behind'], ['C', 'same']]);
+});
 test('device health: icon says what is wrong, rooms are grouped, meter is the lower of battery and filter', () => {
   assert.equal(healthIcon({ offline: true }), 'cd:wifi-off');
   assert.equal(healthIcon({ staleReason: 'quiet', batteryLevel: 0 }), 'cd:clock-alert');

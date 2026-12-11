@@ -80,6 +80,7 @@ from .purifier_schedule import PurifierSchedule
 from .house_check import HouseCheck
 from .confirmed_off import ConfirmedOff
 from .tasks_recheck_logic import SETTLE_S as TASKS_RECHECK_SETTLE_S, should_run as tasks_recheck_should_run
+from .app_nudge_logic import min_apps_version, newest_apps_version
 from .const import (
     CONF_ASSISTANT_NAME,
     DEFAULT_ASSISTANT_NAME,
@@ -458,20 +459,34 @@ def _layouts(hass: HomeAssistant) -> Layouts:
     return hass.data[DOMAIN]["layouts"]
 
 
+def _apps_track() -> dict[str, str | None]:
+    """{"newest": ..., "min": ...} for the apps track, read from the two files shipped with the integration (run in a worker thread)."""
+    out: dict[str, str | None] = {"newest": None, "min": None}
+    for key, name, read in (("newest", "tracks.json", newest_apps_version), ("min", "compat.json", min_apps_version)):
+        try:
+            out[key] = read((Path(__file__).parent / name).read_text())
+        except OSError:
+            pass
+    return out
+
+
 def _people(hass: HomeAssistant) -> People | None:
     return hass.data.get(DOMAIN, {}).get("people")
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_PEOPLE})
-@callback
-def ws_people(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+@websocket_api.async_response
+async def ws_people(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """People, their phones, and every kind of notification with who's assigned."""
     people = _people(hass)
     if people is None:
         connection.send_error(msg["id"], "not_ready", "People and notifications aren't running")
         return
+    # The apps track: the newest version there is and the oldest the house still talks to (tracks.json, compat.json). Either is null when unreadable.
+    apps = await hass.async_add_executor_job(_apps_track)
     connection.send_result(
         msg["id"], {
+            "apps": apps,
             "people": people.people(),
             "kinds": people.kinds(),
             "access": people.access(),
