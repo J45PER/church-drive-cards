@@ -4,6 +4,7 @@ package com.churchdrive.app.ui
 //  - LightPill, SECURITY_*, securityLabelled, brightnessPct, COLOUR_MODES: from app/src/main/java/com/churchdrive/app/ui/Lights.kt
 //  - colourSource, isSegmentGroup: from app/src/main/java/com/churchdrive/app/ui/LightSettings.kt
 // Removed on purpose (the panel has no light settings page): the `scenes` parameter, press-and-hold to open LightSettings and its LightHoldHint.
+//  - the two HaIcon calls became the `icon` parameter: HaIcon needs the app's whole icon set (7.5 MB of assets, CdCommon, MdiAll, SimpleIcons), which the panel does not carry.
 // Everything else is the original code. To change the design, change the original and re-excerpt.
 
 import androidx.compose.animation.AnimatedVisibility
@@ -83,6 +84,8 @@ fun LightPill(
     /** For a room: its lights. The room's own colour is the group's last one, which lingers after a room turns to plain white or has only switches on, so the pill takes the colour of a light that is on and showing one, else the theme. */
     tintFrom: List<String>? = null,
     pillHeight: androidx.compose.ui.unit.Dp = Ui.TallTileHeight,
+    /** Draws an icon: the light's own icon name (null for the default bulb), or the power icon when [power] is true. Replaces the app's HaIcon. */
+    icon: @Composable (name: String?, power: Boolean, tint: Color, size: androidx.compose.ui.unit.Dp) -> Unit,
 ) {
     // A room with a ring of segments (the Cloakroom's Govee) is one device: its own light stands for it, so a tap sends one command, not one per segment.
     val group = light
@@ -158,11 +161,7 @@ fun LightPill(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            HaIcon(
-                (group ?: light)?.str("icon"), CdVectors.Bulb,
-                tint = if (shownOn) tint else tone.onContainer.copy(alpha = 0.55f),
-                size = 26.dp,
-            )
+            icon((group ?: light)?.str("icon"), false, if (shownOn) tint else tone.onContainer.copy(alpha = 0.55f), 26.dp)
             Text(
                 name ?: light?.friendlyName ?: entityId,
                 style = MaterialTheme.typography.titleMedium,
@@ -183,7 +182,7 @@ fun LightPill(
             },
         contentAlignment = Alignment.Center,
     ) {
-        HaIcon("cd:power", CdVectors.Bulb, if (shownOn) tone.onAccent else MaterialTheme.colorScheme.onSurface, 26.dp)
+        icon(null, true, if (shownOn) tone.onAccent else MaterialTheme.colorScheme.onSurface, 26.dp)
     }
     }
 }
