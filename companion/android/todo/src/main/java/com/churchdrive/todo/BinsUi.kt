@@ -55,18 +55,18 @@ private fun BinChip(kind: BinKind, on: Boolean, modifier: Modifier = Modifier, o
         modifier.size(40.dp).clip(CircleShape).background(if (on) kind.tint else kind.tint.copy(alpha = 0.18f))
             .let { if (onClick != null) it.clickable(onClickLabel = kind.name) { onClick() } else it },
         contentAlignment = Alignment.Center,
-    ) { CdIcon("mdi:trash-can-outline", if (on) Color.White else Color.White.copy(alpha = 0.55f), 22.dp) }
+    ) { CdIcon(if (kind.key == "food") "cd:food-caddy" else "cd:wheelie-bin", if (on) Color.White else Color.White.copy(alpha = 0.55f), 24.dp) }
 }
 
 /** The Home card: which bins go out next, with the next few days beneath. Opens the Bins page. */
 @Composable
 fun BinsCard(vm: TodoModel) {
-    val tone = toneColors(Tone.Green)
+    val tone = toneColors(Tone.Blinds)
     val schedule = vm.bins
     val today = LocalDate.now()
     val next = schedule?.let { binDaysFrom(it.days, today) }.orEmpty()
-    SectionHeaderRow("Bins", next.firstOrNull()?.let { binDayLabel(it.date, today) }, tone.accent) { CdIcon("mdi:trash-can-outline", tone.accent, 20.dp) }
-    ToneCard(Tone.Green, onClick = { vm.binsOpen = true }) { ink, soft ->
+    SectionHeaderRow("Bins", next.firstOrNull()?.let { binDayLabel(it.date, today) }, tone.accent) { CdIcon("cd:wheelie-bin", tone.accent, 20.dp) }
+    ToneCard(Tone.Blinds, onClick = { vm.binsOpen = true }) { ink, soft ->
         val first = next.firstOrNull()
         if (first == null) {
             Text(if (schedule == null) "Loading the bin days…" else "Set up your bin days from a photo of the council's calendar.", color = ink, style = MaterialTheme.typography.bodyMedium)
@@ -91,7 +91,7 @@ fun BinsCard(vm: TodoModel) {
 /** The Bins page: the coming days, ways to fill the schedule (photo, the council, by hand), the reminder, and the check-it-first editor. */
 @Composable
 fun BinsPage(vm: TodoModel) {
-    val tone = toneColors(Tone.Green)
+    val tone = toneColors(Tone.Blinds)
     val schedule = vm.bins
     val draft = vm.binsDraft
     val today = LocalDate.now()
@@ -118,9 +118,9 @@ fun BinsPage(vm: TodoModel) {
     if (datePick) DatePickDialog(today, { d -> vm.binsDraft = addBinDay(draft.orEmpty(), d.toString(), listOf("general")) }) { datePick = false }
     FullPage("Bins", onBack = { vm.binsOpen = false; vm.binsDraft = null }, handleBack = { if (draft != null) { vm.binsDraft = null; true } else false }, tone = tone) {
         vm.binsNote?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-        if (vm.binsBusy) ToneCard(Tone.Green) { ink, _ -> Text("Working it out…", color = ink, style = MaterialTheme.typography.titleMedium) }
+        if (vm.binsBusy) ToneCard(Tone.Blinds) { ink, _ -> Text("Working it out…", color = ink, style = MaterialTheme.typography.titleMedium) }
         if (draft != null) {
-            ToneCard(Tone.Green) { ink, soft ->
+            ToneCard(Tone.Blinds) { ink, soft ->
                 Text("Check these days", color = ink, style = MaterialTheme.typography.titleMedium)
                 Text("Tap a bin to put it out or take it back. Nothing is kept until you save.", color = soft, style = MaterialTheme.typography.bodySmall)
                 binDaysFrom(draft, today.minusDays(14)).forEach { d ->
@@ -139,7 +139,7 @@ fun BinsPage(vm: TodoModel) {
                 )
             }
         } else {
-            ToneCard(Tone.Green) { ink, soft ->
+            ToneCard(Tone.Blinds) { ink, soft ->
                 Text("Coming up", color = ink, style = MaterialTheme.typography.titleMedium)
                 val days = schedule?.let { binDaysFrom(it.days, today) }.orEmpty()
                 if (days.isEmpty()) Text(if (schedule == null) "Loading…" else "No bin days yet. Add them from a photo of the council's calendar, or from the council's own lookup.", color = soft, style = MaterialTheme.typography.bodyMedium)
@@ -153,7 +153,7 @@ fun BinsPage(vm: TodoModel) {
                     }
                 }
             }
-            ToneCard(Tone.Green) { ink, soft ->
+            ToneCard(Tone.Blinds) { ink, soft ->
                 Text("Fill in or change the days", color = ink, style = MaterialTheme.typography.titleMedium)
                 TileRow(
                     listOf(
@@ -165,7 +165,7 @@ fun BinsPage(vm: TodoModel) {
                 )
                 Text("Whichever you use, the days come back for you to check before they are kept.", color = soft, style = MaterialTheme.typography.bodySmall)
             }
-            ToneCard(Tone.Green) { ink, soft ->
+            ToneCard(Tone.Blinds) { ink, soft ->
                 Text("Reminder", color = ink, style = MaterialTheme.typography.titleMedium)
                 Text("Everyone is told which bins go out, ${hourLabel(schedule?.hour ?: 19)} the evening before.", color = soft, style = MaterialTheme.typography.bodyMedium)
                 TileRow(listOf(TileItem("mdi:clock-outline", "Change the time", false) { hourPick = true }), tone, ink, perRow = 1)

@@ -191,8 +191,8 @@ fun HomeScreen(
     @Composable
     fun navIcon(p: Page, selected: Boolean) {
         val tint = if (selected) NavPillInk else MaterialTheme.colorScheme.onSurfaceVariant
-        // Cleaning shows Gregg's resting icon, which never changes; the rest are the dashboard's icons.
-        if (p == Page.Cleaning) GreggIcon(GreggState.Idle, tint, 28.dp)
+        // Cleaning shows the sparkles; the rest are the dashboard's icons.
+        if (p == Page.Cleaning) HaIcon("cd:sparkles", p.fallback, tint = tint, size = 24.dp)
         else HaIcon(if (p == Page.Security) alarmIconName(alarmState) else p.mdi, p.fallback, tint = tint, size = 24.dp)
     }
 

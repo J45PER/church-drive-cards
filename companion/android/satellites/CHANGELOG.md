@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 1.1.0
+
+- Shared Clive icons: wheelie bin, food caddy and sparkles added.
+
 ## 0.226.0
 
 - No change to this app (shared code).
