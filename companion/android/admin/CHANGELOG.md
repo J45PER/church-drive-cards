@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 1.1.1
+
+- No changes to this app; the version moves with the shared apps track.
+
 ## 1.1.0
 
 - Shared Clive icons: wheelie bin, food caddy and sparkles added.

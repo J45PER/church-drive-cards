@@ -10,14 +10,14 @@ import java.util.Locale
 // The bin schedule: which bins go out on which days. The house keeps it (bins.py); these are the pieces the apps read and edit.
 
 /** One kind of bin and the colour the council gives it. */
-data class BinKind(val key: String, val name: String, val colour: String, val tint: Color)
+data class BinKind(val key: String, val name: String, val label: String, val colour: String, val tint: Color)
 
 /** The four bins, in the order they are listed everywhere. */
 val BIN_KINDS = listOf(
-    BinKind("general", "General", "Black", Color(0xFF37474F)),
-    BinKind("recycling", "Recycling", "Burgundy", Color(0xFF8E2C48)),
-    BinKind("garden", "Garden", "Green", Color(0xFF43A047)),
-    BinKind("food", "Food caddy", "Brown", Color(0xFF8D6E63)),
+    BinKind("general", "General", "General Waste", "Black", Color(0xFF37474F)),
+    BinKind("recycling", "Recycling", "Recycling Bin", "Burgundy", Color(0xFF8E2C48)),
+    BinKind("garden", "Garden", "Garden Waste", "Green", Color(0xFF43A047)),
+    BinKind("food", "Food caddy", "Food Caddy", "Brown", Color(0xFF8D6E63)),
 )
 
 fun binKind(key: String): BinKind? = BIN_KINDS.firstOrNull { it.key == key }
@@ -74,9 +74,9 @@ fun addBinDay(days: List<BinDay>, date: String, bins: List<String>): List<BinDay
     return (keep + BinDay(date, BIN_KINDS.map { it.key }.filter { it in joined })).sortedBy { it.date }
 }
 
-/** "Black", "Black and Burgundy", "Black, Burgundy and Green": the colours, as people say them. */
-fun binColours(keys: List<String>): String {
-    val c = BIN_KINDS.filter { it.key in keys }.map { it.colour }
+/** "General Waste (Black)", "General Waste (Black) and Food Caddy (Brown)": what goes out, by type with its colour beside it. */
+fun binLabels(keys: List<String>): String {
+    val c = BIN_KINDS.filter { it.key in keys }.map { "${it.label} (${it.colour})" }
     return if (c.size <= 1) c.joinToString("") else c.dropLast(1).joinToString(", ") + " and " + c.last()
 }
 
