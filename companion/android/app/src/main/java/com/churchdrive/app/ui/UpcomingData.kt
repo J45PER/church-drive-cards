@@ -113,7 +113,7 @@ fun upcomingIcon(kind: String): String = when (kind) {
     "task" -> "cd:checklist"
     "alarm" -> "cd:shield-home"
     "car" -> "cd:ev"
-    "timer" -> "cd:clock-hands"
+    "timer" -> "cd:clock"
     else -> "cd:calendar-clock"
 }
 
