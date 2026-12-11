@@ -292,8 +292,23 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
         private set
     private val deviceOf = mutableMapOf<String, String>()
 
-    /** Finds the satellite's device and area in Home Assistant's registries (they need an administrator). */
+    /** Finds the satellite's room and the rooms there are. Church Drive answers this for anyone; an older house falls back to the registries (administrators only). */
     fun loadRoom(sat: Satellite) {
+        client.request("church_drive/satellite/room", org.json.JSONObject().put("entity_id", sat.select("design"))) { res ->
+            val o = res as? org.json.JSONObject
+            if (o != null) {
+                val arr = o.optJSONArray("areas") ?: org.json.JSONArray()
+                areas = (0 until arr.length()).map { arr.getJSONObject(it) }.map { it.optString("area_id") to it.optString("name") }.sortedBy { it.second.lowercase() }
+                roomOf = roomOf + (sat.slug to o.optString("area_id").ifBlank { null })
+                viaChurchDrive = true
+            } else if (client.lastErrorCode == "unknown_command") loadRoomFromRegistries(sat)
+        }
+    }
+
+    /** True once the house has answered the Church Drive room command, so naming and rooms work for anyone. */
+    private var viaChurchDrive = false
+
+    private fun loadRoomFromRegistries(sat: Satellite) {
         client.request("config/area_registry/list") { res ->
             val arr = res as? org.json.JSONArray ?: return@request
             areas = (0 until arr.length()).map { arr.getJSONObject(it) }.map { it.optString("area_id") to it.optString("name") }.sortedBy { it.second.lowercase() }
@@ -310,6 +325,13 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setRoom(sat: Satellite, areaId: String?) {
+        if (viaChurchDrive) {
+            client.request("church_drive/satellite/place", org.json.JSONObject().put("entity_id", sat.select("design")).put("area_id", areaId ?: org.json.JSONObject.NULL)) { res ->
+                if (res == null) notice = "The house refused the change."
+                else roomOf = roomOf + (sat.slug to areaId)
+            }
+            return
+        }
         val device = deviceOf[sat.slug] ?: run { notice = "Home Assistant wouldn't say which device this is."; return }
         client.request("config/device_registry/update", org.json.JSONObject().put("device_id", device).put("area_id", areaId ?: org.json.JSONObject.NULL)) { res ->
             if (res == null) notice = "Home Assistant refused the change. Moving a satellite to a room needs an administrator."
@@ -318,11 +340,36 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun rename(sat: Satellite, name: String) {
+        if (viaChurchDrive) {
+            client.request("church_drive/satellite/place", org.json.JSONObject().put("entity_id", sat.select("design")).put("name", name.trim())) { res ->
+                notice = if (res == null) "The house refused the change. Use a name of up to 60 characters." else "Renamed. The entity ids stay the same, so nothing else changes."
+            }
+            return
+        }
         val device = deviceOf[sat.slug] ?: run { notice = "Home Assistant wouldn't say which device this is."; return }
         client.request("config/device_registry/update", org.json.JSONObject().put("device_id", device).put("name_by_user", name.trim())) { res ->
             if (res == null) notice = "Home Assistant refused the change. Renaming needs an administrator."
             else notice = "Renamed. The entity ids stay the same, so nothing else changes."
         }
+    }
+
+    /** Asks the house to add the satellite to Home Assistant (open to anyone signed in). Null means the house is too old to have the command. */
+    private suspend fun addViaChurchDrive(host: String, key: String): AddOutcome? {
+        val done = kotlinx.coroutines.CompletableDeferred<AddOutcome?>()
+        val params = org.json.JSONObject().put("host", host).apply { if (key.isNotBlank()) put("key", key) }
+        client.request("church_drive/satellite/add", params) { res ->
+            val o = res as? org.json.JSONObject
+            done.complete(
+                if (o != null) AddOutcome(o.optString("error").ifBlank { null }, o.optBoolean("already_there"))
+                else when (client.lastErrorCode) {
+                    "unknown_command" -> null
+                    "bad_host" -> AddOutcome("That isn't a satellite on the local network.")
+                    "bad_key" -> AddOutcome("The encryption key isn't in the right form (43 letters and digits, ending in =).")
+                    else -> AddOutcome("The house didn't accept that. Try again.")
+                },
+            )
+        }
+        return done.await()
     }
 
     // ---- Pairing: scan, send the Wi-Fi over Bluetooth, add to Home Assistant, wait for it to appear ----
@@ -379,7 +426,7 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
             for (attempt in 1..6) {
                 val token = session.freshToken()
                 if (url == null || token == null) break
-                added = AddToHouse.add(url, token, "${code.device}.local", useKey)
+                added = addViaChurchDrive("${code.device}.local", useKey) ?: AddToHouse.add(url, token, "${code.device}.local", useKey)
                 if (added.error == null) break
                 if (!(added.error!!.contains("find") || added.error!!.contains("reach"))) break
                 delay(8_000)

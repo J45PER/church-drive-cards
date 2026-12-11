@@ -256,6 +256,37 @@
   "optional": [],
   "required": []
  },
+ "church_drive/clock": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/clock/add": {
+  "optional": [
+   "days",
+   "duration",
+   "ends",
+   "name",
+   "time"
+  ],
+  "required": [
+   "id",
+   "kind"
+  ]
+ },
+ "church_drive/clock/armed": {
+  "optional": [
+   "armed"
+  ],
+  "required": [
+   "id"
+  ]
+ },
+ "church_drive/clock/cancel": {
+  "optional": [],
+  "required": [
+   "id"
+  ]
+ },
  "church_drive/colours": {
   "optional": [],
   "required": []
@@ -665,6 +696,29 @@
    "when"
   ],
   "required": []
+ },
+ "church_drive/satellite/add": {
+  "optional": [
+   "key"
+  ],
+  "required": [
+   "host"
+  ]
+ },
+ "church_drive/satellite/place": {
+  "optional": [
+   "area_id",
+   "name"
+  ],
+  "required": [
+   "entity_id"
+  ]
+ },
+ "church_drive/satellite/room": {
+  "optional": [],
+  "required": [
+   "entity_id"
+  ]
  },
  "church_drive/saved_colours": {
   "optional": [],
