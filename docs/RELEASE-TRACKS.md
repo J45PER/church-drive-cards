@@ -1,0 +1,69 @@
+# Release tracks (plan, 2026-12-11)
+
+**Status: plan, agreed in outline with Jamie; built in phases (below). Until phase 2 lands, [VERSIONING.md](VERSIONING.md) still rules: one version for everything.**
+
+## Why
+
+Today one `x.y.z` and one `v<version>` release cover the Home Assistant integration, every Android app and the website. So an app-only change
+makes the Marketplace offer a Home Assistant update (and the update announcements) when nothing in Home Assistant changed, and a Clive feature
+that lives in the integration needs an app release it doesn't use. Jamie's rule: **each part has its own version, and updating one must never
+break another.**
+
+## The tracks
+
+| Track | What is in it | Version file(s) | Release tag | Updates reach people by |
+|---|---|---|---|---|
+| **Clive for Home Assistant** | The integration, Clive's logic (conversation agents, panel manager), the dashboard cards bundle, the Manager website, the shared design files | `package.json` (+ manifest, `web/manager/version.json`) | `v<ver>` | The Marketplace. The only track that needs the update announcements and a restart |
+| **Clive Android phone apps** | Church Drive (phone), the watch app (ships with it), To-Do, Admin, Satellites. They compile one shared `core`, so they stay one version | `companion/android/**/version.properties` | `apps-v<ver>` | Play, GitHub test builds |
+| **Clive Satellite Devices** | The voice-satellite hardware and its ESPHome firmware (`satellite/`) | `satellite/version.txt` (new) | `satellite-v<ver>` | Flashed by hand or over the air |
+| **Clive Smart Panels** | The Android app for the entrance and other wall panels. Own repo (`PanelElevateForClive`) | its own | its own | Installed APK |
+
+All four start from the number they have today and then drift apart. Only a change in the track's own files bumps it.
+
+## Updating one must not break another: the rules
+
+1. **Additive only.** Websocket commands, entity ids, service fields, announcement and panel messages and the design files may gain new
+   fields. They are never renamed, re-typed or removed. A removal needs a new name beside the old one, kept until every track's minimum version has moved past it.
+2. **Each side says what it needs.** An app (or panel, or device) carries `min_integration=x.y.z` in its version file: the oldest Home Assistant
+   release it works with. The integration carries `min_apps`, `min_panels` and `min_devices`: the oldest of each it still talks to.
+3. **Say it, don't break.** Below its minimum, an app shows the existing "update needed" notice with a plain reason; the integration tells an
+   old app, panel or device to update rather than failing in odd ways. Anything unreadable fails *open*: it keeps working as before.
+4. **A contract test.** CI keeps a snapshot of every websocket reply and panel message. A change that removes or changes a field fails; adding
+   a field is fine. This is what stops a Clive change from silently breaking an older app.
+
+## The update list in Home Assistant
+
+The integration serves `church_drive/tracks` (websocket, and the same JSON over HTTP for panels and devices that have no websocket):
+
+```json
+{"format": 1, "tracks": {"apps": {"latest": "0.226.0", "min": "0.225.0", "url": "..."}, "panels": {...}, "devices": {...}}}
+```
+
+- `min` comes from the integration's own `compat.json` (rule 2).
+- `latest` and `url` come from each track's GitHub release, refreshed by Home Assistant about every 6 hours and cached, so the list can't fall behind.
+- `format` is frozen; fields are only ever added (rule 1). If the list can't be read, nothing is locked out (rule 3).
+- The apps' existing update notice reads this list instead of guessing from GitHub.
+
+## Shared designs from Home Assistant
+
+The design files (`design/clive`: icons, colours, tones, layout) stay one source in the repo, published by the integration (`church_drive/design`, with an
+`etag`/revision). Apps, the Manager website and panels fetch it, keep the last copy they got, and carry a bundled copy for first start and for when
+Home Assistant is down. So a new icon or colour needs an integration release only. A CI check builds the bundled copy from the same source, so the two can't differ.
+Native icons are drawn from the path data (`panel-icons.json` is the start of that), not loaded as Android icon files.
+
+## Phases
+
+1. **This PR:** the plan and the CLAUDE.md pointer. No code.
+2. **Tooling and releases.** `tools/versions.mjs` checks and sets per track (`set ha|apps|satellite <x.y.z>`); CI filters by track so an app-only change doesn't build or release Home Assistant; `release.yml` publishes `v<ver>` only when the integration's version changes; the Companion Android workflow publishes `apps-v<ver>`; changelogs per track. **Must be checked first:** the Marketplace takes the repository's *latest* release, so `apps-v...` releases are created as pre-releases (or not "latest") or the Marketplace would offer apps as updates; and `play-upload.yml` and the apps' update checks (which read `companion-android-latest` and `todo-latest`) are repointed.
+3. **Compatibility.** `compat.json`, `min_*` in the version files, the notice in each app, the contract test.
+4. **Update list** (`church_drive/tracks`) and the apps' notice reading it.
+5. **Designs from Home Assistant** (`church_drive/design`), app by app, with the bundled fallback.
+6. **Panels and devices** adopt `min_integration` and the list; the panel app is already its own repo.
+
+Phases 2 to 6 are separate PRs, each releasable on its own.
+
+## Open questions (asked one at a time when each phase starts)
+
+- Starting numbers for the new tracks: simplest is to continue each from `0.225.0`.
+- Where the satellite firmware's version is kept, and when it first gets a release.
+- Whether Play's internal-testing upload should keep waiting for a green `main` (it does now) or run per apps release only.
