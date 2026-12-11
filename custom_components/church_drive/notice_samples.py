@@ -19,6 +19,7 @@ SAMPLES: dict[str, tuple[str, str, str]] = {
     "alarm_mode": ("Alarm set: Away", "Set to away by Jamie at 14:32.", ""),
     "night_motion": ("Movement: Garden", "The garden camera saw movement at 14:32.", "garden"),
     "tamper": ("Back Door tampered with", "The Ring alarm reports Back Door was tampered with at 14:32.", ""),
+    "bin_reminder": ("Bins out tomorrow", "Black and Burgundy bins go out tomorrow.", ""),
     "shopping_reminder": ("Shopping this weekend", "Anything to add to the shopping list?", ""),
     "shopping_offer": ("Weekly Grocery Shop", "Saturday 10:00 at Tesco Extra: tap to make it a trip", ""),
     "vacuum": ("Gregg needs help", "Gregg is stuck in the Living Room.", ""),

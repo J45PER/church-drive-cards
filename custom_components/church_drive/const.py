@@ -171,6 +171,12 @@ WS_SNAP_FIX = "church_drive/snap/fix"
 WS_SNAP_SETTINGS = "church_drive/snap/settings"
 WS_SNAP_SETTINGS_SET = "church_drive/snap/settings/set"
 
+# Bin collections (bins.py).
+WS_BINS = "church_drive/bins"
+WS_BINS_PHOTO = "church_drive/bins/photo"
+WS_BINS_SAVE = "church_drive/bins/save"
+WS_BINS_LOOKUP = "church_drive/bins/lookup"
+
 # What the lights do when an alarm goes off (alarm_lights.py).
 WS_ALARM_LIGHTS = "church_drive/alarm_lights"
 WS_ALARM_LIGHTS_SET = "church_drive/alarm_lights/set"

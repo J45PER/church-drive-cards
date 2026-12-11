@@ -430,6 +430,7 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
     private fun refreshAll() {
         listIds().forEach { loadItems(it) }
         loadShopping()
+        loadBins()
         loadLeads()
     }
 
@@ -557,6 +558,71 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---- Steps lists and projects (the house's own lists, kept by Church Drive) ----
+
+    // ---- Bin days ----
+
+    /** The bin schedule the house keeps (null until it has answered). */
+    var bins by mutableStateOf<com.churchdrive.app.ui.BinSchedule?>(null)
+        private set
+
+    /** The Bins page is open. */
+    var binsOpen by mutableStateOf(false)
+
+    /** True while the house reads a photo or the council's dates. */
+    var binsBusy by mutableStateOf(false)
+        private set
+
+    /** What was found (from a photo or the council) or is being edited, for the person to check before it is kept; null when nothing is. */
+    var binsDraft by mutableStateOf<List<com.churchdrive.app.ui.BinDay>?>(null)
+
+    /** A line about how the last bins step went (shown on the page). */
+    var binsNote by mutableStateOf<String?>(null)
+
+    fun loadBins() {
+        viewModelScope.launch { com.churchdrive.app.ui.parseBinSchedule(api.ask("church_drive/bins", JSONObject()))?.let { bins = it } }
+    }
+
+    private fun binsWhy(): String = when (api.lastErrorCode) {
+        "no_line" -> "There is no line to the house."
+        "no_answer" -> "The house didn't answer. Try again."
+        else -> client.lastErrorMessage?.takeIf { it.isNotBlank() } ?: "That didn't work. Try again."
+    }
+
+    private fun finishBinsRead(raw: Any?) {
+        binsBusy = false
+        val o = raw as? JSONObject
+        val days = com.churchdrive.app.ui.parseBinDays(o?.optJSONArray("collections"))
+        if (o == null) binsNote = binsWhy()
+        else if (days.isEmpty()) binsNote = "Couldn't find any collection days. Try again closer, in better light."
+        else { binsDraft = days; binsNote = null }
+    }
+
+    /** A photo of the council's calendar (base64 JPEG): the days it shows come back to be checked. */
+    fun readBinPhoto(image: String) {
+        binsBusy = true
+        binsNote = null
+        viewModelScope.launch { finishBinsRead(api.ask("church_drive/bins/photo", JSONObject().put("image", image))) }
+    }
+
+    /** The council's dates for an address number, to be checked. */
+    fun lookupBins(uprn: String) {
+        binsBusy = true
+        binsNote = null
+        viewModelScope.launch { finishBinsRead(api.ask("church_drive/bins/lookup", JSONObject().put("uprn", uprn))) }
+    }
+
+    /** Keeps the days the person checked (they replace the old schedule), with the address number and reminder hour when given. */
+    fun saveBins(days: List<com.churchdrive.app.ui.BinDay>, hour: Int? = null, uprn: String? = null) {
+        binsBusy = true
+        val body = JSONObject().put("collections", com.churchdrive.app.ui.binDaysJson(days))
+        hour?.let { body.put("hour", it) }
+        uprn?.let { body.put("uprn", it) }
+        viewModelScope.launch {
+            val r = com.churchdrive.app.ui.parseBinSchedule(api.ask("church_drive/bins/save", body))
+            binsBusy = false
+            if (r != null) { bins = r; binsDraft = null; binsNote = null } else binsNote = binsWhy()
+        }
+    }
 
     private fun loadShopping() {
         viewModelScope.launch {

@@ -117,6 +117,10 @@ from .const import (
     WS_SNAP_PHOTO,
     WS_SNAP_SETTINGS,
     WS_SNAP_SETTINGS_SET,
+    WS_BINS,
+    WS_BINS_LOOKUP,
+    WS_BINS_PHOTO,
+    WS_BINS_SAVE,
     WS_SHOPPING_ITEM,
     WS_SHOPPING_UPDATE,
     SERVICE_APPLY_SCENE,
@@ -278,6 +282,7 @@ from .watch import WatchSettings
 from .inbox import Inbox
 from .shopping import Shopping
 from .snap import Snap
+from .bins import Bins
 from .shopping_logic import CATEGORY_NAMES, STATUSES
 from .fcm import Fcm
 from .activity import Activity
@@ -1725,6 +1730,71 @@ async def ws_shopping_delete(hass, shopping, connection, msg):
     await shopping.async_delete(msg["list"], connection.context(msg))
     return {}
 
+def _bins(hass: HomeAssistant) -> Bins | None:
+    return hass.data.get(DOMAIN, {}).get("bins")
+
+
+def _bins_ws(func):
+    """Bin schedule websocket commands: a bad request or a photo/lookup that fails becomes an error the app can show."""
+
+    async def wrapper(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+        bins = _bins(hass)
+        if bins is None:
+            connection.send_error(msg["id"], "not_ready", "Bin days aren't running")
+            return
+        try:
+            result = await func(hass, bins, connection, msg)
+        except ValueError as err:
+            connection.send_error(msg["id"], "invalid_format", str(err))
+            return
+        except HomeAssistantError as err:
+            connection.send_error(msg["id"], "unavailable", f"Couldn't read that: {err}")
+            return
+        connection.send_result(msg["id"], result)
+
+    wrapper.__name__ = func.__name__
+    return wrapper
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_BINS})
+@websocket_api.async_response
+@_bins_ws
+async def ws_bins(hass, bins, connection, msg):
+    """The bin schedule: the bins, the coming collections, the reminder hour and the address number."""
+    return bins.schedule()
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_BINS_PHOTO, vol.Required("image"): cv.string})
+@websocket_api.async_response
+@_bins_ws
+async def ws_bins_photo(hass, bins, connection, msg):
+    """A photo of the council's calendar read into collections, for the person to check (nothing is kept)."""
+    return await bins.async_read_photo(msg["image"], connection.context(msg))
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_BINS_LOOKUP, vol.Required("uprn"): cv.string})
+@websocket_api.async_response
+@_bins_ws
+async def ws_bins_lookup(hass, bins, connection, msg):
+    """The council's dates for an address number, for the person to check (nothing is kept)."""
+    return {"status": "found", "collections": await bins.async_lookup(msg["uprn"])}
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_BINS_SAVE,
+        vol.Required("collections"): [vol.Schema({vol.Required("date"): cv.string, vol.Required("bins"): [cv.string]})],
+        vol.Optional("hour"): vol.All(vol.Coerce(int), vol.Range(min=0, max=23)),
+        vol.Optional("uprn"): cv.string,
+    }
+)
+@websocket_api.async_response
+@_bins_ws
+async def ws_bins_save(hass, bins, connection, msg):
+    """Keeps the schedule the person checked (replacing the old one)."""
+    return await bins.async_save(msg["collections"], msg.get("hour"), msg.get("uprn"))
+
+
 def _snap(hass: HomeAssistant) -> Snap | None:
     return hass.data.get(DOMAIN, {}).get("snap")
 
@@ -2935,7 +3005,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_people_places, ws_people_cars, ws_people_access, ws_people_tracking, ws_people_main_phone, ws_people_settings, ws_camera_events, ws_camera_settings, ws_camera_links, ws_camera_link_set, ws_camera_alert_set, ws_maps, ws_maps_search, ws_assist_info,
             ws_inbox, ws_inbox_submit, ws_inbox_confirm, ws_inbox_dismiss, ws_reminders, ws_reminder_set, ws_task_alerts, ws_task_alert_set,
             ws_shopping_split, ws_shopping_found, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
-            ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_settings, ws_snap_settings_set,
+            ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
             ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key,
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_alarm_tests, ws_alarm_tests_set,
@@ -3191,6 +3261,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             data["snap"] = snap
         except Exception:  # noqa: BLE001
             _LOGGER.exception("Snap to Shop couldn't start; everything else still works")
+
+    # Bin days (the schedule, its photo and council readers and the evening reminder) read photos through Snap's AI Task, and never stop anything else.
+    data["bins"] = None
+    if data.get("snap") is not None:
+        bins = Bins(hass, data.get("people"), data["snap"])
+        try:
+            await bins.async_start()
+            entry.async_on_unload(bins.async_stop)
+            data["bins"] = bins
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Bin days couldn't start; everything else still works")
 
     # Alarm lights mustn't stop anything else loading either.
     alarm_lights = AlarmLights(hass)
