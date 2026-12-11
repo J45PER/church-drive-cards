@@ -25,24 +25,44 @@ export function testBuilds(releases) {
   return out;
 }
 
-/** Rows to show: each with the version it has and whether it matches [expected] (the website's own version). */
-export function versionRows({ site, integration, release, builds }) {
+/** The newest apps release: the highest `apps-v<x.y.z>` tag in GitHub's release list (the apps have their own version, separate from Home Assistant's), or null. */
+export function newestAppsRelease(releases) {
+  let best = null;
+  for (const r of releases || []) {
+    const m = /^apps-v(\d+\.\d+\.\d+)$/.exec(r.tag_name || ''); if (!m) continue;
+    if (!best || compareVersions(m[1], best) > 0) best = m[1];
+  }
+  return best;
+}
+
+/** Rows to show. There are two tracks with their own numbers: the Home Assistant track (this website, the integration, the release HACS offers) is
+ *  checked against the website's version, and the apps track (every app's newest build, and each phone) against the newest apps release.
+ *  If no apps release is found yet, the highest app build stands in. */
+export function versionRows({ site, integration, release, builds, appsRelease = null }) {
+  const appsRef = appsRelease || builds.map((b) => b.version).filter(parseVersion).sort((x, y) => compareVersions(y, x))[0] || null;
   const rows = [
-    { name: 'This website', version: site, note: 'built from the repository' },
-    { name: 'Church Drive in Home Assistant', version: integration, note: 'installed through HACS' },
-    { name: 'Latest release on GitHub', version: release, note: 'what HACS offers' },
-    ...builds.map((b) => ({ name: b.name, version: b.version, note: b.build ? `latest test build ${b.build}` : 'no test build found' })),
+    { track: 'ha', name: 'This website', version: site, note: 'built from the repository' },
+    { track: 'ha', name: 'Church Drive in Home Assistant', version: integration, note: 'installed through HACS' },
+    { track: 'ha', name: 'Latest release on GitHub', version: release, note: 'what HACS offers' },
+    { track: 'apps', name: 'Newest apps release', version: appsRef, note: appsRelease ? 'apps-v' + appsRelease : 'newest build', ref: true },
+    ...builds.map((b) => ({ track: 'apps', name: b.name, version: b.version, note: b.build ? `latest test build ${b.build}` : 'no test build found' })),
   ];
   return rows.map((r) => {
-    const c = compareVersions(r.version, site);
-    return { ...r, status: r.version == null ? 'unknown' : c === 0 ? 'same' : c < 0 ? 'behind' : 'ahead' };
+    const c = compareVersions(r.version, r.track === 'apps' ? appsRef : site);
+    return { ...r, status: r.version == null ? 'unknown' : c == null ? 'unknown' : c === 0 ? 'same' : c < 0 ? 'behind' : 'ahead' };
   });
+}
+
+/** The version each track is measured against. */
+export function trackVersions(rows) {
+  return { ha: rows.find((r) => r.track === 'ha')?.version || null, apps: rows.find((r) => r.ref)?.version || null };
 }
 
 export function summary(rows) {
   const off = rows.filter((r) => r.status === 'behind' || r.status === 'ahead');
   const unknown = rows.filter((r) => r.status === 'unknown');
-  if (!off.length && !unknown.length) return { tone: 'ok', text: `Everything is on ${rows[0].version}.` };
+  const t = trackVersions(rows);
+  if (!off.length && !unknown.length) return { tone: 'ok', text: `Home Assistant side is on ${t.ha}, the apps on ${t.apps}.` };
   const parts = [];
   if (off.length) parts.push(`${off.map((r) => `${r.name} is ${r.status === 'behind' ? 'behind' : 'ahead'} (${r.version})`).join('; ')}`);
   if (unknown.length) parts.push(`could not read: ${unknown.map((r) => r.name).join(', ')}`);
@@ -59,11 +79,11 @@ export async function readVersions(ctx) {
     json(`https://api.github.com/repos/${REPO}/releases?per_page=30`).catch(() => null),
     json(`https://api.github.com/repos/${REPO}/releases/latest`).then((r) => r.tag_name).catch(() => null),
   ]);
-  return versionRows({ site, integration, release: parseVersion(latest) ? parseVersion(latest).join('.') : null, builds: testBuilds(releases) });
+  return versionRows({ site, integration, release: parseVersion(latest) ? parseVersion(latest).join('.') : null, builds: testBuilds(releases), appsRelease: newestAppsRelease(releases) });
 }
 
-/** Who is on what: each person's Church Drive app installs (from the phones the house knows) against the newest version there is.
- *  [people] is the `church_drive/people` answer; [newest] the house's version. Behind first, then by person. */
+/** Who is on what: each person's Church Drive app installs (from the phones the house knows) against the newest apps version.
+ *  [people] is the `church_drive/people` answer; [newest] the apps track's newest version. Behind first, then by person. */
 export function peopleVersions(people, newest) {
   const rows = [];
   for (const p of people?.people || []) {
