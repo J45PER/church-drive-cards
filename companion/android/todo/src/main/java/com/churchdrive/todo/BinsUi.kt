@@ -106,7 +106,7 @@ fun BinsPage(vm: TodoModel) {
             onDismissRequest = { asking = false }, title = { Text("Your address number") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("The council looks your bin days up by the number it gives your address (a UPRN). You can find it on findmypostcode.org.uk.")
+                    Text("The council looks your bin days up by the number it gives your address (a UPRN). You can find it on whatsmyuprn.com.")
                     WashField(uprn, { uprn = it.filter(Char::isDigit).take(12) }, "UPRN", tone, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
                 }
             },
