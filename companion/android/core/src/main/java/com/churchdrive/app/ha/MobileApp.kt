@@ -116,7 +116,7 @@ object MobileApp {
         val message = event.text("message") ?: return null
         val data = event.optJSONObject("data")
         return Push(
-            title = event.text("title") ?: "Church Drive",
+            title = event.text("title") ?: "Clive",
             message = message,
             tag = data?.text("tag"),
             url = data?.text("url"),

@@ -29,7 +29,7 @@ import com.google.android.play.core.appupdate.AppUpdateInfo
 @Composable
 fun UpdateNotice(
     play: Boolean, githubAvailable: Boolean, apkUrl: String, appName: String,
-    message: String = "Updating keeps $appName working properly with the house. It takes a minute.",
+    message: String = "Keeps $appName working. Takes a minute.",
 ) {
     val context = LocalContext.current
     val player = remember(play) { if (play) PlayUpdate(context) else null }

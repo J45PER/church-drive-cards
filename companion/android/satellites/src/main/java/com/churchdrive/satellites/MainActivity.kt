@@ -51,8 +51,8 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     if (!vm.signedIn) {
                         SignInForm(
-                            title = "Church Drive Satellites",
-                            blurb = "Sign in with your Home Assistant login. If the Church Drive app is on this phone and signed in, this app uses its sign-in.",
+                            title = "Clive Satellites",
+                            blurb = "Sign in with your Home Assistant login.",
                             busy = vm.busy, needCode = vm.needCode, error = vm.loginError, changeAddress = false,
                             onLogin = vm::login, onCode = vm::submitCode,
                             header = { SatelliteMark(androidx.compose.foundation.isSystemInDarkTheme(), height = 88.dp) },
@@ -87,7 +87,7 @@ private fun CrashScreen(text: String, tryAgain: () -> Unit) {
         Surface(modifier = Modifier.fillMaxSize()) {
             Column(Modifier.statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("The app stopped last time", style = MaterialTheme.typography.titleLarge)
-                Text("This is what it says. Send a screenshot of it, or copy it.", style = MaterialTheme.typography.bodyMedium)
+                Text("Send a screenshot or copy it.", style = MaterialTheme.typography.bodyMedium)
                 androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxWidth()) {
                     androidx.compose.foundation.text.selection.SelectionContainer {
                         Text(text, style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,

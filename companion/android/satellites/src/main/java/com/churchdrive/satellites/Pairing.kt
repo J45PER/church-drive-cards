@@ -56,8 +56,8 @@ object Improv {
     fun errorText(code: Int): String? = when (code) {
         0x00 -> null
         0x01 -> "The satellite didn't understand the message. Try again."
-        0x02 -> "The satellite doesn't know that request. Its firmware may be too old."
-        0x03 -> "The satellite couldn't join that Wi-Fi. Check the name and password, and that the signal reaches it."
+        0x02 -> "Firmware too old."
+        0x03 -> "Couldn't join that Wi-Fi. Check the name and password."
         0x04 -> "The satellite isn't accepting Wi-Fi right now. Open Settings > Pair or reset on it, so the code is showing."
         else -> "The satellite reported an error ($code)."
     }

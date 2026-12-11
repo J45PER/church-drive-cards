@@ -154,8 +154,8 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
         // The page scrolls under the acrylic bar, so the bar's height is padding at the foot of the page, not around it.
         Box(Modifier.fillMaxSize().acrylicBehind(acrylic)) {
         Column(Modifier.fillMaxSize().padding(padding.withoutBottom()).verticalScroll(pageScroll).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
-            com.churchdrive.app.ui.UpdateNotice(BuildConfig.PLAY, vm.updateAvailable, com.churchdrive.app.UpdateCheck.SATELLITES_APK_URL, "Church Drive Satellites")
-            com.churchdrive.app.ui.CompatNotice(vm.api, BuildConfig.VERSION_NAME, "Church Drive Satellites")
+            com.churchdrive.app.ui.UpdateNotice(BuildConfig.PLAY, vm.updateAvailable, com.churchdrive.app.UpdateCheck.SATELLITES_APK_URL, "Clive Satellites")
+            com.churchdrive.app.ui.CompatNotice(vm.api, BuildConfig.VERSION_NAME, "Clive Satellites")
             when {
                 tab == 0 -> SatelliteList(vm)
                 tab == 1 -> AddPage(vm)
@@ -242,7 +242,6 @@ private fun AddPage(vm: SatelliteModel) {
                 Text("3. A satellite is given the home Wi-Fi, joins and is added to Home Assistant for you. A wall panel is already on the network, so it is just paired.", color = ink, style = MaterialTheme.typography.bodyLarge)
                 if (!granted) {
                     ToneTile("Allow Bluetooth and the camera to continue", false, Tone.Teal, ink, Modifier.fillMaxWidth()) { askPermission.launch(needed) }
-                    Text("Bluetooth is how the Wi-Fi is sent to the satellite, and the camera reads its QR code. Nothing else uses either.", style = MaterialTheme.typography.bodySmall, color = soft)
                 } else {
                     ToneTile("Scan the QR code", true, Tone.Teal, ink, Modifier.fillMaxWidth()) { scan() }
                 }
@@ -252,7 +251,7 @@ private fun AddPage(vm: SatelliteModel) {
             is SatelliteModel.PairStep.Working -> ToneCard(Tone.Teal) { ink, soft ->
                 androidx.compose.material3.CircularProgressIndicator()
                 Text(step.message, color = ink, style = MaterialTheme.typography.titleMedium)
-                Text("Keep the phone next to the satellite and its code showing. This takes up to a couple of minutes.", style = MaterialTheme.typography.bodySmall, color = soft)
+                Text("Keep phone next to the satellite with code visible, this may take a few minutes", style = MaterialTheme.typography.bodySmall, color = soft)
             }
             is SatelliteModel.PairStep.Done -> ToneCard(Tone.Green) { ink, soft ->
                 Text("The ${step.what} is ${if (step.what == "panel") "paired" else "added"}", color = ink, style = MaterialTheme.typography.titleMedium)
@@ -269,8 +268,7 @@ private fun AddPage(vm: SatelliteModel) {
         if (vm.pairStep is SatelliteModel.PairStep.Idle) {
             ToneCard(null) { ink, soft ->
                 Text("Can't scan?", color = ink, style = MaterialTheme.typography.titleMedium)
-                Text("Type the name (or the ID on its sticker) and the six digits shown under the QR code.", style = MaterialTheme.typography.bodySmall, color = soft)
-                WashField(typedName, { typedName = it.trim() }, "Name or ID, for example clive-round or RND1-000123-4", toneColors(Tone.Grey))
+                WashField(typedName, { typedName = it.trim() }, "Name or ID", toneColors(Tone.Grey))
                 WashField(typedCode, { typedCode = it.filter(Char::isDigit).take(6) }, "Code", toneColors(Tone.Grey), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
                 ToneTile("Continue", false, Tone.Teal, ink, Modifier.fillMaxWidth()) {
                     val typedId = DeviceId.parse(typedName)
@@ -299,9 +297,9 @@ private fun PairForm(vm: SatelliteModel, code: PairCode) {
                 key, { key = it }, "Satellite API key", toneColors(Tone.Grey),
                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
             )
-            Text("The API key is the clive_round_api_key in satellite/secrets.yaml that the satellites were built with. It is kept on this phone so the next one is quicker. The Wi-Fi password is not kept.", style = MaterialTheme.typography.bodySmall, color = soft)
+            Text("Kept on this phone. The Wi-Fi password is not.", style = MaterialTheme.typography.bodySmall, color = soft)
         } else {
-            Text("This satellite's own key was in its QR code, so there is nothing to type but the Wi-Fi. The Wi-Fi password is not kept.", style = MaterialTheme.typography.bodySmall, color = soft)
+            Text("Key came from the QR code. The Wi-Fi password is not kept.", style = MaterialTheme.typography.bodySmall, color = soft)
         }
         ToneTile("Pair", true, Tone.Teal, ink, Modifier.fillMaxWidth()) { if (ssid.isNotBlank() && (code.key != null || key.isNotBlank())) vm.pair(code, ssid, password, key) }
         ToneTile("Cancel", false, Tone.Teal, ink, Modifier.fillMaxWidth()) { vm.pairReset() }
@@ -419,7 +417,6 @@ private fun GlanceSection(vm: SatelliteModel, sat: Satellite) {
                     }
                 }
             }
-            Text("Forecast is one of the options: a weather icon and the outside temperature.", style = MaterialTheme.typography.bodySmall, color = soft)
         }
     }
 }
@@ -515,7 +512,7 @@ private fun UpdateSection(vm: SatelliteModel, sat: Satellite) {
             )
             if (update.available) {
                 ToneTile(if (update.installing) "Installing…" else "Install the update", false, Tone.Orange, ink, Modifier.fillMaxWidth()) { if (!update.installing) vm.installUpdate(sat) }
-                Text("The satellite restarts when it finishes, which takes a minute or two.", style = MaterialTheme.typography.bodySmall, color = soft)
+                Text("Restarts when done.", style = MaterialTheme.typography.bodySmall, color = soft)
             }
         }
     }
@@ -529,7 +526,6 @@ private fun SoundSection(vm: SatelliteModel, sat: Satellite) {
             SliderRow("Speaker volume", sat.volume, 0f..100f, "%", ink, soft) { vm.setNumber(sat, "volume", it) }
             if (sat.canSpeak) {
                 ToneTile("Say hello", false, Tone.Coral, ink, Modifier.fillMaxWidth()) { vm.sayHello(sat) }
-                Text("Makes this satellite say a short line, to hear the volume and to tell which one it is.", style = MaterialTheme.typography.bodySmall, color = soft)
             }
         }
     }
@@ -597,7 +593,6 @@ private fun ActionsSection(vm: SatelliteModel, sat: Satellite) {
         AppAlert(
             onDismissRequest = { confirmRemove = false },
             title = { Text("Remove ${sat.name}?") },
-            text = { Text("It disappears from Home Assistant and this list. The satellite itself isn't wiped: to use it again, reset its pairing and add it again.") },
             confirmButton = { TextButton(onClick = { confirmRemove = false; vm.remove(sat) }) { Text("Remove") } },
             dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } },
         )
@@ -606,7 +601,6 @@ private fun ActionsSection(vm: SatelliteModel, sat: Satellite) {
         AppAlert(
             onDismissRequest = { confirmReset = false },
             title = { Text("Reset ${sat.name}'s pairing?") },
-            text = { Text("It forgets the Wi-Fi and its own settings, then restarts showing a pairing code. Add it again with the Add tab.") },
             confirmButton = { TextButton(onClick = { confirmReset = false; vm.press(sat, "reset_pairing") }) { Text("Reset") } },
             dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } },
         )
@@ -615,7 +609,6 @@ private fun ActionsSection(vm: SatelliteModel, sat: Satellite) {
         AppAlert(
             onDismissRequest = { confirmRestart = false },
             title = { Text("Restart ${sat.name}?") },
-            text = { Text("It stops listening for about a minute while it starts again.") },
             confirmButton = { TextButton(onClick = { confirmRestart = false; vm.press(sat, "restart") }) { Text("Restart") } },
             dismissButton = { TextButton(onClick = { confirmRestart = false }) { Text("Cancel") } },
         )

@@ -74,12 +74,12 @@ object PhoneSetup {
     }
 
     fun why(step: SetupStep): String = when (step) {
-        SetupStep.Notifications -> "So the house can reach you: the doorbell, the alarm, and who has got home."
-        SetupStep.Location -> "So the house knows when you are home, at work or out. It is also how the heating knows the house is empty."
-        SetupStep.PreciseLocation -> "Approximate location can put you streets away from where you are, so the house gets arrivals and departures wrong. Choose Precise."
+        SetupStep.Notifications -> "So the house can reach you."
+        SetupStep.Location -> "So the house knows when you're home or out."
+        SetupStep.PreciseLocation -> "Choose Precise."
         SetupStep.AlwaysLocation -> "Without \"Allow all the time\", Android stops your location updating when the app is closed, and the house thinks you are still wherever you last opened it."
-        SetupStep.Battery -> "Set the app's battery use to Unrestricted so Android doesn't put it to sleep and stop the updates."
-        SetupStep.SamsungSleep -> "Samsung phones keep their own list of apps they put to sleep, and an app on it stops reporting where you are even with battery use set to Unrestricted. The house then thinks you are still where you last were."
+        SetupStep.Battery -> "Set battery use to Unrestricted."
+        SetupStep.SamsungSleep -> "Samsung can still put the app to sleep."
     }
 
     /** The button that asks for it. */
@@ -114,9 +114,9 @@ object PhoneSetup {
         SetupStep.Notifications -> "Tap Allow."
         SetupStep.Location -> "Tap Allow while using the app."
         SetupStep.PreciseLocation -> "Turn on Use precise location."
-        SetupStep.AlwaysLocation -> "Choose Allow all the time (Settings, Permissions, Location, Church Drive)."
-        SetupStep.Battery -> "Set Battery to Unrestricted (Settings, Apps, Church Drive, Battery)."
-        SetupStep.SamsungSleep -> "In Battery, open Background usage limits. Turn off Put unused apps to sleep, take Church Drive out of Sleeping apps and Deep sleeping apps, and add it to Never sleeping apps. Then come back and tap I've done it."
+        SetupStep.AlwaysLocation -> "Choose Allow all the time (Settings, Permissions, Location, Clive)."
+        SetupStep.Battery -> "Set Battery to Unrestricted (Settings, Apps, Clive, Battery)."
+        SetupStep.SamsungSleep -> "In Battery, open Background usage limits. Turn off Put unused apps to sleep, take Clive out of Sleeping apps and Deep sleeping apps, and add it to Never sleeping apps. Then come back and tap I've done it."
     }
 
     /** The app stops at its set-up page while anything is missing, except for the time the person has put it off. */

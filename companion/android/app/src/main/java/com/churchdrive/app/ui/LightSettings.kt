@@ -262,7 +262,6 @@ private fun LightControls(light: EntityState, kind: LightKind, whiteOk: Boolean,
     val looks = LocalSceneLooks.current
     when (kind) {
         LightKind.Switch -> {
-            Text("This light only switches on and off, so there is nothing else to set.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         LightKind.Dim -> {
             BrightnessBar(light, call)

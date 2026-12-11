@@ -83,7 +83,7 @@ private val NO_FOLD = setOf(
 )
 
 private val PLAIN_TITLES = mapOf(
-    "entities" to "Settings", "todo-list" to "To-do", "custom:task-list-card" to "Tasks", "custom:shopping-card" to "Shopping",
+    "entities" to "Settings", "todo-list" to "Tasks", "custom:task-list-card" to "Tasks", "custom:shopping-card" to "Shopping",
     "custom:house-tasks-card" to "House tasks", "custom:octopus-card" to "Octopus", "custom:system-card" to "System",
     "custom:media-card" to "Media", "custom:overnight-heating-card" to "Overnight heating", "custom:auto-entities" to "Lists",
 )

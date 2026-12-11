@@ -118,7 +118,7 @@ fun AlarmTestRow(test: AlarmTest, tests: MutableState<Map<String, AlarmTest>?>) 
                         scope.launch {
                             val saved = parseAlarmTests(api?.ask("church_drive/alarm_tests/set", alarmTestSetBody(test.kind, enabled, day, time)))
                             if (saved != null) { tests.value = saved; open = false }
-                            else message = "The house didn't accept that${api?.lastErrorCode?.let { " ($it)" }.orEmpty()}."
+                            else message = "Couldn't save. Try again.${api?.lastErrorCode?.let { " ($it)" }.orEmpty()}"
                         }
                     },
                 ),

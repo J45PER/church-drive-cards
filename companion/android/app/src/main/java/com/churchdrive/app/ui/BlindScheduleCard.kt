@@ -152,7 +152,7 @@ private fun DeviceScheduleRow(entity: String, state: EntityState?) {
             save = { enabled, list ->
                 val saved = parseBlindSchedule(api?.ask("church_drive/blind_schedule/set", blindSetBody(entity, enabled, list.map { it.toBlind() })))
                 if (saved != null) { schedule.value = saved; null }
-                else "The house didn't accept that${api?.lastErrorCode?.let { " ($it)" }.orEmpty()}."
+                else "Couldn't save. Try again.${api?.lastErrorCode?.let { " ($it)" }.orEmpty()}"
             },
             onDone = { open = false },
         )
@@ -184,7 +184,7 @@ private fun PurifierScheduleRow(purifier: MutableState<PurifierScheduleState?>) 
             save = { enabled, list ->
                 val saved = parsePurifierSchedule(api?.ask("church_drive/purifier_schedule/set", purifierSetBody(enabled, list.map { it.toPurifier() })))
                 if (saved != null) { purifier.value = saved; null }
-                else "The house didn't accept that${api?.lastErrorCode?.let { " ($it)" }.orEmpty()}."
+                else "Couldn't save. Try again.${api?.lastErrorCode?.let { " ($it)" }.orEmpty()}"
             },
             onDone = { open = false },
         )
@@ -212,7 +212,7 @@ private fun PurifierDisplayRow(modes: MutableState<PurifierDisplayModes?>) {
                         scope.launch {
                             val saved = parsePurifierDisplayModes(api?.ask("church_drive/purifier_display/set", purifierDisplaySetBody(mode, choice)))
                             if (saved != null) { modes.value = saved; problem = null }
-                            else problem = "The house didn't accept that${api?.lastErrorCode?.let { " ($it)" }.orEmpty()}."
+                            else problem = "Couldn't save. Try again.${api?.lastErrorCode?.let { " ($it)" }.orEmpty()}"
                         }
                     }
                 }

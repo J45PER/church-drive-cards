@@ -32,7 +32,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:theme="@style/Theme.Companion"
-            android:label="Church Drive">
+            android:label="Clive">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -60,7 +60,7 @@
             android:taskAffinity="com.churchdrive.app.wear.todo"
             android:icon="@mipmap/ic_todo"
             android:roundIcon="@mipmap/ic_todo_round"
-            android:label="To-Do">
+            android:label="Tasks">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -84,7 +84,7 @@
         <service
             android:name=".QuickTile"
             android:exported="true"
-            android:label="Church Drive"
+            android:label="Clive"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
             <intent-filter>
                 <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />

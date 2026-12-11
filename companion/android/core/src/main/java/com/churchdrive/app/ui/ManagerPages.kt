@@ -63,7 +63,7 @@ fun PeoplePage(entities: Map<String, EntityState>, registry: Registry) {
                 // The one device that says where they are: a drop-down of their Church Drive app phones (the Home Assistant app is never used, and is not shown).
                 Text("Main device (where they are)", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val own = p.optJSONArray("phones").objects().filter { it.optBoolean("own_app") }
-                if (own.isEmpty()) Text("No Church Drive app yet. A phone joins by itself when ${p.optString("first")} signs in to the Church Drive app.", style = MaterialTheme.typography.bodySmall)
+                if (own.isEmpty()) Text("No Clive app yet. A phone joins by itself when ${p.optString("first")} signs in to the Clive app.", style = MaterialTheme.typography.bodySmall)
                 else {
                     var open by remember(id) { mutableStateOf(false) }
                     val main = p.optString("main")

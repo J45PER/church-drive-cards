@@ -133,7 +133,7 @@ fun ActivityPage() {
             else -> {
                 Text(activitySummary(filters, r.total), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (lines.isEmpty()) Text(
-                    "Nothing matches these choices. Actions are recorded from when Church Drive 0.71.0 started running in Home Assistant, and the house keeps 30 days.",
+                    "Nothing matches. Kept for 30 days.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 activityDays(lines, now).forEach { (day, list) ->

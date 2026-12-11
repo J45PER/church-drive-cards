@@ -341,13 +341,13 @@ internal fun CameraViewerC(
                     }
                     if (talkRefused) {
                         Text(
-                            "This camera didn't take audio from the phone, so Talk can't work through Home Assistant's connection to it.",
+                            "This camera can't take audio from the phone.",
                             color = CliveColours.Warn.colour, fontSize = 12.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp),
                         )
                     }
                     if (micDenied) {
                         Text(
-                            "The microphone is off for this app. Allow it in Android's settings to talk.",
+                            "Allow the microphone in Android's settings.",
                             color = CliveColours.Warn.colour, fontSize = 12.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp),
                         )
                     }

@@ -62,7 +62,7 @@ import com.churchdrive.app.ui.AssistantRound
  */
 @Composable
 fun AssistantButton(onClick: () -> Unit) {
-    AssistantRound("${AssistantBrand.shown} To Do", onClick, AssistClassicPalette) {
+    AssistantRound("${AssistantBrand.shown} Tasks", onClick, AssistClassicPalette) {
         AssistantGlyph(AssistantGlyphPose.Idle, Color.White, 30.dp)
     }
 }
@@ -109,7 +109,7 @@ fun AssistantSheet(vm: TodoModel, onClose: () -> Unit) {
                     AssistantGlyph(AssistantGlyphPose.Idle, Color.White, 22.dp)
                 }
                 Column {
-                    Text("${AssistantBrand.shown} To Do", style = MaterialTheme.typography.titleMedium)
+                    Text("${AssistantBrand.shown} Tasks", style = MaterialTheme.typography.titleMedium)
                     Text("Add things and tick them off.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

@@ -169,10 +169,6 @@ internal fun HybridSection(head: EntityState, members: List<EntityState>, call: 
                 onEdit = if (admin) ({ hy: Hybrid -> draft = HybridDraft(hy.id, hy.name, hy.icon, emptyMap(), LIGHT_ROLES.associateWith { hy.roles[it] ?: HybridLook("leave") }) }) else null,
                 onNew = if (admin) ({ draft = HybridDraft(null, "", "cd:palette", emptyMap(), LIGHT_ROLES.associateWith { HybridLook("leave") }) }) else null,
             )
-            Text(
-                "A theme gives each kind of light in the room (Primary, Ambient, Tertiary) its own look in one tap.${if (admin) " Press and hold a tile to change it." else ""}",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
@@ -329,7 +325,6 @@ private fun HybridEditor(start: HybridDraft, head: String, members: List<EntityS
             }
         }
     }
-    Text("Each light does what it can. Leave keeps a light as it is. A light's role is set on its own settings page.", style = MaterialTheme.typography.bodySmall, color = muted)
     message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
     TileRow(
         listOf(
@@ -339,7 +334,7 @@ private fun HybridEditor(start: HybridDraft, head: String, members: List<EntityS
                 if (problem != null) message = problem
                 else scope.launch {
                     val result = api?.ask("church_drive/hybrid/save", hybridSaveBody(draft, head))
-                    if (result != null) { HybridRefresh.trigger?.invoke(); onDone() } else message = "The house didn't accept that${api?.lastErrorCode?.let { " ($it)" }.orEmpty()}."
+                    if (result != null) { HybridRefresh.trigger?.invoke(); onDone() } else message = "Couldn't save. Try again.${api?.lastErrorCode?.let { " ($it)" }.orEmpty()}"
                 }
             },
         ) + (if (draft.id != null) listOf(TileItem("cd:bin", "Delete", false) { scope.launch { if (api?.ask("church_drive/hybrid/delete", JSONObject().put("hybrid_id", draft.id)) != null) { HybridRefresh.trigger?.invoke(); onDone() } else message = "The house didn't delete it." } }) else emptyList()),

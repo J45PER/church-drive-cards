@@ -187,7 +187,7 @@ private fun TalkFace(model: CliveModel, signedOut: Boolean, onTap: () -> Unit) {
         when {
             signedOut -> {
                 Note(AssistantBrand.shown, 30f, 34f, 220f, Color(0xFFB9BDD9), 17f, FontWeight.Bold, 1)
-                Note("Open Church Drive on your phone to sign this watch in.", 36f, 176f, 208f, Color(0xFFD5D8F6), 13f)
+                Note("Open Clive on your phone to sign this watch in.", 36f, 176f, 208f, Color(0xFFD5D8F6), 13f)
             }
             !talking -> {
                 Text(AssistantBrand.shown, color = Color.White, fontSize = ui.sp(17f), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, style = SHADOW, modifier = Modifier.at(ui, 30f, 34f, 220f))
@@ -246,7 +246,7 @@ private fun PromptsFace(enabled: Boolean, onSay: (String) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         Text("Ask ${AssistantBrand.shown}", color = Color.White, fontSize = ui.sp(16f), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, style = SHADOW, modifier = Modifier.at(ui, 30f, 30f, 220f))
         if (!enabled) {
-            Note("Open Church Drive on your phone to sign this watch in.", 36f, 110f, 208f, Color(0xFFD5D8F6), 13f)
+            Note("Open Clive on your phone to sign this watch in.", 36f, 110f, 208f, Color(0xFFD5D8F6), 13f)
         } else PROMPTS.forEachIndexed { i, p ->
             Box(
                 Modifier.at(ui, 44f, 56f + i * 36f, 192f, 32f).clip(RoundedCornerShape(50)).background(Color(0x59080914)).clickable { onSay(p) },

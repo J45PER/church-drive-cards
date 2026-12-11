@@ -27,7 +27,7 @@ class QuickTile : TileService() {
             .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
             .addContent(button(AssistantBrand.shown, AssistantActivity::class.java, 0xFF3A6EA5.toInt()))
             .addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(6f)).build())
-            .addContent(button("To-Do", TodoActivity::class.java, 0xFF3D7A52.toInt()))
+            .addContent(button("Tasks", TodoActivity::class.java, 0xFF3D7A52.toInt()))
             .addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(6f)).build())
             .addContent(button("Actions", MainActivity::class.java, 0xFF555F6B.toInt()))
             .build()

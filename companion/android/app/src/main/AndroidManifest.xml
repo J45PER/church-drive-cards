@@ -77,7 +77,7 @@
         <activity
             android:name=".ShareActivity"
             android:exported="true"
-            android:label="Church Drive to-do"
+            android:label="Clive Tasks"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:excludeFromRecents="true"
             android:taskAffinity="">
@@ -141,7 +141,7 @@
         <receiver
             android:name=".widget.AlarmWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive alarm">
+            android:label="Clive alarm">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -152,7 +152,7 @@
         <receiver
             android:name=".widget.WeatherWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive weather">
+            android:label="Clive weather">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -163,7 +163,7 @@
         <receiver
             android:name=".widget.VacuumWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive vacuum">
+            android:label="Clive vacuum">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -174,7 +174,7 @@
         <receiver
             android:name=".widget.ChargerWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive car charger">
+            android:label="Clive car charger">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -185,7 +185,7 @@
         <receiver
             android:name=".widget.TodoWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive to-do">
+            android:label="Clive Tasks">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -196,7 +196,7 @@
         <receiver
             android:name=".widget.CameraWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive camera">
+            android:label="Clive camera">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -207,7 +207,7 @@
         <receiver
             android:name=".widget.FanWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive fan and air">
+            android:label="Clive fan and air">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -218,7 +218,7 @@
         <receiver
             android:name=".widget.BlindsWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive blinds">
+            android:label="Clive blinds">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -229,7 +229,7 @@
         <receiver
             android:name=".widget.ScenesWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive scenes">
+            android:label="Clive scenes">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -240,7 +240,7 @@
         <receiver
             android:name=".widget.GaugeWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive gauge">
+            android:label="Clive gauge">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -251,7 +251,7 @@
         <receiver
             android:name=".widget.ClusterWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive gauge cluster">
+            android:label="Clive gauge cluster">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -262,7 +262,7 @@
         <receiver
             android:name=".widget.SecurityWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive security summary">
+            android:label="Clive security summary">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -273,7 +273,7 @@
         <receiver
             android:name=".widget.VoiceTaskWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive add task">
+            android:label="Clive add task">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -284,7 +284,7 @@
         <receiver
             android:name=".widget.LightsWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive lights">
+            android:label="Clive lights">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -295,7 +295,7 @@
         <receiver
             android:name=".widget.ClimateWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive thermostat">
+            android:label="Clive thermostat">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -306,7 +306,7 @@
         <receiver
             android:name=".widget.ShortcutsWidgetReceiver"
             android:exported="false"
-            android:label="Church Drive shortcuts">
+            android:label="Clive shortcuts">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

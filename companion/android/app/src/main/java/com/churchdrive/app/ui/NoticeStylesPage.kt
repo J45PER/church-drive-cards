@@ -92,7 +92,7 @@ fun NoticeStylesPage(isAdmin: Boolean, onBack: () -> Unit) {
                 Card(Modifier.fillMaxWidth()) {
                     PanelRow(
                         CdVectors.Chat, "Notifications are off for this phone",
-                        if (isAdmin) "The house isn't sending anything to this phone. Turn it on to get them here." else "The house isn't sending anything to this phone. Ask an administrator to turn it on.",
+                        if (isAdmin) "Nothing is sent to this phone. Turn it on." else "Nothing is sent to this phone. Ask an administrator.",
                         trailing = {
                             if (isAdmin) AppSwitch(checked = false, onCheckedChange = {
                                 view.send("church_drive/people/phone", data("person" to me, "service" to phone.optString("service"), "on" to true))
@@ -136,7 +136,7 @@ fun NoticeStylesPage(isAdmin: Boolean, onBack: () -> Unit) {
         AppAlert(
             onDismissRequest = { confirmOff = null },
             title = { Text("Stop ${kind.optString("name").lowercase()}?") },
-            text = { Text("This is a safety alarm. You will not be told about it on any of your phones.") },
+            text = { Text("This safety alarm won't reach any of your phones.") },
             confirmButton = { TextButton({ view.send("church_drive/people/mine", data("kind" to kind.optString("key"), "on" to false)); confirmOff = null }) { Text("Stop telling me") } },
             dismissButton = { TextButton({ confirmOff = null }) { Text("Keep it on") } },
         )
@@ -155,7 +155,7 @@ private fun NoticePreview(sample: JSONObject?, name: String, note: String, style
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                "Church Drive · now" + if (style == NoticeStyle.Alert) " · rings through silent" else "",
+                "Clive · now" + if (style == NoticeStyle.Alert) " · rings through silent" else "",
                 style = MaterialTheme.typography.labelMedium,
                 color = if (style == NoticeStyle.Alert) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )

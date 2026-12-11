@@ -53,8 +53,8 @@ class OvernightHeatingTest {
 
     @Test
     fun eachModeIsDescribedWithItsTimesAndAMissingModeCountsAsSmart() {
-        assertTrue(describeOvernight("Eco", "00:00:00", "06:00:00", "Clive").startsWith("From 00:00 to 06:00 the heating is put on Eco"))
-        assertTrue(describeOvernight("Off", "23:00", "05:30", "Clive").contains("turned off"))
+        assertTrue(describeOvernight("Eco", "00:00:00", "06:00:00", "Clive").startsWith("Eco from 00:00 to 06:00"))
+        assertTrue(describeOvernight("Off", "23:00", "05:30", "Clive").startsWith("Off from 23:00"))
         assertTrue(describeOvernight("Smart", "00:00", "06:00", "Clive").contains("all night"))
         assertEquals("Eco", overnightModeOf("Eco"))
         assertEquals("Smart", overnightModeOf("unavailable"))

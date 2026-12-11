@@ -95,7 +95,7 @@ class HouseService : Service() {
         NotificationCompat.Builder(this, CHANNEL_SERVICE)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(0xFF6B6BBF.toInt())
-            .setContentTitle("Church Drive is connected")
+            .setContentTitle("Clive is connected")
             .setContentText("Keeping in touch with the house")
             .setPriority(NotificationCompat.PRIORITY_MIN)
             // The person can swipe this away (Android 13 and later); the service carries on.

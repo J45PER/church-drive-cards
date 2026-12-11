@@ -65,13 +65,13 @@ data class TourFacts(val hasItems: Boolean, val hasSuggestions: Boolean)
 
 /** The steps for what is on the page: no "tick it off" with nothing to tick, no "Clive suggests" with nothing suggested. */
 fun shoppingTourSteps(facts: TourFacts): List<TourStep> = buildList {
-    add(TourStep(TourTarget.ShoppingTab, "Your shopping list", "Everything for the shops lives here. Tap Shopping to open it.", doIt = true))
+    add(TourStep(TourTarget.ShoppingTab, "Your shopping list", "Tap Shopping to open it.", doIt = true))
     add(TourStep(TourTarget.AddItem, "Add what you need", "Type an item and press +. Put a number after it, like \"milk 2\", to add two. Try one now.", doIt = true))
-    if (facts.hasItems) add(TourStep(TourTarget.FirstItem, "Tick it off in Shopping mode", "Items are ticked off in Shopping mode: the button at the top of this tab, or the row on Home when you're at a shop. The pencil edits it."))
-    if (facts.hasSuggestions) add(TourStep(TourTarget.Suggestions, "Clive suggests", "Things you usually buy. Tap one to add it; press and hold to turn it down."))
-    add(TourStep(TourTarget.Camera, "Snap to shop", "The camera button adds things without typing. Point it at a barcode, a product or a written list."))
-    add(TourStep(TourTarget.CameraDemo, "Here's how it looks", "Clive reads what the camera sees and adds it for you, with an Undo. Next time he knows that item by himself. This is just a picture; nothing is added."))
-    add(TourStep(TourTarget.NewTrip, "Plan a trip", "Make a trip for a particular shop, with a day and a place, and add items to it so the list is ready when you go."))
+    if (facts.hasItems) add(TourStep(TourTarget.FirstItem, "Tick it off in Shopping mode", "Tick items off in Shopping mode. The pencil edits."))
+    if (facts.hasSuggestions) add(TourStep(TourTarget.Suggestions, "Clive suggests", "Tap to add, hold to turn down."))
+    add(TourStep(TourTarget.Camera, "Snap to shop", "Scan a barcode, product or list."))
+    add(TourStep(TourTarget.CameraDemo, "Here's how it looks", "Clive adds it for you, with an Undo. Just a picture."))
+    add(TourStep(TourTarget.NewTrip, "Plan a trip", "Make a trip for a shop, with a day and place."))
 }
 
 /** True when the step's own action has happened: Shopping is open, or an item has been added since the step began. */

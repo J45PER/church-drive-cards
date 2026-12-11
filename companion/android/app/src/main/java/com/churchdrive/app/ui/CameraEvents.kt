@@ -95,7 +95,7 @@ fun CameraEventsViewer(name: String, base: String, onClose: () -> Unit) {
                 playing?.let { EventPlayer(it, baseUrl) }
                 val all = events
                 when {
-                    failed -> Message("Saved events need the latest Church Drive integration (and a restart of Home Assistant).")
+                    failed -> Message("Saved events need the latest Clive integration (and a restart of Home Assistant).")
                     all == null -> Message("Loading events…")
                     all.isEmpty() -> Message("No saved events yet.")
                     else -> {

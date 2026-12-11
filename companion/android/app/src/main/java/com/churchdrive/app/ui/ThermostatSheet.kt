@@ -190,14 +190,14 @@ fun ThermostatSheet(title: String, zone: ZoneControl, tone: ToneColors, call: Ca
                     onMinus = { minutes?.let { call("input_number", "set_value", helper.entityId, data("value" to stepPause(it, -1, lowest, highest, step))) } },
                     onPlus = { minutes?.let { call("input_number", "set_value", helper.entityId, data("value" to stepPause(it, 1, lowest, highest, step))) } })
                 Text(
-                    "How long $name leaves a thermostat alone after somebody changes it at the dial, in the Nest app or here. Both thermostats use it.",
+                    "How long $name leaves a thermostat alone after a manual change.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             zone.pausedUntilMs(now)?.let { until ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Paused until ${clock(until)}", style = MaterialTheme.typography.titleMedium)
-                    Text("The thermostat was changed by hand, so $name leaves it alone until then.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Changed by hand. $name leaves it alone until then.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TileRow(
                         listOf(TileItem("mdi:play", "Resume $name now", true) {
                             call("script", "turn_on", PAUSE_CONTROL_SCRIPT, data("variables" to JSONObject().put("command", "resume").put("zone", zone.zone)))

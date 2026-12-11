@@ -28,7 +28,7 @@ object AddToHouse {
         val base = baseUrl.trimEnd('/')
         val flowUrl = "$base/api/config/config_entries/flow"
         var (code, step) = call("POST", flowUrl, token, JSONObject().put("handler", "esphome").put("show_advanced_options", false))
-        if (code == 401 || code == 403) return AddOutcome("Home Assistant says only an administrator can add devices.")
+        if (code == 401 || code == 403) return AddOutcome("Only administrators can add devices.")
         if (step == null || code >= 400) return AddOutcome("Home Assistant wouldn't start adding it (code $code).")
         var sentHost = false
         var sentKey = false
@@ -45,7 +45,7 @@ object AddToHouse {
                     val id = step!!.optString("step_id")
                     when {
                         id == "authenticate" || errors == "invalid_psk" || errors == "requires_encryption_key" -> {
-                            if (errors == "invalid_psk" && sentKey) return AddOutcome("Home Assistant says that API key is wrong for this satellite.")
+                            if (errors == "invalid_psk" && sentKey) return AddOutcome("Wrong API key for this satellite.")
                             sentKey = true
                             val r = call("POST", "$flowUrl/$flowId", token, JSONObject().put("noise_psk", key))
                             step = r.second ?: return AddOutcome("Home Assistant gave no answer when sending the key.")
@@ -53,8 +53,8 @@ object AddToHouse {
                         else -> {
                             if (sentHost && errors.isNotEmpty()) return AddOutcome(
                                 when (errors) {
-                                    "resolve_error" -> "Home Assistant can't find $host on the network yet. Wait a minute and try again."
-                                    "connection_error" -> "Home Assistant can't reach $host yet. Wait a minute and try again."
+                                    "resolve_error" -> "Can't find $host yet. Wait a minute and try again."
+                                    "connection_error" -> "Can't reach $host yet. Wait a minute and try again."
                                     else -> "Home Assistant couldn't add it ($errors)."
                                 },
                             )

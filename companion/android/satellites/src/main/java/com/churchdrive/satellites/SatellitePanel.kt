@@ -86,7 +86,7 @@ fun SatellitePanel(panel: String?, onPanel: (String?) -> Unit, vm: SatelliteMode
 @Composable
 private fun AccountPage(vm: SatelliteModel, onClose: () -> Unit, onOpen: (String) -> Unit) {
     val context = LocalContext.current
-    SidebarListPage(vm.personName, if (vm.borrowed) "Signed in through Church Drive" else "Church Drive Satellites", onClose) {
+    SidebarListPage(vm.personName, if (vm.borrowed) "Signed in through Clive" else "Clive Satellites", onClose) {
         OpenChurchDriveCard { ChurchDriveLink.open(context) }
         PanelCard {
             PanelRow(CdVectors.Cog, "Settings", onClick = { onOpen("settings") }, leading = { Icon(painterResource(com.churchdrive.core.R.drawable.cd_cog_outline), contentDescription = null) })
@@ -101,16 +101,15 @@ private fun SettingsPage(vm: SatelliteModel, onBack: () -> Unit) {
     SidebarSubPage("Settings", onBack) {
         PanelCard {
             PanelSwitchRow(
-                CdVectors.Eye, "Open on the satellite I left",
-                "When this is off, the app always opens on the list of satellites.",
+                CdVectors.Eye, "Remember last satellite",
+                null,
                 checked = vm.rememberSatellite, onChange = { vm.changeRememberSatellite(it) },
                 leading = { Icon(painterResource(R.drawable.sat_device_history), contentDescription = null) },
             )
         }
         PanelCard {
             PanelRow(
-                CdVectors.Cog, "Each satellite's own settings",
-                "Design, glances, backlight and the switches are on the satellite's page: tap it in the list.",
+                CdVectors.Cog, "Satellite settings",
                 leading = { Icon(painterResource(R.drawable.sat_device_cog), contentDescription = null) },
             )
         }

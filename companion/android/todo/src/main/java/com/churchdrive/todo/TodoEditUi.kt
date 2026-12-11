@@ -108,7 +108,6 @@ fun TodoEditDialog(item: TodoItem, first: String?, tone: ToneColors, lead: Int?,
         if (canRemind && (repeating || due != "No date" || picked != null)) {
             Text("Remind me", style = MaterialTheme.typography.labelLarge)
             OptionRow(LEAD_CHOICES.map { it.first }, leadLabel(leadChoice), tone) { picked2 -> leadChoice = LEAD_CHOICES.first { it.first == picked2 }.second }
-            Text("Overdue tasks are reminded when they pass their time, then each morning.", style = MaterialTheme.typography.bodySmall)
         }
         WashField(notes, { notes = it }, "Notes", tone, singleLine = false, minLines = 3)
         TileRow(

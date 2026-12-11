@@ -90,7 +90,7 @@ fun TodoPanel(panel: String?, onPanel: (String?) -> Unit, vm: TodoModel, acrylic
 @Composable
 private fun AccountPage(vm: TodoModel, onClose: () -> Unit, onOpen: (String) -> Unit) {
     val context = LocalContext.current
-    SidebarListPage(vm.personName, if (vm.borrowed) "Signed in through Church Drive" else "Church Drive To-Do", onClose) {
+    SidebarListPage(vm.personName, if (vm.borrowed) "Signed in through Clive" else "Clive Tasks", onClose) {
         OpenChurchDriveCard { openChurchDrive(context) }
         PanelCard {
             PanelRow(CdVectors.Cog, "Settings", onClick = { onOpen("settings") }, leading = { Icon(painterResource(com.churchdrive.core.R.drawable.cd_cog_outline), contentDescription = null) })
@@ -110,7 +110,7 @@ private fun SettingsPage(vm: TodoModel, onClose: () -> Unit, onBack: () -> Unit)
                 CdVectors.Chat, "Notifications",
                 // Reminders, the doorbell and alarms are all delivered to the phone by the Church Drive app (including Google push), once; this
                 // app never posts its own, so there is nothing to switch on or off here and no second copy to arrive.
-                "Task reminders and alerts from the house come through the Church Drive app, which also sets up Google push. Tap to open it and choose what you get.",
+                "Set in the Clive app",
                 leading = { Icon(painterResource(com.churchdrive.core.R.drawable.cd_clive_chat), contentDescription = null) },
                 onClick = { openChurchDrive(context) },
             )
@@ -118,29 +118,28 @@ private fun SettingsPage(vm: TodoModel, onClose: () -> Unit, onBack: () -> Unit)
         PanelCard {
             PanelSwitchRow(
                 CdVectors.Todo, "Show finished tasks",
-                "Keep each list's Done section open, instead of folded away until you ask for it.",
+                null,
                 checked = vm.showDone, onChange = { vm.changeShowDone(it) },
             )
             val askBadge = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> vm.changeIconCount(ok) }
             val context = androidx.compose.ui.platform.LocalContext.current
             PanelSwitchRow(
-                CdVectors.Todo, "Number on the app icon",
-                "Shows how many tasks are due today or overdue on the icon. It updates when the app reads your lists.",
+                CdVectors.Todo, "Task counter",
+                null,
                 checked = vm.iconCount,
                 onChange = { on ->
                     if (on && !TaskBadge.canPost(context)) askBadge.launch(android.Manifest.permission.POST_NOTIFICATIONS) else vm.changeIconCount(on)
                 },
             )
             PanelSwitchRow(
-                CdVectors.Eye, "Open on the page I left",
-                "When this is off, the app always opens on My to-do.",
+                CdVectors.Eye, "Remember last page",
+                null,
                 checked = vm.rememberPage, onChange = { vm.changeRememberPage(it) },
             )
         }
         PanelCard {
             PanelRow(
-                CdVectors.Cart, "Shopping walk-through",
-                "A quick tour of the shopping list: adding items, ticking them off and planning a trip. Tap to play it again.",
+                CdVectors.Cart, "Play the tour again",
                 onClick = { onClose(); vm.startShoppingTour() },
             )
         }

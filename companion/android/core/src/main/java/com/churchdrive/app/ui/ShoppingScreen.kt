@@ -80,7 +80,7 @@ private typealias Send = (String, JSONObject, (Any?) -> Unit) -> Unit
 /** The list id [ShoppingScreen] is given to start a new steps list (as "new" starts a shopping list). */
 const val NEW_STEPS = "new-steps"
 
-private const val NOT_READY = "Couldn't read the shopping lists. The house may need Church Drive 0.42 or newer."
+private const val NOT_READY = "Couldn't read the shopping lists. The house may need Clive 0.42 or newer."
 
 /**
  * A shopping list as a full page you can scroll and leave with Back: tick each item Bought or Not available, add more,

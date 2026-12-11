@@ -40,9 +40,9 @@ fun CompatNotice(api: HaApi?, appVersion: String, appName: String) {
         text = {
             Text(
                 buildString {
-                    if (verdict.appTooOld) append("This version of $appName ($appVersion) is older than the house supports (${verdict.minApps} or newer). It keeps working, but some things may not. Update it when you can.")
+                    if (verdict.appTooOld) append("This app ($appVersion) is out of date. Update it (${verdict.minApps} or newer).")
                     if (verdict.appTooOld && verdict.integrationTooOld) append("\n\n")
-                    if (verdict.integrationTooOld) append("Church Drive in Home Assistant (${verdict.integration}) is older than this app expects (${Compat.MIN_INTEGRATION} or newer). Some things may not work until it is updated.")
+                    if (verdict.integrationTooOld) append("Clive in Home Assistant (${verdict.integration}) is out of date (${Compat.MIN_INTEGRATION} or newer needed).")
                 },
             )
         },

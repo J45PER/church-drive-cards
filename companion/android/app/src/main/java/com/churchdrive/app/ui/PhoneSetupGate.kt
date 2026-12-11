@@ -67,7 +67,7 @@ fun PhoneSetupGate(settings: AccountSettings) {
     ) {
         Text("Set up this phone", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
         Text(
-            "The house can only tell when you are home, at work or out if this phone keeps reporting where it is. Each of these has to be allowed, not just location on.",
+            "Clive needs these to know when you're home, at work or out.",
             style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         EntityCard(tone.container, tone.onContainer) {
@@ -83,7 +83,7 @@ fun PhoneSetupGate(settings: AccountSettings) {
             Text(PhoneSetup.title(step), style = MaterialTheme.typography.titleMedium)
             Text(PhoneSetup.why(step), style = MaterialTheme.typography.bodyMedium)
             Text(PhoneSetup.how(step), style = MaterialTheme.typography.bodyMedium, color = teal.accent)
-            if (settingsNeeded && step != SetupStep.SamsungSleep) Text("Android won't ask again here, so it is set in the app's settings.", style = MaterialTheme.typography.bodySmall)
+            if (settingsNeeded && step != SetupStep.SamsungSleep) Text("Set it in Android's app settings.", style = MaterialTheme.typography.bodySmall)
             Choices(listOf(TileItem("mdi:cog-outline", PhoneSetup.button(step, settingsNeeded), true) { control.ask(step) }), teal, perRow = 1)
         }
         val left = PhoneSetup.skipsLeft(skips)
@@ -97,7 +97,7 @@ fun PhoneSetupGate(settings: AccountSettings) {
                 TileItem("mdi:clock-time-eight-outline", "Allow for 8 hours", false) { putOff(PhoneSetup.SNOOZE_LONG_MS) },
             ), tone, perRow = 2)
         } else {
-            Text("It can't be put off any more: allow each of these to carry on.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Allow each to carry on.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

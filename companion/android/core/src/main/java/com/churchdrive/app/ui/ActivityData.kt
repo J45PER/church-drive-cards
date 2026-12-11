@@ -166,9 +166,9 @@ fun activitySummary(filters: ActivityFilters, total: Int): String {
 
 /** What to say when the house could not answer: an older Church Drive (no activity log yet), not an administrator, or anything else. */
 fun activityProblem(errorCode: String?): String = when (errorCode) {
-    "unknown_command" -> "Home Assistant is running an older Church Drive that doesn't have the activity log yet. Update Church Drive to 0.71.0 or later in HACS, then restart Home Assistant."
+    "unknown_command" -> "Update Clive in Home Assistant to see this."
     "unauthorized" -> "Only administrators can see the activity log."
-    else -> "The activity log couldn't be read from the house. Check the connection, or that Church Drive is running in Home Assistant."
+    else -> "The activity log couldn't be read from the house. Check the connection, or that Clive is running in Home Assistant."
 }
 
 /** The palette an action's row takes: what it was done to, read from its icon (a light, the heating, a lock...); coming and going is green and an override amber. */

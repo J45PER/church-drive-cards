@@ -162,7 +162,7 @@ private fun ConfigScreen(kind: String, existing: JSONObject, onSave: (JSONObject
                 Text("Loading the house…", color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else when (kind) {
                 "LightsWidget", "LightsWidgetReceiver" -> {
-                    Text("Which lights is this for? One room shows its scenes or brightness; several show a tile for each.", style = MaterialTheme.typography.bodyMedium)
+                    Text("Which lights?", style = MaterialTheme.typography.bodyMedium)
                     allRoomsByFloor(d.lights).forEach { (floor, list) ->
                         Heading(floor)
                         list.forEach { room ->
@@ -177,7 +177,7 @@ private fun ConfigScreen(kind: String, existing: JSONObject, onSave: (JSONObject
                     }
                 }
                 "ScenesWidgetReceiver" -> {
-                    Text("Pick up to 8 scenes, in the colours you gave them. Chosen: ${many.size} of 8.", style = MaterialTheme.typography.bodyMedium)
+                    Text("Pick up to 8 scenes. Chosen: ${many.size} of 8.", style = MaterialTheme.typography.bodyMedium)
                     SceneButtons.catalogue(d.entities, d.lights).groupBy { it.group }.forEach { (group, list) ->
                         Heading(group)
                         list.forEach { b ->
@@ -200,7 +200,6 @@ private fun ConfigScreen(kind: String, existing: JSONObject, onSave: (JSONObject
                     if (kind in BUTTON_KINDS && single.isNotBlank()) ButtonPicker(buttonTiles(kind, d, single), buttons)
                 }
                 "VacuumWidgetReceiver", "ChargerWidgetReceiver" -> {
-                    Text("Nothing to choose except the buttons for a widget one row high.", style = MaterialTheme.typography.bodyMedium)
                     ButtonPicker(buttonTiles(kind, d, ""), buttons)
                 }
                 "ClimateWidgetReceiver" -> {
@@ -258,7 +257,7 @@ private val SINGLE_KEYS = mapOf(
 private val SINGLE_PROMPT = mapOf(
     "FanWidgetReceiver" to "Which fan, air purifier or air conditioner?", "BlindsWidgetReceiver" to "Which blind (or group)?",
     "CameraWidgetReceiver" to "Which camera?", 
-    "GaugeWidgetReceiver" to "Which reading? Heating also gets − and + for the target.",
+    "GaugeWidgetReceiver" to "Which reading?",
 )
 
 private fun singleChoices(kind: String, d: WidgetData): List<Pair<String, String>> {

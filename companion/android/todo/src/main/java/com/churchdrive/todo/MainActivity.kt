@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     if (!vm.signedIn) {
                         SignInForm(
-                            title = "Church Drive To-Do",
+                            title = "Clive Tasks",
                             blurb = "Sign in with your Home Assistant login.",
                             busy = vm.busy, needCode = vm.needCode, error = vm.loginError, changeAddress = true,
                             onLogin = vm::login, onCode = vm::submitCode,

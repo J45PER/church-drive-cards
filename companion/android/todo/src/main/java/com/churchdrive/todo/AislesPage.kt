@@ -79,7 +79,7 @@ fun AislesPage(vm: TodoModel, onBack: () -> Unit) {
                     },
                 )
             }
-            PanelRow(CdVectors.Cart, "Unsorted", "Always last", leading = {})
+            PanelRow(CdVectors.Cart, "Unsorted", leading = {})
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             WashField(added, { added = it.take(30) }, "", tone, modifier = Modifier.weight(1f), placeholder = "Enter new aisle name")
@@ -94,7 +94,7 @@ fun AislesPage(vm: TodoModel, onBack: () -> Unit) {
         Text("Remembered aisles", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
         PanelCard {
             val kept = state?.remembered.orEmpty()
-            if (kept.isEmpty()) PanelRow(CdVectors.Cart, "Nothing remembered yet", "Change an item's aisle and it is remembered here.", leading = {})
+            if (kept.isEmpty()) PanelRow(CdVectors.Cart, "Nothing remembered yet", leading = {})
             kept.forEach { r ->
                 PanelRow(
                     CdVectors.Cart, r.text, r.cat, leading = {},

@@ -93,6 +93,13 @@ The Reference app's "Pages" board shows them from the real components.
 
 Every dialog, picker and pop-up menu is acrylic like the bars and sheets: the window blurs the page behind it (`AcrylicWindow`, Android 12 and later) and the card is a 74% tint of the grey (`acrylicTint`; a little more solid before Android 12). `AppDialog`, `AppAlert`, the pickers and `AppMenu` all do this already; a new kind of pop-up must too.
 
+## Wording (decided 2026-12-11)
+
+- **Title only** where the title says it: no description line under a row, switch or card. If the title needs a description, reword the title.
+- Placeholders sit **inside** the box, short, with no examples. The title goes above the box. No hint text below it.
+- Dialogs are the question alone, or one short line. Errors say what happened and what to do, short: "Couldn't save. Try again. (code)", "Couldn't add. Check the connection."
+- Never "Church Drive" or "To-Do" in anything a person reads: it is **Clive** and **Tasks** (code identifiers are unchanged).
+
 ## What `UiStandardsTest` checks
 
 - `tileRowSizes` never leaves a gap and never makes the last row the longest.

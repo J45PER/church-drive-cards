@@ -74,8 +74,8 @@ fun describeOvernight(mode: String, start: String?, end: String?, name: String):
     val s = hmOf(start) ?: "00:00"
     val e = hmOf(end) ?: "06:00"
     return when (mode) {
-        "Eco" -> "From $s to $e the heating is put on Eco and $name does not adjust it. In the morning $name puts it back."
-        "Off" -> "From $s to $e the heating is turned off and $name does not adjust it. In the morning $name turns it back on."
+        "Eco" -> "Eco from $s to $e, then back in the morning."
+        "Off" -> "Off from $s to $e, then back on in the morning."
         else -> "$name looks after the heating all night, as in the day."
     }
 }
@@ -123,7 +123,7 @@ fun OvernightHeatingCard(entities: Map<String, EntityState>, call: CallService) 
                 Text(describeOvernight(mode, start, end, name), style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = 0.9f))
                 Text("From $start until $end", style = MaterialTheme.typography.bodyLarge, color = ink)
                 Text(
-                    "Thermostats set to Manual are left alone. Somebody changing a thermostat in the night keeps it until the morning.",
+                    "Manual thermostats and night changes are left alone.",
                     style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f),
                 )
             }

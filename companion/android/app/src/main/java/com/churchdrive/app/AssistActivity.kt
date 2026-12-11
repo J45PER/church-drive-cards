@@ -48,7 +48,7 @@ class AssistActivity : ComponentActivity() {
 
     private val askMicrophone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted && enableWakeAfterPermission) { enableWakeAfterPermission = false; AssistWakeSetting.set(this, true) }
-        else if (granted) model?.listen() else model?.say("Allow the microphone to talk to the house (Settings > Apps > Church Drive > Permissions).")
+        else if (granted) model?.listen() else model?.say("Allow the microphone to talk to the house (Settings > Apps > Clive > Permissions).")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,7 +56,7 @@ class AssistActivity : ComponentActivity() {
         enableEdgeToEdge()
         val session = Session(this)
         if (!session.signedIn) {
-            Toast.makeText(this, "Open Church Drive and sign in first", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Open Clive and sign in first", Toast.LENGTH_LONG).show()
             finish()
             return
         }

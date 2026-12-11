@@ -62,7 +62,6 @@ fun SceneEditorPage(initial: SceneDraft, onClose: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val at = sel.coerceIn(0, draft.colours.lastIndex)
     FullPage(if (initial.key == null) "New scene" else "Change scene", onClose) {
-        Text("One look for the whole room. For different colours on different lights, make a hybrid scene instead.", style = MaterialTheme.typography.bodySmall, color = muted)
         WashField(draft.name, { draft = draft.copy(name = it.take(32)) }, "Name", tone)
         SceneLookControls(draft.name, draft.colours.mapNotNull { hexToArgb(it) }, draft.icon, draft.ink, tone, { draft = draft.copy(icon = it) }, { draft = draft.copy(ink = it) })
         Text("Colours", style = MaterialTheme.typography.labelMedium, color = muted)
@@ -85,12 +84,11 @@ fun SceneEditorPage(initial: SceneDraft, onClose: () -> Unit) {
         HsWheel(hexToHs(draft.colours[at]) ?: (30.0 to 60.0)) { pick -> draft = draft.withColour(at, hexOfHs(pick)) }
         val look = colourOf(draft.colours[at])
         BarSlider(
-            "Default brightness", "${draft.brightness}%", draft.brightness / 100f,
+            "Scene brightness", "${draft.brightness}%", draft.brightness / 100f,
             androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(look.copy(alpha = 0.35f), look.copy(alpha = 0.9f))), thumbOnly = false,
             snap = { f -> Math.round(f * 100).coerceIn(1, 100) / 100f }, valueOf = { f -> "${Math.round(f * 100).coerceIn(1, 100)}%" },
             onSet = { f -> draft = draft.copy(brightness = Math.round(f * 100).coerceIn(1, 100)) },
         )
-        Text("How bright the scene is when it plays. A light's own brightness bar overrides it.", style = MaterialTheme.typography.bodySmall, color = muted)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Animated on Hue lights", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             AppSwitch(draft.animated, { draft = draft.copy(animated = it) })

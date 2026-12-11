@@ -60,7 +60,7 @@ class SensorDataTest {
     @Test fun theBadgeSaysWhoRunsIt() {
         val data = parseSensorActions(answer)!!
         val action: SensorAction = data.actions[0]
-        assertEquals("Church Drive", sensorBadge(data.sensors[0], action))
+        assertEquals("Clive", sensorBadge(data.sensors[0], action))
         assertEquals("Hue app", sensorBadge(data.sensors[1], null))
         assertEquals("Off", sensorBadge(data.sensors[0], action.copy(enabled = false)))
         assertEquals("Set in the Hue app", sensorSubtitle(data.sensors[1], null))
