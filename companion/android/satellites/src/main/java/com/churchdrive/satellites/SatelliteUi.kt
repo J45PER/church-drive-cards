@@ -159,7 +159,7 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
             when {
                 tab == 0 -> SatelliteList(vm)
                 tab == 1 -> AddPage(vm)
-                vm.isAdmin -> PanelsTab(vm)
+                vm.isAdmin -> com.churchdrive.app.ui.PanelsPage(vm.api)
             }
             androidx.compose.foundation.layout.Spacer(Modifier.height(padding.calculateBottomPadding()))
         }
@@ -210,21 +210,6 @@ private fun SatelliteList(vm: SatelliteModel) {
     }
 }
 
-/** The wall panels (the entrance panel): scan the QR code it shows, like any other Clive device, and it is added and paired. */
-@Composable
-private fun PanelsTab(vm: SatelliteModel) {
-    val context = LocalContext.current
-    var granted by remember { mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
-    var scanning by remember { mutableStateOf(false) }
-    var scanned by remember { mutableStateOf<Pair<String, String>?>(null) }
-    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted = it; if (it) scanning = true }
-    if (scanning) CliveScanner(
-        onResult = { scanning = false; if (it.panel) scanned = it.device to it.code else vm.notice = "That is a satellite's code, not a panel's. Use the Add tab for it." },
-        onClose = { scanning = false },
-    )
-    com.churchdrive.app.ui.PanelsPage(vm.api, scanned, { scanned = null }, { if (granted) scanning = true else ask.launch(android.Manifest.permission.CAMERA) })
-}
-
 @Composable
 private fun AddPage(vm: SatelliteModel) {
     val context = LocalContext.current
@@ -244,20 +229,20 @@ private fun AddPage(vm: SatelliteModel) {
     var scanning by remember { mutableStateOf(false) }
     fun scan() { scanError = null; scanning = true }
     if (scanning) CliveScanner(
-        onResult = { scanning = false; if (it.panel) vm.notice = "That is a wall panel's code. Use the Panels tab for it." else vm.pairScanned(it) },
+        onResult = { scanning = false; if (it.panel) vm.pairPanel(it) else vm.pairScanned(it) },
         onClose = { scanning = false },
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ToneSectionHeader("Add a satellite", painterResource(R.drawable.sat_device_plus), Tone.Teal)
+        ToneSectionHeader("Add a satellite or panel", painterResource(R.drawable.sat_device_plus), Tone.Teal)
         when (val step = vm.pairStep) {
             is SatelliteModel.PairStep.Idle -> if (!vm.isAdmin) ToneCard(Tone.Amber) { ink, soft ->
-                Text("Only an administrator can add a satellite", color = ink, style = MaterialTheme.typography.titleMedium)
+                Text("Only an administrator can add a satellite or panel", color = ink, style = MaterialTheme.typography.titleMedium)
                 Text("Adding one changes the house's devices in Home Assistant. Sign in as an administrator to add a satellite.", style = MaterialTheme.typography.bodyMedium, color = soft)
             } else ToneCard(Tone.Teal) { ink, soft ->
-                Text("1. On the satellite, open Settings > Pair or reset. A new one shows the code by itself.", color = ink, style = MaterialTheme.typography.bodyLarge)
+                Text("1. On the satellite, open Settings > Pair or reset. A new one shows the code by itself. A wall panel shows its code when it starts.", color = ink, style = MaterialTheme.typography.bodyLarge)
                 Text("2. Scan the QR code on its screen, or on its sticker if it has no screen.", color = ink, style = MaterialTheme.typography.bodyLarge)
-                Text("3. Give it the home Wi-Fi. It joins and is added to Home Assistant for you.", color = ink, style = MaterialTheme.typography.bodyLarge)
+                Text("3. A satellite is given the home Wi-Fi, joins and is added to Home Assistant for you. A wall panel is already on the network, so it is just paired.", color = ink, style = MaterialTheme.typography.bodyLarge)
                 if (!granted) {
                     ToneTile("Allow Bluetooth and the camera to continue", false, Tone.Teal, ink, Modifier.fillMaxWidth()) { askPermission.launch(needed) }
                     Text("Bluetooth is how the Wi-Fi is sent to the satellite, and the camera reads its QR code. Nothing else uses either.", style = MaterialTheme.typography.bodySmall, color = soft)
@@ -273,7 +258,7 @@ private fun AddPage(vm: SatelliteModel) {
                 Text("Keep the phone next to the satellite and its code showing. This takes up to a couple of minutes.", style = MaterialTheme.typography.bodySmall, color = soft)
             }
             is SatelliteModel.PairStep.Done -> ToneCard(Tone.Green) { ink, soft ->
-                Text("The satellite is added", color = ink, style = MaterialTheme.typography.titleMedium)
+                Text("The ${step.what} is ${if (step.what == "panel") "paired" else "added"}", color = ink, style = MaterialTheme.typography.titleMedium)
                 step.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = soft) }
                 if (step.slug != null) ToneTile("Set it up", true, Tone.Green, ink, Modifier.fillMaxWidth()) { vm.pairReset(); vm.openSlug = step.slug }
                 ToneTile("Done", false, Tone.Green, ink, Modifier.fillMaxWidth()) { vm.pairReset() }
