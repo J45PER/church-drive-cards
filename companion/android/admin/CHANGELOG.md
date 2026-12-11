@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 1.5.0
+
+- No change (version moves with the apps).
+
 ## 1.4.1
 
 - No change (version moves with the apps).

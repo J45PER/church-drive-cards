@@ -164,6 +164,29 @@ object ClockRinger {
         save(context, known)
     }
 
+    /** A minute more on one of this phone's own timers. */
+    fun addMinute(context: Context, id: String, zone: ZoneId = ZoneId.systemDefault()) {
+        val known = load(context)
+        val a = known[id]?.takeIf { it.kind == "timer" } ?: return
+        val end = java.time.Instant.ofEpochMilli(a.at).atZone(zone).toLocalDateTime().plusMinutes(1)
+        val moved = a.copy(at = millis(end, zone), ends = end.withNano(0).toString().take(19), duration = a.duration + 60, synced = false)
+        known[id] = moved
+        schedule(context, moved)
+        save(context, known)
+    }
+
+    /** A new time for one of this phone's own alarms (24-hour [hour] and [minute]): the next one, on its days if it repeats. */
+    fun retime(context: Context, id: String, hour: Int, minute: Int, now: LocalDateTime = LocalDateTime.now(), zone: ZoneId = ZoneId.systemDefault()) {
+        val known = load(context)
+        val a = known[id]?.takeIf { it.kind == "alarm" } ?: return
+        val time = "%02d:%02d".format(hour, minute)
+        val next = (if (a.days.isEmpty()) now.withHour(hour).withMinute(minute).withSecond(0).withNano(0).let { if (it.isAfter(now)) it else it.plusDays(1) } else nextRing(time, a.days, now)) ?: return
+        val moved = a.copy(at = millis(next, zone), time = time, synced = false)
+        known[id] = moved
+        schedule(context, moved)
+        save(context, known)
+    }
+
     /** How this phone talks to the house: send a request (type, body) and be told the answer (null when there is none). */
     fun interface House { fun ask(type: String, body: JSONObject, done: (Any?) -> Unit) }
 
@@ -203,6 +226,7 @@ object ClockRinger {
                 o.optString("time"), days, true,
             )
             seen += id
+            if (known[id]?.synced == false) continue // changed here and not yet told: the house's older copy must not undo it
             if (known[id]?.copy(name = "") != item.copy(name = "")) {
                 known[id] = item
                 if (item.at > System.currentTimeMillis()) schedule(context, item)

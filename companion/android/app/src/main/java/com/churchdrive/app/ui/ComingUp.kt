@@ -35,12 +35,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.churchdrive.app.house.ClockRinger
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-// Coming up (Home): the next day of what Clive has set (his blind and light actions and routines) and this phone's own timers and alarms, soonest first.
-// It is the short window onto the Upcoming page: "See everything coming up" opens that page. Nothing shows when nothing is set.
+// Coming up (Home): a permanent card above Security with timers, alarms and what was asked of Clive at a set time (not routines and schedules; the Upcoming
+// page has those). Three rows at most, each a normal single-height pill; with more, "+N more" opens the Timers and alarms list.
 
 /** What the house says is coming in the next [days] days (`church_drive/upcoming`), kept fresh: when anything that feeds it changes, and every half minute. Null until it answers. */
 @Composable
@@ -63,19 +64,22 @@ fun rememberUpcomingItems(days: Int): State<List<UpcomingItem>?> {
     return state
 }
 
-/** One line of the card. [endsAt] is set for a timer (the moment it ends) and [durationSec] is how long it was, for the bar. */
+/** One line of the card. [kind] is "act" (a thing asked of Clive), "timer" or "alarm". [endsAt] is a timer's end and [durationSec] how long it was, for the bar. */
 data class ComingRow(
-    val key: String, val icon: String, val title: String, val time: String, val tone: Tone, val at: LocalDateTime,
-    val big: Boolean = false, val endsAt: LocalDateTime? = null, val durationSec: Int = 0, val where: String = "",
+    val key: String, val icon: String, val title: String, val time: String, val tone: Tone, val at: LocalDateTime, val kind: String = "act",
+    val endsAt: LocalDateTime? = null, val durationSec: Int = 0, val where: String = "",
+    /** This phone's own copy (it can be changed here), or the house's id of an item; [tapTo]/[tapId] say what a Clive action is. */
+    val local: Boolean = false, val tapTo: String = "", val tapId: String = "", val mayAct: Boolean = false,
 )
 
 private fun hhmm(at: LocalDateTime) = "%02d:%02d".format(at.hour, at.minute)
 
 /**
- * The rows for the card: Clive's actions and routines (and the house's own timers), plus this phone's timers and alarms, from the house's list and from
- * what the phone itself has set (which counts even before the house has heard of it, and with no house at all). Only the next 24 hours.
+ * The rows: what was asked of Clive at a set time (a routine he made; ones made in the app are the Upcoming page's), the house's timers, and timers and
+ * alarms, including this phone's own (counted even before the house has heard of it, and with no house at all). Only the next 24 hours.
+ * [everything] is the full list (everyone's that this person may see); otherwise only this person's own for the card.
  */
-fun comingRows(items: List<UpcomingItem>, local: List<ClockRinger.Armed>, now: LocalDateTime): List<ComingRow> {
+fun comingRows(items: List<UpcomingItem>, local: List<ClockRinger.Armed>, now: LocalDateTime, isAdmin: Boolean = false, everything: Boolean = false): List<ComingRow> {
     val end = now.plusHours(24)
     val rows = mutableListOf<ComingRow>()
     val localIds = local.map { it.id }.toSet()
@@ -85,12 +89,15 @@ fun comingRows(items: List<UpcomingItem>, local: List<ClockRinger.Armed>, now: L
         val clock = i.kind == "timer" || i.kind == "wake"
         when {
             i.clockId in localIds -> Unit // shown from the phone's own copy
-            clock && i.clockId.isNotBlank() && !i.mine -> Unit // someone else's, or a satellite's: only in the full list
+            clock && i.clockId.isNotBlank() && !everything && !i.mine -> Unit // someone else's, or a satellite's: only in the list
             clock -> rows += ComingRow(
-                i.clockId.ifBlank { i.title + i.at }, upcomingIcon(i.kind), i.title, hhmm(at), upcomingTone(i.kind), at, big = true,
-                endsAt = i.ends.takeIf { it.isNotBlank() }?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }, durationSec = i.durationSec, where = i.where,
+                i.clockId.ifBlank { i.title + i.at }, upcomingIcon(i.kind), i.title, hhmm(at), upcomingTone(i.kind), at, if (i.kind == "timer") "timer" else "alarm",
+                i.ends.takeIf { it.isNotBlank() }?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }, i.durationSec, i.where, mayAct = i.clockId.isNotBlank() && (i.mine || isAdmin),
             )
-            i.src == "clive" -> rows += ComingRow(i.title + i.at, upcomingIcon(i.kind), i.title, hhmm(at), upcomingTone(i.kind), at)
+            i.src == "clive" -> rows += ComingRow(
+                i.title + i.at, upcomingIcon(i.kind), i.title, hhmm(at), Tone.Gregg, at, "act", where = "Clive",
+                tapTo = i.tapTo, tapId = i.tapId, mayAct = isAdmin && i.tapId.isNotBlank() && (i.tapTo == "oneoff" || i.tapTo == "routine"),
+            )
         }
     }
     local.forEach { a ->
@@ -98,8 +105,8 @@ fun comingRows(items: List<UpcomingItem>, local: List<ClockRinger.Armed>, now: L
         if (!at.isAfter(now.minusMinutes(1)) || at.isAfter(end)) return@forEach
         val timer = a.kind == "timer"
         rows += ComingRow(
-            a.id, if (timer) "cd:clock" else "cd:clock-alert", a.title, hhmm(at), if (timer) Tone.Purple else Tone.Green, at, big = true,
-            endsAt = if (timer) at else null, durationSec = a.duration, where = "This phone",
+            a.id, if (timer) "cd:clock" else "cd:clock-alert", a.title, hhmm(at), if (timer) Tone.Purple else Tone.Green, at, if (timer) "timer" else "alarm",
+            if (timer) at else null, a.duration, "this phone", local = true, mayAct = true,
         )
     }
     return rows.sortedBy { it.at }
@@ -113,54 +120,131 @@ fun timeLeft(endsAt: LocalDateTime, now: LocalDateTime): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, s % 60) else "%d:%02d".format(m, s % 60)
 }
 
-/** The Coming up card on Home. [onOpenAll] opens the Upcoming page. */
+/** What the card shows of [rows]: three at most; with more, two and a "+N more" pill. Pure, so it is tested. */
+fun comingShown(rows: List<ComingRow>): Pair<List<ComingRow>, Int> = if (rows.size > 3) rows.take(2) to rows.size - 2 else rows to 0
+
+/** Cancels a row: this phone's own is cancelled here, the house's through the house, a Clive action by removing its routine. */
+private fun cancelRow(context: android.content.Context, api: HaApi?, scope: kotlinx.coroutines.CoroutineScope, row: ComingRow, done: () -> Unit) {
+    when {
+        row.local -> { ClockRinger.cancelId(context, row.key); done() }
+        row.kind == "act" -> scope.launch { api?.ask("church_drive/routines/delete", JSONObject().put("routine_id", row.tapId)); done() }
+        else -> scope.launch { api?.ask("church_drive/clock/cancel", JSONObject().put("id", row.key)); done() }
+    }
+}
+
+/** The change buttons under a tapped row, as pills: a timer gets a minute more, an alarm a new time, and each can be cancelled. */
 @Composable
-fun ComingUpCard(onOpenAll: () -> Unit) {
+private fun RowActions(row: ComingRow, colors: ToneColors, done: () -> Unit) {
+    val context = LocalContext.current
+    val api = LocalHaApi.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (row.local && row.kind == "timer") ActionPill("Add a minute", colors.accent, Modifier.weight(1f)) { ClockRinger.addMinute(context, row.key); done() }
+        if (row.local && row.kind == "alarm") ActionPill("Change time", colors.accent, Modifier.weight(1f)) {
+            val at = row.at
+            android.app.TimePickerDialog(context, { _, h, m -> ClockRinger.retime(context, row.key, h, m); done() }, at.hour, at.minute, true).show()
+        }
+        ActionPill(
+            when (row.kind) { "timer" -> "Cancel timer"; "alarm" -> "Cancel alarm"; else -> if (row.tapTo == "routine") "Remove" else "Cancel" },
+            colors.accent, Modifier.weight(1f),
+        ) { cancelRow(context, api, scope, row, done) }
+    }
+}
+
+@Composable
+private fun ActionPill(text: String, accent: androidx.compose.ui.graphics.Color, modifier: Modifier, onClick: () -> Unit) {
+    Box(modifier.heightIn(min = 48.dp).clip(CircleShape).background(accent.copy(alpha = 0.18f)).clickable(onClick = onClick).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+        Text(text, style = MaterialTheme.typography.titleSmall, color = accent, maxLines = 1)
+    }
+}
+
+/** The Coming up card on Home: always there, above Security. [onOpenList] opens Timers and alarms. */
+@Composable
+fun ComingUpCard(isAdmin: Boolean, onOpenList: () -> Unit) {
     val context = LocalContext.current
     val items by rememberUpcomingItems(2)
     val version = ClockRinger.version
+    var changed by remember { mutableIntStateOf(0) }
     val tick by produceState(LocalDateTime.now()) { while (true) { delay(1_000); value = LocalDateTime.now() } }
-    val rows = remember(items, version, tick.minute, tick.hour) { comingRows(items.orEmpty(), ClockRinger.local(context), tick) }
-    if (rows.isEmpty()) return
+    val rows = remember(items, version, changed, tick.minute, tick.hour) { comingRows(items.orEmpty(), ClockRinger.local(context), tick, isAdmin) }
+    var picked by remember { mutableStateOf<String?>(null) }
     val clive = toneColors(Tone.Gregg)
+    val (shown, more) = comingShown(rows)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeaderRow("Coming up", "Set by Clive", clive.accent) { AssistantLogo(clive.accent, 22.dp) }
         ToneCard(Tone.Gregg) { _, _ ->
-            val next = rows.firstOrNull { !it.big }
-            rows.take(5).forEach { ComingPill(it, solid = it === next, now = tick) }
-            Text(
-                "See everything coming up", color = clive.accent, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().clip(CircleShape).clickable(onClickLabel = "Open Upcoming", onClick = onOpenAll).padding(vertical = 10.dp),
-            )
+            if (rows.isEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CircleShape).background(clive.accent.copy(alpha = 0.10f)).padding(horizontal = 18.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    AssistantLogo(clive.accent, 22.dp)
+                    Text("Nothing set", style = MaterialTheme.typography.bodyMedium, color = clive.accent)
+                }
+            }
+            shown.forEachIndexed { n, row ->
+                ComingPill(row, solid = n == 0 && row.kind == "act", now = tick, onClick = if (row.mayAct) ({ picked = if (picked == row.key) null else row.key }) else null)
+                if (picked == row.key && row.mayAct) RowActions(row, toneColors(row.tone)) { picked = null; changed++ }
+            }
+            if (more > 0) MorePill("+$more more", clive.accent, onOpenList)
+        }
+    }
+}
+
+/** The "+N more" pill: the same single height as the rest, with the three-dots icon. */
+@Composable
+private fun MorePill(text: String, accent: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CircleShape).background(accent.copy(alpha = 0.18f)).clickable(onClickLabel = "Open Timers and alarms", onClick = onClick).padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        HaIcon("cd:more", CdVectors.Info, accent, 24.dp)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = accent, modifier = Modifier.weight(1f))
+        Text("All", style = MaterialTheme.typography.titleSmall, color = accent)
+    }
+}
+
+/** The Timers and alarms list ("+N more"): everything this person may see, each with where it is set, and cancelling. Not the Upcoming page. */
+@Composable
+fun ClockListPage(isAdmin: Boolean) {
+    val context = LocalContext.current
+    val items by rememberUpcomingItems(2)
+    val version = ClockRinger.version
+    var changed by remember { mutableIntStateOf(0) }
+    val tick by produceState(LocalDateTime.now()) { while (true) { delay(1_000); value = LocalDateTime.now() } }
+    val rows = remember(items, version, changed, tick.minute, tick.hour) { comingRows(items.orEmpty(), ClockRinger.local(context), tick, isAdmin, everything = true) }
+    var picked by remember { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            if (rows.isEmpty()) "Nothing set." else (if (isAdmin) "Everyone's, " else "Yours and the Clive devices', ") + "next 24 hours",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        rows.forEach { row ->
+            ComingPill(row, solid = false, now = tick, setOn = true, onClick = if (row.mayAct) ({ picked = if (picked == row.key) null else row.key }) else null)
+            if (picked == row.key && row.mayAct) RowActions(row, toneColors(row.tone)) { picked = null; changed++ }
         }
     }
 }
 
 @Composable
-fun ComingPill(row: ComingRow, solid: Boolean, now: LocalDateTime, setOn: Boolean = false, onCancel: (() -> Unit)? = null) {
+fun ComingPill(row: ComingRow, solid: Boolean, now: LocalDateTime, setOn: Boolean = false, onClick: (() -> Unit)? = null) {
     val colors = toneColors(row.tone)
     val ground = if (solid) colors.accent else colors.accent.copy(alpha = 0.18f)
     val ink = if (solid) colors.onAccent else colors.onContainer
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = if (row.big) 72.dp else 52.dp).clip(CircleShape).background(ground).padding(horizontal = 18.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        HaIcon(row.icon, CdVectors.Info, ink, if (row.big) 28.dp else 24.dp)
-        Column(Modifier.weight(1f)) {
-            Text(row.title, style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (row.big && row.where.isNotBlank()) Text(if (setOn) "Set on ${row.where}" else row.where, style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f), maxLines = 1)
-            val ends = row.endsAt
-            if (ends != null && row.durationSec > 0) {
-                val left = java.time.Duration.between(now, ends).seconds.coerceAtLeast(0)
-                LevelBar((left.toFloat() / row.durationSec).coerceIn(0f, 1f), ink, ink, Modifier.padding(top = 6.dp).fillMaxWidth(), 4.dp)
+    val ends = row.endsAt
+    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CircleShape).background(ground).let { if (onClick != null) it.clickable(onClick = onClick) else it }) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            HaIcon(row.icon, CdVectors.Info, ink, 24.dp)
+            Column(Modifier.weight(1f)) {
+                Text(row.title, style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (setOn && row.where.isNotBlank()) Text("Set on ${row.where}", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f), maxLines = 1)
             }
+            Text(if (ends != null) timeLeft(ends, now) + " left" else row.time, color = ink, maxLines = 1, style = MaterialTheme.typography.titleSmall)
         }
-        val text = row.endsAt?.let { timeLeft(it, now) } ?: row.time
-        if (onCancel != null) Box(Modifier.clip(CircleShape).clickable(onClickLabel = "Cancel ${row.title}", onClick = onCancel).padding(4.dp)) { HaIcon("cd:close", CdVectors.Info, ink.copy(alpha = 0.8f), 20.dp) }
-        Text(
-            text, color = ink, maxLines = 1,
-            style = if (row.big) MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold) else MaterialTheme.typography.titleSmall,
-        )
+        if (ends != null && row.durationSec > 0) {
+            val left = java.time.Duration.between(now, ends).seconds.coerceAtLeast(0)
+            LevelBar((left.toFloat() / row.durationSec).coerceIn(0f, 1f), ink, ink, Modifier.align(Alignment.BottomCenter).padding(horizontal = 18.dp).padding(bottom = 3.dp).fillMaxWidth(), 3.dp)
+        }
     }
 }
 

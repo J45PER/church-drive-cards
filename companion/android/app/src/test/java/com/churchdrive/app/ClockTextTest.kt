@@ -6,6 +6,7 @@ import com.churchdrive.app.ui.ClockText
 import com.churchdrive.app.ui.UpcomingItem
 import com.churchdrive.app.ui.blindPlan
 import com.churchdrive.app.ui.comingRows
+import com.churchdrive.app.ui.comingShown
 import com.churchdrive.app.ui.timeLeft
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -89,6 +90,27 @@ class ClockTextTest {
         )
         val rows = comingRows(items, emptyList(), now)
         assertEquals(listOf("Pasta timer", "Open Hayley's bedroom blind"), rows.map { it.title })
-        assertTrue(rows[0].big)
+        assertEquals("timer", rows[0].kind)
+        assertEquals("act", rows[1].kind)
+    }
+
+    @Test fun theListShowsEveryoneThePersonMaySeeAndTheCardOnlyTheirOwn() {
+        val items = listOf(
+            item("Pasta timer", "2026-12-11T20:40", "clive", kind = "timer", clockId = "a1", mine = true),
+            item("Hayley's alarm", "2026-12-12T06:45", "clive", kind = "wake", clockId = "b2", mine = false),
+        )
+        assertEquals(1, comingRows(items, emptyList(), now).size)
+        assertEquals(2, comingRows(items, emptyList(), now, everything = true).size)
+    }
+
+    @Test fun aRoutineMadeInTheAppIsNotOnTheCardOnlyOneAskedOfClive() {
+        val items = listOf(item("Front: evening theme", "2026-12-11T21:30", "user", kind = "light"), item("Lamp off at 22:30", "2026-12-11T22:30", "clive", kind = "light"))
+        assertEquals(listOf("Lamp off at 22:30"), comingRows(items, emptyList(), now).map { it.title })
+    }
+
+    @Test fun theCardShowsThreeRowsOrTwoAndAMorePill() {
+        val rows = (1..5).map { comingRows(listOf(item("Open $it", "2026-12-11T21:0$it", "clive")), emptyList(), now)[0] }
+        assertEquals(3 to 0, comingShown(rows.take(3)).let { it.first.size to it.second })
+        assertEquals(2 to 3, comingShown(rows).let { it.first.size to it.second })
     }
 }
