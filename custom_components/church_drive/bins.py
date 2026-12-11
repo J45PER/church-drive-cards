@@ -48,6 +48,8 @@ class Bins:
         self._collections: list[dict[str, Any]] = []
         self._hour = bl.DEFAULT_HOUR
         self._last = ""  # the day the reminder last went, so it goes once
+        self._low = ""  # the day the "dates running low" nudge last went
+        self._holiday = ""  # the bank holiday the check-the-calendar nudge last went for
         self._uprn = ""  # the house's address number for the council's bin day lookup
         self._web: Any = None  # a web session that keeps cookies (the council's lookup needs the cookie it gives with its session)
         self._unsub: list[Callable[[], None]] = []
@@ -60,6 +62,8 @@ class Bins:
         self._hour = bl.hour_ok(data.get("hour"))
         self._last = str(data.get("last") or "")
         self._uprn = bo.uprn_ok(data.get("uprn"))
+        self._low = str(data.get("low") or "")
+        self._holiday = str(data.get("holiday") or "")
         self._listen()
 
     @callback
@@ -74,7 +78,7 @@ class Bins:
         self._unsub.append(async_track_time_change(self.hass, self._on_refresh, hour=3, minute=40, second=0))
 
     async def _async_save(self) -> None:
-        await self._store.async_save({"collections": self._collections, "hour": self._hour, "last": self._last, "uprn": self._uprn})
+        await self._store.async_save({"collections": self._collections, "hour": self._hour, "last": self._last, "uprn": self._uprn, "low": self._low, "holiday": self._holiday})
 
     # ---- what the apps ask for ---------------------------------------------
 
@@ -153,6 +157,27 @@ class Bins:
 
     async def _on_time(self, _now: Any) -> None:
         await self.async_remind()
+        await self.async_nudge()
+
+    async def async_nudge(self) -> int:
+        """The two nudges to everyone: the schedule is running out of dates, and a bank holiday is near (collections can move). Returns how many went."""
+        if self._people is None:
+            return 0
+        today = dt_util.now().date()
+        sent = 0
+        low = bl.low_nudge(self._collections, today, self._low)
+        if low is not None:
+            self._low = today.isoformat()
+            await self._async_save()
+            await self._people.async_notify("bin_reminder", None, low[0], low[1], tag="church-drive-bins-low", link=LINK)
+            sent += 1
+        holiday = bl.holiday_nudge(today, self._holiday)
+        if holiday is not None:
+            self._holiday = holiday[2]
+            await self._async_save()
+            await self._people.async_notify("bin_reminder", None, holiday[0], holiday[1], tag="church-drive-bins-holiday", link=LINK)
+            sent += 1
+        return sent
 
     async def async_remind(self) -> bool:
         """Tells everyone which bins go out tomorrow, once a day. True when it was sent."""

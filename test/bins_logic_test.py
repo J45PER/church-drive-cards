@@ -174,5 +174,30 @@ class Bolsover(unittest.TestCase):
         self.assertTrue(bo.needs_more([], TODAY))
 
 
+class Nudges(unittest.TestCase):
+    def test_bank_holidays_land_on_weekdays(self):
+        self.assertEqual([str(d) for d, n in bl.bank_holidays(2026) if n in ("Christmas Day", "Boxing Day")], ["2026-12-25", "2026-12-28"])
+        self.assertEqual([str(d) for d, n in bl.bank_holidays(2027) if n in ("Christmas Day", "Boxing Day")], ["2027-12-27", "2027-12-28"])
+        self.assertEqual(str(bl.easter(2027)), "2027-03-28")
+        for year in (2026, 2027, 2028):
+            self.assertTrue(all(d.weekday() < 5 for d, _ in bl.bank_holidays(year)))
+
+    def test_the_holiday_nudge_goes_a_week_before_and_once(self):
+        self.assertIsNone(bl.holiday_nudge(date(2026, 12, 10), ""))
+        found = bl.holiday_nudge(date(2026, 12, 18), "")
+        self.assertEqual(found[2], "2026-12-25")
+        self.assertIn("Christmas Day and Boxing Day are coming up", found[1])
+        self.assertIsNone(bl.holiday_nudge(date(2026, 12, 19), "2026-12-25"))
+        self.assertEqual(bl.holiday_nudge(date(2027, 3, 22), "")[2], "2027-03-26")
+
+    def test_it_asks_for_dates_when_under_two_weeks_are_left_then_weekly(self):
+        low = [{"date": "2026-12-20", "bins": ["food"]}]
+        self.assertIn("10 more days", bl.low_nudge(low, TODAY, "")[1])
+        self.assertIsNone(bl.low_nudge(low, TODAY, "2026-12-08"))
+        self.assertIsNotNone(bl.low_nudge(low, TODAY, "2026-12-04"))
+        self.assertIsNone(bl.low_nudge([{"date": "2027-02-01", "bins": ["food"]}], TODAY, ""))
+        self.assertIsNone(bl.low_nudge([], TODAY, ""))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -140,3 +140,95 @@ STRUCTURE = {
         },
     }
 }
+
+
+# ---- nudges: dates running low, and bank holidays (when the council moves collections) ---------------------------------------
+
+LOW_DAYS = 14  # fewer days of dates than this left: ask for more
+LOW_REPEAT_DAYS = 7  # and ask again each week until they are added
+HOLIDAY_LEAD_DAYS = 7  # a bank holiday's nudge goes this long before it
+
+
+def easter(year: int) -> date:
+    """Easter Sunday (the usual anonymous Gregorian calculation)."""
+    a, b, c = year % 19, year // 100, year % 100
+    d, e = b // 4, b % 4
+    g = (8 * b + 13) // 25
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    el = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 19 * el) // 433
+    month = (h + el - 7 * m + 114) // 31
+    return date(year, month, ((h + el - 7 * m + 114) % 31) + 1)
+
+
+def _monday(year: int, month: int, last: bool) -> date:
+    if last:
+        day = date(year + (month == 12), month % 12 + 1, 1) - timedelta(days=1)
+        return day - timedelta(days=day.weekday())
+    first = date(year, month, 1)
+    return first + timedelta(days=(7 - first.weekday()) % 7)
+
+
+def _next_weekday(day: date) -> date:
+    while day.weekday() >= 5:
+        day += timedelta(days=1)
+    return day
+
+
+def bank_holidays(year: int) -> list[tuple[date, str]]:
+    """England and Wales bank holidays in a year, with the weekend ones moved to the weekday they are taken."""
+    e = easter(year)
+    xmas = _next_weekday(date(year, 12, 25))
+    boxing = _next_weekday(date(year, 12, 26))
+    if boxing == xmas:
+        boxing = _next_weekday(xmas + timedelta(days=1))
+    found = [
+        (_next_weekday(date(year, 1, 1)), "New Year's Day"),
+        (e - timedelta(days=2), "Good Friday"),
+        (e + timedelta(days=1), "Easter Monday"),
+        (_monday(year, 5, False), "the early May bank holiday"),
+        (_monday(year, 5, True), "the spring bank holiday"),
+        (_monday(year, 8, True), "the summer bank holiday"),
+        (xmas, "Christmas Day"),
+        (boxing, "Boxing Day"),
+    ]
+    return sorted(found)
+
+
+def holiday_nudge(today: date, last: str) -> tuple[str, str, str] | None:
+    """(title, message, holiday date) the week before a bank holiday, once per holiday: collections can move, so check the council's calendar.
+    `last` is the holiday date already nudged for. Christmas Day and Boxing Day are one nudge, for the first."""
+    for year in (today.year, today.year + 1):
+        for day, name in bank_holidays(year):
+            if name == "Boxing Day":
+                continue
+            if day < today:
+                continue
+            if (day - today).days > HOLIDAY_LEAD_DAYS:
+                return None
+            if last == day.isoformat():
+                return None
+            what = "Christmas Day and Boxing Day are" if name == "Christmas Day" else f"{name[0].upper()}{name[1:]} is"
+            return (
+                "Check the bin calendar",
+                f"{what} coming up and collections can move. "
+                "Check the council's holiday calendar and take a photo of it in Bins so the dates are right.",
+                day.isoformat(),
+            )
+    return None
+
+
+def low_nudge(collections: list[dict[str, Any]], today: date, last: str) -> tuple[str, str] | None:
+    """(title, message) when the schedule has less than two weeks of dates left, at most once a week. Nothing when no schedule was ever set."""
+    days = [d for d in (parse_date(c.get("date")) for c in collections) if d is not None]
+    if not days or (max(days) - today).days >= LOW_DAYS:
+        return None
+    sent = parse_date(last)
+    if sent is not None and (today - sent).days < LOW_REPEAT_DAYS:
+        return None
+    left = (max(days) - today).days
+    return (
+        "Bin dates running low",
+        "The bin schedule has run out of dates." if left < 0 else f"The bin schedule only has {left + 1} more day{'s' if left else ''} of dates. Open Bins to add more.",
+    )
