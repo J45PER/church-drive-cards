@@ -105,7 +105,7 @@ fun HeatingGuardDialog(
                     GuardReason.values().map { r -> TileItem(r.icon, r.label, false, true) { onChoose(r) } },
                     tone, grey.onContainer, column = true,
                 )
-                Text(guardWhyNote(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(guardWhyNote(name), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

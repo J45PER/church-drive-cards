@@ -64,7 +64,7 @@ fun LoginScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp, alignment = androidx.compose.ui.Alignment.CenterVertically),
     ) {
         Text(
-            "Church Drive", style = MaterialTheme.typography.headlineLarge,
+            "Clive", style = MaterialTheme.typography.headlineLarge,
             modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { showAddress = !showAddress }),
         )
         val grey = toneColors(Tone.Grey)

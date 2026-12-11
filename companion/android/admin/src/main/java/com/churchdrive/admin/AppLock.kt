@@ -19,10 +19,10 @@ object AppLockText {
 
     fun unavailable(status: Int): String = when (status) {
         SUCCESS -> ""
-        NONE_ENROLLED -> "This phone has no screen lock or fingerprint set up. Set one in the phone's Settings to use the House PIN."
-        NO_HARDWARE -> "This phone can't check a fingerprint, face or screen lock, so the House PIN stays locked."
-        HW_UNAVAILABLE -> "The phone's fingerprint or face check isn't available just now. Try again in a moment."
-        else -> "The phone can't check who you are just now, so the House PIN stays locked."
+        NONE_ENROLLED -> "No screen lock set. Set one to use the House PIN."
+        NO_HARDWARE -> "This phone can't check your identity. House PIN stays locked."
+        HW_UNAVAILABLE -> "Fingerprint or face check unavailable. Try again."
+        else -> "This phone can't check your identity. House PIN stays locked."
     }
 }
 

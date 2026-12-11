@@ -118,7 +118,7 @@ fun CustomisePage(page: String, title: String, houseSections: List<PanelSpec>, e
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     FullPage("Customise $title", onClose) {
         Text(
-            "Order the sections, and switch off the ones you don't want.${if (editCards) " Tap a section to choose which of its cards show." else ""}${if (own) " Make your own sections too, with cards from any page." else ""}",
+            "Order sections and switch off the ones you don't want.",
             style = MaterialTheme.typography.bodyMedium, color = muted,
         )
         order.forEachIndexed { index, id ->
@@ -191,7 +191,7 @@ fun CustomisePage(page: String, title: String, houseSections: List<PanelSpec>, e
             ),
             toneColors(Tone.Grey), MaterialTheme.colorScheme.onSurface, perRow = 2,
         )
-        Text("Sections and cards the house adds later show up at the end. Reset puts this page back as the house has it.", style = MaterialTheme.typography.bodySmall, color = muted)
+        Text("New sections show at the end. Reset restores the default.", style = MaterialTheme.typography.bodySmall, color = muted)
     }
     addingTo?.let { (sectionTitle, kind) ->
         AddToSectionPage(kind, entities, layout.cards[sectionTitle]?.added.orEmpty(), onAdd = { item -> change { it.withAdded(sectionTitle, item) } }) { addingTo = null }
@@ -224,7 +224,6 @@ private fun OwnSectionEditor(start: OwnSection, isNew: Boolean, entities: Map<St
         TileRow(OWN_ICONS.map { icon -> TileItem(icon, icon.removePrefix("cd:"), draft.icon == icon, showLabel = false) { draft = draft.copy(icon = icon) } }, tone, ink, perRow = 7)
         Text("Colour", style = MaterialTheme.typography.labelMedium, color = muted)
         TileRow(OWN_TONES.map { (key, label) -> TileItem("cd:palette", label, draft.tone == key || (key == "dynamic" && draft.dynamic && draft.tone == "auto")) { draft = draft.copy(tone = key, dynamic = key == "dynamic") } }, tone, ink, perRow = 3)
-        Text("Auto takes the colour of what is in the section. Dynamic follows state, such as the alarm or lights being on.", style = MaterialTheme.typography.bodySmall, color = muted)
         Text("Cards", style = MaterialTheme.typography.labelMedium, color = muted)
         if (draft.cards.isEmpty()) Text("Nothing in it yet. Add cards from any page.", style = MaterialTheme.typography.bodyMedium, color = muted)
         draft.cards.forEachIndexed { i, ref ->

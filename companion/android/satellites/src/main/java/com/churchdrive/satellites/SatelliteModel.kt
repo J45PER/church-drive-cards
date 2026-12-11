@@ -334,7 +334,7 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
         }
         val device = deviceOf[sat.slug] ?: run { notice = "Home Assistant wouldn't say which device this is."; return }
         client.request("config/device_registry/update", org.json.JSONObject().put("device_id", device).put("area_id", areaId ?: org.json.JSONObject.NULL)) { res ->
-            if (res == null) notice = "Home Assistant refused the change. Moving a satellite to a room needs an administrator."
+            if (res == null) notice = "Moving a satellite to a room needs an administrator."
             else roomOf = roomOf + (sat.slug to areaId)
         }
     }
@@ -342,14 +342,14 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
     fun rename(sat: Satellite, name: String) {
         if (viaChurchDrive) {
             client.request("church_drive/satellite/place", org.json.JSONObject().put("entity_id", sat.select("design")).put("name", name.trim())) { res ->
-                notice = if (res == null) "The house refused the change. Use a name of up to 60 characters." else "Renamed. The entity ids stay the same, so nothing else changes."
+                notice = if (res == null) "The house refused the change. Use a name of up to 60 characters." else "Renamed."
             }
             return
         }
         val device = deviceOf[sat.slug] ?: run { notice = "Home Assistant wouldn't say which device this is."; return }
         client.request("config/device_registry/update", org.json.JSONObject().put("device_id", device).put("name_by_user", name.trim())) { res ->
-            if (res == null) notice = "Home Assistant refused the change. Renaming needs an administrator."
-            else notice = "Renamed. The entity ids stay the same, so nothing else changes."
+            if (res == null) notice = "Renaming needs an administrator."
+            else notice = "Renamed."
         }
     }
 
@@ -364,8 +364,8 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
                 else when (client.lastErrorCode) {
                     "unknown_command" -> null
                     "bad_host" -> AddOutcome("That isn't a satellite on the local network.")
-                    "bad_key" -> AddOutcome("The encryption key isn't in the right form (43 letters and digits, ending in =).")
-                    else -> AddOutcome("The house didn't accept that. Try again.")
+                    "bad_key" -> AddOutcome("Key must be 43 characters ending in =.")
+                    else -> AddOutcome("Couldn't save. Try again.")
                 },
             )
         }
@@ -458,7 +458,7 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
                 val ok = token != null && AddToHouse.remove(url, token, entry)
                 withContext(Dispatchers.Main) {
                     if (ok) { notice = "${sat.name} was removed from Home Assistant."; openSlug = null }
-                    else notice = "Home Assistant refused. Removing a device needs an administrator."
+                    else notice = "Removing a device needs an administrator."
                 }
             }
         }

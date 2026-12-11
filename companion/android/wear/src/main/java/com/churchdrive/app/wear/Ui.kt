@@ -58,7 +58,7 @@ fun Signed(content: @Composable (connected: Boolean) -> Unit) {
         Scaffold(timeText = { TimeText() }) {
             if (!signedIn) {
                 ScalingLazyColumn(modifier = Modifier.fillMaxWidth()) {
-                    item { Text("Open Church Drive on your phone to sign this watch in.", textAlign = TextAlign.Center) }
+                    item { Text("Open Clive on your phone to sign this watch in.", textAlign = TextAlign.Center) }
                 }
             } else {
                 content(connection == com.churchdrive.app.ha.ConnectionState.Connected)

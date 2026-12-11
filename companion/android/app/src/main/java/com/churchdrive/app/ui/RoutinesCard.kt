@@ -208,7 +208,7 @@ private fun LightRoutinesPage(list: List<RoutineInfo>, entities: Map<String, Ent
         if (editing != null || adding) {
             RoutineEditorCard(editing, entities) { editing = null; adding = false; onChanged() }
         } else {
-            if (list.isEmpty()) Text("No routines yet. Ask ${AssistantBrand.shown} to make one, or add one here.", style = MaterialTheme.typography.bodyMedium)
+            if (list.isEmpty()) Text("No routines yet.", style = MaterialTheme.typography.bodyMedium)
             list.forEach { r ->
                 Box(Modifier.fillMaxWidth().clickable(onClickLabel = "Change this routine") { editing = r }) {
                     EntityCard(tone.container, ink) {

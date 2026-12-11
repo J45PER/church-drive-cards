@@ -106,7 +106,7 @@ class ImprovBle(private val context: Context) {
         try {
             status("Looking for $device over Bluetooth…")
             val target = find(device)
-                ?: return ImprovOutcome("Couldn't find $device over Bluetooth. Open Settings > Pair or reset on the satellite so its code is showing, check Bluetooth is on, and stand next to it.")
+                ?: return ImprovOutcome("Couldn't find it. Show its code, turn Bluetooth on and stand next to it.")
             status("Connecting to $device…")
             gatt = target.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
             next<Event.Connection>(15_000) { it.state == BluetoothProfile.STATE_CONNECTED }
@@ -116,12 +116,12 @@ class ImprovBle(private val context: Context) {
             val services = next<Event.Services>(15_000)
             if (services.status != 0) return ImprovOutcome("Bluetooth connected but couldn't read the satellite's services. Try again.")
             val service = gatt?.getService(UUID.fromString(Improv.SERVICE))
-                ?: return ImprovOutcome("That device doesn't offer Wi-Fi setup. It may already be on your Wi-Fi: reset its pairing and try again.")
+                ?: return ImprovOutcome("No Wi-Fi setup offered. Reset its pairing and try again.")
             val state = service.getCharacteristic(UUID.fromString(Improv.CURRENT_STATE))
             val error = service.getCharacteristic(UUID.fromString(Improv.ERROR_STATE))
             val result = service.getCharacteristic(UUID.fromString(Improv.RPC_RESULT))
             val command = service.getCharacteristic(UUID.fromString(Improv.RPC_COMMAND))
-            if (state == null || error == null || command == null) return ImprovOutcome("The satellite's Wi-Fi setup is incomplete. Its firmware may be too old.")
+            if (state == null || error == null || command == null) return ImprovOutcome("Firmware too old.")
 
             for (c in listOfNotNull(state, error, result)) subscribe(c)
 
@@ -155,7 +155,7 @@ class ImprovBle(private val context: Context) {
                 }
             }
         } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-            return ImprovOutcome("The satellite didn't answer in time. Stand next to it, keep its code showing and try again.")
+            return ImprovOutcome("No answer. Stand next to it with the code showing and try again.")
         } catch (e: SecurityException) {
             return ImprovOutcome("Bluetooth permission is needed to set up a satellite.")
         } finally {

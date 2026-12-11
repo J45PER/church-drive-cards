@@ -72,7 +72,7 @@ fun BinsCard(vm: TodoModel) {
     ToneCard(Tone.Blinds, onClick = { vm.binsOpen = true }) { ink, soft ->
         val first = next.firstOrNull()
         if (first == null) {
-            Text(if (schedule == null) "Loading the bin days…" else "Set up your bin days from a photo of the council's calendar.", color = ink, style = MaterialTheme.typography.bodyMedium)
+            Text(if (schedule == null) "Loading the bin days…" else "Add your bin days from a photo.", color = ink, style = MaterialTheme.typography.bodyMedium)
         } else {
             Text("Next collection", color = ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(binDayLabel(first.date, today), color = soft, style = MaterialTheme.typography.bodyMedium)
@@ -151,7 +151,7 @@ fun BinsPage(vm: TodoModel) {
             ToneCard(Tone.Blinds) { ink, soft ->
                 Text("Coming up", color = ink, style = MaterialTheme.typography.titleMedium)
                 val days = schedule?.let { binDaysFrom(it.days, today) }.orEmpty()
-                if (days.isEmpty()) Text(if (schedule == null) "Loading…" else "No bin days yet. Add them from a photo of the council's calendar, or from the council's own lookup.", color = soft, style = MaterialTheme.typography.bodyMedium)
+                if (days.isEmpty()) Text(if (schedule == null) "Loading…" else "No bin days yet.", color = soft, style = MaterialTheme.typography.bodyMedium)
                 days.take(10).forEach { d ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
@@ -172,7 +172,6 @@ fun BinsPage(vm: TodoModel) {
                     ),
                     tone, ink, perRow = 3,
                 )
-                Text("Whichever you use, the days come back for you to check before they are kept.", color = soft, style = MaterialTheme.typography.bodySmall)
             }
             ToneCard(Tone.Blinds) { ink, soft ->
                 Text("Reminder", color = ink, style = MaterialTheme.typography.titleMedium)

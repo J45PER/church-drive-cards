@@ -29,12 +29,12 @@ import com.churchdrive.app.UpdateCheck
 
 // The rows and pages every app's sidebar has, taken from the phone app: an app supplies only its own words and what they do.
 
-/** "Open Church Drive": the way to the main app from any of the other apps. */
+/** "Open Clive": the way to the main app from any of the other apps. */
 @Composable
 fun OpenChurchDriveCard(onClick: () -> Unit) {
     PanelCard {
         PanelRow(
-            CdVectors.Home, "Open Church Drive", "The main app: lights, alarm, cameras and the rest",
+            CdVectors.Home, "Open Clive",
             onClick = onClick,
             leading = { Icon(painterResource(com.churchdrive.core.R.drawable.cd_logo_church_drive), contentDescription = null) },
         )
@@ -48,7 +48,7 @@ fun OpenChurchDriveCard(onClick: () -> Unit) {
 @Composable
 fun SignOutCard(borrowed: Boolean, onSignOut: () -> Unit) {
     PanelCard {
-        if (borrowed) PanelRow(CdVectors.SignOut, "Sign out", "This app uses the Church Drive app's sign-in. Sign out there and it signs out here too.")
+        if (borrowed) PanelRow(CdVectors.SignOut, "Sign out")
         else PanelRow(CdVectors.SignOut, "Sign out", onClick = onSignOut)
     }
 }
@@ -58,7 +58,7 @@ fun SignOutCard(borrowed: Boolean, onSignOut: () -> Unit) {
 fun PanelSwitchRow(
     icon: ImageVector,
     text: String,
-    supporting: String?,
+    supporting: String? = null,
     checked: Boolean,
     onChange: (Boolean) -> Unit,
     leading: (@Composable () -> Unit)? = null,
@@ -116,7 +116,7 @@ fun SidebarAboutPage(
                 PanelRow(
                     CdVectors.SystemUpdate, "Check for updates",
                     when {
-                        play -> "Google Play keeps this app up to date. Tap to open its Play page"
+                        play -> "Updated by Google Play"
                         status == "checking" -> "Checking…"
                         available -> "A newer version is ready"
                         status == "current" -> "You have the newest version"
@@ -133,7 +133,7 @@ fun SidebarAboutPage(
             } else {
                 PanelRow(
                     CdVectors.SystemUpdate, "Updates",
-                    if (play) "Google Play keeps this app up to date. Tap to open its Play page" else testBuildNote,
+                    if (play) "Updated by Google Play" else testBuildNote,
                     onClick = if (play) ({ UpdateCheck.openPlayPage(context, context.packageName) }) else null,
                 )
             }
@@ -150,7 +150,7 @@ fun SidebarAboutPage(
                 certs.forEach { c ->
                     PanelRow(
                         CdVectors.ShieldOutline, "Signing certificate (SHA-256)",
-                        if (copied) "Copied" else "Tap to copy. The Church Drive app needs this to share its sign-in with this app.",
+                        if (copied) "Copied" else "Tap to copy",
                         onClick = { clipboard.setText(AnnotatedString(c)); copied = true },
                     )
                 }

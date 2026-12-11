@@ -46,7 +46,7 @@ enum class Page(
         listOf(Section("Cleaning")),
     ),
     Todo(
-        "To-do", "mdi:format-list-checks", CdVectors.Todo,
+        "Tasks", "mdi:format-list-checks", CdVectors.Todo,
         listOf("From the house", "My to-do", "Shopping", "Shared", "Cleaning").map { Section(it) },
     ),
     /** The TVs and speakers the signed-in person may use (an administrator, all of them). Energy and the devices and services are in Clive Admin. */

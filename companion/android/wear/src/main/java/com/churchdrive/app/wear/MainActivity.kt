@@ -84,7 +84,7 @@ private fun CompanionRoot(onExit: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val ui = remember(maxWidth, maxHeight) { Ui(minOf(maxWidth, maxHeight) / 280f) }
         CompositionLocalProvider(LocalUi provides ui) {
-            if (!signedIn) Message("Open Church Drive on your phone to sign this watch in.")
+            if (!signedIn) Message("Open Clive on your phone to sign this watch in.")
             else CompanionScreen(connected, onExit)
         }
     }

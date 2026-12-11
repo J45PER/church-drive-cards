@@ -358,7 +358,7 @@ open class TodoGlanceWidget(private val heading: String, private val fixedList: 
 }
 
 /** Everything waiting for the signed-in person across the To-do page's categories, each in its colour. No setup. */
-class MyTodoGlanceWidget : SceneWidget("To-do") {
+class MyTodoGlanceWidget : SceneWidget("Tasks") {
     override val sizeMode: SizeMode = SizeMode.Responsive(WidgetSizes.lists)
 
     override fun asks(context: Context, config: JSONObject) =
@@ -378,7 +378,7 @@ class MyTodoGlanceWidget : SceneWidget("To-do") {
                     IconCircle(icon, tone, 40.dp)
                     Spacer(GlanceModifier.width(10.dp))
                     Column(GlanceModifier.defaultWeight()) {
-                        Text(entries.firstOrNull()?.summary ?: "To-do", style = title(p), maxLines = 1)
+                        Text(entries.firstOrNull()?.summary ?: "Tasks", style = title(p), maxLines = 1)
                         Text(if (entries.size > 1) "$sub · next: ${entries.first().category}" else sub, style = line(p.tone(entries.firstOrNull()?.tone ?: Tone.Green).accent), maxLines = 1)
                     }
                     Spacer(GlanceModifier.width(8.dp))
@@ -388,12 +388,12 @@ class MyTodoGlanceWidget : SceneWidget("To-do") {
             SizeClass.Square -> WidgetCard(p, padding = 12.dp) {
                 IconCircle(icon, tone, 40.dp)
                 Spacer(GlanceModifier.height(6.dp))
-                Text("To-do", style = title(p), maxLines = 1)
+                Text("Tasks", style = title(p), maxLines = 1)
                 Text(sub, style = line(tone.accent), maxLines = 1)
                 entries.firstOrNull()?.let { Text(it.summary, style = TextStyle(color = cp(p.muted), fontSize = 12.sp), maxLines = 2) }
             }
             else -> WidgetCard(p, padding = 12.dp, top = true) {
-                HeaderRow(icon, "To-do", sub, p, tone) { VoiceTaskButton(p) }
+                HeaderRow(icon, "Tasks", sub, p, tone) { VoiceTaskButton(p) }
                 Spacer(GlanceModifier.height(6.dp))
                 // Each task on two lines, with a bar in its category's colour: its name, then its category and when it is due.
                 val rows = ((s.height.value - 68f) / 36f).toInt().coerceIn(1, 8)

@@ -1092,7 +1092,7 @@ fun OctopusPlanCard(entities: Map<String, EntityState>) {
     val rows = if (shown.isEmpty()) 3f else 2f + 0.5f * shown.size
     GridCard(tone.container, tone.onContainer, rows, "Octopus Charging Plan") {
         if (shown.isEmpty()) {
-            Text("Nothing planned yet. Octopus plans once the car is plugged in.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.at(0.5f, 1.25f, 7f, 1.5f))
+            Text("Nothing planned. Plug the car in.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.at(0.5f, 1.25f, 7f, 1.5f))
         } else shown.forEachIndexed { k, slot ->
             val y = 1.5f + 0.5f * k
             Box(Modifier.at(0.5f, y - 0.25f, 7f, 0.5f), contentAlignment = Alignment.CenterStart) {

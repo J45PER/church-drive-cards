@@ -192,11 +192,10 @@ fun SensorEditorCard(sensor: SensorInfo, action: SensorAction?, entities: Map<St
                         )
                     }
                 }
-                Text("Someone seen by any of them counts. The lights go off after all have seen nobody. The light reading is the brightest of them.", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f))
             }
             if (sensor.isHue && action == null) {
                 Text(
-                    "Which lights this sensor switches is set on the Hue bridge, so Church Drive can't show it or change it. Set it up here to run it from Church Drive.",
+                    "Set on the Hue bridge, so Clive can't change it. Set it up here instead.",
                     style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f),
                 )
             }
@@ -296,9 +295,6 @@ fun SensorEditorCard(sensor: SensorInfo, action: SensorAction?, entities: Map<St
                 tone, ink, perRow = 4, column = true,
             )
             if (offAction != "none") DurationTile("After", offDelay, ink) { offDelay = it }
-            if (offAction == "restore") {
-                Text("The lights go back to how they were when someone came in, such as a night scene.", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f))
-            }
             if (offAction == "off" || offAction == "dim") {
                 SwitchLine("Switch off even if it was already on", offIfOn, ink) { offIfOn = it }
             }
@@ -315,8 +311,6 @@ fun SensorEditorCard(sensor: SensorInfo, action: SensorAction?, entities: Map<St
             if (onlyDark) {
                 if (luxEntity != null) {
                     DarkLevelBar(darkLux.coerceIn(LuxScale.STEP, LuxScale.MAX.toInt()), luxReading(entities, luxSensors), ink, tone) { darkLux = it }
-                } else {
-                    Text("This sensor has no light reading, so dark means the sun is down.", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f))
                 }
             }
             SwitchLine("Between set times", windowOn, ink) { windowOn = it }

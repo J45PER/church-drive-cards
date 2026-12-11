@@ -94,7 +94,7 @@ fun WatchSettingsPage(entities: Map<String, EntityState>) {
         val pages = cfg.pageList()
         EntityCard(neutral.container, neutral.onContainer) {
             Text("Pages on the watch, in order", style = MaterialTheme.typography.titleMedium)
-            Text("Switch a page off to hide it, or move it up or down. Under each, untick anything you don't want there: new devices show up by themselves.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Switch a page off or move it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         pages.forEachIndexed { index, (id, on) ->
             val info = WATCH_PAGES.firstOrNull { it.id == id } ?: return@forEachIndexed
@@ -142,7 +142,7 @@ fun WatchSettingsPage(entities: Map<String, EntityState>) {
                         val cars = entities.keys.mapNotNull { Regex("^binary_sensor\\.(.+)_battery_plugged$").find(it)?.groupValues?.get(1) }
                             .filter { entities.containsKey("sensor.${it}_battery") }
                         if (cars.isNotEmpty()) {
-                            Text("Cars whose battery can show on the ring (only when exactly one is plugged in)", style = MaterialTheme.typography.labelLarge)
+                            Text("Cars shown on the ring (one plugged in)", style = MaterialTheme.typography.labelLarge)
                             val chosen = cfg.optJSONArray("cars") ?: JSONArray()
                             fun isChosen(slug: String) = (0 until chosen.length()).any { chosen.optJSONObject(it)?.optString("battery") == "sensor.${slug}_battery" }
                             Choices(cars.sorted().map { slug ->
@@ -163,7 +163,7 @@ fun WatchSettingsPage(entities: Map<String, EntityState>) {
         }
         EntityCard(neutral.container, neutral.onContainer) {
             Text("Clive on the watch", style = MaterialTheme.typography.titleMedium)
-            Text("The starting point for these; each person can still change them on the watch.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Starting point. Each person can change it on the watch.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val clive = cfg.optJSONObject("clive") ?: JSONObject()
             Choices(CLIVE_FLAGS.map { (key, label) ->
                 val on = clive.optBoolean(key, key != "follow")
@@ -731,7 +731,7 @@ fun ApprovalsSettingsPage() {
         val tone = toneColors(Tone.Blue)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                "A person who is away needs Admin approval to change these while an Admin is home.",
+                "Away needs Admin approval while an Admin is home.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Choices(
@@ -747,7 +747,7 @@ fun ApprovalsSettingsPage() {
                 tone, perRow = 4,
             )
             Text(
-                "A change made outside the app is put back and requested.",
+                "Changes made outside the app are put back and requested.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

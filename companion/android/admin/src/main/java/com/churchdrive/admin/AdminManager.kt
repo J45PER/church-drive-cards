@@ -207,6 +207,6 @@ private fun NotHereYet() {
         runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(MANAGER_SITE)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }) { ink, soft ->
         Text("Not in Clive Admin yet", style = MaterialTheme.typography.titleMedium, color = ink)
-        Text("This part is on the Manager website (and, for some, in the Church Drive app): tap to open the website.", style = MaterialTheme.typography.bodyMedium, color = soft)
+        Text("This part is on the Manager website (and, for some, in the Clive app): tap to open the website.", style = MaterialTheme.typography.bodyMedium, color = soft)
     }
 }

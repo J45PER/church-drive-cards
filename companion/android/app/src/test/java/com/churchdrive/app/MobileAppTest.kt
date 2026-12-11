@@ -65,7 +65,7 @@ class MobileAppTest {
     @Test
     fun aPushNeedsWordsAndDefaultsTheRest() {
         val p = MobileApp.parsePush(JSONObject("""{"message":"Someone is at the door","data":{"tag":"door","channel":"doorbell"}}"""))!!
-        assertEquals("Church Drive", p.title)
+        assertEquals("Clive", p.title)
         assertEquals("Someone is at the door", p.message)
         assertEquals("door", p.tag)
         assertEquals("doorbell", p.channel)

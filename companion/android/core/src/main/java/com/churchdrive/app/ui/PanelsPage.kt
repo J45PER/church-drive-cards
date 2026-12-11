@@ -109,14 +109,13 @@ private fun PanelCardFor(p: PanelInfo, run: (String, JSONObject, String) -> Unit
     if (confirmReset) AppAlert(
         onDismissRequest = { confirmReset = false },
         title = { Text("Reset ${p.name}?") },
-        text = { Text("It forgets it was paired and shows a new code. Pair it again with the Add tab or the code on its screen.") },
+        text = { Text("Shows a new pairing code.") },
         confirmButton = { TextButton(onClick = { confirmReset = false; run("church_drive/panel/reset", id, "Reset. The panel shows a new code.") }) { Text("Reset") } },
         dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } },
     )
     if (confirmRemove) AppAlert(
         onDismissRequest = { confirmRemove = false },
         title = { Text("Remove ${p.name}?") },
-        text = { Text("Home Assistant forgets the panel and its Clive agent. You can add it again by scanning its QR code.") },
         confirmButton = { TextButton(onClick = { confirmRemove = false; run("church_drive/panel/remove", id, "Removed.") }) { Text("Remove") } },
         dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } },
     )

@@ -46,9 +46,9 @@ class HeatingGuardDataTest {
 
     @Test
     fun theNightLineFollowsTheWindowAndTheMode() {
-        assertEquals("At 00:00 tonight the heating goes on Eco by itself until 06:00. There's no need to turn it down.", guardNightLine("Eco", "00:00", "06:00", "21:40"))
-        assertEquals("Eco is on now, until 06:00. The heating is already set back for the night.", guardNightLine("Eco", "00:00", "06:00", "02:10"))
-        assertTrue(guardNightLine("Off", "00:00", "06:00", "02:10")!!.startsWith("The heating is off now"))
+        assertEquals("Eco starts at 00:00 tonight. No need to turn it down.", guardNightLine("Eco", "00:00", "06:00", "21:40"))
+        assertEquals("Eco is already on until 06:00.", guardNightLine("Eco", "00:00", "06:00", "02:10"))
+        assertTrue(guardNightLine("Off", "00:00", "06:00", "02:10")!!.startsWith("Heating is already off"))
         assertNull(guardNightLine("Smart", "00:00", "06:00", "02:10"))
     }
 
@@ -56,11 +56,10 @@ class HeatingGuardDataTest {
     fun theWordsFollowIdleOrHeatingAndWhatWasTried() {
         val idle = guardWords("Clive", true, GuardAction.Down)
         assertEquals("Clive is looking after this", idle.title)
-        assertTrue(idle.why.startsWith("Heating is idle because the room is warm."))
-        assertTrue(idle.why.contains("keep their heat for hours"))
-        assertEquals("To turn it down now only switches off the smart features that help Clive learn how to manage the climate.", idle.cost)
-        assertTrue(guardWords("Clive", false, GuardAction.Off).why.startsWith("Heating is on because"))
-        assertTrue(guardWords("Clive", true, GuardAction.Off).cost.startsWith("To turn it off now"))
+        assertTrue(idle.why.startsWith("Idle: the room is warm"))
+        assertTrue(idle.why.contains("keeps its heat for hours"))
+        assertEquals("This only switches off Clive's smart features.", idle.cost)
+        assertTrue(guardWords("Clive", false, GuardAction.Off).why.startsWith("On: the room is below"))
     }
 
     @Test

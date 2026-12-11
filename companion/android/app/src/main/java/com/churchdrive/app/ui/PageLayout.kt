@@ -116,7 +116,7 @@ fun applyPageLayout(panels: List<PanelSpec>, layout: PageLayout?, pages: Map<Str
 data class AddableCard(val ref: OwnCardRef, val card: CardSpec, val pageLabel: String)
 
 val PAGE_LABELS = mapOf(
-    "lighting" to "Lighting", "security" to "Security", "climate" to "Climate", "cleaning" to "Cleaning", "todo" to "To-do", "devices" to "Devices", "energy" to "Energy",
+    "lighting" to "Lighting", "security" to "Security", "climate" to "Climate", "cleaning" to "Cleaning", "todo" to "Tasks", "devices" to "Devices", "energy" to "Energy",
 )
 
 /** Cards that make no sense on their own (a page's header, the purifier's schedule, the stacks that only hold other cards). */

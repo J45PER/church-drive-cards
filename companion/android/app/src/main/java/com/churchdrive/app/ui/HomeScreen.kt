@@ -334,7 +334,7 @@ fun HomeScreen(
                     else -> "todo"
                 }
                 CustomisablePage(
-                    key, when (page) { Page.Climate -> "Climate"; Page.Cleaning -> "Cleaning"; else -> "To-do" },
+                    key, when (page) { Page.Climate -> "Climate"; Page.Cleaning -> "Cleaning"; else -> "Tasks" },
                     panels[key].orEmpty().let { list -> if (page == Page.Cleaning) list.map { it.copy(icon = GREGG_IDLE_ICON) } else list }, entities,
                 ) { shown -> DashboardPage(shown, entities, registry, call) }
             }

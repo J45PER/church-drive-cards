@@ -147,7 +147,7 @@ fun PhoneSetupPrompt(settings: AccountSettings) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(PhoneSetup.why(step))
                         if (step == SetupStep.SamsungSleep) Text(PhoneSetup.how(step), style = MaterialTheme.typography.bodySmall)
-                        if (settingsNeeded && step != SetupStep.SamsungSleep) Text("Android won't ask again here, so it is set in the app's settings.", style = MaterialTheme.typography.bodySmall)
+                        if (settingsNeeded && step != SetupStep.SamsungSleep) Text("Set it in Android's app settings.", style = MaterialTheme.typography.bodySmall)
                         if (missing.size > 1) Text(
                             "${missing.size - 1} more to check after this.",
                             style = MaterialTheme.typography.bodySmall,

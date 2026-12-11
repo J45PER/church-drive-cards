@@ -117,7 +117,7 @@ fun InboxDialog(text: String?, source: String, autoAdd: Boolean = false, onClose
         InboxState.Refused -> AppAlert(
             onDismissRequest = onClose,
             title = { Text("The house can't do that yet") },
-            text = { Text("Church Drive in Home Assistant needs updating to 0.39.0 or later for tasks from text and voice. Nothing was added.") },
+            text = { Text("Clive needs updating in Home Assistant (0.39.0 or later). Nothing was added.") },
             confirmButton = { TextButton(onClick = onClose) { Text("OK") } },
         )
         InboxState.Empty -> AppAlert(
@@ -142,7 +142,7 @@ fun InboxDialog(text: String?, source: String, autoAdd: Boolean = false, onClose
         is InboxState.Failed -> AppAlert(
             onDismissRequest = onClose,
             title = { Text(if (s.code != null) "The house couldn't do that" else "Couldn't reach the house") },
-            text = { Text(if (s.code != null) "Nothing was added. Home Assistant said: ${s.code}. Try again, and tell Jamie if it keeps happening." else "Nothing was added. Check the connection and try again.") },
+            text = { Text(if (s.code != null) "Couldn't add. Try again. (${s.code})" else "Couldn't add. Check the connection.") },
             confirmButton = { TextButton(onClick = onClose) { Text("OK") } },
         )
         is InboxState.Check -> CheckTasks(s.batch, s.lists, onClose)

@@ -265,7 +265,7 @@ fun Waiting(view: WsView, what: String, body: @Composable (JSONObject) -> Unit) 
     val d = view.data
     when {
         d != null -> body(d)
-        view.failed -> ManagerNote("$what couldn't be read from the house. Church Drive may not be running, or the connection dropped.")
+        view.failed -> ManagerNote("$what couldn't be read from the house. Clive may not be running, or the connection dropped.")
         else -> LoadingNote("Loading $what…")
     }
 }

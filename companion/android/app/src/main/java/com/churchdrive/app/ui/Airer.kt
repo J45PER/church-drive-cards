@@ -291,11 +291,11 @@ private fun AirerResetCooldown(ctl: AirerController, tone: ToneColors) {
 }
 
 @Composable
-private fun AirerFixed(label: String, sub: String, tone: ToneColors) {
+private fun AirerFixed(label: String, sub: String?, tone: ToneColors) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge, color = tone.onContainer)
-            Text(sub, style = MaterialTheme.typography.bodySmall, color = tone.onContainer.copy(alpha = 0.75f))
+            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = tone.onContainer.copy(alpha = 0.75f))
         }
         Text("Fixed", style = MaterialTheme.typography.labelMedium, color = tone.onContainer.copy(alpha = 0.8f), modifier = Modifier.clip(CircleShape).background(tone.onContainer.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 5.dp))
     }
@@ -382,8 +382,7 @@ private fun AirerPlugCard(st: AirerStatus, ctl: AirerController) {
                 snap = { f -> limitOf(f).toFloat() / AIRER_LIMIT_MAX }, valueOf = { f -> "${limitOf(f)} W" }, enabled = admin,
                 behind = { Box(Modifier.fillMaxHeight().fillMaxWidth(((watts ?: 0.0) / AIRER_LIMIT_MAX).toFloat().coerceIn(0f, 1f)).background(ink.copy(alpha = 0.18f))) },
             )
-            Text("Switches the plug off if it draws more than this for 10 seconds", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.75f))
-            AirerFixed("Cool-down: 30 min", "After it has run 1½ h or more within 2 h. A short test needs none", tone)
+            AirerFixed("Cool-down: 30 min", null, tone)
             if (st.state == "cooling" && admin) AirerResetCooldown(ctl, tone)
             AirerFixed("Longest run: 3 h", "Always off after 3 h, even if a timer is lost", tone)
             AirerSwitch("Tell me if it isn't heating", "On but under 20 W for 5 minutes", st.notHeating, admin, tone) { ctl.set(JSONObject().put("not_heating", it)) }
@@ -399,7 +398,7 @@ private fun AirerRateDialog(ctl: AirerController) {
     val cheapAt = AirerWords.clock(ask.cheapAt)
     AirerDialog(
         Tone.Amber, "cd:pound", "Normal rate",
-        "Electricity is at the normal rate (${AirerWords.pence(ask.ratePence)})${cheapAt?.let { " until $it" } ?: ""}. Start the heated airer for ${AirerWords.hours(ask.minutes)} anyway?",
+        "Normal rate (${AirerWords.pence(ask.ratePence)})${cheapAt?.let { " until $it" } ?: ""}. Run the airer for ${AirerWords.hours(ask.minutes)} anyway?",
         onDismiss = ctl.cancelRate,
     ) { t ->
         TileRow(
@@ -443,7 +442,7 @@ fun AirerHost(isAdmin: Boolean) {
     if (isAdmin && ask != null && ask.time !in seen) {
         AirerDialog(
             Tone.Cooling, "cd:clock", "Heated airer tonight?",
-            "The heated airer is set to start at ${ask.time}. Pick how long to run it, or skip. No answer skips.",
+            "Airer starts at ${ask.time}. How long? No answer skips.",
             onDismiss = { seen = seen + ask.time },
         ) { t ->
             TileRow(

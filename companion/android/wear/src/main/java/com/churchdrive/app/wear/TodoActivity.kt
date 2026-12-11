@@ -49,7 +49,7 @@ private fun Todo(connected: Boolean) {
     val current = open
     if (current == null) {
         ScalingLazyColumn(modifier = Modifier.fillMaxWidth()) {
-            item { ListHeader { Text("To-Do") } }
+            item { ListHeader { Text("Tasks") } }
             for (list in all) row(list.first) { open = list }
         }
         return

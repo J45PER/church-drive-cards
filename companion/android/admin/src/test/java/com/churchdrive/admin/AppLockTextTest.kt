@@ -7,7 +7,7 @@ import org.junit.Test
 class AppLockTextTest {
     @Test fun aPhoneThatCanCheckHasNothingToSay() = assertEquals("", AppLockText.unavailable(AppLockText.SUCCESS))
 
-    @Test fun noScreenLockSaysHowToFixIt() = assertTrue(AppLockText.unavailable(AppLockText.NONE_ENROLLED).contains("Settings"))
+    @Test fun noScreenLockSaysHowToFixIt() = assertTrue(AppLockText.unavailable(AppLockText.NONE_ENROLLED).contains("screen lock"))
 
     @Test fun everyOtherStatusKeepsItLocked() {
         for (code in listOf(AppLockText.NO_HARDWARE, AppLockText.HW_UNAVAILABLE, -1, 15, 99)) {

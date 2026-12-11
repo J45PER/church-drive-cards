@@ -11,9 +11,9 @@ import com.churchdrive.app.UpdateCheck
 @Composable
 fun UpdatePrompt(githubAvailable: Boolean) {
     UpdateNotice(
-        BuildConfig.PLAY, githubAvailable, UpdateCheck.APK_URL, "Church Drive",
-        "Updating keeps your location and notifications working properly, so the house knows who is home. It takes a minute.",
+        BuildConfig.PLAY, githubAvailable, UpdateCheck.APK_URL, "Clive",
+        "Keeps location and alerts working. Takes a minute.",
     )
     // A warning that can be closed when this app and Home Assistant's Church Drive are too far apart (see Compat).
-    CompatNotice(LocalHaApi.current, BuildConfig.VERSION_NAME, "Church Drive")
+    CompatNotice(LocalHaApi.current, BuildConfig.VERSION_NAME, "Clive")
 }

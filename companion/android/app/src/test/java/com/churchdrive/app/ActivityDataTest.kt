@@ -222,7 +222,7 @@ class ActivityDataTest {
 
     @Test
     fun aRefusedAskIsExplained() {
-        assertTrue(activityProblem("unknown_command").contains("0.71.0"))
+        assertTrue(activityProblem("unknown_command").contains("Update Clive"))
         assertTrue(activityProblem("unauthorized").contains("administrators"))
         assertTrue(activityProblem(null).contains("couldn't be read"))
     }

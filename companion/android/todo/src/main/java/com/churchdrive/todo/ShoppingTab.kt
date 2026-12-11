@@ -76,7 +76,7 @@ fun ShoppingPage(vm: TodoModel) {
     SectionHeader("Shopping list", if (open == 0) null else "$open to get", tone) { Icon(CdVectors.Cart, contentDescription = null, tint = tone.accent) }
     if (main == null) {
         Surface(shape = RoundedCornerShape(28.dp), color = tone.container, contentColor = tone.onContainer, modifier = Modifier.fillMaxWidth()) {
-            Text("The shopping list isn't ready yet. The house may need Church Drive 0.196 or newer.", modifier = Modifier.padding(16.dp))
+            Text("Update Clive in Home Assistant.", modifier = Modifier.padding(16.dp))
         }
     } else MainListCard(vm, state, main, tone)
     SectionHeader("Trips", null, tone) { Icon(CdVectors.Pin, contentDescription = null, tint = tone.accent) }

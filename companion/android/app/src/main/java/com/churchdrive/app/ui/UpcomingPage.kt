@@ -121,7 +121,7 @@ fun UpcomingPage(isAdmin: Boolean, entities: Map<String, EntityState>, onOpenPag
                 val people = upcomingPeople(list.orEmpty())
                 ActivityDropdown("Who set it", who ?: "Everyone", listOf("Everyone") + people, Modifier.fillMaxWidth()) { who = if (it == 0) null else people[it - 1] }
                 when {
-                    list == null -> LoadingNote(if (failed) "Home Assistant didn't answer: the house may need updating." else "Loading what is coming up…")
+                    list == null -> LoadingNote(if (failed) "No answer. Check the connection." else "Loading what is coming up…")
                     else -> {
                         val shown = upcomingFilter(list, show, dates, who, today).filter { it.kind != "timer" && it.kind != "wake" } // timers and alarms are the Coming up card's
                         Text(
@@ -267,7 +267,6 @@ private fun OneOffEditor(existing: RoutineInfo?, entities: Map<String, EntitySta
             tone, ink,
         )
         ScheduleTime("At", time, false, ink) { t -> if (t != null) { time = t; message = null } }
-        Text("Runs once, at the house's time. Anything that repeats is set on its own page.", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f))
         message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
         TileRow(
             listOfNotNull(
@@ -309,7 +308,6 @@ private fun RoutineDetailsCard(r: RoutineInfo, onDone: () -> Unit) {
             if (r.src == "user") "Added by ${r.by.ifBlank { "someone" }}." else "Set by ${AssistantBrand.shown}${if (r.by.isNotBlank()) ", asked by ${r.by}" else ""}.",
             style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = 0.85f),
         )
-        Text("To change it, ask ${AssistantBrand.shown}, or remove it and make it again.", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f))
         TileRow(
             listOf(
                 TileItem("cd:close", "Back", false) { onDone() },

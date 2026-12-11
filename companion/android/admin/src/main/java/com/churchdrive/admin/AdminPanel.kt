@@ -92,17 +92,17 @@ fun AdminPanel(panel: String?, onPanel: (String?) -> Unit, vm: AdminModel, acryl
             "savedcolours" -> SidebarSubPage("Saved colours", { onPanel(back(which)) }) {
                 com.churchdrive.app.ui.SavedColoursPage()
             }
-            "housepin" -> SidebarSubPage("House PIN", { onPanel(back(which)) }) {
+            "housepin" -> SidebarSubPage("Entrance PIN", { onPanel(back(which)) }) {
                 // Only an administrator gets here (Clive Admin is for them), and the helper's value is only ever a hash.
                 if (vm.isAdmin) HousePinPage(vm.entities, vm.call, vm.api)
             }
-            "heating" -> SidebarSubPage("Heating", { onPanel(back(which)) }) {
+            "heating" -> SidebarSubPage("Heating access", { onPanel(back(which)) }) {
                 com.churchdrive.app.ui.HeatingAccessPage()
             }
             "scenes" -> SidebarSubPage("Scene Manager", { onPanel(back(which)) }) {
                 com.churchdrive.app.ui.SceneManagerPage()
             }
-            "watch", "notifications", "cameras", "people" -> SidebarSubPage(when (which) { "watch" -> "Watch"; "cameras" -> "Camera links"; "people" -> "People"; else -> "Notifications" }, { onPanel(back(which)) }) {
+            "watch", "notifications", "cameras", "people" -> SidebarSubPage(when (which) { "watch" -> "Watch settings"; "cameras" -> "Camera links"; "people" -> "People Manager"; else -> "Notifications Manager" }, { onPanel(back(which)) }) {
                 val section = ManagerSections.forPage(vm.managerSections, which)
                 if (section == null) com.churchdrive.app.ui.LoadingNote("Loading this page from Home Assistant…")
                 else ManagerSectionContent(section, vm.entities, vm.registry, vm.call)
@@ -115,11 +115,11 @@ fun AdminPanel(panel: String?, onPanel: (String?) -> Unit, vm: AdminModel, acryl
 @Composable
 private fun AccountPage(vm: AdminModel, onClose: () -> Unit, onOpen: (String) -> Unit) {
     val context = LocalContext.current
-    SidebarListPage(vm.personName, if (vm.borrowed) "Signed in through Church Drive" else "Clive Admin", onClose) {
+    SidebarListPage(vm.personName, if (vm.borrowed) "Signed in through Clive" else "Clive Admin", onClose) {
         OpenChurchDriveCard { ChurchDriveLink.open(context) }
         PanelCard {
             PanelRow(
-                CdVectors.Info, "Check the house now",
+                CdVectors.Info, "Run health check",
                 if (vm.houseChecking) "Checking…" else vm.houseCheckLine + ". Runs every hour too; tap to check now",
                 onClick = { vm.runHouseCheck() }, leading = { com.churchdrive.app.ui.HaIcon("mdi:home-search", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
             )
@@ -131,15 +131,15 @@ private fun AccountPage(vm: AdminModel, onClose: () -> Unit, onOpen: (String) ->
                 onClick = { onOpen("health") },
             )
             if (ManagerSections.forPage(vm.managerSections, "notifications") != null) PanelRow(
-                CdVectors.Info, "Notifications", "Who gets each alert and house job, and when a house job is made",
+                CdVectors.Info, "Notifications Manager",
                 onClick = { onOpen("notifications") }, leading = { com.churchdrive.app.ui.HaIcon("mdi:bell-ring-outline", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
             )
             if (ManagerSections.forPage(vm.managerSections, "people") != null) PanelRow(
-                CdVectors.Info, "People", "Each person's phones, places, cars and the alerts they get",
+                CdVectors.Info, "People Manager",
                 onClick = { onOpen("people") }, leading = { com.churchdrive.app.ui.HaIcon("mdi:account-cog", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
             )
             PanelRow(
-                CdVectors.Info, "Heating", "Who can turn the heating off, and why people changed it by hand",
+                CdVectors.Info, "Heating access",
                 onClick = { onOpen("heating") }, leading = { com.churchdrive.app.ui.HaIcon("cd:thermostat", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
             )
             if (ManagerSections.forPage(vm.managerSections, "cameras") != null) PanelRow(
@@ -147,27 +147,27 @@ private fun AccountPage(vm: AdminModel, onClose: () -> Unit, onOpen: (String) ->
                 onClick = { onOpen("cameras") }, leading = { com.churchdrive.app.ui.HaIcon("mdi:link-variant", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
             )
             if (ManagerSections.forPage(vm.managerSections, "watch") != null) PanelRow(
-                CdVectors.Info, "Watch", "Pages and items on the watch",
+                CdVectors.Info, "Watch settings", "Pages and items on the watch",
                 onClick = { onOpen("watch") }, leading = { com.churchdrive.app.ui.HaIcon("mdi:watch", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
             )
         }
         PanelCard {
             if (vm.isAdmin) PanelRow(
-                CdVectors.Info, "House PIN", "The 6 digit PIN the entrance panel asks for. Only a hash is kept",
+                CdVectors.Info, "Entrance PIN",
                 onClick = { onOpen("housepin") }, leading = { com.churchdrive.app.ui.HaIcon("cd:lock", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
             )
             PanelRow(
-                CdVectors.Info, "Colour palettes", "Every palette as the house has it. View only: change them on the website",
+                CdVectors.Info, "Colour palettes", "View only",
                 onClick = { onOpen("colours") }, leading = { Icon(painterResource(R.drawable.mdi_palette), contentDescription = null) },
             )
         }
         PanelCard {
             PanelRow(
-                CdVectors.Info, "Saved colours", "The colours kept for every light, the same on every phone",
+                CdVectors.Info, "Saved colours",
                 onClick = { onOpen("savedcolours") }, leading = { com.churchdrive.app.ui.HaIcon("cd:eyedropper", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
             )
             PanelRow(
-                CdVectors.Info, "Scene Manager", "Make and change the scenes every light can play: colours and default brightness",
+                CdVectors.Info, "Scene Manager",
                 onClick = { onOpen("scenes") }, leading = { com.churchdrive.app.ui.HaIcon("cd:palette", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
             )
         }

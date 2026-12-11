@@ -137,7 +137,7 @@ fun stepDelay(seconds: Int, direction: Int): Int {
 
 /** "Church Drive" for a sensor that has an action, "Hue app" for a Hue one that doesn't (its lights are set on the Hue bridge), else "Not set up". */
 fun sensorBadge(sensor: SensorInfo, action: SensorAction?): String = when {
-    action != null -> if (action.enabled) "Church Drive" else "Off"
+    action != null -> if (action.enabled) "Clive" else "Off"
     sensor.isHue -> "Hue app"
     else -> "Not set up"
 }

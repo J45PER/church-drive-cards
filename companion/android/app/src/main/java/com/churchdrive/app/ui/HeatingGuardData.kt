@@ -57,8 +57,8 @@ fun guardNightLine(mode: String, start: String?, end: String?, nowHm: String): S
     val e = hmOf(end) ?: "06:00"
     val inside = inOvernightWindow(s, e, nowHm)
     return when (mode) {
-        "Eco" -> if (inside) "Eco is on now, until $e. The heating is already set back for the night." else "At $s tonight the heating goes on Eco by itself until $e. There's no need to turn it down."
-        "Off" -> if (inside) "The heating is off now, until $e, and is turned back on in the morning." else "At $s tonight the heating is turned off by itself until $e. There's no need to turn it off."
+        "Eco" -> if (inside) "Eco is already on until $e." else "Eco starts at $s tonight. No need to turn it down."
+        "Off" -> if (inside) "Heating is already off until $e." else "Off starts at $s tonight. No need to turn it off."
         else -> null
     }
 }
@@ -67,19 +67,14 @@ fun guardNightLine(mode: String, start: String?, end: String?, nowHm: String): S
 class GuardWords(val title: String, val why: String, val cost: String)
 
 fun guardWords(name: String, idle: Boolean, action: GuardAction): GuardWords {
-    val what = when (action) {
-        GuardAction.Off -> "turn it off"
-        GuardAction.Down -> "turn it down"
-        GuardAction.Mode -> "change it"
-    }
     val why = if (idle) {
-        "Heating is idle because the room is warm. The radiators and walls keep their heat for hours, so it won't cool down straight away."
+        "Idle: the room is warm and keeps its heat for hours."
     } else {
-        "Heating is on because the room is below its comfortable range. $name will bring it back up on his own, and stop when it's warm."
+        "On: the room is below its comfortable range. $name stops when it's warm."
     }
     return GuardWords(
         "$name is looking after this", why,
-        "To $what now only switches off the smart features that help $name learn how to manage the climate.",
+        "This only switches off ${name}'s smart features.",
     )
 }
 
@@ -88,8 +83,8 @@ const val GUARD_WHY_TITLE = "What's wrong?"
 
 fun guardWhyLead(name: String): String = "$name uses your answer to learn. Pick one so he knows what to do next."
 
-fun guardWhyNote(): String =
-    "Too cold or too hot: the assistant pauses for 2 hours and does not change the heating you set. Just checking: nothing changes and he stays in charge."
+fun guardWhyNote(name: String): String =
+    "Too cold or too hot: $name pauses for 2 hours. Just checking: nothing changes."
 
 /** The body of the `church_drive/heating_guard/reason` message. */
 fun guardReasonBody(zone: String, reason: GuardReason, action: GuardAction, mode: String?, target: Double?): JSONObject =

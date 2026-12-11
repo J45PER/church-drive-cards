@@ -150,7 +150,7 @@ fun TodoHighlightsView(shown: List<Highlight>, extra: Int, loaded: Boolean, onOp
                 verticalArrangement = Arrangement.Center,
             ) {
                 HaIcon("cd:todo", CdVectors.Todo, purple.onContainer, 22.dp)
-                Text(if (extra > 0) "+$extra more" else "To-do", color = purple.onContainer, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                Text(if (extra > 0) "+$extra more" else "Tasks", color = purple.onContainer, style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
             }
         }

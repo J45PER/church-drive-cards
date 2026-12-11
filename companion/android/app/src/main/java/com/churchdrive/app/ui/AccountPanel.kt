@@ -118,7 +118,7 @@ fun AccountOverlay(
             "settings" -> SettingsPage(settings, isAdmin) { onPanel("account") }
             "about" -> AboutPage(settings, updateAvailable, isAdmin) { onPanel("account") }
             // The administrator's pages open here, as sub-pages of the panel.
-            "todo" -> AdminPage("To-do", { onPanel("account") }) { pageContent(Page.Todo) }
+            "todo" -> AdminPage("Tasks", { onPanel("account") }) { pageContent(Page.Todo) }
             "manager" -> ManagerHub(managerPages, { onPanel("account") }, onPanel)
             "experimental" -> AdminPage("Experimental", { onPanel("account") }) { experimentalContent() }
             "activity" -> AdminPage("Activity log", { onPanel("account") }) { activityContent() }
@@ -153,12 +153,11 @@ internal fun panelDepth(panel: String?): Int = when {
 
 @Composable
 private fun AccountPage(userName: String?, isAdmin: Boolean, managerPages: List<PanelSpec>, healthSummary: String, onDeviceHealth: () -> Unit, todoOpensApp: Boolean, onTodo: () -> Unit, onClose: () -> Unit, onOpen: (String) -> Unit, onSignOut: () -> Unit) {
-    SidebarListPage(userName, if (isAdmin) "Administrator" else "Church Drive", onClose) {
+    SidebarListPage(userName, if (isAdmin) "Administrator" else "Clive", onClose) {
         // To-do, for everyone: it moved here from the bar along the bottom. Opens Church Drive To-Do where that is installed.
         PanelCard {
             PanelRow(
-                CdVectors.Todo, "To-do",
-                if (todoOpensApp) "Opens Church Drive To-Do" else "Lists, cleaning and house jobs",
+                CdVectors.Todo, "Tasks",
                 onClick = onTodo,
                 leading = { Icon(painterResource(com.churchdrive.core.R.drawable.cd_logo_todo), contentDescription = null) },
             )
@@ -169,7 +168,6 @@ private fun AccountPage(userName: String?, isAdmin: Boolean, managerPages: List<
             PanelCard {
                 PanelRow(
                     CdVectors.Cog, "Open Clive Admin",
-                    if (com.churchdrive.app.AdminLink.installed(context)) "Manager, energy, devices, device health and the colours" else "Get the app for Manager, energy, devices, device health and the colours",
                     onClick = { com.churchdrive.app.AdminLink.openOrStore(context) },
                     leading = { Icon(painterResource(com.churchdrive.core.R.drawable.cd_logo_admin), contentDescription = null) },
                 )
@@ -178,10 +176,10 @@ private fun AccountPage(userName: String?, isAdmin: Boolean, managerPages: List<
         // Device Health, for everyone: batteries, filters and devices that stopped answering.
         PanelCard { PanelRow(CdVectors.BatteryCharging, "Device health", healthSummary.ifBlank { null }, onClick = onDeviceHealth) }
         // Upcoming, for everyone: what the house does next at a set time, whoever set it (Clive, a person, or a device's own schedule).
-        PanelCard { PanelRow(CdVectors.History, "Upcoming", "What the house will do next, and what is due", onClick = { onOpen("upcoming") }, leading = { HaIcon("cd:calendar-clock", CdVectors.History, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) }) }
+        PanelCard { PanelRow(CdVectors.History, "Upcoming", onClick = { onOpen("upcoming") }, leading = { HaIcon("cd:calendar-clock", CdVectors.History, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) }) }
         // The activity log (administrators): what people and the assistant did, and who came and went.
         if (isAdmin) {
-            PanelCard { PanelRow(CdVectors.History, "Activity log", "What people and the assistant did, and who came and went", onClick = { onOpen("activity") }) }
+            PanelCard { PanelRow(CdVectors.History, "Activity", onClick = { onOpen("activity") }) }
         }
         // Experimental (kept in the code, not shown): add its row back here when there is something to try out.
         PanelCard {
@@ -248,17 +246,14 @@ private fun SettingsPage(settings: AccountSettings, isAdmin: Boolean, onBack: ()
         if (com.churchdrive.app.TodoLink.installed(context)) PanelCard {
             var openApp by remember { mutableStateOf(com.churchdrive.app.TodoLink.preferApp(context)) }
             PanelRow(
-                CdVectors.Todo, "Open To-do in Church Drive To-Do",
-                if (openApp) "To-do, and the tasks on Home, open the To-Do app. Turn off to use the To-do page in this app instead."
-                else "To-do and the tasks on Home open the To-do page in this app. Turn on to open the To-Do app.",
+                CdVectors.Todo, "Use Clive Tasks app",
                 leading = { Icon(painterResource(com.churchdrive.core.R.drawable.cd_logo_todo), contentDescription = null) },
                 trailing = { AppSwitch(checked = openApp, onCheckedChange = { on -> openApp = on; com.churchdrive.app.TodoLink.setPreferApp(context, on) }) },
             )
         }
         else PanelCard {
             PanelRow(
-                CdVectors.Todo, "Get Church Drive To Do",
-                "The separate to-do app. Once it is installed, To-do and the tasks on Home open it.",
+                CdVectors.Todo, "Get Clive Tasks",
                 onClick = { com.churchdrive.app.TodoLink.openStore(context) },
                 leading = { Icon(painterResource(com.churchdrive.core.R.drawable.cd_logo_todo), contentDescription = null) },
             )
@@ -266,7 +261,7 @@ private fun SettingsPage(settings: AccountSettings, isAdmin: Boolean, onBack: ()
         PanelCard {
             PanelRow(
                 CdVectors.Chat, "Notifications",
-                "Messages from the house, such as the doorbell or an alarm, come to this phone.",
+                "Doorbell, alarm and other alerts",
                 leading = { Icon(painterResource(com.churchdrive.core.R.drawable.cd_clive_chat), contentDescription = null) },
                 trailing = {
                     AppSwitch(checked = settings.notifyOn, onCheckedChange = { on ->
@@ -280,14 +275,12 @@ private fun SettingsPage(settings: AccountSettings, isAdmin: Boolean, onBack: ()
             var showStyles by remember { mutableStateOf(false) }
             PanelRow(
                 CdVectors.Chat, "Notification styles",
-                "Choose which notifications you get, and whether each one pops up, is quiet or is off on this phone.",
                 leading = { Icon(painterResource(com.churchdrive.core.R.drawable.cd_clive_chat), contentDescription = null) },
                 onClick = { showStyles = true },
             )
             if (showStyles) NoticeStylesPage(isAdmin) { showStyles = false }
             PanelRow(
-                CdVectors.Mic, "Use phone theme colours for ${AssistantBrand.shown}",
-                "${AssistantBrand.shown} normally keeps his original indigo, purple and green. Turn this on to give him your phone's theme colours instead.",
+                CdVectors.Mic, "Use phone theme colours",
                 leading = CliveMic,
                 trailing = { AppSwitch(checked = AssistColourSetting.phoneTheme, onCheckedChange = { on -> AssistColourSetting.set(context, on) }) },
             )
@@ -295,12 +288,12 @@ private fun SettingsPage(settings: AccountSettings, isAdmin: Boolean, onBack: ()
                 if (granted) AssistWakeSetting.set(context, true) else message = "The microphone is off for this app. Allow it in Android's settings to use the wake word."
             }
             PanelRow(
-                CdVectors.Mic, "Open ${AssistantBrand.shown} with the wake word",
+                CdVectors.Mic, "Wake word",
                 when {
                     AssistWakeSetting.enabled && AssistWakeStatus.problem.isNotEmpty() -> "Not listening: ${AssistWakeStatus.problem}"
                     AssistWakeSetting.enabled && AssistWakeStatus.waiting -> "Listening for \u201C${AssistWakeStatus.phrase.ifBlank { "the wake word" }}\u201D while the app is open."
                     AssistWakeSetting.enabled -> "On, but not listening yet" + (if (AssistWakeStatus.log.isEmpty()) "" else " (last: ${AssistWakeStatus.log.takeLast(4).joinToString(", ")})")
-                    else -> "While the app is open, say your assistant's wake word (the one set on the house's Assist) to open him hands-free. Once he is open he always listens for it, whatever this says. The microphone is only used while the app is on screen."
+                    else -> "Say the wake word to open him while the app is open"
                 },
                 leading = CliveMic,
                 trailing = {
@@ -314,19 +307,17 @@ private fun SettingsPage(settings: AccountSettings, isAdmin: Boolean, onBack: ()
             )
             if (AssistWakeStatus.timing.isNotEmpty()) PanelRow(
                 CdVectors.Mic, "How long ${AssistantBrand.shown} took",
-                "Last answer: ${AssistWakeStatus.timing}. Thinking is the house working out the reply; voice made is the spoken version being prepared.",
+                "Last answer: ${AssistWakeStatus.timing}",
                 leading = CliveMic,
             )
             PanelRow(
-                CdVectors.Mic, "Open ${AssistantBrand.shown} ready to type",
-                if (AssistStartSetting.typing) "${AssistantBrand.shown} opens quietly, not listening, with the typing box ready. Tap the microphone to talk."
-                else "${AssistantBrand.shown} starts listening as soon as he opens. Turn this on and he waits for you to type or tap the microphone.",
+                CdVectors.Mic, "Ready to type",
+                if (AssistStartSetting.typing) "Opens quietly" else "Starts listening",
                 leading = CliveMic,
                 trailing = { AppSwitch(checked = AssistStartSetting.typing, onCheckedChange = { on -> AssistStartSetting.set(context, on) }) },
             )
             PanelRow(
                 CdVectors.Pin, "Share my location",
-                "So the house knows when you're home, at work or out. Reported when you move, with no notice on your screen.",
                 trailing = {
                     AppSwitch(checked = settings.locationOn, onCheckedChange = { on ->
                         message = null
@@ -341,7 +332,7 @@ private fun SettingsPage(settings: AccountSettings, isAdmin: Boolean, onBack: ()
             )
             if (settings.locationOn && settings.mainPhone != null) PanelRow(
                 CdVectors.Pin, "My main phone",
-                "Only this phone says where you are. Your other phones with the app stop doing it, so a tablet left somewhere can't put you there.",
+                "Only this phone reports your location",
                 trailing = { AppSwitch(checked = settings.mainPhone == true, onCheckedChange = { on -> settings.onMainPhone(on) }) },
             )
             // Google push is the house's own setup (its key lives in Home Assistant), so only administrators see it. Every phone
@@ -356,15 +347,15 @@ private fun SettingsPage(settings: AccountSettings, isAdmin: Boolean, onBack: ()
                     }
                 }
                 PanelRow(
-                    CdVectors.Chat, "Google push",
+                    CdVectors.Chat, "Push alerts",
                     "$pushStatus. Tap to try again.",
                     leading = { Icon(painterResource(com.churchdrive.core.R.drawable.cd_google_g), contentDescription = null) },
                     onClick = { com.churchdrive.app.house.GooglePush.register(context) },
                 )
             }
             PanelRow(
-                CdVectors.BatteryCharging, "Keep it running",
-                "Set this app's battery use to Unrestricted so Android doesn't stop the connection.",
+                CdVectors.BatteryCharging, "Battery use",
+                "Set battery use to Unrestricted.",
                 onClick = { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) },
             )
         }
@@ -372,7 +363,7 @@ private fun SettingsPage(settings: AccountSettings, isAdmin: Boolean, onBack: ()
         if (isAdmin && settings.notifyService != null) {
             PanelCard {
                 PanelRow(
-                    CdVectors.Info, "This phone in Home Assistant",
+                    CdVectors.Info, "This phone",
                     "Send it a notification with ${settings.notifyService}",
                 )
             }
