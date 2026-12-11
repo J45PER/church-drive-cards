@@ -55,7 +55,6 @@ enum class UpcomingShow(val label: String, val kinds: Set<String>?) {
     All("All", null),
     Actions("Actions", setOf("blind", "light", "fan", "plug")),
     Reminders("Reminders", setOf("task", "report")),
-    Timers("Timers and alarms", setOf("timer", "wake")),
     Alarms("Alarms", setOf("alarm")),
     Heating("Heating", setOf("heat")),
     Car("Car", setOf("car")),

@@ -106,6 +106,8 @@ fun AccountOverlay(
     todoBackTo: String? = null,
     /** The Upcoming page: what the house does next at a set time, and the one-offs and routines behind it. */
     upcomingContent: @Composable () -> Unit = {},
+    /** Timers and alarms: the list behind the Coming up card's "+N more". */
+    clockContent: @Composable () -> Unit = {},
     /** The page behind the sidebar, to blur (the bar's acrylic). Null keeps the sidebar solid. */
     acrylic: HazeState? = null,
     /** The height of the bottom bar: the sidebar stops above it, so the bar stays in reach. */
@@ -121,6 +123,7 @@ fun AccountOverlay(
             "experimental" -> AdminPage("Experimental", { onPanel("account") }) { experimentalContent() }
             "activity" -> AdminPage("Activity log", { onPanel("account") }) { activityContent() }
             "upcoming" -> AdminPage("Upcoming", { onPanel("account") }) { upcomingContent() }
+            "clock" -> AdminPage("Timers and alarms", { onPanel(null) }) { clockContent() }
             else -> if (which.startsWith("manager:")) {
                 managerPages.firstOrNull { it.title == which.removePrefix("manager:") }?.let { p ->
                     AdminPage(p.title, { onPanel("manager") }) { managerContent(p) }
@@ -136,7 +139,7 @@ fun AccountOverlay(
 /** Where Back goes from a page of the account panel: the Manager's sections go back to the Manager, every other page to the account page. */
 internal fun panelParent(panel: String?): String? = when {
     panel == null -> null
-    panel == "account" -> null
+    panel == "account" || panel == "clock" -> null
     panel.startsWith("manager:") -> "manager"
     else -> "account"
 }

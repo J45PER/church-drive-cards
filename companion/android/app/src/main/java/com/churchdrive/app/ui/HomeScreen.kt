@@ -310,7 +310,7 @@ fun HomeScreen(
             if (page == Page.Home) {
                 val houseHome = panels["home"].orEmpty()
                 CustomisablePage("home", "Home", houseHome, entities, editCards = false, own = true) { shown ->
-                    HomePage(lights, areaNames, shown, houseHome.isEmpty(), entities, registry, call, onOpen = { if (it == Page.Todo) openTodo() else go(it) }, onOpenTask = openTask, onOpenUpcoming = { panel = "upcoming" })
+                    HomePage(lights, areaNames, shown, houseHome.isEmpty(), entities, registry, call, onOpen = { if (it == Page.Todo) openTodo() else go(it) }, onOpenTask = openTask, onOpenClock = { panel = "clock" })
                 }
             } else if (page == Page.Lighting) {
                 LightingPage(lights, entities, areaNames, call)
@@ -376,6 +376,7 @@ fun HomeScreen(
         experimentalContent = { ExperimentalPage(entities, registry, call) },
         activityContent = { ActivityPage() },
         todoBackTo = todoBack,
+        clockContent = { ClockListPage(isAdmin) },
         upcomingContent = {
             UpcomingPage(
                 isAdmin, entities,
@@ -411,7 +412,7 @@ private fun HomePage(
     call: CallService,
     onOpen: (Page) -> Unit,
     onOpenTask: (Highlight) -> Unit,
-    onOpenUpcoming: () -> Unit = {},
+    onOpenClock: () -> Unit = {},
 ) {
     val quality = entities[CLIMATE_QUALITY_ENTITY]?.state?.toIntOrNull()
     val alarm = entities[ALARM_ENTITY]
@@ -459,13 +460,13 @@ private fun HomePage(
 
     // The panels are the dashboard's own, in its order, so a card added in Home Assistant appears here too. The ones the
     // app draws its own way (alarm, climate, lights, vacuum) keep that; any other panel shows its cards as they are.
-    // Coming up: what Clive has set for the next day and this phone's timers and alarms, near the top; nothing shows when nothing is set.
-    ComingUpCard(onOpenUpcoming)
     TodoHighlights(entities, call, onOpen = { onOpen(Page.Todo) }, onOpenTask = onOpenTask)
     // "Heating set by hand": the assistant has stepped back from a zone for a while; a reminder with a button to hand it back now.
     AssistantPauseCard(entities, call)
     // "Which car is plugged in?", only while a plugged-in car is waiting for an answer: above the panels (Security first).
     CarConfirmCard(entities, call)
+    // Coming up: timers, alarms and what was asked of Clive at a set time. Always there, directly above the first section (Security).
+    ComingUpCard(LocalIsAdmin.current, onOpenClock)
     // With every section switched off in this person's layout there is nothing to show; the built-in list is only for a dashboard that hasn't loaded.
     val sections = if (panels.isEmpty() && !houseEmpty) emptyList() else panels.ifEmpty {
         listOf("Security", "Climate", "Lights", "Cleaning", "Car charging").map { PanelSpec(it, null, null, null, null, emptyList()) }

@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 1.5.0
+
+- Coming up is now a permanent card above Security (timers, alarms and things asked of Clive; three single-height rows, "+N more" opens Timers and alarms). Tap a row to add a minute, change a time or cancel.
+
 ## 1.4.1
 
 - Timers: "set a 2-minute timer" (with a hyphen) and "timer for two minutes" are understood.
