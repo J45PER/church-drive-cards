@@ -17,6 +17,10 @@ This applies to: what a page or feature should do, where it lives (website, Cliv
 - **Also send each stage as a notification to every app user**, with `church_drive.notify` (call the service with `title` and `message`, no `kind` and no `people`, so it goes to everyone, and a shared `tag` such as `ha-update`). Send one when the update starts ("Home Assistant is updating to v0.214.0"), one just **before** the restart ("Restarting now, back in a minute or two"; send it first, because Home Assistant cannot send while it is down), and one when it is back and working ("Home Assistant is back on v0.214.0"). Keep them short and plain. There is no off switch (decided 2026-12-07).
 This applies in every chat.
 
+## Release tracks (decided 2026-12-11, being built)
+
+Jamie's rule: **each part has its own version, and updating one must never break another.** The tracks are Clive for Home Assistant (integration, Clive's logic, cards, Manager website, shared designs), the Clive Android phone apps (phone, watch, To-Do, Admin, Satellites: one version, they share `core`), Clive Satellite Devices (the voice-satellite hardware and firmware) and Clive Smart Panels (the panel Android app, its own repo). A new Clive feature that lives in the integration must not need an app release. Websocket commands, entity ids, services, panel messages and design files only ever gain fields (never renamed or removed), and each side declares the oldest version of the other it works with. The plan, the order of the phases and the open questions are in `docs/RELEASE-TRACKS.md`. **Until its phase 2 is merged, the single version in `docs/VERSIONING.md` still applies: keep bumping everything together.**
+
 ## Designing
 
 - Design proposals are built as a tweakable example page first (a published Artifact, tweak panel hidden by default), page by page, and ported to the live site only once signed off. Keep the example site 1:1 with the live site.
