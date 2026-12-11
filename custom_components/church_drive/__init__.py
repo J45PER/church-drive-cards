@@ -2842,7 +2842,7 @@ async def ws_compat(hass: HomeAssistant, connection: websocket_api.ActiveConnect
 
     text = await hass.async_add_executor_job((Path(__file__).parent / "compat.json").read_text)
     version = await hass.async_add_executor_job(_version)
-    connection.send_result(msg["id"], reply(version, text))
+    connection.send_result(msg["id"], reply(version, text, _os_version(hass)))
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_PIN_KEY})
@@ -3012,6 +3012,17 @@ def assistant_name(hass: HomeAssistant) -> str:
     entries = hass.config_entries.async_entries(DOMAIN)
     name = (entries[0].options.get(CONF_ASSISTANT_NAME) if entries else "") or ""
     return name.strip() or DEFAULT_ASSISTANT_NAME
+
+
+def _os_version(hass: HomeAssistant) -> str | None:
+    """The Home Assistant OS version ("18.4"), or None when this isn't a Home Assistant OS install or it can't be read."""
+    try:
+        from homeassistant.components.hassio import get_os_info
+
+        info = get_os_info(hass)
+        return str(info["version"]) if info and info.get("version") else None
+    except Exception:  # noqa: BLE001 - the apps just show "Not available"
+        return None
 
 
 def _version() -> str:

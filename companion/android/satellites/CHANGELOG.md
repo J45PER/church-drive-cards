@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 1.2.2
+
+- About page: separate App, Clive and Home Assistant OS versions; the signing certificate is copied by tapping it and is not shown; the build and repository are only in a Developer info card in Clive Admin.
+
 ## 1.2.1
 
 - No changes to this app; the version moves with the shared apps track.

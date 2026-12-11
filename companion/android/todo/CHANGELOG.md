@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 1.2.2
+
+- About page: separate App, Clive and Home Assistant OS versions; the signing certificate is copied by tapping it and is not shown; the build and repository are only in a Developer info card in Clive Admin.
+
 ## 1.2.1
 
 - The Bins card has a bold "Next collection" with its date, each bin as a coloured pill (type on the left, colour on the right), and the later days as pills with larger icon dots.

@@ -186,11 +186,11 @@ private fun AccountPage(vm: AdminModel, onClose: () -> Unit, onOpen: (String) ->
 @Composable
 private fun AboutPage(onBack: () -> Unit) {
     SidebarAboutPage(
-        appName = "Clive Admin",
-        versionLine = "Version ${BuildConfig.VERSION_NAME} (build ${BuildConfig.BUILD}) · ${BuildConfig.COMMIT}",
+        version = BuildConfig.VERSION_NAME,
+        houseApi = com.churchdrive.app.ui.LocalHaApi.current,
+        developerBuild = BuildConfig.BUILD,
         onBack = onBack,
         play = BuildConfig.PLAY,
         testBuildNote = "A test build: newer ones are on GitHub, under the admin-latest release",
-        logo = com.churchdrive.core.R.drawable.cd_logo_admin,
     )
 }
