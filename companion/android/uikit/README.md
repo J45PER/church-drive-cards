@@ -1,17 +1,19 @@
 # Church Drive UI kit (`:uikit`)
 
-The bars and presence logic every Church Drive screen shares, with no Material, Home Assistant types or JSON, so the Android app and the Entrance
-wall panel (J45PER/PanelElevateForClive) draw exactly the same thing.
+**Verbatim copies of the real app files**, so a second app (the Entrance wall panel, J45PER/PanelElevateForClive) draws exactly what the Church Drive
+apps draw. The originals are untouched and still used by `:core` and `:app`.
 
-- `BarSlider`: the slider bar (fill = level, white handle, label left, value right, optional `snap`).
-- `PresencePill` plus `Presence`, `presenceLine`, `presenceFraction`, `withLive`: the presence line and draining countdown.
+| Copied file | Original |
+|---|---|
+| `ui/BarSlider.kt`, `ui/Pending.kt`, `ui/HaApi.kt`, `ui/Theme.kt`, `ui/StateColors.kt`, `ui/UiKit.kt` | `core/src/main/java/com/churchdrive/app/ui/` |
+| `ha/Models.kt` | `core/src/main/java/com/churchdrive/app/ha/` |
+| `ui/Presence.kt` | `app/src/main/java/com/churchdrive/app/ui/` |
+| `PresenceTest.kt` | `app/src/test/java/com/churchdrive/app/` |
 
-Colours and sizes are parameters; each app maps its own theme onto them. Reading the house's `church_drive/presence` answer stays in each app.
+Same packages as the originals, so the code is identical and a later switch-over of the apps is a delete, not a rewrite. Because of that, **no module
+may depend on both `:core` and `:uikit`** (duplicate classes).
 
-Use from another project (JitPack builds it from a git tag, `uikitVersion` sets the version):
+To change a design: change the original in `:core`/`:app`, then re-copy the file here. Don't edit the copies.
 
-    implementation("com.github.J45PER:church-drive-cards:<tag>")   // JitPack: module path may need adjusting
-    // or publish `:uikit:publishReleasePublicationToMavenLocal` and use com.churchdrive:uikit:<version>
-
-Not yet used by `:app`: the app still has its own copies in `Presence.kt` and `core/.../BarSlider.kt`. Switching it over (and deleting those) is a
-separate step once this module has built green in CI.
+Use from another project: publish with `:uikit:publishReleasePublicationToMavenLocal` (`com.churchdrive:uikit:<uikitVersion>`) or build it from a git tag
+with JitPack.
