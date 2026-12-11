@@ -39,7 +39,7 @@ import com.churchdrive.app.ui.ToneCard
 import com.churchdrive.app.ui.SectionHeaderRow
 import com.churchdrive.app.ui.WashField
 import com.churchdrive.app.ui.addBinDay
-import com.churchdrive.app.ui.binColours
+import com.churchdrive.app.ui.binLabels
 import com.churchdrive.app.ui.binDayLabel
 import com.churchdrive.app.ui.binDaysFrom
 import com.churchdrive.app.ui.binKind
@@ -53,7 +53,7 @@ import java.time.LocalDate
 private fun BinChip(kind: BinKind, on: Boolean, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     Box(
         modifier.size(40.dp).clip(CircleShape).background(if (on) kind.tint else kind.tint.copy(alpha = 0.18f))
-            .let { if (onClick != null) it.clickable(onClickLabel = kind.name) { onClick() } else it },
+            .let { if (onClick != null) it.clickable(onClickLabel = kind.label) { onClick() } else it },
         contentAlignment = Alignment.Center,
     ) { CdIcon(if (kind.key == "food") "cd:food-caddy" else "cd:wheelie-bin", if (on) Color.White else Color.White.copy(alpha = 0.55f), 24.dp) }
 }
@@ -74,7 +74,7 @@ fun BinsCard(vm: TodoModel) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { first.bins.mapNotNull { binKind(it) }.forEach { BinChip(it, true) } }
                 Column(Modifier.weight(1f)) {
-                    Text(binColours(first.bins) + if (first.bins.size > 1) " bins" else " bin", color = ink, style = MaterialTheme.typography.titleMedium)
+                    Text(binLabels(first.bins), color = ink, style = MaterialTheme.typography.titleMedium)
                     Text(binDayLabel(first.date, today), color = soft, style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -147,7 +147,7 @@ fun BinsPage(vm: TodoModel) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text(binDayLabel(d.date, today), color = ink, style = MaterialTheme.typography.bodyLarge)
-                            Text(binColours(d.bins), color = soft, style = MaterialTheme.typography.bodySmall)
+                            Text(binLabels(d.bins), color = soft, style = MaterialTheme.typography.bodySmall)
                         }
                         d.bins.mapNotNull { binKind(it) }.forEach { BinChip(it, true) }
                     }

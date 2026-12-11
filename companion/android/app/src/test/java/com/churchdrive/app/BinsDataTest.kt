@@ -2,7 +2,7 @@ package com.churchdrive.app
 
 import com.churchdrive.app.ui.BinDay
 import com.churchdrive.app.ui.addBinDay
-import com.churchdrive.app.ui.binColours
+import com.churchdrive.app.ui.binLabels
 import com.churchdrive.app.ui.binDayLabel
 import com.churchdrive.app.ui.binDaysFrom
 import com.churchdrive.app.ui.hourLabel
@@ -62,10 +62,10 @@ class BinsDataTest {
 
     @Test
     fun theColoursReadAsPeopleSayThem() {
-        assertEquals("Black", binColours(listOf("general")))
-        assertEquals("Black and Burgundy", binColours(listOf("recycling", "general")))
-        assertEquals("Black, Burgundy and Green", binColours(listOf("general", "recycling", "garden")))
-        assertEquals("", binColours(emptyList()))
+        assertEquals("General Waste (Black)", binLabels(listOf("general")))
+        assertEquals("General Waste (Black) and Recycling Bin (Burgundy)", binLabels(listOf("recycling", "general")))
+        assertEquals("General Waste (Black), Recycling Bin (Burgundy) and Garden Waste (Green)", binLabels(listOf("general", "recycling", "garden")))
+        assertEquals("", binLabels(emptyList()))
     }
 
     @Test
