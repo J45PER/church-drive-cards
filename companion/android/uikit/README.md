@@ -5,10 +5,11 @@ apps draw. The originals are untouched and still used by `:core` and `:app`.
 
 | Copied file | Original |
 |---|---|
-| `ui/BarSlider.kt`, `ui/Pending.kt`, `ui/HaApi.kt`, `ui/Theme.kt`, `ui/StateColors.kt`, `ui/UiKit.kt`, `ui/CliveColours.kt` | `core/src/main/java/com/churchdrive/app/ui/` |
+| `ui/BarSlider.kt`, `ui/Pending.kt`, `ui/HaApi.kt`, `ui/Theme.kt`, `ui/StateColors.kt`, `ui/UiKit.kt`, `ui/CliveColours.kt`, `ui/LiveColours.kt`, `ui/SavedColours.kt` | `core/src/main/java/com/churchdrive/app/ui/` |
 | `ha/Models.kt`, `ha/Registry.kt` | `core/src/main/java/com/churchdrive/app/ha/` |
 | `ui/Presence.kt`, `ui/LightSettingsData.kt` | `app/src/main/java/com/churchdrive/app/ui/` |
 | `PresenceTest.kt` | `app/src/test/java/com/churchdrive/app/` |
+| `ui/BrandFont.kt` (excerpt: only `BrandFont`; `R` is this module's) and `res/font/*.ttf` (Instrument Sans) | `ui/BrandSplash.kt`, `core/src/main/res/font/` |
 
 Same packages as the originals, so the code is identical and a later switch-over of the apps is a delete, not a rewrite. Because of that, **no module
 may depend on both `:core` and `:uikit`** (duplicate classes).
