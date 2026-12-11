@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.churchdrive.app.ui.AppAlert
 import com.churchdrive.app.ui.BIN_KINDS
@@ -48,6 +49,8 @@ import com.churchdrive.app.ui.toggleBin
 import com.churchdrive.app.ui.toneColors
 import java.time.LocalDate
 
+private fun binIconName(kind: BinKind) = if (kind.key == "food") "cd:food-caddy" else "cd:wheelie-bin"
+
 /** A bin as a small round chip in its colour (dimmed when it is not going out). */
 @Composable
 private fun BinChip(kind: BinKind, on: Boolean, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
@@ -55,10 +58,10 @@ private fun BinChip(kind: BinKind, on: Boolean, modifier: Modifier = Modifier, o
         modifier.size(40.dp).clip(CircleShape).background(if (on) kind.tint else kind.tint.copy(alpha = 0.18f))
             .let { if (onClick != null) it.clickable(onClickLabel = kind.label) { onClick() } else it },
         contentAlignment = Alignment.Center,
-    ) { CdIcon(if (kind.key == "food") "cd:food-caddy" else "cd:wheelie-bin", if (on) Color.White else Color.White.copy(alpha = 0.55f), 24.dp) }
+    ) { CdIcon(binIconName(kind), if (on) Color.White else Color.White.copy(alpha = 0.55f), 24.dp) }
 }
 
-/** The Home card: which bins go out next, with the next few days beneath. Opens the Bins page. */
+/** The Cleaning card: which bins go out next, with the next few days beneath. Opens the Bins page. */
 @Composable
 fun BinsCard(vm: TodoModel) {
     val tone = toneColors(Tone.Blinds)
@@ -71,17 +74,23 @@ fun BinsCard(vm: TodoModel) {
         if (first == null) {
             Text(if (schedule == null) "Loading the bin days…" else "Set up your bin days from a photo of the council's calendar.", color = ink, style = MaterialTheme.typography.bodyMedium)
         } else {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { first.bins.mapNotNull { binKind(it) }.forEach { BinChip(it, true) } }
-                Column(Modifier.weight(1f)) {
-                    Text(binLabels(first.bins), color = ink, style = MaterialTheme.typography.titleMedium)
-                    Text(binDayLabel(first.date, today), color = soft, style = MaterialTheme.typography.bodySmall)
+            Text("Next collection", color = ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(binDayLabel(first.date, today), color = soft, style = MaterialTheme.typography.bodyMedium)
+            first.bins.mapNotNull { binKind(it) }.forEach { k ->
+                Row(
+                    Modifier.fillMaxWidth().background(k.tint, CircleShape).padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    CdIcon(binIconName(k), Color.White, 26.dp)
+                    Text(k.label, color = Color.White, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text(k.colour, color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium)
                 }
             }
+            if (next.size > 1) Text("After that", color = ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             next.drop(1).take(2).forEach { d ->
-                Row(Modifier.fillMaxWidth().background(tone.accent.copy(alpha = 0.12f), RoundedCornerShape(18.dp)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().background(tone.accent.copy(alpha = 0.12f), CircleShape).padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(binDayLabel(d.date, today), color = ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { d.bins.mapNotNull { binKind(it) }.forEach { k -> Box(Modifier.size(14.dp).clip(CircleShape).background(k.tint)) } }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { d.bins.mapNotNull { binKind(it) }.forEach { k -> Box(Modifier.size(32.dp).clip(CircleShape).background(k.tint), contentAlignment = Alignment.Center) { CdIcon(binIconName(k), Color.White, 18.dp) } } }
                 }
             }
         }

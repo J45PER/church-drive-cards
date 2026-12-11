@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 1.2.1
+
+- The Bins card has a bold "Next collection" with its date, each bin as a coloured pill (type on the left, colour on the right), and the later days as pills with larger icon dots.
+
 ## 1.2.0
 
 - A notice (that you can close) if this app and the house's Home Assistant versions are too far apart.

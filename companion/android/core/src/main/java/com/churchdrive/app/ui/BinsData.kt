@@ -14,7 +14,7 @@ data class BinKind(val key: String, val name: String, val label: String, val col
 
 /** The four bins, in the order they are listed everywhere. */
 val BIN_KINDS = listOf(
-    BinKind("general", "General", "General Waste", "Black", Color(0xFF37474F)),
+    BinKind("general", "General", "General Waste", "Black", Color(0xFF546E7A)),
     BinKind("recycling", "Recycling", "Recycling Bin", "Burgundy", Color(0xFF8E2C48)),
     BinKind("garden", "Garden", "Garden Waste", "Green", Color(0xFF43A047)),
     BinKind("food", "Food caddy", "Food Caddy", "Brown", Color(0xFF8D6E63)),
