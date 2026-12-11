@@ -53,4 +53,16 @@ class PanelsDataTest {
         assertEquals("Entrance panel", PanelsData.nameFor("entrance"))
         assertEquals("Front door panel", PanelsData.nameFor("front_door"))
     }
+
+    @Test fun saysWhyTheHouseRefused() {
+        assertEquals(true, PanelsData.errorText("unauthorized").contains("administrator"))
+        assertEquals(true, PanelsData.errorText("not_ready").contains("aren't running"))
+        assertEquals(true, PanelsData.errorText("no_line").contains("Can't reach"))
+        assertEquals(true, PanelsData.errorText("no_answer").contains("Can't reach"))
+        assertEquals(true, PanelsData.errorText("unknown_command").contains("0.223.0"))
+        assertEquals(false, PanelsData.errorText("unknown_command").contains("0.222"))
+        // A code that isn't known is named, so a fault can be reported.
+        assertEquals(true, PanelsData.errorText("weird").contains("weird"))
+        assertEquals("That didn't work. Try again.", PanelsData.errorText(null))
+    }
 }

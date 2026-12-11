@@ -14,6 +14,7 @@ import com.churchdrive.app.ha.ConnectionState
 import com.churchdrive.app.ha.HaAuth
 import com.churchdrive.app.ha.HaClient
 import com.churchdrive.app.ha.asApi
+import com.churchdrive.app.ui.ask
 import com.churchdrive.app.ha.LoginStep
 import com.churchdrive.app.ha.data
 import kotlinx.coroutines.Dispatchers
@@ -330,7 +331,7 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
         data object Idle : PairStep
         data class Scanned(val code: PairCode) : PairStep
         data class Working(val message: String) : PairStep
-        data class Done(val slug: String?, val note: String?) : PairStep
+        data class Done(val slug: String?, val note: String?, val what: String = "satellite") : PairStep
         data class Failed(val message: String) : PairStep
     }
 
@@ -341,6 +342,21 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
 
     fun pairScanned(code: PairCode) { pairStep = PairStep.Scanned(code) }
     fun pairReset() { pairStep = PairStep.Idle }
+
+    /** A wall panel's QR code: add the panel if the house doesn't know it yet, then pair it with the code it shows. No Wi-Fi to send. */
+    fun pairPanel(code: PairCode) {
+        pairStep = PairStep.Working("Pairing ${com.churchdrive.app.ui.PanelsData.nameFor(code.device)}…")
+        viewModelScope.launch {
+            val known = com.churchdrive.app.ui.PanelsData.parse(api.ask("church_drive/panel/list", org.json.JSONObject()))
+            if (known == null) { pairStep = PairStep.Failed(com.churchdrive.app.ui.PanelsData.errorText(api.lastErrorCode)); return@launch }
+            if (known.none { it.id == code.device }) {
+                val added = api.ask("church_drive/panel/add", org.json.JSONObject().put("panel", code.device).put("name", com.churchdrive.app.ui.PanelsData.nameFor(code.device)))
+                if (added == null && api.lastErrorCode != "exists") { pairStep = PairStep.Failed(com.churchdrive.app.ui.PanelsData.errorText(api.lastErrorCode)); return@launch }
+            }
+            val paired = api.ask("church_drive/panel/pair", org.json.JSONObject().put("panel", code.device).put("code", code.code))
+            pairStep = if (paired != null) PairStep.Done(null, "Manage it on the Panels tab.", "panel") else PairStep.Failed(com.churchdrive.app.ui.PanelsData.errorText(api.lastErrorCode))
+        }
+    }
 
     fun pair(code: PairCode, ssid: String, password: String, key: String) {
         settings.wifiName = ssid.trim()

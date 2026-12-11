@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 1.5.2
+
+- No change (version moves with the apps).
+
 ## 1.5.1
 
 - Bins: the black bin is a soft black (it was a pale blue-grey that nearly disappeared on the card).

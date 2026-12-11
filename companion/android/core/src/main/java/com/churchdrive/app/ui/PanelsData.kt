@@ -39,7 +39,7 @@ object PanelsData {
         else -> "Paired and connected · ${stateWord(p.state)}"
     }
 
-    /** What to tell the person for the error code Home Assistant gave (its `lastErrorCode`). */
+    /** What to tell the person for the error code Home Assistant gave (its `lastErrorCode`). The last line names the code so a fault can be reported. */
     fun errorText(code: String?): String = when (code) {
         "wrong" -> "That is not the code on the panel."
         "expired" -> "That code ran out. The panel now shows a new one."
@@ -47,7 +47,11 @@ object PanelsData {
         "exists" -> "There is already a panel with that name."
         "bad_id" -> "Use letters and digits for the name."
         "unknown_panel" -> "That panel is no longer there."
-        "unknown_command" -> "This house needs the 0.222.0 update first."
-        else -> "That didn't work. Try again."
+        "unknown_command" -> "This house doesn't have wall panel support yet. Update Church Drive in Home Assistant (0.223.0 or later) and restart it."
+        "unauthorized" -> "Only an administrator can manage panels. Sign in to Home Assistant as one."
+        "not_ready" -> "The wall panels aren't running in Home Assistant. Restart it, and check its log for Church Drive errors."
+        "no_line", "no_answer" -> "Can't reach the house right now. Check the connection and try again."
+        null, "" -> "That didn't work. Try again."
+        else -> "That didn't work. Home Assistant said: $code."
     }
 }
