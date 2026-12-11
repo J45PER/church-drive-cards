@@ -14,10 +14,10 @@ from typing import Any
 
 # The bins in the order they are listed everywhere. `colour` is the council's colour, `hex` the tint the apps draw it in.
 BINS: list[dict[str, str]] = [
-    {"key": "general", "name": "General", "colour": "Black", "hex": "#37474F"},
-    {"key": "recycling", "name": "Recycling", "colour": "Burgundy", "hex": "#8E2C48"},
-    {"key": "garden", "name": "Garden", "colour": "Green", "hex": "#43A047"},
-    {"key": "food", "name": "Food caddy", "colour": "Brown", "hex": "#8D6E63"},
+    {"key": "general", "name": "General", "label": "General Waste", "colour": "Black", "hex": "#37474F"},
+    {"key": "recycling", "name": "Recycling", "label": "Recycling Bin", "colour": "Burgundy", "hex": "#8E2C48"},
+    {"key": "garden", "name": "Garden", "label": "Garden Waste", "colour": "Green", "hex": "#43A047"},
+    {"key": "food", "name": "Food caddy", "label": "Food Caddy", "colour": "Brown", "hex": "#8D6E63"},
 ]
 KEYS = [b["key"] for b in BINS]
 
@@ -85,9 +85,9 @@ def bins_on(collections: list[dict[str, Any]], day: date) -> list[str]:
 
 
 def names(keys: list[str]) -> str:
-    """"Black", "Black and Burgundy", "Black, Burgundy and Green": the colours, as people say them."""
-    colours = [b["colour"] for b in BINS if b["key"] in keys]
-    return ", ".join(colours[:-1]) + (" and " if len(colours) > 1 else "") + colours[-1] if colours else ""
+    """"General Waste (Black)", "General Waste (Black) and Food Caddy (Brown)": what goes out, by type with the colour beside it."""
+    labels = [f"{b['label']} ({b['colour']})" for b in BINS if b["key"] in keys]
+    return ", ".join(labels[:-1]) + (" and " if len(labels) > 1 else "") + labels[-1] if labels else ""
 
 
 def reminder(collections: list[dict[str, Any]], today: date) -> tuple[str, str] | None:
@@ -96,7 +96,7 @@ def reminder(collections: list[dict[str, Any]], today: date) -> tuple[str, str] 
     if not keys:
         return None
     many = len(keys) > 1
-    return "Bins out tomorrow", f"{names(keys)} {'bins go' if many else 'bin goes'} out tomorrow."
+    return "Collection tomorrow", f"{names(keys)} {'go' if many else 'goes'} out tomorrow."
 
 
 def due_reminder(collections: list[dict[str, Any]], today: date, last: str) -> tuple[str, str] | None:

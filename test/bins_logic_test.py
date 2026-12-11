@@ -64,11 +64,11 @@ class Cleaning(unittest.TestCase):
 class Reminder(unittest.TestCase):
     SCHEDULE = [{"date": "2026-12-17", "bins": ["general", "recycling"]}, {"date": "2026-12-24", "bins": ["garden"]}]
 
-    def test_the_evening_before_names_the_colours(self):
-        self.assertEqual(bl.reminder(self.SCHEDULE, date(2026, 12, 16)), ("Bins out tomorrow", "Black and Burgundy bins go out tomorrow."))
+    def test_the_evening_before_names_the_types(self):
+        self.assertEqual(bl.reminder(self.SCHEDULE, date(2026, 12, 16)), ("Collection tomorrow", "General Waste (Black) and Recycling Bin (Burgundy) go out tomorrow."))
 
     def test_one_bin_reads_as_one(self):
-        self.assertEqual(bl.reminder(self.SCHEDULE, date(2026, 12, 23))[1], "Green bin goes out tomorrow.")
+        self.assertEqual(bl.reminder(self.SCHEDULE, date(2026, 12, 23))[1], "Garden Waste (Green) goes out tomorrow.")
 
     def test_nothing_when_no_bins_go_out_tomorrow(self):
         self.assertIsNone(bl.reminder(self.SCHEDULE, date(2026, 12, 18)))
