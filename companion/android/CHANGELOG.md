@@ -24,13 +24,13 @@ with the APK, so there is a record of what shipped. Newest first.
 
 - Bins are on the Cleaning tab in Blinds sky blue, with new wheelie bin and food caddy icons; the Cleaning tab shows the sparkles and Chores is now "Cleaning Tasks" with the broom.
 
-## 0.226.0
-
-- No change to this app (shared code).
-
 ## 1.0.0
 
 - Version 1.0: feature complete. The apps now have their own version, separate from Home Assistant's. No change to how this app works.
+
+## 0.226.0
+
+- No change to this app (shared code).
 
 ## 0.225.0
 
