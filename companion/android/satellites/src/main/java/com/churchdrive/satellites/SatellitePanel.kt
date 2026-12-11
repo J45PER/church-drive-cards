@@ -77,7 +77,7 @@ fun SatellitePanel(panel: String?, onPanel: (String?) -> Unit, vm: SatelliteMode
     SidebarHost(panel, onPanel, acrylic, bottomInset) { which ->
         when (which) {
             "settings" -> SettingsPage(vm) { onPanel(sidebarParent(which)) }
-            "about" -> AboutPage { onPanel(sidebarParent(which)) }
+            "about" -> AboutPage(vm) { onPanel(sidebarParent(which)) }
             else -> AccountPage(vm, onClose = { onPanel(null) }, onOpen = onPanel)
         }
     }
@@ -118,13 +118,12 @@ private fun SettingsPage(vm: SatelliteModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun AboutPage(onBack: () -> Unit) {
+private fun AboutPage(vm: SatelliteModel, onBack: () -> Unit) {
     SidebarAboutPage(
-        appName = "Church Drive Satellites",
-        versionLine = "Version ${BuildConfig.VERSION_NAME} (build ${BuildConfig.BUILD}) · ${BuildConfig.COMMIT}",
+        version = BuildConfig.VERSION_NAME,
+        houseApi = vm.api,
         onBack = onBack,
         play = BuildConfig.PLAY,
         testBuildNote = "A test build: newer ones are on GitHub, under the satellites-latest release",
-        logo = com.churchdrive.core.R.drawable.cd_logo_satellites,
     )
 }

@@ -4,6 +4,13 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
+import org.json.JSONObject
+import com.churchdrive.app.Compat
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,23 +67,24 @@ fun PanelSwitchRow(
 }
 
 /**
- * The About page, the same in every app: the app's name and version, how it is updated, and (when [showCertificate]) the key this copy is
- * signed with, to be copied. With [onCheckUpdate] the app can check for a newer build itself (then [apkUrl] is where it is downloaded from);
- * without it the row only says how updates arrive. [play] is true for the Google Play build, which Play keeps up to date. [logo] is the
- * app's own logo (a core drawable), drawn like the other rows' icons.
+ * The About page, the same in every app: the app's [version], the Clive version (Church Drive in Home Assistant) and the Home Assistant OS version
+ * as the house reports them (asked of [houseApi] when it is given), how the app is updated, and (when [showCertificate]) the key this copy is signed
+ * with, which is never shown, only copied by tapping its row. [developerBuild] (the Clive Admin app only) adds a Developer info card with the build.
+ * With [onCheckUpdate] the app can check for a newer build itself (then [apkUrl] is where it is downloaded from); without it the row only says how
+ * updates arrive. [play] is true for the Google Play build, which Play keeps up to date.
  */
 @Composable
 fun SidebarAboutPage(
-    appName: String,
-    versionLine: String,
+    version: String,
     onBack: () -> Unit,
     play: Boolean,
     testBuildNote: String,
-    logo: Int,
+    houseApi: HaApi? = null,
     updateAvailable: Boolean = false,
     onCheckUpdate: (((Boolean) -> Unit) -> Unit)? = null,
     apkUrl: String? = null,
     showCertificate: Boolean = true,
+    developerBuild: String? = null,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -84,11 +92,26 @@ fun SidebarAboutPage(
     var copied by remember { mutableStateOf(false) }
     val available = updateAvailable || status == "available"
     // The key this installed copy is signed with. On the Google Play version that is Play's own key, which the Church Drive app has to be told
-    // about before it will share its sign-in (TrustedApps.CERTS), so it is shown here to be copied.
+    // about before it will share its sign-in (TrustedApps.CERTS), so it can be copied from here (never shown).
     val certs = remember { TrustedApps.ownCerts(context) }
+    // What the house says about itself: null until it answers (then "Checking…"), or for good when it doesn't ("Not available").
+    var house by remember { mutableStateOf<JSONObject?>(null) }
+    var houseDone by remember { mutableStateOf(houseApi == null) }
+    LaunchedEffect(houseApi) {
+        if (houseApi == null) return@LaunchedEffect
+        house = houseApi.ask(Compat.COMMAND, JSONObject()) as? JSONObject
+        houseDone = true
+    }
+    fun houseValue(key: String): String = house?.optString(key)?.takeIf { it.isNotBlank() } ?: if (houseDone) "Not available" else "Checking…"
+    val rowIcon = LocalContentColor.current
     SidebarSubPage("About", onBack) {
+        PanelLabel("Versions")
         PanelCard {
-            PanelRow(CdVectors.Info, appName, versionLine, leading = { Icon(painterResource(logo), contentDescription = null) })
+            PanelRow(CdVectors.Info, "App version", version, leading = { CdIcon("cd:device-phone", rowIcon, 24.dp) })
+            PanelRow(CdVectors.Info, "Clive version", houseValue("integration"), leading = { CdIcon("cd:home", rowIcon, 24.dp) })
+            PanelRow(CdVectors.Info, "Home Assistant OS version", houseValue("os"), leading = { CdIcon("si:homeassistant", rowIcon, 24.dp) })
+        }
+        PanelCard {
             if (onCheckUpdate != null) {
                 PanelRow(
                     CdVectors.SystemUpdate, "Check for updates",
@@ -127,11 +150,24 @@ fun SidebarAboutPage(
                 certs.forEach { c ->
                     PanelRow(
                         CdVectors.ShieldOutline, "Signing certificate (SHA-256)",
-                        if (copied) "Copied" else "$c\nTap to copy. The Church Drive app needs this to share its sign-in with this app.",
+                        if (copied) "Copied" else "Tap to copy. The Church Drive app needs this to share its sign-in with this app.",
                         onClick = { clipboard.setText(AnnotatedString(c)); copied = true },
                     )
                 }
             }
         }
+        if (developerBuild != null) {
+            PanelLabel("Developer info")
+            PanelCard { PanelRow(CdVectors.Info, "Build", developerBuild) }
+        }
     }
+}
+
+/** A small heading over a card on a panel page. */
+@Composable
+private fun PanelLabel(text: String) {
+    Text(
+        text.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 6.dp, top = 4.dp),
+    )
 }

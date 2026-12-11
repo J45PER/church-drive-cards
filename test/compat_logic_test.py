@@ -19,6 +19,12 @@ class CompatReplyTest(unittest.TestCase):
         for bad in (None, "", "nope", "[]", '{"min_apps": "x"}', '{}', '{"min_apps": 5}'):
             self.assertIsNone(m.reply("1.0.0", bad)["min_apps"], bad)
 
+    def test_the_os_version_is_passed_on_only_when_it_looks_like_one(self):
+        self.assertEqual(m.reply("1.0.0", "{}", "18.4")["os"], "18.4")
+        self.assertNotIn("os", m.reply("1.0.0", "{}"))
+        for bad in (None, "", 18.4, "x" * 40, "18 4", "<b>"):
+            self.assertNotIn("os", m.reply("1.0.0", "{}", bad), bad)
+
     def test_a_bad_integration_version_is_left_out(self):
         self.assertIsNone(m.reply("dev", "{}")["integration"])
 

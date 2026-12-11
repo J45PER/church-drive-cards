@@ -148,15 +148,14 @@ private fun SettingsPage(vm: TodoModel, onClose: () -> Unit, onBack: () -> Unit)
 @Composable
 private fun AboutPage(vm: TodoModel, onBack: () -> Unit) {
     SidebarAboutPage(
-        appName = "Church Drive To-Do",
-        versionLine = "Version ${BuildConfig.VERSION_NAME} (build ${BuildConfig.BUILD}) · ${BuildConfig.COMMIT}",
+        version = BuildConfig.VERSION_NAME,
+        houseApi = vm.api,
         onBack = onBack,
         play = BuildConfig.PLAY,
         testBuildNote = "",
         updateAvailable = vm.updateAvailable,
         onCheckUpdate = { then -> vm.checkForUpdate(then) },
         apkUrl = UpdateCheck.TODO_APK_URL,
-        logo = com.churchdrive.core.R.drawable.cd_logo_todo,
         showCertificate = false,
     )
 }

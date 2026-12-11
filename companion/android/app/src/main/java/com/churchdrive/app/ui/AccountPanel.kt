@@ -383,12 +383,11 @@ private val CliveMic: @Composable () -> Unit = { Icon(painterResource(com.church
 @Composable
 private fun AboutPage(settings: AccountSettings, updateAvailable: Boolean, isAdmin: Boolean, onBack: () -> Unit) {
     SidebarAboutPage(
-        appName = "Church Drive",
-        versionLine = "Version ${BuildConfig.VERSION_NAME} (build ${BuildConfig.BUILD}) · ${BuildConfig.COMMIT}",
+        version = BuildConfig.VERSION_NAME,
+        houseApi = LocalHaApi.current,
         onBack = onBack,
         play = BuildConfig.PLAY,
         testBuildNote = "",
-        logo = com.churchdrive.core.R.drawable.cd_logo_church_drive,
         updateAvailable = updateAvailable,
         onCheckUpdate = settings.onCheckUpdate,
         apkUrl = UpdateCheck.APK_URL,
