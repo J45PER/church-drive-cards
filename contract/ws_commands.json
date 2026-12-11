@@ -270,6 +270,10 @@
   "optional": [],
   "required": []
  },
+ "church_drive/design": {
+  "optional": [],
+  "required": []
+ },
  "church_drive/heating_guard": {
   "optional": [],
   "required": []
