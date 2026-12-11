@@ -162,8 +162,28 @@ object ClockCards {
         return listOf(f.optString("repeat").takeIf { alarm && it.isNotBlank() }, when_, f.optString("where")).filterNotNull().filter { it.isNotBlank() }.joinToString(" · ")
     }
 
+    /** Where a card's timer or alarm has got to: still going, gone off, or cancelled (it is no longer on this phone before its time). */
+    enum class Phase { Running, Done, Cancelled }
+
+    /**
+     * [live] is the same item as this phone has it now (null when it is gone). A timer follows it (a minute added moves its end); an alarm that has gone off is
+     * Done even though a repeating one is already set for its next time. Returns the phase and when it rings.
+     */
+    fun phase(mode: String, cardAt: Long, live: ClockRinger.Armed?, now: Long): Pair<Phase, Long> {
+        val at = if (mode == "alarm") cardAt else (live?.at ?: cardAt)
+        return when {
+            now >= at -> Phase.Done to at
+            live == null -> Phase.Cancelled to at
+            else -> Phase.Running to at
+        }
+    }
+
     /** What the card says it is once it has gone off: "Timer finished", "Weekday alarm rang". */
     fun doneTitle(f: JSONObject): String = if (f.optString("mode") == "alarm") "${f.optString("title")} rang" else "${f.optString("title")} finished"
+
+    /** "Pasta timer cancelled"; its line under says when it was due: "Was due 17:42 · This phone". */
+    fun cancelledTitle(f: JSONObject): String = "${f.optString("title")} cancelled"
+    fun cancelledDetail(f: JSONObject): String = listOf("Was due ${f.optString("clock")}", f.optString("where")).filter { it.isNotBlank() }.joinToString(" · ")
 }
 
 /** The time now, redrawn as it passes: every second while a timer is counting down, every half minute for an alarm, and stopping once [until] has gone by. */
@@ -229,22 +249,31 @@ fun ClockCardBody(card: AssistantCard, ink: Color, soft: Color) {
 @Composable
 private fun ClockSingleBody(f: JSONObject, ink: Color, soft: Color) {
     val timer = f.optString("mode") != "alarm"
-    val at = f.optLong("at")
-    val now = rememberClockNow(at, everySecond = timer)
-    val done = now >= at
+    // What this phone has now: cancelling it from Home, the Coming up list or by asking changes this card, and a minute added to a timer moves its end.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val version = ClockRinger.version
+    val id = f.optString("id")
+    val live = androidx.compose.runtime.remember(version, id) { ClockRinger.local(context).firstOrNull { it.id == id } }
+    val cardAt = f.optLong("at")
+    val until = if (timer) (live?.at ?: cardAt) else cardAt
+    val now = rememberClockNow(until, everySecond = timer)
+    val (phase, at) = ClockCards.phase(f.optString("mode"), cardAt, live, now)
+    val done = phase == ClockCards.Phase.Done
+    val cancelled = phase == ClockCards.Phase.Cancelled
+    val duration = if (timer && live != null) live.duration else f.optInt("duration")
     val tone = toneColors(if (timer) TIMER_TONE else ALARM_TONE)
     Text(
-        when { done -> "Done"; timer -> ClockCards.left(at - now); else -> f.optString("clock") },
+        when { cancelled -> "Cancelled"; done -> "Done"; timer -> ClockCards.left(at - now); else -> f.optString("clock") },
         style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = ink, textAlign = TextAlign.Center,
     )
-    if (timer && !done && f.optInt("duration") > 0) {
-        val p = ((at - now).toFloat() / (f.optInt("duration") * 1000f)).coerceIn(0f, 1f)
+    if (timer && phase == ClockCards.Phase.Running && duration > 0) {
+        val p = ((at - now).toFloat() / (duration * 1000f)).coerceIn(0f, 1f)
         Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f))) {
             Box(Modifier.fillMaxWidth(p).height(4.dp).clip(CircleShape).background(tone.accent))
         }
     }
-    Text(if (done) ClockCards.doneTitle(f) else f.optString("title"), style = MaterialTheme.typography.titleMedium, color = ink, textAlign = TextAlign.Center)
-    Text(ClockCards.detail(f, done), style = MaterialTheme.typography.bodySmall, color = soft, textAlign = TextAlign.Center)
+    Text(when { cancelled -> ClockCards.cancelledTitle(f); done -> ClockCards.doneTitle(f); else -> f.optString("title") }, style = MaterialTheme.typography.titleMedium, color = ink, textAlign = TextAlign.Center)
+    Text(if (cancelled) ClockCards.cancelledDetail(f) else ClockCards.detail(f, done), style = MaterialTheme.typography.bodySmall, color = soft, textAlign = TextAlign.Center)
 }
 
 @Composable
@@ -252,14 +281,18 @@ private fun ClockListBody(f: JSONObject, ink: Color, soft: Color) {
     val rows = f.optJSONArray("rows") ?: return
     val items = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
     val shown = items.take(6)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val version = ClockRinger.version
+    val liveById = androidx.compose.runtime.remember(version) { ClockRinger.local(context).associateBy { it.id } }
     // One tick for every timer in the list; it stops when the last has gone.
-    val now = rememberClockNow(items.filter { it.optString("mode") == "timer" }.maxOfOrNull { it.optLong("at") } ?: 0L, everySecond = true)
+    val now = rememberClockNow(items.filter { it.optString("mode") == "timer" }.maxOfOrNull { liveById[it.optString("id")]?.at ?: it.optLong("at") } ?: 0L, everySecond = true)
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         for (r in shown) {
             val timer = r.optString("mode") == "timer"
             val tone = toneColors(if (timer) TIMER_TONE else ALARM_TONE)
-            val at = r.optLong("at")
-            val done = timer && now >= at
+            val (phase, at) = ClockCards.phase(r.optString("mode"), r.optLong("at"), liveById[r.optString("id")], now)
+            val done = timer && phase == ClockCards.Phase.Done
+            val cancelled = phase == ClockCards.Phase.Cancelled
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(38.dp).clip(CircleShape).background(tone.accent.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
                     HaIcon(if (timer) "cd:clock" else "cd:clock-alert", CdVectors.Info, tone.accent, 22.dp)
@@ -272,7 +305,7 @@ private fun ClockListBody(f: JSONObject, ink: Color, soft: Color) {
                     )
                 }
                 Text(
-                    if (timer) (if (done) "Done" else ClockCards.left(at - now)) else r.optString("clock"),
+                    when { cancelled -> "Cancelled"; timer -> if (done) "Done" else ClockCards.left(at - now); phase == ClockCards.Phase.Done -> "Done"; else -> r.optString("clock") },
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = ink, maxLines = 1,
                 )
             }
