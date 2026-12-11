@@ -2,6 +2,7 @@ package com.churchdrive.app.ui
 
 // AN EXCERPT of the app (not a whole-file copy), kept as close to verbatim as possible so the Entrance panel draws the app's own light pill:
 //  - LightPill, SECURITY_*, securityLabelled, brightnessPct, COLOUR_MODES: from app/src/main/java/com/churchdrive/app/ui/Lights.kt
+//  - EntityState.list: from core/src/main/java/com/churchdrive/app/ui/ManagerMore.kt
 //  - colourSource, isSegmentGroup: from app/src/main/java/com/churchdrive/app/ui/LightSettings.kt
 // Removed on purpose (the panel has no light settings page): the `scenes` parameter, press-and-hold to open LightSettings and its LightHoldHint.
 //  - the two HaIcon calls became the `icon` parameter: HaIcon needs the app's whole icon set (7.5 MB of assets, CdCommon, MdiAll, SimpleIcons), which the panel does not carry.
@@ -206,3 +207,9 @@ internal fun colourSource(light: EntityState?, entities: Map<String, EntityState
 
 /** A group made of a ring's segments (Govee's backlight): one light with a colour per piece, so it is edited as one light. */
 internal fun isSegmentGroup(light: EntityState): Boolean = light.lightMembers().let { m -> m.size > 1 && m.all { "_segment_" in it } }
+
+/** A list attribute such as `preset_modes`, as text. */
+fun EntityState.list(key: String): List<String> {
+    val a = attributes.optJSONArray(key) ?: return emptyList()
+    return (0 until a.length()).filter { !a.isNull(it) }.map { a.optString(it) }.filter { it.isNotBlank() }
+}
