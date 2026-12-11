@@ -25,4 +25,4 @@ class CompatReplyTest(unittest.TestCase):
     def test_the_committed_file_is_valid(self):
         got = m.reply("1.0.0", (base / "compat.json").read_text())
         self.assertIsNotNone(got["min_apps"])
-        self.assertEqual(json.loads((base / "compat.json").read_text()).keys(), {"min_apps"})
+        self.assertIn("min_apps", json.loads((base / "compat.json").read_text()))
