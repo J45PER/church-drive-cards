@@ -935,6 +935,10 @@
   "optional": [],
   "required": []
  },
+ "church_drive/tracks": {
+  "optional": [],
+  "required": []
+ },
  "church_drive/upcoming": {
   "optional": [
    "days"

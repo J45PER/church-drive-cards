@@ -80,7 +80,6 @@ from .purifier_schedule import PurifierSchedule
 from .house_check import HouseCheck
 from .confirmed_off import ConfirmedOff
 from .tasks_recheck_logic import SETTLE_S as TASKS_RECHECK_SETTLE_S, should_run as tasks_recheck_should_run
-from .app_nudge_logic import min_apps_version, newest_apps_version
 from .const import (
     CONF_ASSISTANT_NAME,
     DEFAULT_ASSISTANT_NAME,
@@ -197,6 +196,7 @@ from .const import (
     WS_PANEL_SPOKEN,
     WS_PIN_KEY,
     WS_COMPAT,
+    WS_TRACKS,
     SERVICE_PANEL_ADD,
     SERVICE_PANEL_PAIR,
     SERVICE_PANEL_RESET,
@@ -265,6 +265,7 @@ from .const import (
 )
 from .events import URL as EVENTS_URL, CameraEvents, EventFileView
 from .maps import GoogleTiles, MapTileView
+from .tracks import TracksView, async_tracks
 from .health import DeviceHealth
 from .hue import async_light_abilities, async_sync
 from .hybrid import Hybrids
@@ -460,17 +461,6 @@ def _layouts(hass: HomeAssistant) -> Layouts:
     return hass.data[DOMAIN]["layouts"]
 
 
-def _apps_track() -> dict[str, str | None]:
-    """{"newest": ..., "min": ...} for the apps track, read from the two files shipped with the integration (run in a worker thread)."""
-    out: dict[str, str | None] = {"newest": None, "min": None}
-    for key, name, read in (("newest", "tracks.json", newest_apps_version), ("min", "compat.json", min_apps_version)):
-        try:
-            out[key] = read((Path(__file__).parent / name).read_text())
-        except OSError:
-            pass
-    return out
-
-
 def _people(hass: HomeAssistant) -> People | None:
     return hass.data.get(DOMAIN, {}).get("people")
 
@@ -484,7 +474,8 @@ async def ws_people(hass: HomeAssistant, connection: websocket_api.ActiveConnect
         connection.send_error(msg["id"], "not_ready", "People and notifications aren't running")
         return
     # The apps track: the newest version there is and the oldest the house still talks to (tracks.json, compat.json). Either is null when unreadable.
-    apps = await hass.async_add_executor_job(_apps_track)
+    apps_list = ((await async_tracks(hass)).get("tracks") or {}).get("apps") or {}
+    apps = {"newest": apps_list.get("latest"), "min": apps_list.get("min")}
     connection.send_result(
         msg["id"], {
             "apps": apps,
@@ -2834,6 +2825,13 @@ def _panels_or_error(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     return manager
 
 
+@websocket_api.websocket_command({vol.Required("type"): WS_TRACKS})
+@websocket_api.async_response
+async def ws_tracks(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The update list: the newest and the oldest-supported apps version, and where to get it (any signed-in user; docs/RELEASE-TRACKS.md)."""
+    connection.send_result(msg["id"], await async_tracks(hass))
+
+
 @websocket_api.websocket_command({vol.Required("type"): WS_COMPAT})
 @websocket_api.async_response
 async def ws_compat(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -3045,7 +3043,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_shopping_split, ws_shopping_found, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
-            ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat,
+            ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks,
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_alarm_tests, ws_alarm_tests_set,
         ):
             websocket_api.async_register_command(hass, command)
@@ -3505,6 +3503,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Google map tiles through Home Assistant (maps.py), with a Map Tiles key.
     key = (entry.options.get(CONF_MAPS_TILES_KEY) or "").strip()
     data["tiles"] = GoogleTiles(hass, key) if key else None
+    if "tracks_view" not in data:
+        hass.http.register_view(TracksView())
+        data["tracks_view"] = True
     if "tiles_view" not in data:
         hass.http.register_view(MapTileView(hass))
         data["tiles_view"] = True

@@ -33,7 +33,6 @@ can follow every list without naming them.
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 from datetime import timedelta
 from typing import Any
 
@@ -47,7 +46,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, location, slugify
 
 from .access_logic import visible_map
-from .app_nudge_logic import newest_apps_version, oldest_running, should_nudge
+from .app_nudge_logic import oldest_running, should_nudge
+from .tracks import async_tracks
 from .notice_log import NoticeLog
 from .phone_logic import OWN_APP_IDS, leftover_entries, location_trackers
 from .kinds import ARRIVALS, JOB_KINDS, KINDS, arrival_kind
@@ -180,13 +180,8 @@ class People:
     async def _async_nudge_app_updates(self, _now: Any = None) -> None:
         """Hourly: tell anyone whose Church Drive app is older than the house's version to update it (once per version,
         again after a few days if they haven't, and only in the day). The apps have their own version track: the newest
-        is the one in tracks.json, shipped with the integration (so it moves with each integration release)."""
-        try:
-            text = await self.hass.async_add_executor_job(Path(__file__).with_name("tracks.json").read_text)
-        except OSError as err:
-            _LOGGER.debug("Couldn't read tracks.json: %s", err)
-            return
-        newest = newest_apps_version(text)
+        is the one in the update list (tracks.py: the newest `apps-v` release, with tracks.json shipped with the integration as the floor)."""
+        newest = ((await async_tracks(self.hass)).get("tracks") or {}).get("apps", {}).get("latest")
         if newest is None:
             return
         now = dt_util.now()
