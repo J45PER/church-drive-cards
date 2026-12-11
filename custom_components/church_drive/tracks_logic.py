@@ -59,5 +59,9 @@ def build(tracks_text: Any, compat_text: Any, github_latest: Any = None) -> dict
                 "min": _text(_key(compat_text, "min_apps")),
                 "url": f"https://github.com/{REPO}/releases/tag/apps-v{latest_text}" if latest_text else None,
             },
+            # The panel app and the satellite devices have their own releases elsewhere; until the house reads them `latest` and `url` are null.
+            # `min` is compat.json's min_panels / min_devices, null (nothing is too old) until one is set.
+            "panels": {"latest": None, "min": _text(_key(compat_text, "min_panels")), "url": None},
+            "devices": {"latest": None, "min": _text(_key(compat_text, "min_devices")), "url": None},
         },
     }
