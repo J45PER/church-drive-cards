@@ -182,4 +182,26 @@ class ClockTextTest {
         assertEquals("There are no alarms set here.", none.speech); assertNull(none.card)
         assertEquals("There is no timer running here.", ClockRinger.answer(ClockRequest.Query("timer", "", true), emptyList(), nowMs, zone).speech)
     }
+
+    @Test fun aCardFollowsItsTimerOrAlarmOnThePhone() {
+        val nowMs = ms(now)
+        val ph = com.churchdrive.app.ui.ClockCards.Phase.values().associateBy { it.name }
+        val pasta = timer("t1", "pasta", 480, nowMs)
+        val c = com.churchdrive.app.ui.ClockCards
+        assertEquals(ph.getValue("Running") to pasta.at, c.phase("timer", pasta.at, pasta, nowMs))
+        // cancelled before its time
+        assertEquals(ph.getValue("Cancelled") to pasta.at, c.phase("timer", pasta.at, null, nowMs + 1000))
+        // gone because it rang
+        assertEquals(ph.getValue("Done") to pasta.at, c.phase("timer", pasta.at, null, pasta.at + 1))
+        // a minute added moves the end the card follows
+        val more = pasta.copy(at = pasta.at + 60_000)
+        assertEquals(ph.getValue("Running") to more.at, c.phase("timer", pasta.at, more, pasta.at + 5))
+        // a repeating alarm that rang is Done even though it is set for tomorrow now
+        val wake = alarm("a1", LocalDateTime.of(2026, 12, 12, 7, 0), listOf(0, 1, 2, 3, 4))
+        val next = wake.copy(at = wake.at + 86_400_000)
+        assertEquals(ph.getValue("Done") to wake.at, c.phase("alarm", wake.at, next, wake.at + 5))
+        assertEquals(ph.getValue("Cancelled") to wake.at, c.phase("alarm", wake.at, null, wake.at - 1000))
+        val f = c.single(pasta, nowMs, zone).fields
+        assertEquals("Pasta timer cancelled", c.cancelledTitle(f)); assertEquals("Was due 20:38 · This phone", c.cancelledDetail(f))
+    }
 }
