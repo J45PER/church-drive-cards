@@ -23,6 +23,8 @@ Jamie's rule: **each part has its own version, and updating one must never break
 
 ## Designing
 
+- **Mock-up and questions come before any build** (Jamie, 2026-12-11): any update that touches menus, cards, layouts, pages, pills, tiles, new icons or anything else people see needs a mock-up (a published Artifact, see below) and the feature questions asked one at a time first. Do not write the code, bump a version or open a PR for it until Jamie has signed the mock-up off. If Jamie says to hold off, change nothing.
+
 - Design proposals are built as a tweakable example page first (a published Artifact, tweak panel hidden by default), page by page, and ported to the live site only once signed off. Keep the example site 1:1 with the live site.
 - **A mock-up must look like it will in the app** (decided 2026-11-22): use the real Church Drive icons (`custom_components/church_drive/frontend/clive/icons.json`, drawn at their real sizes), the app's real sizes and shapes (tiles 48 px, choice tiles 72 px, scene tiles 64 px, corners 18 px, the 10% wash, selected tiles in the strong colour with the dark ink), the tone palettes (`design/clive/cards.json`, `docs/STYLE.md`) and the app's own components in place of plain HTML ones (scene and theme tiles with their colours, the clock-picker time tile, the status pill). Generate the page from those files rather than drawing icons or colours from memory, and look at a render before publishing.
 - The apps are the style reference (`docs/STYLE.md`). The website adapts layout only. No outlines or borders unless the app has them. No figure repeated on a page. A missing figure reads "Data not available".
