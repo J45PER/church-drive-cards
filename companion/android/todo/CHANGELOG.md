@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 1.1.0
+
+- Bins are on the Cleaning tab in Blinds sky blue, with new wheelie bin and food caddy icons; the Cleaning tab shows the sparkles and Chores is now "Cleaning Tasks" with the broom.
+
 ## 0.226.0
 
 - New: Bin days. A Bins card on Home shows which bins go out next in the council's colours, and opens a Bins page where you fill the schedule from a photo of the council's calendar, from Bolsover's own lookup (your address number) or by hand, checking it before it is kept. Everyone gets a "Bin day" notice the evening before, a nudge when the dates are running low, and a nudge before each bank holiday to photograph the council's holiday calendar.

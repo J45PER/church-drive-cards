@@ -50,7 +50,7 @@ enum class TodoSection(val title: String, val tone: Tone, val canAdd: Boolean) {
     Shared("Shared", Tone.TodoShared, true),
     House("From the house", Tone.TodoHouse, false),
     Shopping("Shopping list", Tone.Shopping, true),
-    Cleaning("Chores", Tone.Gregg, true),
+    Cleaning("Cleaning Tasks", Tone.Gregg, true),
 }
 
 /** The pages along the bottom, as in the main app's to-do page: Home, Shopping, Cleaning and Projects. */

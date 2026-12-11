@@ -88,13 +88,13 @@ import com.churchdrive.app.ui.taskLine
 import com.churchdrive.app.ui.glowBehind
 import com.churchdrive.app.ui.toneColors
 
-/** A page's icon on the bottom bar: the house's own house for Home, Gregg for Cleaning, the cart, and the dashboard tiles for Projects. */
+/** A page's icon on the bottom bar: the house's own house for Home, the sparkles for Cleaning, the cart, and the dashboard tiles for Projects. */
 @Composable
 private fun TabIcon(tab: TodoTab) {
     when (tab) {
         TodoTab.Home -> Icon(androidx.compose.ui.res.painterResource(com.churchdrive.core.R.drawable.cd_house), contentDescription = null)
         TodoTab.Shopping -> Icon(CdVectors.Cart, contentDescription = null)
-        TodoTab.Cleaning -> com.churchdrive.app.ui.CdIcon("cd:vac", androidx.compose.material3.LocalContentColor.current, 24.dp)
+        TodoTab.Cleaning -> com.churchdrive.app.ui.CdIcon("cd:sparkles", androidx.compose.material3.LocalContentColor.current, 24.dp)
         TodoTab.Projects -> com.churchdrive.app.ui.CdIcon("cd:view-dashboard", androidx.compose.material3.LocalContentColor.current, 24.dp)
     }
 }
@@ -107,7 +107,7 @@ private fun SectionIcon(section: TodoSection, tint: androidx.compose.ui.graphics
         TodoSection.Shared -> Icon(CdVectors.Group, contentDescription = null, tint = tint)
         TodoSection.House -> Icon(androidx.compose.ui.res.painterResource(com.churchdrive.core.R.drawable.cd_house), contentDescription = null, tint = tint)
         TodoSection.Shopping -> Icon(CdVectors.Cart, contentDescription = null, tint = tint)
-        TodoSection.Cleaning -> com.churchdrive.app.ui.CdIcon("cd:vac", tint, 24.dp)
+        TodoSection.Cleaning -> com.churchdrive.app.ui.CdIcon("cd:broom", tint, 24.dp)
     }
 }
 
@@ -205,11 +205,13 @@ fun TodoApp(vm: TodoModel) {
                     Section(vm, TodoSection.Mine)
                     Section(vm, TodoSection.Shared)
                     StepsSection(vm)
-                    BinsCard(vm)
                     Section(vm, TodoSection.House)
                 }
                 TodoTab.Shopping -> ShoppingPage(vm)
-                TodoTab.Cleaning -> Section(vm, TodoSection.Cleaning)
+                TodoTab.Cleaning -> {
+                    Section(vm, TodoSection.Cleaning)
+                    BinsCard(vm)
+                }
                 TodoTab.Projects -> ProjectsPage(vm)
             }
             Spacer(Modifier.height(16.dp))
@@ -345,7 +347,7 @@ private fun TaskCard(vm: TodoModel, section: TodoSection) {
             if (section.canAdd) AddRow(
                 when (section) {
                     TodoSection.Shopping -> "Add an item"
-                    TodoSection.Cleaning -> "Add a chore"
+                    TodoSection.Cleaning -> "Add a cleaning task"
                     TodoSection.Shared -> "Add a shared task"
                     else -> "Add a task"
                 },
