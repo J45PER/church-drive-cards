@@ -289,7 +289,7 @@ from .const import (
 )
 from .events import URL as EVENTS_URL, CameraEvents, EventFileView
 from .maps import GoogleTiles, MapTileView
-from .tracks import TracksView, async_tracks
+from .tracks import TracksView, async_latest_ha_tag, async_tracks
 from .health import DeviceHealth
 from .hue import async_light_abilities, async_sync
 from .hybrid import Hybrids
@@ -461,11 +461,10 @@ CUSTOM_SCENE = vol.Schema(
 )
 
 
-def _newer_waiting(attrs: Any) -> bool:
-    """True when the update entity's latest version differs from the installed one (its state can lag)."""
-    latest = str(attrs.get("latest_version") or "").lstrip("v")
-    installed = str(attrs.get("installed_version") or "").lstrip("v")
-    return bool(latest) and bool(installed) and latest != installed
+def _v(text: Any) -> tuple[int, ...]:
+    """A version text ("v1.14.0") as numbers to compare; () when it isn't one."""
+    found = re.match(r"^v?(\d+)\.(\d+)\.(\d+)", str(text or ""))
+    return tuple(int(x) for x in found.groups()) if found else ()
 
 
 def _library(hass: HomeAssistant) -> Library:
@@ -3912,27 +3911,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             raise ServiceValidationError(why)
         entity = UPDATE_ENTITY
         hacs = hass.data.get("hacs")
-        try:  # ask the Marketplace for the newest release
+        # The newest release is read from GitHub itself: the Marketplace's entry can lag a release by minutes, and an update must not depend on it.
+        newest = await async_latest_ha_tag(hass)
+        try:  # ask the Marketplace for the newest release (it also needs to know it for the install below)
             repo = hacs.repositories.get_by_id(HACS_REPOSITORY_ID) if hacs is not None else None
             if repo is not None:
                 await repo.update_repository(ignore_issues=True, force=True)
-        except Exception:  # noqa: BLE001 - the refresh below still runs
+        except Exception:  # noqa: BLE001 - the install below still names the version
             _LOGGER.warning("Could not refresh the Marketplace entry", exc_info=True)
-        for attempt in range(3):  # the entity can lag the refresh: ask again before deciding nothing is waiting
-            await hass.services.async_call("homeassistant", "update_entity", {"entity_id": entity}, blocking=True)
-            state = hass.states.get(entity)
-            if state is not None and (state.state == "on" or _newer_waiting(state.attributes)):
-                break
-            if attempt < 2:
-                await asyncio.sleep(3)
-        if state is None or not (state.state == "on" or _newer_waiting(state.attributes)):
-            installed = state.attributes.get("installed_version") if state else None
-            latest = state.attributes.get("latest_version") if state else None
-            _LOGGER.warning("update_now: nothing to install (installed %s, latest %s, state %s)", installed, latest, state.state if state else None)
-            return {"updated": False, "reason": "No newer version is waiting", "installed": installed, "latest": latest}
-        version = str(state.attributes.get("latest_version") or "").lstrip("v")
+        await hass.services.async_call("homeassistant", "update_entity", {"entity_id": entity}, blocking=True)
+        state = hass.states.get(entity)
+        installed = str(state.attributes.get("installed_version") or "") if state else ""
+        listed = str(state.attributes.get("latest_version") or "") if state else ""
+        target = newest or (listed if state is not None and state.state == "on" else "")
+        if not target or _v(target) <= _v(installed):
+            _LOGGER.warning("update_now: nothing to install (installed %s, newest %s, listed %s)", installed, newest, listed)
+            return {"updated": False, "reason": "No newer version is waiting", "installed": installed, "latest": newest or listed}
+        version = target.lstrip("v")
         await plan.async_plan(version, call.data.get("minutes"))
-        await hass.services.async_call("update", "install", {"entity_id": entity}, blocking=True)
+        await hass.services.async_call("update", "install", {"entity_id": entity, "version": target}, blocking=True)
         await hass.services.async_call("homeassistant", "restart", {}, blocking=False)
         return {"updated": True, "version": version}
 

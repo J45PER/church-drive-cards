@@ -89,5 +89,19 @@ class Build(unittest.TestCase):
         self.assertIsNone(self.apps(self.TRACKS, "{}", None)["min"])
 
 
+class LatestHaTag(unittest.TestCase):
+    def test_the_highest_plain_release_wins_and_apps_and_drafts_are_ignored(self):
+        releases = [
+            {"tag_name": "v1.13.1"}, {"tag_name": "v1.14.0"}, {"tag_name": "v1.9.0"},
+            {"tag_name": "apps-v1.15.0"}, {"tag_name": "clive-v1.15.0", "prerelease": True},
+            {"tag_name": "v1.99.0", "draft": True}, {"tag_name": "v1.98.0", "prerelease": True}, {"tag_name": "todo-latest"},
+        ]
+        self.assertEqual("v1.14.0", m.latest_ha_tag(releases))
+
+    def test_nothing_readable_gives_none(self):
+        self.assertIsNone(m.latest_ha_tag(None))
+        self.assertIsNone(m.latest_ha_tag([{"tag_name": "apps-v1.0.0"}]))
+
+
 if __name__ == "__main__":
     unittest.main()
