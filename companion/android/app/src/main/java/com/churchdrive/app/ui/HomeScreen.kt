@@ -293,7 +293,7 @@ fun HomeScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
-            UpdatePrompt(updateAvailable)
+            UpdatePrompt(updateAvailable, entities[ALARM_ENTITY], entities[ALARM_ACTOR_ENTITY], call)
             PhoneSetupPrompt(account)
             // Connecting, updating, no connection and restarting show as a pill at the top (LinkRefresh), over what was remembered from last time.
             when (connection) {

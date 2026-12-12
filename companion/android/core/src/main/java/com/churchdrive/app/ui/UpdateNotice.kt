@@ -55,6 +55,7 @@ fun UpdateNotice(
     play: Boolean, githubAvailable: Boolean, apkUrl: String, appName: String,
     message: String = "Keeps $appName working. Takes a minute.",
     appKey: String? = null, api: HaApi? = null, appVersion: String = "",
+    below: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var required by remember { mutableStateOf(appKey == null) }
@@ -106,6 +107,7 @@ fun UpdateNotice(
             title = { Text("Update needed") },
             text = { Text(if (appKey == null) "A new version of $appName is ready. $message" else "$appName has to be updated to work with Home Assistant. Takes a minute.") },
             confirmButton = { TextButton(onClick = update) { Text("Update") } },
+            below = below,
         )
         return
     }

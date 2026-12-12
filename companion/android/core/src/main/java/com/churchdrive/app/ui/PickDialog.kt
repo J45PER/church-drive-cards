@@ -51,7 +51,10 @@ import androidx.compose.ui.window.DialogProperties
  * With [dismissible] false (the update pop-up) neither Back nor a tap outside closes it: only what [content] does.
  */
 @Composable
-fun AppDialog(onDismiss: () -> Unit, maxWidth: Dp = 360.dp, inset: Dp = 24.dp, dismissible: Boolean = true, content: @Composable ColumnScope.(ToneColors) -> Unit) {
+fun AppDialog(
+    onDismiss: () -> Unit, maxWidth: Dp = 360.dp, inset: Dp = 24.dp, dismissible: Boolean = true,
+    below: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.(ToneColors) -> Unit,
+) {
     val tone = toneColors(Tone.Grey)
     Dialog(
         onDismissRequest = onDismiss,
@@ -60,11 +63,15 @@ fun AppDialog(onDismiss: () -> Unit, maxWidth: Dp = 360.dp, inset: Dp = 24.dp, d
         // Acrylic: the window blurs the page behind it, and the card is a translucent tint of the grey.
         AcrylicWindow()
         val tint = acrylicTint
-        Column(
-            Modifier.padding(horizontal = 16.dp).widthIn(max = maxWidth).fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                .background(Brush.linearGradient(listOf(tone.container.copy(alpha = tint), lerp(tone.container, tone.accent, 0.14f).copy(alpha = tint))))
-                .padding(inset),
-        ) { content(tone) }
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.padding(horizontal = 16.dp).widthIn(max = maxWidth).fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                    .background(Brush.linearGradient(listOf(tone.container.copy(alpha = tint), lerp(tone.container, tone.accent, 0.14f).copy(alpha = tint))))
+                    .padding(inset),
+            ) { content(tone) }
+            // A second card under the first (the update pop-up's alarm card), in the same width.
+            if (below != null) Box(Modifier.padding(horizontal = 16.dp).widthIn(max = maxWidth).fillMaxWidth()) { below() }
+        }
     }
 }
 
@@ -86,8 +93,9 @@ fun DialogButtons(tone: ToneColors, onCancel: () -> Unit, okLabel: String = "OK"
 fun AppAlert(
     onDismissRequest: () -> Unit, confirmButton: @Composable () -> Unit, title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null, dismissButton: (@Composable () -> Unit)? = null, dismissible: Boolean = true,
+    below: (@Composable () -> Unit)? = null,
 ) {
-    AppDialog(onDismissRequest, dismissible = dismissible) { tone ->
+    AppDialog(onDismissRequest, dismissible = dismissible, below = below) { tone ->
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides tone.onContainer) {
             if (title != null) ProvideTextStyle(MaterialTheme.typography.headlineSmall) { title() }
             if (text != null) {

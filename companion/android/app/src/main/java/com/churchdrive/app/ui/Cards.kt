@@ -195,10 +195,14 @@ private fun alarmLines(alarm: EntityState, actor: EntityState? = null): Pair<Str
  * during an entry or exit delay, what to do (or who and when), and a button for each mode the alarm supports.
  */
 @Composable
-fun AlarmCard(alarm: EntityState?, call: CallService, entityId: String = ALARM_ENTITY, actor: EntityState? = null, people: List<PersonRow> = emptyList()) {
+fun AlarmCard(
+    alarm: EntityState?, call: CallService, entityId: String = ALARM_ENTITY, actor: EntityState? = null, people: List<PersonRow> = emptyList(),
+    /** The update pop-up's alarm card: the pop-up's own grey instead of the state's colour (a triggered alarm still shows red), always open. */
+    neutral: Boolean = false,
+) {
     val state = alarm?.state
-    val tone = toneColors(alarmTone(state))
     val triggered = state == "triggered"
+    val tone = toneColors(if (neutral && !triggered) Tone.Grey else alarmTone(state))
     // Triggered is fully tinted, like the dashboard card.
     val container = if (triggered) tone.accent else tone.container
     val content = if (triggered) tone.onAccent else tone.onContainer
@@ -241,7 +245,7 @@ fun AlarmCard(alarm: EntityState?, call: CallService, entityId: String = ALARM_E
         if (features and 2 != 0) add(Mode("armed_away", "Away", "mdi:shield-lock", "alarm_arm_away"))
         if (features and 4 != 0) add(Mode("armed_night", "Night", "mdi:shield-moon", "alarm_arm_night"))
     }
-    val fold = rememberFold("grid-fold|$entityId")
+    val fold = rememberFold(if (neutral) "update-pop-up-alarm" else "grid-fold|$entityId")
     val ink = if (triggered) tone.onAccent else content
     val shield = ALARM_STATES[state]?.icon ?: "mdi:shield-outline"
     val titleText = "Home Security"
@@ -257,7 +261,7 @@ fun AlarmCard(alarm: EntityState?, call: CallService, entityId: String = ALARM_E
         }
         HaIcon(shield, CdVectors.ShieldOutline, ring, iconDp)
     }
-    if (fold.value) {
+    if (fold.value && !neutral) {
         // Folded: two and a half rows. One band on the middle of row 2: a one cell ring, who and when over two lines from the line between
         // columns B and C, and the modes as small buttons centred on the column lines at the right.
         GridCard(container, content, 2.5f, titleText, deviceEntity = entityId, fold = fold) {
@@ -276,7 +280,7 @@ fun AlarmCard(alarm: EntityState?, call: CallService, entityId: String = ALARM_E
         return
     }
     val rows = 5f + if (people.isEmpty()) 0f else Math.ceil((0.5f + 0.75f * people.size) * 2.0).toFloat() / 2f
-    GridCard(container, content, rows, titleText, deviceEntity = entityId, fold = fold) {
+    GridCard(container, content, rows, titleText, deviceEntity = if (neutral) null else entityId, fold = if (neutral) null else fold) {
         // The ring: 1.5 cells across, from the half line of column A, centred on the line between rows 2 and 3.
         Box(Modifier.atCentre(1.25f, 2f, 1.5f, 1.5f), contentAlignment = Alignment.Center) { Ring(1.5f, cell, 40.dp) }
         // Who and when from the centre of column C, centred on the same line.
