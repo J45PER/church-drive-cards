@@ -116,3 +116,49 @@ fun AppDropdown(value: String, options: List<String>, onPick: (String) -> Unit, 
         }
     }
 }
+
+
+/**
+ * A drop-down for choosing several people out of a list (decided 2026-12-12, who a shared task is for): the same 52 dp box as [AppDropdown], and the list
+ * has a tick box on each row and stays open while you tick. The first row, [everyone], clears the ticks (it is ticked when none are).
+ */
+@Composable
+fun AppMultiDropdown(summary: String, everyone: String, options: List<String>, selected: Set<String>, onToggle: (String) -> Unit, onEveryone: () -> Unit, tone: ToneColors, label: String = "Choose") {
+    var open by remember { mutableStateOf(false) }
+    var widthPx by remember { mutableStateOf(0) }
+    val ink = MaterialTheme.colorScheme.onSurface
+    val grey = toneColors(Tone.Grey)
+    Box {
+        Row(
+            Modifier.fillMaxWidth().height(52.dp).onSizeChanged { widthPx = it.width }.clip(RoundedCornerShape(18.dp)).background(ink.copy(alpha = 0.10f))
+                .clickable(onClickLabel = label) { open = true }.padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(summary, style = MaterialTheme.typography.bodyLarge, color = ink, modifier = Modifier.weight(1f), maxLines = 1)
+            CdIcon("cd:chevron", MaterialTheme.colorScheme.onSurfaceVariant, 20.dp, Modifier.then(if (open) Modifier.rotate(180f) else Modifier))
+        }
+        DropdownMenu(
+            expanded = open, onDismissRequest = { open = false },
+            modifier = Modifier.width(with(LocalDensity.current) { widthPx.toDp() }), offset = DpOffset(0.dp, (-52).dp),
+            shape = RoundedCornerShape(18.dp), containerColor = lerp(grey.container, grey.accent, 0.07f).copy(alpha = acrylicTint), tonalElevation = 0.dp,
+        ) {
+            AcrylicWindow(dim = 0f)
+            Column(Modifier.padding(horizontal = 6.dp).heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+                @Composable fun tick(text: String, on: Boolean, click: () -> Unit) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 46.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = click).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(if (on) tone.accent else grey.onContainer.copy(alpha = 0.18f)),
+                            contentAlignment = Alignment.Center,
+                        ) { if (on) CdIcon("cd:check", tone.onAccent, 16.dp) }
+                        Text(text, style = MaterialTheme.typography.bodyLarge, color = grey.onContainer)
+                    }
+                }
+                tick(everyone, selected.isEmpty(), onEveryone)
+                options.forEach { o -> tick(o, o in selected) { onToggle(o) } }
+            }
+        }
+    }
+}

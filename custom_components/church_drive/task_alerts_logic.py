@@ -22,6 +22,21 @@ def key(todo: str, uid: str) -> str:
     return f"{todo}{SEP}{uid}"
 
 
+def clean_assignees(who: Any, everyone: list[str]) -> list[str]:
+    """The people a shared task is for, in the house's order and only people the house knows. Empty means everyone (the default)."""
+    named = {str(w).strip().lower() for w in (who or []) if str(w).strip()}
+    if not named or "everyone" in named:
+        return []
+    picked = [f for f in everyone if f.lower() in named]
+    return [] if len(picked) >= len(everyone) else picked
+
+
+def recipients_for(default: list[str], assigned: dict[str, Any] | None) -> list[str]:
+    """Who a task's reminders go to: the people it is assigned to (that are among the [default] ones), else [default]."""
+    named = [f for f in ((assigned or {}).get("for") or []) if f in default]
+    return named or list(default)
+
+
 def valid_lead(value: Any) -> int | None:
     """The lead if it is one of the allowed lengths, else None."""
     try:

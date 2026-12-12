@@ -442,6 +442,7 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
                 val result = api.ask("todo/item/list", data("entity_id" to id))
                 if (result != null) {
                     problem = null
+                    if (id == com.churchdrive.app.ui.SHARED_LIST) com.churchdrive.app.ui.TaskAssign.refresh(api)
                     loaded[id] = parseTodoItems(result)
                     return@launch
                 }
@@ -454,17 +455,23 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
 
     /** The tasks of a list, null until they arrive. The house's list shows only the jobs for this person or for everyone. */
     fun items(section: TodoSection): List<TodoItem>? {
-        val all = listId(section)?.let { loaded[it] } ?: return null
+        val all = listId(section)?.let { loaded[it] }?.let { seen(listId(section).orEmpty(), it) } ?: return null
         if (section != TodoSection.House) return all
         val first = personName?.trim()?.substringBefore(' ')
         return sortedHouseTasks(all.map { it to houseTask(it) }.filter { houseTaskFor(it.second, first) }).map { it.first }
+    }
+
+    /** A shared task made for named people is only shown to them and to whoever made it. */
+    private fun seen(id: String, all: List<TodoItem>): List<TodoItem> {
+        val first = personName?.trim()?.substringBefore(' ')
+        return all.filter { com.churchdrive.app.ui.TaskAssign.visible(id, it.uid, first) }
     }
 
     /** What the highlights card at the top shows: every list's tasks by entity id (the house's already filtered to this person). */
     fun highlightLists(): Map<String, List<TodoItem>> = buildMap {
         TodoSection.entries.filter { it != TodoSection.Shopping }.forEach { s ->
             val id = listId(s) ?: return@forEach
-            val list = if (s == TodoSection.House) loaded[id]?.let { items(s) } else loaded[id]
+            val list = if (s == TodoSection.House) loaded[id]?.let { items(s) } else loaded[id]?.let { seen(id, it) }
             if (list != null) put(id, list)
         }
     }

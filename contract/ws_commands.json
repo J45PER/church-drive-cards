@@ -1048,6 +1048,16 @@
    "uid"
   ]
  },
+ "church_drive/task_assign/set": {
+  "optional": [
+   "by",
+   "who"
+  ],
+  "required": [
+   "list",
+   "uid"
+  ]
+ },
  "church_drive/tasks/confirm_off": {
   "optional": [],
   "required": [

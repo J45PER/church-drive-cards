@@ -295,7 +295,9 @@ private fun Section(vm: TodoModel, section: TodoSection) {
 @Composable
 private fun TaskCard(vm: TodoModel, section: TodoSection) {
     val tone = toneColors(section.tone)
-    val items = vm.items(section)
+    // Redraws when who a shared task is for changes.
+    val assignRev by com.churchdrive.app.ui.TaskAssign.version.collectAsState()
+    val items = if (assignRev >= 0) vm.items(section) else null
     val context = androidx.compose.ui.platform.LocalContext.current
     var text by rememberSaveable(section) { mutableStateOf("") }
     var showDone by rememberSaveable(section) { mutableStateOf(vm.showDone) }
@@ -314,7 +316,7 @@ private fun TaskCard(vm: TodoModel, section: TodoSection) {
     }
     editing?.let { item ->
         TodoEditDialog(
-            item, vm.personName?.trim()?.substringBefore(' '), tone, vm.leadOf(section, item), section != TodoSection.House,
+            item, vm.listId(section).orEmpty(), vm.personName?.trim()?.substringBefore(' '), tone, vm.leadOf(section, item), section != TodoSection.House,
             onSave = { fields, lead -> vm.save(section, fields); vm.setLead(section, item, lead); editing = null },
             onDelete = { vm.remove(section, item); editing = null },
             onClose = { editing = null },
