@@ -2,6 +2,7 @@ package com.churchdrive.app
 
 import com.churchdrive.app.ui.BinDay
 import com.churchdrive.app.ui.addBinDay
+import com.churchdrive.app.ui.changeBinDay
 import com.churchdrive.app.ui.binLabels
 import com.churchdrive.app.ui.binDayLabel
 import com.churchdrive.app.ui.binDaysFrom
@@ -73,5 +74,16 @@ class BinsDataTest {
         assertEquals("7pm", hourLabel(19))
         assertEquals("9am", hourLabel(9))
         assertEquals("midday", hourLabel(12))
+    }
+
+    @Test
+    fun aDayCanMoveToAnotherDateAndChangeItsBins() {
+        val days = listOf(BinDay("2026-12-17", listOf("food")), BinDay("2026-12-24", listOf("general")))
+        // Thursday 24th is collected on the 23rd because of Christmas.
+        assertEquals(listOf(BinDay("2026-12-17", listOf("food")), BinDay("2026-12-23", listOf("general"))), changeBinDay(days, "2026-12-24", "2026-12-23", listOf("general")))
+        // Moving onto a day that already has bins joins them, in the usual order.
+        assertEquals(listOf(BinDay("2026-12-17", listOf("general", "food"))), changeBinDay(days.take(1) + BinDay("2026-12-24", listOf("general")), "2026-12-24", "2026-12-17", listOf("general")))
+        // No bins left takes the day away.
+        assertEquals(listOf(BinDay("2026-12-17", listOf("food"))), changeBinDay(days, "2026-12-24", "2026-12-24", emptyList()))
     }
 }

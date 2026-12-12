@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 1.13.1
+
+- Clive Tasks: **Edit the bin days.** In the bin days editor each day now shows the bins going out with a pencil; it opens a sheet to move the day to another date (Thursday 24th collected on the 23rd) and change its bins, or remove it. Nothing is kept until Save. The three buttons under "Fill in or change the days" are one per row now, so the text and icons no longer spill over.
+
 ## 1.13.0
 
 - Clive Tasks: **Substitute purchased.** In shopping mode, after you mark an item Not available, Clive asks if you bought something else instead (scan or type it, with the quantity starting at what the original needed). It goes in the trolley saying what it replaced, and the original stays in Not available last time. Next trip, when the original is in Not available last time, Clive offers the substitute as a one-tap chip. He only suggests. Needs Home Assistant 1.12.0.

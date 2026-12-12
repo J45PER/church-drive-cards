@@ -67,6 +67,12 @@ fun toggleBin(days: List<BinDay>, date: String, key: String): List<BinDay> = day
     }
 }
 
+/** A day moved to another date and given other bins (Thursday 24th collected on the 23rd because of Christmas). A day already on the new date gets the bins joined; with no bins the day is simply gone. */
+fun changeBinDay(days: List<BinDay>, from: String, to: String, bins: List<String>): List<BinDay> {
+    val rest = days.filter { it.date != from }
+    return if (bins.isEmpty()) rest else addBinDay(rest, to, bins)
+}
+
 /** A day added with its bins; a day already there gets the bins joined. */
 fun addBinDay(days: List<BinDay>, date: String, bins: List<String>): List<BinDay> {
     val keep = days.filter { it.date != date }
