@@ -4061,7 +4061,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             lights = hass.states.async_entity_ids("light")
             near = {m: closest_lights(m, lights) for m in missing}
             hint = "; ".join(f"{m} (did you mean {', '.join(n) or 'a light from the house list'}?)" for m, n in near.items())
-            raise ServiceValidationError(f"No such light: {hint}. Nothing was changed.")
+            raise ServiceValidationError(
+                f"No such light: {hint}. Nothing was changed. Ask the person which one they meant, "
+                "for example: \"I can't find that light, did you mean <closest>?\""
+            )
         await async_apply(hass, call.data[ATTR_ENTITY_ID], found[0], found[1], call.context)
 
     hass.services.async_register(
