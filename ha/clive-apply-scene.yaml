@@ -1,9 +1,9 @@
 # Script script.clive_apply_scene: Applies a scene from the Church Drive scene library (church_drive.apply_scene) to a room, zone or light. Clive's only way to apply scenes. Keep the scene list in sync with the library (including custom scenes from the Scene Builder). A copy of the live script.
 alias: Apply a lighting scene
-description: 'Apply a lighting scene from the Church Drive scene library to a room, zone or single light. Use this for every scene request: colour moods (Lake Placid, Cyber Fidelity, Storybook...) and white presets (Bright, Dimmed, Read, Relax...). Pass the room''s light group (e.g. light.hayleys_bedroom) or one light.'
+description: 'Apply a lighting scene from the Church Drive scene library to a room, zone or single light. Use this for every scene request: colour moods (Lake Placid, Cyber Fidelity, Storybook...) and white presets (Bright, Dimmed, Read, Relax...). Pass the exact light entity the person named. A room (e.g. light.hayleys_bedroom) and its zones (e.g. light.hayley_s_bedroom_ambiance, the ''ambience'' lights) are different lights: if they asked for a zone such as ambience, use the zone, never the whole room, because the room also turns on the big ceiling light. If you are not sure which one they mean, ask before applying. After applying, check the light''s state before saying it worked.'
 fields:
   room:
-    description: 'The light entity to apply the scene to: a room or zone group such as light.hayleys_bedroom, or a single light.'
+    description: 'The exact light entity to apply the scene to: a zone such as light.hayley_s_bedroom_ambiance, a room group such as light.hayleys_bedroom, or a single light. Do not widen a zone to its room.'
     name: Room, zone or light
     required: true
     selector:
@@ -46,6 +46,8 @@ fields:
         - Meriete
         - Aqua
         - Cyber Fidelity
+        - Late glow
+        - Moonlight
 icon: mdi:palette
 mode: restart
 sequence:
