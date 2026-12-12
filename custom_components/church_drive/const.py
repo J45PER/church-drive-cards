@@ -73,6 +73,8 @@ WS_HOUSE_CHECK_RUN = "church_drive/house_check/run"
 
 # People and notifications.
 SERVICE_NOTIFY = "notify"
+SERVICE_UPDATE_PLANNED = "update_planned"
+SERVICE_UPDATE_DONE = "update_done"
 EVENT_NOTICE_TEST = "church_drive_notice_test"  # fired by the Church Drive app's "Send me a test"
 WS_PEOPLE = "church_drive/people"
 WS_PEOPLE_ASSIGN = "church_drive/people/assign"

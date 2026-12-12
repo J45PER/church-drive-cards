@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 1.10.0
+
+- A "Home Assistant updating" pill (blue) while the house is down for an announced update, instead of "No connection". The restart pill stays until the entities have settled. About shows the Home Assistant Core and Supervisor versions.
+
 ## 1.9.0
 
 - Shopping: the quantity in an item's edit sheet is a box you can type in, with rounded square − and + buttons and a warning above 10. The Tasks page makes room for the keyboard so the add-item box stays in view. Scanned product names keep their numbers instead of reading them as a quantity.

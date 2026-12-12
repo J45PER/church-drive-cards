@@ -74,6 +74,7 @@ enum class PillFace(val label: String) {
     Updating("Updating"),
     NoConnection("No connection"),
     Restarting("Home Assistant restarting"),
+    HaUpdating("Home Assistant updating"),
     Pull("Pull to refresh"),
     Release("Release to refresh"),
     Done("Up to date"),
@@ -86,6 +87,7 @@ fun faceOf(kind: PillKind): PillFace = when (kind) {
     PillKind.Updating -> PillFace.Updating
     PillKind.NoConnection -> PillFace.NoConnection
     PillKind.Restarting -> PillFace.Restarting
+    PillKind.HaUpdating -> PillFace.HaUpdating
 }
 
 /** How far through a pull the pill has got, from 0 (not pulled) to 1 (far enough to refresh on release). */
@@ -142,7 +144,7 @@ fun LinkRefresh(link: LinkStatus, onRefresh: () -> Unit, modifier: Modifier = Mo
     val face = when {
         phase == 2 -> PillFace.Done
         phase == 1 -> if (kind == PillKind.None || kind == PillKind.Updating) PillFace.Updating else faceOf(kind)
-        pull > 0f && kind != PillKind.Restarting -> if (pull >= PULL_FULL) PillFace.Release else PillFace.Pull
+        pull > 0f && kind != PillKind.Restarting && kind != PillKind.HaUpdating -> if (pull >= PULL_FULL) PillFace.Release else PillFace.Pull
         else -> faceOf(kind)
     }
     PullToRefreshBox(
@@ -157,7 +159,7 @@ fun LinkRefresh(link: LinkStatus, onRefresh: () -> Unit, modifier: Modifier = Mo
             StatusPill(
                 face = face,
                 pull = if (face == PillFace.Pull || face == PillFace.Release) pull else 0f,
-                onTap = if (face == PillFace.NoConnection || face == PillFace.Restarting) onRefresh else null,
+                onTap = if (face == PillFace.NoConnection || face == PillFace.Restarting || face == PillFace.HaUpdating) onRefresh else null,
                 palette = palette,
             )
         }
@@ -180,18 +182,21 @@ fun StatusPill(face: PillFace, pull: Float = 0f, onTap: (() -> Unit)? = null, pa
     val shownState = remember { mutableStateOf(face) }
     if (visible) shownState.value = face
     val shown = shownState.value
-    // No connection is the house's Red and a restart its Amber (the same palettes as the cards); everything else is the neutral pill.
+    // No connection is the house's Red, a restart its Amber and a planned update its Blue (the same palettes as the cards); everything else is the neutral pill.
     val red = toneColors(Tone.Red)
     val amber = toneColors(Tone.Amber)
+    val blue = toneColors(Tone.Blue)
     val (container, ink) = when (shown) {
         PillFace.NoConnection -> red.container to red.onContainer
         PillFace.Restarting -> amber.container to amber.onContainer
+        PillFace.HaUpdating -> blue.container to blue.onContainer
         else -> scheme.surfaceContainerHigh to scheme.onSurface
     }
     // The cloud takes the face's colour: red for no connection, amber for a restart, Clive's own otherwise.
     val cloud = when (shown) {
         PillFace.NoConnection -> toneSet(Tone.Red)!!.let { AssistPalette(it.colour, it.accent, it.colour) }
         PillFace.Restarting -> toneSet(Tone.Amber)!!.let { AssistPalette(it.colour, it.accent, it.colour) }
+        PillFace.HaUpdating -> toneSet(Tone.Blue)!!.let { AssistPalette(it.colour, it.accent, it.colour) }
         else -> palette
     }
     // A moment as a circle first, then the words; a pull stays a circle until "Release".
@@ -308,6 +313,7 @@ private fun PillIcon(face: PillFace, ink: Color, pull: Float) {
             ) { AssistantGlyph(AssistantGlyphPose.Idle, ink, 22.dp) }
         // A circular arrow turning once every 1.1 s: Home Assistant is starting again.
         PillFace.Restarting -> CdIcon("cd:update-arrow", ink, PILL_ICON, Modifier.graphicsLayer { rotationZ = turn })
+        PillFace.HaUpdating -> CdIcon("cd:system-update", ink.copy(alpha = pulse), PILL_ICON)
         // The crossed Wi-Fi, breathing so it reads as "still trying".
         PillFace.NoConnection -> CdIcon("cd:wifi-off", ink.copy(alpha = pulse), PILL_ICON)
         PillFace.Done -> {

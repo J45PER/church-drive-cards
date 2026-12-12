@@ -25,6 +25,16 @@ class CompatReplyTest(unittest.TestCase):
         for bad in (None, "", 18.4, "x" * 40, "18 4", "<b>"):
             self.assertNotIn("os", m.reply("1.0.0", "{}", bad), bad)
 
+    def test_core_and_supervisor_versions_are_passed_on_only_when_they_look_like_versions(self):
+        out = m.reply("1.0.0", "{}", "18.4", "2026.12.1", "2026.12.0")
+        self.assertEqual((out["core"], out["supervisor"]), ("2026.12.1", "2026.12.0"))
+        self.assertNotIn("core", m.reply("1.0.0", "{}"))
+        self.assertNotIn("supervisor", m.reply("1.0.0", "{}", None, "2026.12.1", None))
+        for bad in (None, "", 5, "x" * 40, "<b>"):
+            out = m.reply("1.0.0", "{}", None, bad, bad)
+            self.assertNotIn("core", out, bad)
+            self.assertNotIn("supervisor", out, bad)
+
     def test_a_bad_integration_version_is_left_out(self):
         self.assertIsNone(m.reply("dev", "{}")["integration"])
 

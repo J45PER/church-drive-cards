@@ -27,10 +27,11 @@ def _clean_os(value: Any) -> str | None:
     return value if isinstance(value, str) and _OS.match(value) else None
 
 
-def reply(integration_version: Any, compat_text: Any, os_version: Any = None) -> dict[str, Any]:
+def reply(integration_version: Any, compat_text: Any, os_version: Any = None, core_version: Any = None, supervisor_version: Any = None) -> dict[str, Any]:
     """The `church_drive/compat` reply. A compat.json that can't be read means no minimum (nobody is told to update).
 
-    `os` is the Home Assistant OS version (for the apps' About page); it is left out when the house isn't a Home Assistant OS install."""
+    `os` is the Home Assistant OS version (for the apps' About page); it is left out when the house isn't a Home Assistant OS install.
+    `core` is the Home Assistant Core version and `supervisor` the Supervisor's; each is left out when it can't be read."""
     try:
         minimum = _clean(json.loads(compat_text).get("min_apps"))
     except (ValueError, TypeError, AttributeError):
@@ -39,4 +40,8 @@ def reply(integration_version: Any, compat_text: Any, os_version: Any = None) ->
     os_clean = _clean_os(os_version)
     if os_clean:
         out["os"] = os_clean
+    for key, value in (("core", core_version), ("supervisor", supervisor_version)):
+        clean = _clean_os(value)
+        if clean:
+            out[key] = clean
     return out

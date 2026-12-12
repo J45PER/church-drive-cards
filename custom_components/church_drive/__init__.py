@@ -169,6 +169,8 @@ from .const import (
     EVENT_COLOURS,
     EVENT_NOTICE_TEST,
     SERVICE_NOTIFY,
+    SERVICE_UPDATE_DONE,
+    SERVICE_UPDATE_PLANNED,
     SERVICE_SYNC_SCENES,
     SIGNAL_LIBRARY,
     URL_BASE,
@@ -293,6 +295,7 @@ from .assistant import AssistantData
 from .colours import ColourSettings
 from .mirror import Mirror
 from .proposals import Proposals
+from .update_plan import UpdatePlan
 from .watch import WatchSettings
 from .inbox import Inbox
 from .shopping import Shopping
@@ -3038,7 +3041,7 @@ async def ws_compat(hass: HomeAssistant, connection: websocket_api.ActiveConnect
 
     text = await hass.async_add_executor_job((Path(__file__).parent / "compat.json").read_text)
     version = await hass.async_add_executor_job(_version)
-    connection.send_result(msg["id"], reply(version, text, _os_version(hass)))
+    connection.send_result(msg["id"], reply(version, text, _os_version(hass), _core_version(), _supervisor_version(hass)))
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_PIN_KEY})
@@ -3218,6 +3221,27 @@ def _os_version(hass: HomeAssistant) -> str | None:
         return None
 
 
+def _core_version() -> str | None:
+    """The Home Assistant Core version ("2026.12.1")."""
+    try:
+        from homeassistant.const import __version__
+
+        return str(__version__)
+    except Exception:  # noqa: BLE001 - the apps just show "Not available"
+        return None
+
+
+def _supervisor_version(hass: HomeAssistant) -> str | None:
+    """The Supervisor version, or None when this isn't a Supervised install or it can't be read."""
+    try:
+        from homeassistant.components.hassio import get_supervisor_info
+
+        info = get_supervisor_info(hass)
+        return str(info["version"]) if info and info.get("version") else None
+    except Exception:  # noqa: BLE001 - the apps just show "Not available"
+        return None
+
+
 def _version() -> str:
     return json.loads((Path(__file__).parent / "manifest.json").read_text())["version"]
 
@@ -3328,6 +3352,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         data["proposals"] = proposals
     except Exception:  # noqa: BLE001
         _LOGGER.exception("The Manager proposals couldn't load; the website's editors are off")
+
+    # The planned-update flag the apps read to say "Home Assistant updating"; without it they just say "No connection" as before.
+    update_plan = UpdatePlan(hass)
+    try:
+        await update_plan.async_load()
+        data["update_plan"] = update_plan
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("The update flag couldn't load; the apps will say No connection during an update")
 
     # The Firestore copy of the design data (only when its key file is in the config folder); Home Assistant stays the source of truth.
     mirror = Mirror(hass, data, version)  # read once above, in a worker thread (reading manifest.json here would block Home Assistant's loop)
@@ -3734,6 +3766,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         DOMAIN, SERVICE_NOTIFY, notify, schema=NOTIFY_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
 
+    async def update_planned(call: ServiceCall) -> None:
+        if data.get("update_plan") is None:
+            raise ServiceValidationError("The update flag isn't running")
+        await data["update_plan"].async_plan(call.data.get("version"), call.data.get("minutes"))
+
+    async def update_done(call: ServiceCall) -> None:
+        if data.get("update_plan") is not None:
+            await data["update_plan"].async_clear()
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_UPDATE_PLANNED, update_planned,
+        schema=vol.Schema({vol.Optional("version"): cv.string, vol.Optional("minutes"): vol.Coerce(int)}),
+    )
+    hass.services.async_register(DOMAIN, SERVICE_UPDATE_DONE, update_done, schema=vol.Schema({}))
+
     async def health_fix(call: ServiceCall) -> None:
         if data.get("health") is None:
             raise ServiceValidationError("Device health isn't running")
@@ -4086,6 +4133,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.services.async_remove(DOMAIN, SERVICE_DECLINE_PROPOSAL)
     hass.services.async_remove(DOMAIN, SERVICE_SYNC_FIRESTORE)
     hass.services.async_remove(DOMAIN, SERVICE_NOTIFY)
+    hass.services.async_remove(DOMAIN, SERVICE_UPDATE_PLANNED)
+    hass.services.async_remove(DOMAIN, SERVICE_UPDATE_DONE)
     hass.services.async_remove(DOMAIN, SERVICE_ADD_TASKS)
     hass.services.async_remove(DOMAIN, SERVICE_SHOPPING_ADD)
     hass.services.async_remove(DOMAIN, SERVICE_SHOPPING_READ)
