@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -109,9 +110,9 @@ private fun HealthList(items: List<DeviceHealthItem>, onClose: () -> Unit, embed
 
 /** A full-width bar showing [percent], in the colour of its level on a faint track of the same colour. */
 @Composable
-private fun HealthBar(percent: Int, level: HealthLevel) {
+private fun HealthBar(percent: Int, level: HealthLevel, thin: Boolean = false) {
     val tone = toneColors(level.tone())
-    Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(tone.accent.copy(alpha = 0.22f))) {
+    Box(Modifier.fillMaxWidth().height(if (thin) 6.dp else 10.dp).clip(RoundedCornerShape(5.dp)).background(tone.accent.copy(alpha = 0.22f))) {
         Box(Modifier.fillMaxWidth(percent.coerceIn(2, 100) / 100f).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(tone.accent))
     }
 }
@@ -139,6 +140,7 @@ private fun DeviceHealthItem.problem(): String? = when {
 @Composable
 private fun HealthRow(item: DeviceHealthItem, icon: String?, onClick: () -> Unit) {
     val tone = toneColors(item.level.tone())
+    // One short row: the icon, the name and area, and on the right the percent with a thin bar (the lowest of its battery and filter).
     EntityCard(tone.container, tone.onContainer, Modifier.clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ToneIconName(icon ?: item.icon(), CdVectors.Info, tone, 36)
@@ -147,9 +149,14 @@ private fun HealthRow(item: DeviceHealthItem, icon: String?, onClick: () -> Unit
                 listOfNotNull(item.area, item.problem()).joinToString(" · ").takeIf { it.isNotBlank() }
                     ?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
             }
+            val readings = listOfNotNull(item.battery?.let { it to (item.batteryLevel ?: HealthLevel.Ok) }, item.filter?.let { it to (item.filterLevel ?: HealthLevel.Ok) })
+            readings.minByOrNull { it.first }?.let { (percent, level) ->
+                Column(Modifier.width(96.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("$percent%", style = MaterialTheme.typography.labelLarge)
+                    HealthBar(percent, level, thin = true)
+                }
+            }
         }
-        item.battery?.let { HealthReading("Battery", it, item.batteryLevel ?: HealthLevel.Ok) }
-        item.filter?.let { HealthReading("Filter", it, item.filterLevel ?: HealthLevel.Ok) }
     }
 }
 

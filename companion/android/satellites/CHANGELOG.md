@@ -1,6 +1,7 @@
 # Church Drive Satellites: changelog
 
 ## 1.17.1
+- Device health page: each device is one short row (icon, name and area, the percent with a thin bar); an air purifier has the air purifier icon.
 
 - Brand icons (Hue Go and the other `phu:` ones) draw again after the icon pack's new format was being refused; an air purifier is no longer drawn as a bulb; the Device health page shows each device's own icon.
 
