@@ -105,13 +105,22 @@ class HaClient(private val scope: CoroutineScope) {
         }
     }
 
+    /**
+     * Church Drive's own sensor is back and answering (not missing, not "unavailable", not a restored copy): until then the house is still loading
+     * it, however steady the count of unavailable items looks. A house without the sensor (older than 1.10.1) never has it, and the cap ends the wait.
+     */
+    private fun churchDriveBack(): Boolean {
+        val e = _entities.value[UPDATE_ENTITY] ?: return false
+        return e.state != "unavailable" && !e.attributes.optBoolean("restored", false)
+    }
+
     /** The states are back after a restart: keep saying so until the number of unavailable entities has stopped changing (see [SettleTracker]). */
     private fun startSettle() {
         if (!(_restarting.value || (_updatePlanned.value && _updateDropped.value)) || settleJob?.isActive == true) return
         settleJob = scope.launch {
             val start = System.currentTimeMillis()
             val tracker = SettleTracker(start)
-            while (!tracker.settled(_entities.value.values.count { it.state == "unavailable" }, System.currentTimeMillis())) delay(1_000L)
+            while (!tracker.settled(_entities.value.values.count { it.state == "unavailable" }, System.currentTimeMillis(), churchDriveBack())) delay(1_000L)
             if (_updatePlanned.value) settledUntilMs = plannedUntilMs
             _restarting.value = false
             _updatePlanned.value = false
