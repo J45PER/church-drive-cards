@@ -825,6 +825,7 @@
    "name",
    "ordered",
    "people",
+   "per_step",
    "places",
    "time"
   ],
@@ -905,6 +906,12 @@
    "accept"
   ]
  },
+ "church_drive/shopping/overdue_ok": {
+  "optional": [],
+  "required": [
+   "list"
+  ]
+ },
  "church_drive/shopping/rename": {
   "optional": [],
   "required": [
@@ -915,6 +922,16 @@
  },
  "church_drive/shopping/split": {
   "optional": [],
+  "required": [
+   "item",
+   "list"
+  ]
+ },
+ "church_drive/shopping/step_reminder": {
+  "optional": [
+   "at",
+   "place"
+  ],
   "required": [
    "item",
    "list"
@@ -937,6 +954,7 @@
    "name",
    "ordered",
    "people",
+   "per_step",
    "places",
    "time"
   ],

@@ -311,6 +311,60 @@ class ShoppingModeTest(unittest.TestCase):
         self.assertEqual([i["id"] for i in left], ["b", "c"], "a bought item is never removed")
 
 
+
+class StepReminderTest(unittest.TestCase):
+    PLACE = {"name": "Ashfield School", "lat": 53.1, "lon": -1.2}
+
+    def steps(self, ordered=True):
+        items, _ = sl.add_items([], [{"text": "Buy a card", "place": {"name": "Shop", "lat": 53.0, "lon": -1.0}},
+                                     {"text": "Drop it at school", "place": self.PLACE, "at": "2026-12-13 08:30"},
+                                     "Post it"], lambda c=itertools.count(): str(next(c)), sl.STEPS)
+        return {"items": items, "ordered": ordered, "per_step": True, "places": []}
+
+    def test_a_step_keeps_a_checked_place_and_time(self):
+        lst = self.steps()
+        self.assertEqual(lst["items"][1]["place"]["name"], "Ashfield School")
+        self.assertEqual(lst["items"][1]["at"], "2026-12-13 08:30")
+        self.assertNotIn("place", lst["items"][2])
+        self.assertEqual(sl.valid_at("2026-12-13 8:05"), "2026-12-13 08:05")
+        self.assertEqual(sl.valid_at("soon"), "")
+        self.assertEqual(sl.valid_at("2026-13-45 08:00"), "")
+
+    def test_in_order_only_the_current_step_reminds(self):
+        lst = self.steps()
+        self.assertEqual([p["name"] for p in sl.step_places(lst)], ["Shop"])
+        self.assertEqual(sl.steps_due_at(lst, "2026-12-13 08:30"), [])
+        lst["items"][0]["status"] = sl.BOUGHT
+        self.assertEqual([p["name"] for p in sl.step_places(lst)], ["Ashfield School"])
+        self.assertEqual(len(sl.steps_due_at(lst, "2026-12-13 08:30")), 1)
+
+    def test_any_order_every_open_step_reminds(self):
+        lst = self.steps(ordered=False)
+        self.assertEqual(len(sl.step_places(lst)), 2)
+        self.assertEqual(len(sl.steps_due_at(lst, "2026-12-13 08:30")), 1)
+
+    def test_a_list_without_a_place_per_step_uses_its_own_places(self):
+        lst = {**self.steps(), "per_step": False, "places": [self.PLACE]}
+        self.assertEqual(sl.step_places(lst), [self.PLACE])
+
+    def test_a_later_step_that_is_overdue_is_found_only_while_blocked(self):
+        lst = self.steps()
+        self.assertEqual([i["text"] for i in sl.overdue_steps(lst, "2026-12-13 08:31")], ["Drop it at school"])
+        self.assertEqual(sl.overdue_steps(lst, "2026-12-13 08:30"), [])
+        lst["items"][0]["status"] = sl.BOUGHT
+        self.assertEqual(sl.overdue_steps(lst, "2026-12-13 09:00"), [])
+        self.assertEqual(sl.overdue_steps(self.steps(ordered=False), "2026-12-13 09:00"), [])
+
+    def test_a_reminder_can_be_changed_and_cleared(self):
+        lst = self.steps()
+        items = sl.set_reminder(lst["items"], "2", self.PLACE, "2026-12-14 10:00")
+        self.assertEqual(items[2]["at"], "2026-12-14 10:00")
+        items = sl.set_reminder(items, "2", None, "")
+        self.assertNotIn("place", items[2])
+        self.assertNotIn("at", items[2])
+        with self.assertRaises(KeyError):
+            sl.set_reminder(items, "nope", None, "")
+
 if __name__ == "__main__":
     unittest.main()
 

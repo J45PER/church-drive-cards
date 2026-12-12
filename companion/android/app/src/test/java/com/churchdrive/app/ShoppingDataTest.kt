@@ -230,4 +230,20 @@ class ShoppingDataTest {
         assertEquals(listOf("Ehrmann Light 4 pack"), s.swaps.map { it.text })
         assertEquals(2, s.swaps.single().qty)
     }
+
+    @Test
+    fun readsAPlaceAndTimePerStepAndWhichStepsAreOverdue() {
+        val s = parseShopping(JSONObject(
+            """{"mine":"Jamie","missed":[],"people":["Jamie"],"categories":[],"suggestions":[],
+            "lists":[{"id":"bbbbbb222222","name":"Errands","kind":"steps","ordered":true,"per_step":true,"people":["Jamie"],"date":"","places":[],"done":false,"overdue":["i2"],
+              "items":[{"id":"i1","text":"Buy a card","status":"open","place":{"name":"Frasers Group","lat":53.1,"lon":-1.2}},
+                       {"id":"i2","text":"Drop it at school","status":"open","at":"2026-12-13 08:30"}]}]}""",
+        ))!!
+        val l = s.lists.single()
+        assertEquals(true, l.perStep)
+        assertEquals(listOf("i2"), l.overdue)
+        assertEquals("Frasers Group", l.items[0].place!!.name)
+        assertEquals("2026-12-13 08:30", l.items[1].at)
+        assertEquals(null, l.items[1].place)
+    }
 }

@@ -254,6 +254,24 @@ private fun ChecklistView(list: ShoppingList, tone: ToneColors, send: Send, onEd
     val setStatus = { item: ShoppingItem, status: String ->
         send("church_drive/shopping/item", JSONObject().put("list", list.id).put("item", item.id).put("status", status)) { }
     }
+    // A later step's time has passed while an earlier one is not done: ask if the reminders need changing (decided 2026-12-12).
+    val late = list.items.filter { it.id in list.overdue }
+    if (late.isNotEmpty()) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(androidx.compose.ui.graphics.Color(0xFFFDD663).copy(alpha = 0.18f)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(if (late.size == 1) "A step is overdue" else "${late.size} steps are overdue", style = MaterialTheme.typography.titleMedium)
+            Text(
+                late.joinToString("\n") { "${it.text}, was ${stepWhen(it.at)}" } + "\nAn earlier step is not done yet. Do you still need these reminders?",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TileRow(
+                listOf(
+                    TileItem("mdi:clock-edit-outline", "Change the reminders", true) { onEdit() },
+                    TileItem("mdi:check", "Leave as they are", false) { send("church_drive/shopping/overdue_ok", JSONObject().put("list", list.id)) { } },
+                ),
+                tone, tone.onContainer, perRow = 1,
+            )
+        }
+    }
     val open = list.items.filter { it.status == "open" }
     var skip by remember(list.id) { mutableStateOf(0) }
     val pick = if (list.ordered || open.isEmpty()) open.firstOrNull() else open[skip % open.size]
@@ -313,11 +331,15 @@ private fun ChecklistView(list: ShoppingList, tone: ToneColors, send: Send, onEd
                     Box(Modifier.size(Ui.TileHeight), contentAlignment = Alignment.Center) {
                         HaIcon(if (isDone) "mdi:checkbox-marked" else "mdi:checkbox-blank-outline", CdVectors.Info, if (isDone) tone.accent else tone.onContainer.copy(alpha = 0.7f), 24.dp)
                     }
-                    Text(
-                        (if (list.ordered && !isDone) "${i + 1}  " else "") + item.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
-                        textDecoration = if (isDone) TextDecoration.LineThrough else null,
-                        color = if (isDone) tone.onContainer.copy(alpha = 0.6f) else tone.onContainer,
-                    )
+                    Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                        Text(
+                            (if (list.ordered && !isDone) "${i + 1}  " else "") + item.text, style = MaterialTheme.typography.bodyLarge,
+                            textDecoration = if (isDone) TextDecoration.LineThrough else null,
+                            color = if (isDone) tone.onContainer.copy(alpha = 0.6f) else tone.onContainer,
+                        )
+                        val remind = listOfNotNull(item.place?.name, item.at.takeIf { it.isNotEmpty() }?.let { stepWhen(it) }).joinToString(" · ")
+                        if (remind.isNotEmpty() && !isDone) Text(remind, style = MaterialTheme.typography.bodySmall, color = tone.accent)
+                    }
                 }
                 Box(Modifier.size(Ui.TileHeight).clickable(onClickLabel = "Edit step") { editStep = item.id; stepText = item.text }, contentAlignment = Alignment.Center) {
                     HaIcon("mdi:pencil-outline", CdVectors.Info, tone.onContainer.copy(alpha = 0.6f), 20.dp)
@@ -352,28 +374,29 @@ private fun ShoppingForm(existing: ShoppingList?, steps: Boolean, state: Shoppin
     var time by remember { mutableStateOf(existing?.time.orEmpty()) }
     var places by remember { mutableStateOf(existing?.places ?: emptyList()) }
     var ordered by remember { mutableStateOf(existing?.ordered ?: true) }
-    var query by remember { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<ShoppingPlace>>(emptyList()) }
-    var searchNote by remember { mutableStateOf("") }
     // One box per item: Enter makes the next box and moves to it.
     var itemRows by remember { mutableStateOf(listOf("")) }
     val itemFocus = remember { mutableMapOf<Int, androidx.compose.ui.focus.FocusRequester>() }
     var focusRow by remember { mutableStateOf(-1) }
     LaunchedEffect(focusRow) { if (focusRow >= 0) { runCatching { itemFocus[focusRow]?.requestFocus() }; focusRow = -1 } }
     var withMissed by remember { mutableStateOf(!steps && existing == null && state.missed.isNotEmpty()) }
-    // The house, for a one-tap "Home" place on a steps list (Home Assistant's zone.home).
+    // Saved places for a steps list: the house's zones (Home Assistant), without the shops ("Shopping: Tesco ..." zones only detect a supermarket).
     val api = LocalHaApi.current
-    var home by remember { mutableStateOf<ShoppingPlace?>(null) }
+    var zones by remember { mutableStateOf<List<ShoppingPlace>>(emptyList()) }
     LaunchedEffect(steps, api) {
         if (steps) {
             val all = api?.ask("get_states", JSONObject()) as? JSONArray
-            val zone = all?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.firstOrNull { it.optString("entity_id") == "zone.home" } }
-            val at = zone?.optJSONObject("attributes")
-            if (at != null && at.has("latitude") && at.has("longitude")) {
-                home = ShoppingPlace("Home", "", at.optDouble("latitude"), at.optDouble("longitude"))
-            }
+            zones = all?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }.orEmpty().mapNotNull { o -> savedPlaceOf(o) }.sortedWith(compareBy({ it.name != "Home" }, { it.name.lowercase() }))
         }
     }
+    var perStep by remember { mutableStateOf(existing?.perStep ?: false) }
+    // A step's own place and time, by step (a new list: its row number; an existing one: its id).
+    val stepPlace = remember { androidx.compose.runtime.mutableStateMapOf<String, ShoppingPlace>() }
+    val stepAt = remember { androidx.compose.runtime.mutableStateMapOf<String, String>() }
+    LaunchedEffect(existing?.id) {
+        existing?.items?.forEach { i -> i.place?.let { stepPlace[i.id] = it }; if (i.at.isNotEmpty()) stepAt[i.id] = i.at }
+    }
+    var searching by remember { mutableStateOf<String?>(null) }  // who the open map search is for: "list" or a step's key
     var error by remember { mutableStateOf("") }
     if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
     WashField(name, { name = it }, "Name", tone)
@@ -397,53 +420,41 @@ private fun ShoppingForm(existing: ShoppingList?, steps: Boolean, state: Shoppin
     TileRow(listOf(TileItem("mdi:calendar-edit", "Pick a date", picked != null && dayChoice == null) { pickingDate = true }), tone, neutral.onContainer, perRow = 1)
     if (pickingDate) DatePickDialog(picked ?: today, { date = it.toString(); pickingDate = false }, { pickingDate = false })
     if (date.isNotEmpty()) TimeTile("Time", time.ifEmpty { "09:00" }, tone) { time = it }
-    Text(if (steps) "Remind me at a place (optional)" else "Where will you buy it?", style = MaterialTheme.typography.labelLarge)
-    home?.let { h ->
-        val chosen = places.any { it.name == "Home" && it.lat == h.lat && it.lon == h.lon }
+    if (steps) {
+        Text("Remind me (optional)", style = MaterialTheme.typography.labelLarge)
         TileRow(
-            listOf(TileItem("mdi:home-outline", "Home", chosen) { places = if (chosen) places.filterNot { it.name == "Home" && it.lat == h.lat && it.lon == h.lon } else if (places.size < 5) places + h else places }),
-            tone, neutral.onContainer,
+            listOf(
+                TileItem("cd:pin", "One place for the list", !perStep) { perStep = false },
+                TileItem("cd:pin-person", "A place or time per step", perStep) { perStep = true },
+            ),
+            tone, neutral.onContainer, perRow = 2,
         )
-    }
-    if (places.isNotEmpty()) {
-        TileRow(places.map { p -> TileItem("mdi:map-marker-remove-outline", p.name, true) { places = places - p } }, tone, neutral.onContainer)
-    }
-    WashField(query, { query = it }, "Search Google Maps", tone)
-    TileRow(
-        listOf(
-            TileItem("mdi:magnify", "Search", query.trim().length >= 2) {
-                searchNote = "Searching…"
-                results = emptyList()
-                send("church_drive/maps/search", JSONObject().put("query", query.trim()).put("anywhere", true)) { r ->
-                    val found = ((r as? JSONArray)?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(::parsePlace) } }).orEmpty()
-                    results = found
-                    searchNote = if (found.isEmpty()) "Nothing found. Try the shop name and the town." else ""
-                }
-            },
-        ),
-        tone, neutral.onContainer, enabled = query.trim().length >= 2,
-    )
-    if (searchNote.isNotEmpty()) Text(searchNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    if (results.isNotEmpty() || places.isNotEmpty()) {
-        PlaceMap(results, places) { p ->
+        if (!perStep) {
+            val here = places.firstOrNull()
+            AppDropdown(
+                value = here?.name ?: "Choose a place", options = listOf("No place") + zones.map { it.name },
+                onPick = { n -> places = zones.filter { it.name == n }.take(1); if (searching == "list") searching = null },
+                tone = tone, extra = "Other: search Google Maps", onExtra = { searching = "list" }, label = "Choose a place",
+            )
+            if (zones.isNotEmpty()) Text("Saved places only. Shops are kept out of this list.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (searching == "list") PlaceSearch(send, tone, neutral.onContainer, places) { p -> places = listOf(p); searching = null }
+        }
+    } else {
+        Text("Where will you buy it?", style = MaterialTheme.typography.labelLarge)
+        PlaceSearch(send, tone, neutral.onContainer, places, multiple = true) { p ->
             if (places.none { it.lat == p.lat && it.lon == p.lon } && places.size < 5) places = places + p
-            results = emptyList()
+        }
+        if (places.isNotEmpty()) TileRow(places.map { p -> TileItem("mdi:map-marker-remove-outline", p.name, true) { places = places - p } }, tone, neutral.onContainer)
+    }
+    if (steps && perStep && existing != null) {
+        existing.items.filter { it.status == "open" }.forEach { it2 ->
+            Text(it2.text, style = MaterialTheme.typography.bodyLarge)
+            StepReminder(it2.id, zones, stepPlace, stepAt, tone, neutral.onContainer) { searching = it2.id }
         }
     }
-    results.forEach { p ->
-        Row(
-            modifier = Modifier.fillMaxWidth().clickable {
-                if (places.none { it.lat == p.lat && it.lon == p.lon } && places.size < 5) places = places + p
-                results = emptyList()
-            }.padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            HaIcon("mdi:map-marker-outline", CdVectors.Info, tone.accent, 24.dp)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(p.name, style = MaterialTheme.typography.bodyLarge)
-                Text(p.address, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+    searching?.takeIf { it != "list" }?.let { key ->
+        Text("Search for the place of this step", style = MaterialTheme.typography.labelLarge)
+        PlaceSearch(send, tone, neutral.onContainer, listOfNotNull(stepPlace[key])) { p -> stepPlace[key] = p; searching = null }
     }
     if (existing == null) {
         itemRows.forEachIndexed { i, row ->
@@ -458,6 +469,7 @@ private fun ShoppingForm(existing: ShoppingList?, steps: Boolean, state: Shoppin
                     }
                 },
             )
+            if (steps && perStep && row.isNotBlank()) StepReminder(i.toString(), zones, stepPlace, stepAt, tone, neutral.onContainer) { searching = i.toString() }
         }
         if (!steps && state.missed.isNotEmpty()) {
             val n = state.missed.size
@@ -476,13 +488,18 @@ private fun ShoppingForm(existing: ShoppingList?, steps: Boolean, state: Shoppin
                     error = "Choose who the list is for."
                 } else if (existing == null) {
                     val body = JSONObject().put("name", name.trim()).put("people", JSONArray(who)).put("date", date).put("time", if (date.isEmpty()) "" else time.ifEmpty { "09:00" }).put("places", JSONArray(places.map { it.toJson() }))
-                        .put("items", JSONArray(splitItems(itemRows.joinToString("\n")))).put("include_missed", withMissed)
-                    if (steps) body.put("kind", "steps").put("ordered", ordered)
+                        .put("items", if (steps && perStep) JSONArray(itemRows.mapIndexedNotNull { i, t -> t.trim().takeIf { it.isNotEmpty() }?.let { text -> stepJson(text, stepPlace[i.toString()], stepAt[i.toString()]) } }) else JSONArray(splitItems(itemRows.joinToString("\n")))).put("include_missed", withMissed)
+                    if (steps) body.put("kind", "steps").put("ordered", ordered).put("per_step", perStep)
                     send("church_drive/shopping/create", body) { r -> onSaved(((r as? JSONObject)?.optJSONObject("list"))?.optString("id")) }
                 } else {
                     val body = JSONObject().put("list", existing.id).put("name", name.trim()).put("people", JSONArray(who)).put("date", date).put("time", if (date.isEmpty()) "" else time.ifEmpty { "09:00" }).put("places", JSONArray(places.map { it.toJson() }))
-                    if (steps) body.put("ordered", ordered)
+                    if (steps) body.put("ordered", ordered).put("per_step", perStep)
                     send("church_drive/shopping/update", body) { onSaved(null) }
+                    if (steps && perStep) existing.items.forEach { i ->
+                        if (stepPlace[i.id] != i.place || (stepAt[i.id] ?: "") != i.at) {
+                            send("church_drive/shopping/step_reminder", JSONObject().put("list", existing.id).put("item", i.id).put("place", stepPlace[i.id]?.toJson() ?: JSONObject.NULL).put("at", stepAt[i.id] ?: "")) { }
+                        }
+                    }
                 }
             },
         ),
@@ -525,5 +542,99 @@ fun ShoppingCard(config: JSONObject) {
             }
         }
         TileRow(listOf(TileItem("mdi:plus", "New shopping list", false) { open = "new" }), tone, tone.onContainer)
+    }
+}
+
+/** "Tomorrow 08:30" / "Sat 12 Dec 08:30" for a step's time ("YYYY-MM-DD HH:MM"), or the text as it came when it can't be read. */
+fun stepWhen(at: String): String {
+    val day = runCatching { LocalDate.parse(at.take(10)) }.getOrNull() ?: return at
+    return dateWords(day, LocalDate.now()) + " " + at.drop(11).take(5)
+}
+
+private fun stepJson(text: String, place: ShoppingPlace?, at: String?): JSONObject =
+    JSONObject().put("text", text).also { o -> place?.let { o.put("place", it.toJson()) }; if (!at.isNullOrEmpty()) o.put("at", at) }
+
+/** A saved place from a Home Assistant state: a zone that is not a shop ("Shopping: ..." zones only detect a supermarket). The house zone is "Home". */
+fun savedPlaceOf(o: JSONObject): ShoppingPlace? {
+    val id = o.optString("entity_id")
+    if (!id.startsWith("zone.")) return null
+    val at = o.optJSONObject("attributes") ?: return null
+    val name = if (id == "zone.home") "Home" else at.optString("friendly_name").ifEmpty { return null }
+    if (name.trim().startsWith("Shopping:", ignoreCase = true) || !at.has("latitude") || !at.has("longitude")) return null
+    return ShoppingPlace(name, "", at.optDouble("latitude"), at.optDouble("longitude"))
+}
+
+/** One step's place and time (a steps list with a place or time per step): two tiles, each opening its choice. [onOther] opens the map search for this step. */
+@Composable
+private fun StepReminder(
+    key: String, zones: List<ShoppingPlace>, places: androidx.compose.runtime.snapshots.SnapshotStateMap<String, ShoppingPlace>,
+    times: androidx.compose.runtime.snapshots.SnapshotStateMap<String, String>, tone: ToneColors, ink: androidx.compose.ui.graphics.Color, onOther: () -> Unit,
+) {
+    var placeMenu by remember(key) { mutableStateOf(false) }
+    var timeMenu by remember(key) { mutableStateOf(false) }
+    var pickingDate by remember(key) { mutableStateOf(false) }
+    var pickedDate by remember(key) { mutableStateOf<LocalDate?>(null) }
+    val place = places[key]
+    val at = times[key].orEmpty()
+    TileRow(
+        listOf(
+            TileItem("cd:pin", place?.name ?: "Place", place != null) { placeMenu = true },
+            TileItem("cd:clock", if (at.isNotEmpty()) stepWhen(at) else "Time", at.isNotEmpty()) { timeMenu = true },
+        ),
+        tone, ink, perRow = 2,
+    )
+    AppMenu(placeMenu, { placeMenu = false }) {
+        if (place != null) AppMenuItem("mdi:close", "No place", { places.remove(key); placeMenu = false })
+        zones.forEach { z -> AppMenuItem(if (z.name == "Home") "mdi:home-outline" else "mdi:map-marker-outline", z.name, { places[key] = z; placeMenu = false }, selected = place?.name == z.name) }
+        AppMenuItem("mdi:magnify", "Other: search Google Maps", { placeMenu = false; onOther() })
+    }
+    AppMenu(timeMenu, { timeMenu = false }) {
+        AppMenuItem("mdi:calendar-clock", "Choose day and time", { timeMenu = false; pickingDate = true })
+        if (at.isNotEmpty()) AppMenuItem("mdi:close", "No time", { times.remove(key); timeMenu = false })
+    }
+    if (pickingDate) DatePickDialog(runCatching { LocalDate.parse(at.take(10)) }.getOrNull() ?: LocalDate.now(), { pickedDate = it; pickingDate = false }, { pickingDate = false })
+    pickedDate?.let { day ->
+        TimePickDialog(at.drop(11).take(5).ifEmpty { "09:00" }, { t -> times[key] = "$day $t"; pickedDate = null }, { pickedDate = null })
+    }
+}
+
+/**
+ * Search Google Maps for a place and choose it: a search box, the results on a map and as rows (tap one to use it). [chosen] are drawn on the map;
+ * [multiple] keeps the search open after a pick (a shopping list can have several places).
+ */
+@Composable
+private fun PlaceSearch(send: Send, tone: ToneColors, ink: androidx.compose.ui.graphics.Color, chosen: List<ShoppingPlace>, multiple: Boolean = false, onPick: (ShoppingPlace) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<ShoppingPlace>>(emptyList()) }
+    var note by remember { mutableStateOf("") }
+    val pick = { p: ShoppingPlace -> onPick(p); results = emptyList() }
+    WashField(query, { query = it }, "Search Google Maps", tone)
+    TileRow(
+        listOf(
+            TileItem("mdi:magnify", "Search", query.trim().length >= 2) {
+                note = "Searching\u2026"
+                results = emptyList()
+                send("church_drive/maps/search", JSONObject().put("query", query.trim()).put("anywhere", true)) { r ->
+                    val found = ((r as? JSONArray)?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let(::parsePlace) } }).orEmpty()
+                    results = found
+                    note = if (found.isEmpty()) "Nothing found. Try the shop name and the town." else ""
+                }
+            },
+        ),
+        tone, ink, enabled = query.trim().length >= 2,
+    )
+    if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (results.isNotEmpty() || (multiple && chosen.isNotEmpty())) PlaceMap(results, chosen, pick)
+    results.forEach { p ->
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable { pick(p) }.padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HaIcon("mdi:map-marker-outline", CdVectors.Info, tone.accent, 24.dp)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(p.name, style = MaterialTheme.typography.bodyLarge)
+                Text(p.address, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
