@@ -3,23 +3,25 @@
 //
 //   ha    Clive for Home Assistant: the integration and its cards bundle (package.json, copied into the manifest and both bundles by
 //         build.mjs) and the Clive Manager website (web/manager/version.json). Released as `v<version>`.
-//   apps  Clive Android phone apps: the phone app (and the watch app that ships with it), Church Drive To-Do, Church Drive Satellites and
-//         Clive Admin, which compile one shared `core`, so they carry one version (the version.properties files). Released as `apps-v<version>`.
+//   apps  Clive Android phone apps: the phone app (and the watch app that ships with it), Clive Tasks, Clive Satellites and Clive Admin.
+//         Each has its OWN version (decided 2026-12-12), bumped only when that app changed (a change in the shared `core` is a change in all of
+//         them), and its own release: `clive-v<version>`, `tasks-v<version>`, `satellites-v<version>`, `admin-v<version>`.
 //
 //   node tools/versions.mjs                  check that each track agrees with itself (CI runs this); exits 1 if not
 //   node tools/versions.mjs set ha 1.2.0     set the Home Assistant track, then rebuild the bundles (npm run build) so the manifest and bundles follow
-//   node tools/versions.mjs set apps 1.1.0   set the apps track (and tracks.json, which tells the house the newest apps version)
+//   node tools/versions.mjs set tasks 1.14.0 set one app (clive | tasks | satellites | admin), and tracks.json (the newest of each app the house knows)
+//   node tools/versions.mjs set apps 1.14.0   set every app to the same version (for a change in the shared `core`)
 //
-// The two tracks have their own numbers and may differ. Build numbers are separate: every CI build has GitHub's run number, which is
+// The tracks, and the apps within the apps track, have their own numbers and may differ. Build numbers are separate: every CI build has GitHub's run number, which is
 // what Android and Play compare (versionCode), so a version does not have to be bumped for a new build.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 
 const PROPS = [
-  ['phone and watch app', 'companion/android/version.properties'],
-  ['To-Do app', 'companion/android/todo/version.properties'],
-  ['Satellites app', 'companion/android/satellites/version.properties'],
-  ['Clive Admin app', 'companion/android/admin/version.properties'],
+  ['phone and watch app', 'companion/android/version.properties', 'clive'],
+  ['Tasks app', 'companion/android/todo/version.properties', 'tasks'],
+  ['Satellites app', 'companion/android/satellites/version.properties', 'satellites'],
+  ['Clive Admin app', 'companion/android/admin/version.properties', 'admin'],
 ];
 const MANIFEST = 'custom_components/church_drive/manifest.json';
 // The newest apps version the house knows about (the "update your app" nudges compare each phone with it). Shipped with the integration.
@@ -31,27 +33,27 @@ const COMPAT = 'custom_components/church_drive/compat.json';
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
 const propVersion = (file) => (readFileSync(file, 'utf8').match(/^version=(.*)$/m) || [])[1]?.trim();
-const tracksApps = () => {
-  try { return JSON.parse(readFileSync(TRACKS, 'utf8')).apps; } catch { return undefined; }
-};
+const readTracks = () => { try { return JSON.parse(readFileSync(TRACKS, 'utf8')); } catch { return {}; } };
 const ha = () => [
   ['Home Assistant integration (package.json)', JSON.parse(readFileSync('package.json', 'utf8')).version],
   ['Integration manifest', JSON.parse(readFileSync(MANIFEST, 'utf8')).version],
   ['Clive Manager website (version.json)', JSON.parse(readFileSync(SITE, 'utf8')).version],
 ];
-const apps = () => [
-  ...PROPS.map(([name, file]) => [name, propVersion(file)]),
-  ['Newest apps version the house knows (tracks.json)', tracksApps()],
-];
+// Each app agrees with what tracks.json says about it (`apps` is the phone app's, kept for the integration's older readers; `by_app` has all four).
+const appRows = () => {
+  const t = readTracks();
+  return PROPS.map(([name, file, key]) => [`${name}`, propVersion(file), t.by_app?.[key], key === 'clive' ? t.apps : undefined]);
+};
 
 const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1; return 0; };
 /** Compatibility (rule 2): every minimum is a real version, and none is above the version it constrains (a minimum above the newest would lock everyone out). */
 function compatProblems() {
   const out = [], haVersion = JSON.parse(readFileSync('package.json', 'utf8')).version, appsVersion = propVersion(PROPS[0][1]);
+  const ownVersion = (key) => propVersion(PROPS.find((p) => p[2] === key)?.[1] || PROPS[0][1]);
   let minApps; try { minApps = JSON.parse(readFileSync(COMPAT, 'utf8')).min_apps; } catch { /* reported below */ }
   let byApp; try { byApp = JSON.parse(readFileSync(COMPAT, 'utf8')).min_by_app || {}; } catch { byApp = {}; }
-  for (const [k, v] of Object.entries(byApp)) if (!SEMVER.test(v || '')) out.push(`${COMPAT}: min_by_app.${k} is not x.y.z`); else if (SEMVER.test(appsVersion || '') && cmp(v, appsVersion) > 0) out.push(`min_by_app.${k} ${v} is above the apps version ${appsVersion}`);
-  if (!SEMVER.test(minApps || '')) out.push(`${COMPAT}: min_apps is missing or not x.y.z`); else if (SEMVER.test(appsVersion || '') && cmp(minApps, appsVersion) > 0) out.push(`min_apps ${minApps} is above the apps version ${appsVersion}`);
+  for (const [k, v] of Object.entries(byApp)) if (!SEMVER.test(v || '')) out.push(`${COMPAT}: min_by_app.${k} is not x.y.z`); else if (SEMVER.test(ownVersion(k) || '') && cmp(v, ownVersion(k)) > 0) out.push(`min_by_app.${k} ${v} is above that app's version ${ownVersion(k)}`);
+  if (!SEMVER.test(minApps || '')) out.push(`${COMPAT}: min_apps is missing or not x.y.z`); else if (SEMVER.test(appsVersion || '') && cmp(minApps, appsVersion) > 0) out.push(`min_apps ${minApps} is above the phone app's version ${appsVersion}`);
   // min_panels and min_devices are optional (the panel app and the devices are released elsewhere, so there is nothing here to compare them with), but when set they must be real versions.
   let compat = {}; try { compat = JSON.parse(readFileSync(COMPAT, 'utf8')); } catch { /* reported above */ }
   for (const key of ['min_panels', 'min_devices']) if (compat[key] != null && !SEMVER.test(String(compat[key]))) out.push(`${COMPAT}: ${key} is not x.y.z`);
@@ -64,8 +66,8 @@ function compatProblems() {
 
 const [cmd, track, arg] = process.argv.slice(2);
 if (cmd === 'set') {
-  if (!['ha', 'apps'].includes(track) || !SEMVER.test(arg || '')) {
-    console.error('Usage: node tools/versions.mjs set <ha|apps> <x.y.z>');
+  if (!['ha', 'apps', ...PROPS.map((p) => p[2])].includes(track) || !SEMVER.test(arg || '')) {
+    console.error('Usage: node tools/versions.mjs set <ha|apps|clive|tasks|satellites|admin> <x.y.z>');
     process.exit(2);
   }
   if (track === 'ha') {
@@ -76,22 +78,36 @@ if (cmd === 'set') {
     execSync('npm run build', { stdio: 'inherit' });
     console.log(`\nHome Assistant track set to ${arg}. Add a line to CHANGELOG.md.`);
   } else {
-    for (const [, file] of PROPS) writeFileSync(file, readFileSync(file, 'utf8').replace(/^version=.*$/m, `version=${arg}`));
-    writeFileSync(TRACKS, JSON.stringify({ apps: arg }) + '\n');
-    console.log(`\nApps track set to ${arg}. Add a line to CHANGELOG.md and a "## ${arg}" section to each Android CHANGELOG.md (companion/android, todo, satellites, admin).`);
+    const chosen = track === 'apps' ? PROPS : PROPS.filter((p) => p[2] === track);
+    const tracks = readTracks();
+    tracks.by_app = { ...(tracks.by_app || {}) };
+    for (const [, file, key] of chosen) {
+      writeFileSync(file, readFileSync(file, 'utf8').replace(/^version=.*$/m, `version=${arg}`));
+      tracks.by_app[key] = arg;
+    }
+    // `apps` stays the phone app's version: the integration's older readers (and the phone's "update your app" nudge) use it.
+    tracks.apps = propVersion(PROPS[0][1]);
+    writeFileSync(TRACKS, JSON.stringify(tracks) + '\n');
+    const dirs = { clive: 'companion/android', tasks: 'companion/android/todo', satellites: 'companion/android/satellites', admin: 'companion/android/admin' };
+    console.log(`\n${track === 'apps' ? 'Every app' : `The ${track} app`} set to ${arg}. Add a line to CHANGELOG.md and a "## ${arg}" section to ${chosen.map((p) => dirs[p[2]] + '/CHANGELOG.md').join(', ')}.`);
   }
 } else {
   let bad = false;
-  for (const [label, rows] of [['Home Assistant', ha()], ['Apps', apps()]]) {
-    const versions = new Set(rows.map(([, v]) => v));
-    for (const [name, v] of rows) console.log(`${(v || '(missing)').padEnd(10)} ${name}`);
-    if (versions.size !== 1 || versions.has(undefined) || ![...versions].every((v) => SEMVER.test(v))) {
-      console.error(`\nThe ${label} track's versions do not agree. Run: node tools/versions.mjs set ${label === 'Apps' ? 'apps' : 'ha'} <x.y.z>`);
-      bad = true;
-    } else {
-      console.log(`${label} track: all ${rows.length} agree: ${[...versions][0]}\n`);
-    }
+  const rows = ha();
+  for (const [name, v] of rows) console.log(`${(v || '(missing)').padEnd(10)} ${name}`);
+  if (new Set(rows.map(([, v]) => v)).size !== 1 || !SEMVER.test(rows[0][1] || '')) {
+    console.error('\nThe Home Assistant track\'s versions do not agree. Run: node tools/versions.mjs set ha <x.y.z>');
+    bad = true;
+  } else console.log(`Home Assistant track: all ${rows.length} agree: ${rows[0][1]}\n`);
+  // The apps: each has its own version; tracks.json must say what each is (it is what the house offers as the newest).
+  for (const [name, v, tracked, legacy] of appRows()) {
+    const key = PROPS.find((p) => p[0] === name)[2];
+    console.log(`${(v || '(missing)').padEnd(10)} ${name}`);
+    if (!SEMVER.test(v || '')) { console.error(`  ${name}: version is missing or not x.y.z`); bad = true; }
+    else if (tracked !== v) { console.error(`  tracks.json says ${key} is ${tracked || '(missing)'}, the app is ${v}. Run: node tools/versions.mjs set ${key} ${v}`); bad = true; }
+    if (legacy !== undefined && legacy !== v) { console.error(`  tracks.json "apps" (${legacy || 'missing'}) must be the phone app's version ${v}`); bad = true; }
   }
+  console.log('');
   const problems = compatProblems();
   if (problems.length) { console.error(`Compatibility:\n  ${problems.join('\n  ')}`); bad = true; } else console.log('Compatibility: min_apps and every min_integration are valid and not above what they constrain.');
   if (bad) process.exit(1);

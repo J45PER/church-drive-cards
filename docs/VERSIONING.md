@@ -1,11 +1,11 @@
 # Versions: one per release track
 
-Two tracks have a version here (the plan for all four is `docs/RELEASE-TRACKS.md`). Each has its **own x.y.z**, bumped only when something in that track changes. Both reached **1.0.0** on 2026-12-11 (before that everything shared one number, from **0.80.0** on 2026-10-31).
+Two tracks have a version here (the plan for all four is `docs/RELEASE-TRACKS.md`). Each has its **own x.y.z**, bumped only when something in that track changes. **From 2026-12-12 each Android app also has its own version** (Jamie): Clive (phone and watch), Clive Tasks, Clive Satellites and Clive Admin. Both reached **1.0.0** on 2026-12-11 (before that everything shared one number, from **0.80.0** on 2026-10-31).
 
 | Track | What is in it | Version file(s) | Release |
 |---|---|---|---|
 | **Clive for Home Assistant** (`ha`) | The integration, its cards bundle, the Clive Manager website | `package.json` (`build.mjs` copies it into `custom_components/church_drive/manifest.json` and both bundles), `web/manager/version.json` | `v<version>` |
-| **Clive Android phone apps** (`apps`) | Phone app and watch app, To-Do, Satellites, Clive Admin (they share `core`, so one version) | the four `companion/android/**/version.properties`, and `custom_components/church_drive/tracks.json` | `apps-v<version>` (a pre-release) |
+| **Clive Android phone apps** (`apps`), one version **per app** | Phone app and watch app (`clive`), Tasks (`tasks`), Satellites (`satellites`), Clive Admin (`admin`) | each app's `companion/android/**/version.properties`, and `custom_components/church_drive/tracks.json` (`apps` is the phone app's, `by_app` has all four) | `clive-v<version>`, `tasks-v<version>`, `satellites-v<version>`, `admin-v<version>` (pre-releases) |
 
 The satellite devices and the panel app are not versioned here yet (the satellite firmware is flashed by hand or over the air from ESPHome; the panel app is its own repo).
 
@@ -14,12 +14,13 @@ The satellite devices and the panel app are not versioned here yet (the satellit
 ```bash
 node tools/versions.mjs                 # shows every version and fails if a track disagrees with itself (CI runs this)
 node tools/versions.mjs set ha 1.1.0    # Home Assistant track, then rebuilds the bundles so the manifest and cards bundle follow
-node tools/versions.mjs set apps 1.1.0  # apps track (and tracks.json)
+node tools/versions.mjs set tasks 1.14.0  # one app: clive | tasks | satellites | admin (and tracks.json)
+node tools/versions.mjs set apps 1.14.0   # every app, for a change in the shared `core`
 ```
 
-Then add a line to `CHANGELOG.md` (say which track) and, for the apps, a `## 1.1.0` section to each Android changelog (`companion/android/CHANGELOG.md`, `todo/CHANGELOG.md`, `satellites/CHANGELOG.md`, `admin/CHANGELOG.md`). The release notes of each app come from its own section, and fall back to "Version 1.1.0." if it is missing. Bump a track only when its own files changed: a Clive feature in the integration is an `ha` release and needs no app release.
+Then add a line to `CHANGELOG.md` (say which track and app) and a `## 1.1.0` section to the changelog of each app you set (`companion/android/CHANGELOG.md`, `todo/CHANGELOG.md`, `satellites/CHANGELOG.md`, `admin/CHANGELOG.md`). **Bump only the apps that changed.** A change under `companion/android/core` (or the build files) is a change in every app, so bump all four (`set apps`); a change in one app's own folder bumps just that app. The release notes of each app come from its own section, and fall back to "Version 1.1.0." if it is missing. Bump a track only when its own files changed: a Clive feature in the integration is an `ha` release and needs no app release.
 
-`tracks.json` is the newest apps version the house knows. The integration reads it for the "update your app" nudges, so a phone is nudged when its app is older than the apps track, not older than the integration. It moves with each integration release (phase 4 of the plan has Home Assistant read the apps' releases itself).
+`tracks.json` is the newest version of each app the house knows. The integration reads it (and each app's newest GitHub release) for the "update your app" nudges, so a phone is nudged when its app is older than that app's version, not older than the integration or the other apps. It moves with each integration release (phase 4 of the plan has Home Assistant read the apps' releases itself).
 
 ## Compatibility minimums
 
@@ -28,7 +29,7 @@ Then add a line to `CHANGELOG.md` (say which track) and, for the apps, a `## 1.1
 ## Releases
 
 - **Home Assistant:** `release.yml` makes `v<version>` when `main` carries a `package.json` version that has no release yet (the cards bundle `church-drive-cards.js` is attached). The Marketplace installs the repository's *latest* release, so this is the one that matters to Home Assistant.
-- **Apps:** the Companion Android workflow adds each app's files to **one pre-release, `apps-v<version>`**, with `tools/publish-release-assets.sh`: the APK and Play bundle, named `church-drive-<app>-<version>-b<build>.apk` / `.aab` (the phone app is `church-drive-manager`, the watch bundle `church-drive-manager-wear`, then `church-drive-todo`, `church-drive-satellites` and `church-drive-admin`). It is created as a pre-release and never "latest", so the Marketplace never offers it. Each app's files are added once, the first time a build has that version, and that is also when its bundle goes to Google Play's internal testing. The manual "Upload to Google Play" workflow reads the bundles from the same release.
+- **Apps:** the Companion Android workflow adds each app's files to **that app's own pre-release, `<app>-v<version>`** (`RELEASE_PREFIX` in `tools/publish-release-assets.sh`; the phone app's APK and its watch app's go on `clive-v<version>`; a version already on the old shared `apps-v<version>` is not released again): the APK and Play bundle, named `church-drive-<app>-<version>-b<build>.apk` / `.aab` (the phone app is `church-drive-manager`, the watch bundle `church-drive-manager-wear`, then `church-drive-todo`, `church-drive-satellites` and `church-drive-admin`). It is created as a pre-release and never "latest", so the Marketplace never offers it. Each app's files are added once, the first time a build has that version, and that is also when its bundle goes to Google Play's internal testing. The manual "Upload to Google Play" workflow reads the bundles from the same release.
 - Four rolling **test-build** prereleases are replaced on every push that touches the app: `companion-android-latest`, `todo-latest`, `satellites-latest` and `admin-latest`. The apps' update check reads them, so they stay.
 
 Releases up to `v0.225.0` hold the apps' files too (that was one release for everything); the earlier per-app ones (`android-v...`, `todo-v...`) are left as they are.
@@ -36,3 +37,5 @@ Releases up to `v0.225.0` hold the apps' files too (that was one release for eve
 ## Build numbers are separate
 
 Every CI build has GitHub's run number. Android and Google Play compare that (the `versionCode`), not the version, so a new build never needs a version bump, and the version going from 0.225.0 to 1.0.0 changes nothing for Play. A version is bumped when there is something to say in a changelog.
+
+Before 2026-12-12 the apps shared one version and one release, `apps-v<version>` (up to `apps-v1.13.4`). Those releases stay; the house and the Manager count an old `apps-v` release as the newest of an app that has no release of its own yet.
