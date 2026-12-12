@@ -94,9 +94,9 @@ An item added from a product photo now records `photo` (the saved file's name); 
 
 Held until after the next update (Jamie: nothing is pushed out before 7pm, so the next update will carry several things). Mock-up, part 3: https://claude.ai/artifact/UZ9UgTX2VPeeqh9WuryVLg. Decisions:
 
-- **Where:** shopping mode only. Each unticked item gets a cycle button (`cd:sync`). Nothing new on the list page or in the edit sheet.
-- **The sheet:** "Bought something else?" with **Scan what you bought** and a text box (scan or type), and a quantity box (the same − and + box as the edit sheet) that starts at the original's quantity. **Substitute purchased** confirms.
-- **The original** is marked not available, so it shows in Not available last time and can be added back next trip. The substitute is ticked as bought with a line "Instead of <original>" and appears in Last shop.
+- **When:** only after an item is marked Not available in shopping mode (Jamie, 2026-12-12). There is no new button on any row, on the list page or in the edit sheet.
+- **The sheet:** "Bought something else instead?" with **Scan what you bought** and a text box (scan or type), and a quantity box (the same − and + box as the edit sheet) that starts at the original's quantity. **Substitute purchased** confirms; **No, just not available** skips it and nothing changes from today.
+- **The original** stays marked not available, kept for next time as now, so it shows in Not available last time and can be added back next trip. The substitute goes in the trolley (bought) with a line "Instead of <original>" and appears in Last shop.
 - **Remembered:** Clive keeps the pairing. When the original comes back from Not available last time he offers "Add the substitute instead" as a one-tap suggestion. He only suggests; he never swaps by himself.
 - **Build notes:** a scan reuses `church_drive/snap/lookup`; a new websocket command would record the swap (fields only added, so older apps keep working); the pairing is stored beside the shopping history. Needs its own version bump and release when built.
 
