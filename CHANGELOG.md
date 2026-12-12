@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.14.3** (2026-12-12): **Clive asks which light you meant.** When `church_drive.apply_scene` gets a light that doesn't exist, its error now tells Clive to ask the person ("I can't find that light, did you mean <closest>?") instead of guessing again (Jamie, 2026-12-12).
 - **HA 1.14.2** (2026-12-12): **`church_drive.apply_scene` no longer accepts a light that doesn't exist.** Clive guessed `light.bedroom_ambience` for the zone `light.hayley_s_bedroom_ambiance`; the service did nothing and answered success, so he said the scene was applied twice when it wasn't. It now refuses, names the missing light and suggests the closest real ones, so Clive can retry with the right one (Jamie, 2026-12-12).
 - **HA 1.14.1** (2026-12-12): **`church_drive.update_now` no longer depends on the Marketplace.** It reads the newest `v` release from GitHub itself and installs that exact version, so an update is one call and one approval even when the Marketplace entry is still showing the old release (it twice said "no newer version" for v1.13.1 and v1.14.0).
 - **HA 1.14.0** (2026-12-12): **Shared tasks can be for named people.** `church_drive/task_assign/set` makes a shared task for named people (empty or Everyone = everyone); their reminders (due, overdue) go only to them. `church_drive/reminders` also answers `assigned` and `people` (only added). Place reminders on a shared task go to the people it is for.
