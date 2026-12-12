@@ -866,7 +866,12 @@ class Shopping:
         first = next((p["first"] for p in (self._people.people() if self._people else []) if p["entity_id"] == new.entity_id), None)
         if first is None:
             return
-        for lst in sl.for_person(self._lists, first):
+        mine = sl.for_person(self._lists, first)
+        if self._now.get("person") == first and any(p["name"] == self._now.get("place") for l in mine for p in l["places"]):
+            if not any(sl.near_place(l["places"], new.attributes.get("latitude"), new.attributes.get("longitude")) for l in mine):
+                self._now = {}  # they have moved away from the place Shopping mode was brought up for
+                self._changed()
+        for lst in mine:
             hit = sl.near_place(lst["places"], new.attributes.get("latitude"), new.attributes.get("longitude"))
             if hit is None:
                 continue
@@ -878,8 +883,9 @@ class Shopping:
             if seen and now - seen < PLACE_AGAIN:
                 continue
             self._last[key] = now
-            self._now = {"person": first, "place": hit["name"], "since": now.isoformat()}
-            self._changed()
+            if sl.kind_of(lst) == sl.SHOPPING:  # a steps list with a place (a location reminder) is not a shop: no Shopping mode
+                self._now = {"person": first, "place": hit["name"], "since": now.isoformat()}
+                self._changed()
             said = sl.arrival_message(hit["name"], [lst], [])
             if said:
                 self.hass.async_create_task(self._async_notify([first], said[0], said[1], lst["id"], tag=f"shopping-near-{lst['id']}", shop=True))
