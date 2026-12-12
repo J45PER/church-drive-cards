@@ -403,7 +403,7 @@ private fun StepsSection(vm: TodoModel) {
     val tone = toneColors(Tone.Calendar)
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     open?.let { id -> com.churchdrive.app.ui.ShoppingScreen(id) { open = null } }
-    SectionHeader("Steps", "${lists.size} ${if (lists.size == 1) "list" else "lists"}", tone) { Icon(CdVectors.Todo, contentDescription = null, tint = tone.accent) }
+    SectionHeader("Steps", "${lists.size} ${if (lists.size == 1) "list" else "lists"}", tone) { Icon(CdVectors.Steps, contentDescription = null, tint = tone.accent) }
     ListsCard(tone) {
         if (lists.isEmpty()) Text(if (vm.shopping == null) vm.problem ?: "Loading…" else "No steps lists right now.", style = MaterialTheme.typography.bodyMedium)
         lists.forEach { l -> com.churchdrive.app.ui.ChecklistButton(l, tone) { open = l.id } }
