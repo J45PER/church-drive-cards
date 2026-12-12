@@ -163,6 +163,15 @@ private fun MainListCard(vm: TodoModel, state: ShoppingState, main: ShoppingList
                         modifier = Modifier.background(tone.accent, RoundedCornerShape(50)).clickable { vm.addBackMissed() }.padding(horizontal = 14.dp, vertical = 7.dp),
                     )
                 }
+                state.swaps.forEach { swap ->
+                    Row(
+                        Modifier.background(tone.accent.copy(alpha = 0.16f), RoundedCornerShape(50)).clickable(onClickLabel = "Add ${swap.text} instead of ${swap.original}") { vm.useSubstitute(swap) }.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        com.churchdrive.app.ui.CdIcon("cd:sync", tone.accent, 16.dp)
+                        Text("Add ${swap.text} instead of ${swap.original}", style = MaterialTheme.typography.labelMedium, color = tone.accent)
+                    }
+                }
             }
             if (openItems.isEmpty()) Text("Nothing to get", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp))
             // Items grouped by aisle, in the order a usual shop walks them.

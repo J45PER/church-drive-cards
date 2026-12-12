@@ -90,9 +90,15 @@ The edit sheet (pencil) of a main-list item has **Scan barcode to update**. It o
 
 An item added from a product photo now records `photo` (the saved file's name); items added before 1.11.0 have none, so they use the typed sheet. A barcode nobody knows says so and offers Scan again (it does not add one; naming it is the unknown-barcode sheet's job). Items from a list or receipt photo have no single photo to link. Only fields are added to the websocket and the item, so older apps and the house keep working.
 
-## Planned after the update: Substitute purchased
+## Substitute purchased (HA 1.12.0, apps 1.13.0; mock-up signed off by Jamie 2026-12-12)
 
-In shopping mode each unticked item gets a cycle button. It opens "Bought something else?": scan or type what was bought, **Substitute purchased** ticks the substitute and says what it replaced, and the original is not counted as bought (so Clive can suggest it again). Mock-up only for now (https://claude.ai/artifact/UZ9UgTX2VPeeqh9WuryVLg, part 3); the questions are still to be asked before any build.
+Built and held for the 7pm update (Jamie: nothing is pushed out before 7pm, so the next update carries several things). Mock-up, part 3: https://claude.ai/artifact/UZ9UgTX2VPeeqh9WuryVLg. Decisions:
+
+- **When:** only after an item is marked Not available in shopping mode (Jamie, 2026-12-12). There is no new button on any row, on the list page or in the edit sheet.
+- **The sheet:** "Bought something else instead?" with **Scan what you bought** and a text box (scan or type), and a quantity box (the same − and + box as the edit sheet) that starts at the original's quantity. **Substitute purchased** confirms; **No, just not available** skips it and nothing changes from today.
+- **The original** stays marked not available, kept for next time as now, so it shows in Not available last time and can be added back next trip. The substitute goes in the trolley (bought) with a line "Instead of <original>" and appears in Last shop.
+- **Remembered:** Clive keeps the pairing. When the original comes back from Not available last time he offers "Add the substitute instead" as a one-tap suggestion. He only suggests; he never swaps by himself.
+- **Built as:** `church_drive/shopping/substitute` (`list`, `original`, `text`, `qty`, optional `ean`) puts the substitute in the trolley (`status bought`, `instead` = the original) and remembers the swap (`shopping_logic.add_substitute`, `remember_swap`; stored with the shopping data as `swaps`, newest wins, 60 kept). `church_drive/shopping` gains `swaps` (`[{original, text, qty, ean?}]`, only for items now in Not available last time) and `church_drive/shopping/use_substitute` (`list`, `original`) puts the remembered substitute on the list and drops the original from Not available last time. A scan reuses `church_drive/snap/lookup`. Only fields and commands are added, so older apps keep working (they just never see the sheet).
 
 ## Aisles you choose (1.7.0)
 

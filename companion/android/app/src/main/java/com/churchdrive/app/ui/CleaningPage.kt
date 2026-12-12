@@ -106,7 +106,7 @@ fun CleaningPage(entities: Map<String, EntityState>, call: CallService, sections
     // The sections in the order this person has them (a customised page can move or hide each): the cleaning tasks, Gregg and the heated airer.
     sections.forEach { section -> when (section) {
     "Cleaning tasks" -> if (entities["todo.cleaning"] != null) {
-        SectionPanel("Cleaning tasks", iconName = "cd:broom", tone = Tone.Gregg) {
+        SectionPanel("Cleaning tasks", iconName = "cd:sparkles", tone = Tone.Gregg) {
             TaskListCard(org.json.JSONObject().put("entity", "todo.cleaning"), entities, call)
         }
     }

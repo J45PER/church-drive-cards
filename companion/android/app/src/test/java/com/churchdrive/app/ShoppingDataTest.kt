@@ -216,4 +216,34 @@ class ShoppingDataTest {
         assertEquals("snap-20261212100000-ab12cd34.jpg", s.main!!.items[0].photo)
         assertEquals("", s.main!!.items[1].photo)
     }
+
+    @Test
+    fun readsWhatWasBoughtInsteadAndTheRememberedSwaps() {
+        val s = parseShopping(JSONObject(
+            """{"mine":"Jamie","missed":[{"text":"Yoghurt Treats 5","qty":2}],"people":["Jamie"],"categories":["Dairy"],"suggestions":[],
+            "swaps":[{"original":"Yoghurt Treats 5","text":"Ehrmann Light 4 pack","qty":2},{"original":"","text":"x"}],
+            "lists":[{"id":"aaaaaa111111","name":"Shopping","main":true,"people":["Jamie"],"date":"","places":[],"done":false,
+              "items":[{"id":"i1","text":"Ehrmann Light 4 pack","status":"bought","qty":2,"instead":"Yoghurt Treats 5"},{"id":"i2","text":"Milk","status":"open"}]}]}""",
+        ))!!
+        assertEquals("Yoghurt Treats 5", s.main!!.items[0].instead)
+        assertEquals("", s.main!!.items[1].instead)
+        assertEquals(listOf("Ehrmann Light 4 pack"), s.swaps.map { it.text })
+        assertEquals(2, s.swaps.single().qty)
+    }
+
+    @Test
+    fun readsAPlaceAndTimePerStepAndWhichStepsAreOverdue() {
+        val s = parseShopping(JSONObject(
+            """{"mine":"Jamie","missed":[],"people":["Jamie"],"categories":[],"suggestions":[],
+            "lists":[{"id":"bbbbbb222222","name":"Errands","kind":"steps","ordered":true,"per_step":true,"people":["Jamie"],"date":"","places":[],"done":false,"overdue":["i2"],
+              "items":[{"id":"i1","text":"Buy a card","status":"open","place":{"name":"Frasers Group","lat":53.1,"lon":-1.2}},
+                       {"id":"i2","text":"Drop it at school","status":"open","at":"2026-12-13 08:30"}]}]}""",
+        ))!!
+        val l = s.lists.single()
+        assertEquals(true, l.perStep)
+        assertEquals(listOf("i2"), l.overdue)
+        assertEquals("Frasers Group", l.items[0].place!!.name)
+        assertEquals("2026-12-13 08:30", l.items[1].at)
+        assertEquals(null, l.items[1].place)
+    }
 }

@@ -111,6 +111,10 @@ from .const import (
     WS_SHOPPING_FORGET_AISLE,
     WS_SHOPPING_FINISH,
     WS_SHOPPING_FOUND,
+    WS_SHOPPING_SUBSTITUTE,
+    WS_SHOPPING_USE_SUBSTITUTE,
+    WS_SHOPPING_STEP_REMINDER,
+    WS_SHOPPING_OVERDUE_OK,
     WS_SHOPPING_SPLIT,
     WS_SHOPPING_DISMISS,
     WS_SHOPPING_NOW,
@@ -172,6 +176,9 @@ from .const import (
     EVENT_NOTICE_TEST,
     SERVICE_NOTIFY,
     SERVICE_UPDATE_DONE,
+    SERVICE_UPDATE_NOW,
+    UPDATE_ENTITY,
+    HACS_REPOSITORY_ID,
     SERVICE_UPDATE_PLANNED,
     SERVICE_SYNC_SCENES,
     SIGNAL_LIBRARY,
@@ -298,6 +305,7 @@ from .colours import ColourSettings
 from .mirror import Mirror
 from .proposals import Proposals
 from .update_plan import UpdatePlan
+from .update_plan_logic import update_blocked
 from .watch import WatchSettings
 from .inbox import Inbox
 from .shopping import Shopping
@@ -1573,7 +1581,7 @@ def ws_shopping(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
     connection.send_result(
         msg["id"],
         {
-            "lists": shopping.lists(), "mine": _person_of(hass, connection), "missed": shopping.missed(),
+            "lists": shopping.lists(), "mine": _person_of(hass, connection), "missed": shopping.missed(), "swaps": shopping.swap_offers(),
             "zones": shopping.zones(), "people": shopping.firsts(),
             # The aisles items are sorted into (in shop order), what Clive suggests adding, and who is in a shop now.
             "categories": shopping.aisle_names(), "aisles": shopping.aisles(), "remembered": shopping.remembered(), "suggestions": shopping.suggestions(), "now": shopping.shopping_now(), "offer": shopping.offer(), "last_shop": shopping.last_shop(),
@@ -1589,10 +1597,12 @@ def ws_shopping(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         vol.Optional("date", default=""): cv.string,
         vol.Optional("time", default=""): cv.string,
         vol.Optional("places", default=[]): [PLACE],
-        vol.Optional("items", default=[]): [cv.string],
+        # An item is its text, or (a step with its own reminders) {text, place, at}.
+        vol.Optional("items", default=[]): [vol.Any(cv.string, vol.Schema({vol.Required("text"): cv.string, vol.Optional("place"): PLACE, vol.Optional("at"): cv.string}, extra=vol.ALLOW_EXTRA))],
         vol.Optional("include_missed", default=True): cv.boolean,
         vol.Optional("kind", default="shopping"): vol.In(["shopping", "steps", "project"]),
         vol.Optional("ordered", default=True): cv.boolean,
+        vol.Optional("per_step", default=False): cv.boolean,
     }
 )
 @websocket_api.async_response
@@ -1601,7 +1611,7 @@ async def ws_shopping_create(hass, shopping, connection, msg):
     """Make a shopping list, or a steps list (kind "steps": a checklist done the same way). Anything not available last time is added to a shopping list and reported back as 'offered'."""
     people = msg["people"] or [p for p in [_person_of(hass, connection)] if p]
     return await shopping.async_create(
-        msg["name"], people, msg["date"], msg["places"], msg["items"], msg["include_missed"], connection.context(msg), msg["time"], msg["kind"], msg["ordered"]
+        msg["name"], people, msg["date"], msg["places"], msg["items"], msg["include_missed"], connection.context(msg), msg["time"], msg["kind"], msg["ordered"], msg["per_step"]
     )
 
 
@@ -1614,6 +1624,7 @@ async def ws_shopping_create(hass, shopping, connection, msg):
         vol.Optional("date"): cv.string,
         vol.Optional("time"): cv.string,
         vol.Optional("places"): [PLACE],
+        vol.Optional("per_step"): cv.boolean,
         vol.Optional("ordered"): cv.boolean,
     }
 )
@@ -1623,7 +1634,7 @@ async def ws_shopping_update(hass, shopping, connection, msg):
     """Rename a list, change who it is for, its date, time or places."""
     return {
         "list": await shopping.async_update(
-            msg["list"], msg.get("name"), msg.get("people"), msg.get("date"), msg.get("places"), connection.context(msg), msg.get("time"), msg.get("ordered")
+            msg["list"], msg.get("name"), msg.get("people"), msg.get("date"), msg.get("places"), connection.context(msg), msg.get("time"), msg.get("ordered"), msg.get("per_step")
         )
     }
 
@@ -1679,6 +1690,45 @@ async def ws_shopping_split(hass, shopping, connection, msg):
 async def ws_shopping_found(hass, shopping, connection, msg):
     """The missing part of an item was found: it goes in the trolley."""
     return {"list": await shopping.async_found(msg["list"], msg["text"], connection.context(msg))}
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_SHOPPING_SUBSTITUTE, vol.Required("list"): cv.string, vol.Required("original"): cv.string, vol.Required("text"): cv.string,
+        vol.Optional("qty", default=1): vol.Coerce(int), vol.Optional("ean"): cv.string,
+    }
+)
+@websocket_api.async_response
+@_shopping_ws
+async def ws_shopping_substitute(hass, shopping, connection, msg):
+    """Something was not available and something else was bought instead: it goes in the trolley and Clive remembers the swap."""
+    return {"list": await shopping.async_substitute(msg["list"], msg["original"], msg["text"], msg["qty"], msg.get("ean"), connection.context(msg))}
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): WS_SHOPPING_STEP_REMINDER, vol.Required("list"): cv.string, vol.Required("item"): cv.string, vol.Optional("place"): vol.Any(None, PLACE), vol.Optional("at", default=""): cv.string}
+)
+@websocket_api.async_response
+@_shopping_ws
+async def ws_shopping_step_reminder(hass, shopping, connection, msg):
+    """Set (or clear) the place and the time one step of a steps list reminds at."""
+    return {"list": await shopping.async_step_reminder(msg["list"], msg["item"], msg.get("place"), msg["at"], connection.context(msg))}
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_SHOPPING_OVERDUE_OK, vol.Required("list"): cv.string})
+@websocket_api.async_response
+@_shopping_ws
+async def ws_shopping_overdue_ok(hass, shopping, connection, msg):
+    """Leave the reminders of the overdue steps as they are (do not ask again)."""
+    return {"list": await shopping.async_overdue_ok(msg["list"], connection.context(msg))}
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_SHOPPING_USE_SUBSTITUTE, vol.Required("list"): cv.string, vol.Required("original"): cv.string})
+@websocket_api.async_response
+@_shopping_ws
+async def ws_shopping_use_substitute(hass, shopping, connection, msg):
+    """Put the remembered substitute on the list in place of a missed item (one tap)."""
+    return {"list": await shopping.async_use_substitute(msg["list"], msg["original"], connection.context(msg))}
 
 
 @websocket_api.websocket_command(
@@ -3282,7 +3332,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_tasks_recheck, ws_tasks_confirm_off, ws_house_check, ws_house_check_run, ws_library, ws_saved_colours, ws_saved_colours_set, ws_light_scenes, ws_light_scenes_set, ws_approvals, ws_approvals_gate, ws_approvals_request, ws_approvals_answer, ws_approvals_cancel, ws_approvals_set, ws_layout, ws_layout_set, ws_hybrids, ws_hybrid_save, ws_hybrid_delete, ws_light_role_set, ws_presence, ws_subscribe, ws_lux_history, ws_airer, ws_airer_start, ws_airer_stop, ws_airer_duration, ws_airer_answer, ws_airer_set, ws_airer_dismiss, ws_airer_reset, ws_icons, ws_icon_set, ws_watch, ws_watch_set, ws_colours, ws_colours_set, ws_manager_whoami, ws_manager_propose, ws_manager_proposals, ws_manager_resolve, ws_manager_versions, ws_manager_design, ws_manager_groups_set, ws_scene_save, ws_scene_look, ws_scene_delete, ws_scene_preview, ws_people, ws_people_assign, ws_people_icon, ws_people_mine, ws_notices_missed, ws_people_phone,
             ws_people_places, ws_people_cars, ws_people_access, ws_people_tracking, ws_people_main_phone, ws_people_settings, ws_camera_events, ws_camera_settings, ws_camera_links, ws_camera_link_set, ws_camera_alert_set, ws_maps, ws_maps_search, ws_assist_info,
             ws_inbox, ws_inbox_submit, ws_inbox_confirm, ws_inbox_dismiss, ws_reminders, ws_reminder_set, ws_task_alerts, ws_task_alert_set,
-            ws_shopping_split, ws_shopping_found, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_aisles, ws_shopping_forget_aisle, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
+            ws_shopping_split, ws_shopping_found, ws_shopping_substitute, ws_shopping_use_substitute, ws_shopping_step_reminder, ws_shopping_overdue_ok, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_aisles, ws_shopping_forget_aisle, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_lookup, ws_snap_apply, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
             ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design, ws_satellite_add, ws_satellite_room, ws_satellite_place,
@@ -3809,6 +3859,45 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
     hass.services.async_register(DOMAIN, SERVICE_UPDATE_DONE, update_done, schema=vol.Schema({}))
 
+    async def update_now(call: ServiceCall) -> ServiceResponse:
+        """One call for a whole update: announce, refresh the Marketplace, install, restart (docs/UPDATE-PLAN.md)."""
+        plan = data.get("update_plan")
+        if plan is None:
+            raise ServiceValidationError("The update flag isn't running")
+        local = dt_util.now()
+        airer = data.get("airer")
+        busy = False
+        if airer is not None:
+            st = airer.status()
+            busy = st.get("state") == "on" or bool(st.get("next") and not st["next"].get("skipped"))
+        why = update_blocked(local.hour, local.minute, busy, call.data.get("force", False), call.data.get("not_before"))
+        if why:
+            raise ServiceValidationError(why)
+        entity = UPDATE_ENTITY
+        hacs = hass.data.get("hacs")
+        try:  # ask the Marketplace for the newest release
+            repo = hacs.repositories.get_by_id(HACS_REPOSITORY_ID) if hacs is not None else None
+            if repo is not None:
+                await repo.update_repository(ignore_issues=True, force=True)
+        except Exception:  # noqa: BLE001 - the refresh below still runs
+            _LOGGER.warning("Could not refresh the Marketplace entry", exc_info=True)
+        await hass.services.async_call("homeassistant", "update_entity", {"entity_id": entity}, blocking=True)
+        state = hass.states.get(entity)
+        if state is None or state.state != "on":
+            return {"updated": False, "reason": "No newer version is waiting", "installed": (state.attributes.get("installed_version") if state else None)}
+        version = str(state.attributes.get("latest_version") or "").lstrip("v")
+        await plan.async_plan(version, call.data.get("minutes"))
+        await hass.services.async_call("update", "install", {"entity_id": entity}, blocking=True)
+        await hass.services.async_call("homeassistant", "restart", {}, blocking=False)
+        return {"updated": True, "version": version}
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_UPDATE_NOW, update_now,
+        schema=vol.Schema({vol.Optional("minutes"): vol.Coerce(int), vol.Optional("force", default=False): cv.boolean,
+                           vol.Optional("not_before"): cv.string}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+
     async def health_fix(call: ServiceCall) -> None:
         if data.get("health") is None:
             raise ServiceValidationError("Device health isn't running")
@@ -4165,6 +4254,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.services.async_remove(DOMAIN, SERVICE_NOTIFY)
     hass.services.async_remove(DOMAIN, SERVICE_UPDATE_PLANNED)
     hass.services.async_remove(DOMAIN, SERVICE_UPDATE_DONE)
+    hass.services.async_remove(DOMAIN, SERVICE_UPDATE_NOW)
     hass.services.async_remove(DOMAIN, SERVICE_ADD_TASKS)
     hass.services.async_remove(DOMAIN, SERVICE_SHOPPING_ADD)
     hass.services.async_remove(DOMAIN, SERVICE_SHOPPING_READ)

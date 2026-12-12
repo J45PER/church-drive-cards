@@ -219,6 +219,12 @@ def add_items(items: list[dict[str, Any]], texts: list[Any], new_id: Any, kind: 
         entry: dict[str, Any] = {"id": new_id(), "text": text, "status": OPEN}
         if given.get("label") in LABELS and not checklist(kind):
             entry["label"] = given["label"]
+        if checklist(kind):
+            place, at = clean_place(given.get("place")), valid_at(given.get("at"))
+            if place:
+                entry["place"] = place
+            if at:
+                entry["at"] = at
         if not checklist(kind):
             cat = canon_aisle(given.get("cat"), names) or guess_category(text, names, memory, given.get("ean"))
             entry.update({"qty": qty, "note": note, "cat": cat})
@@ -462,6 +468,48 @@ def with_frequent(items: list[dict[str, Any]], due: list[dict[str, Any]], new_id
         out.append({"id": new_id(), "text": s["text"], "status": OPEN, "qty": 1, "note": "", "cat": s.get("cat") or OTHER, "label": "frequent"})
         added += 1
     return out, added
+
+
+def add_substitute(items: list[dict[str, Any]], text: Any, qty: Any, instead: Any, new_id: Any, ean: Any = None, names: list[str] | None = None, memory: dict[str, Any] | None = None, now: str = "") -> list[dict[str, Any]]:
+    """[items] with what was bought instead of something that was not available: in the trolley (bought) with `instead` saying what it replaced.
+    One already in the trolley gains the quantity."""
+    clean = clean_item(" ".join(str(text or "").split()))
+    if not clean:
+        raise ValueError("A substitute needs some words")
+    n = max(1, min(int(qty or 1), 99))
+    out = [dict(i) for i in items]
+    same = next((i for i in out if norm(i["text"]) == norm(clean) and i["status"] == BOUGHT), None)
+    if same is not None:
+        same["qty"] = min(99, int(same.get("qty") or 1) + n)
+        same["instead"] = str(instead)[:80]
+        return out
+    out, _ = add_items(out, [{"text": clean, "literal": True, "qty": n, **({"ean": str(ean)} if ean else {})}], new_id, SHOPPING, names, memory)
+    new = next(i for i in out if norm(i["text"]) == norm(clean))
+    new.update({"status": BOUGHT, "bought_at": now, "qty": n, "instead": str(instead)[:80]})
+    return out
+
+
+def remember_swap(swaps: dict[str, Any], original: Any, text: Any, ean: Any, today: str, limit: int = 60) -> dict[str, Any]:
+    """Clive remembers what was bought instead of an item that was not available (only ever offered, never swapped by himself)."""
+    key = norm(original)
+    sub = clean_item(" ".join(str(text or "").split()))
+    if not key or not sub or norm(sub) == key:
+        return dict(swaps)
+    out = {k: v for k, v in swaps.items() if k != key}
+    out[key] = {"original": clean_item(original)[:80], "text": sub, **({"ean": str(ean)[:14]} if ean else {}), "date": today}
+    for old in sorted(out, key=lambda k: out[k].get("date", ""))[: max(0, len(out) - limit)]:
+        del out[old]
+    return out
+
+
+def swap_offers(swaps: dict[str, Any], missed: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The remembered swaps for items that are in Not available last time: [{"original", "text", "qty"}]."""
+    out = []
+    for m in missed:
+        hit = swaps.get(norm(m["text"]))
+        if hit:
+            out.append({"original": m["text"], "text": hit["text"], "qty": int(m.get("qty") or 1), **({"ean": hit["ean"]} if hit.get("ean") else {})})
+    return out
 
 
 def drop_missed(missed: list[dict[str, Any]], texts: list[str]) -> list[dict[str, Any]]:
@@ -732,4 +780,63 @@ def offer_for(usual: dict[str, Any] | None, now: datetime, trip_dates: set[str],
     out = {"name": OFFER_NAME, "date": iso, "time": usual["time"], "place": usual.get("place", ""), "day": DAYS[usual["dow"]]}
     if usual.get("lat") is not None and usual.get("lon") is not None:
         out.update({"lat": usual["lat"], "lon": usual["lon"]})
+    return out
+
+
+# ---- reminders on the steps of a steps list (decided 2026-12-12, Jamie; docs/STEP-REMINDERS.md) ----------------------------------
+
+def valid_at(value: Any) -> str:
+    """"YYYY-MM-DD HH:MM" or empty."""
+    m = re.fullmatch(r"\s*(\d{4}-\d{2}-\d{2})[ T]([01]?\d|2[0-3]):([0-5]\d)\s*", str(value or ""))
+    if not m:
+        return ""
+    try:
+        date.fromisoformat(m.group(1))
+    except ValueError:
+        return ""
+    return f"{m.group(1)} {int(m.group(2)):02d}:{m.group(3)}"
+
+
+def current_steps(lst: dict[str, Any]) -> list[dict[str, Any]]:
+    """The steps whose reminders may fire: on an In order list only the first one still open, otherwise every open step."""
+    open_items = [i for i in lst["items"] if i["status"] == OPEN]
+    return open_items[:1] if lst.get("ordered", True) else open_items
+
+
+def step_places(lst: dict[str, Any]) -> list[dict[str, Any]]:
+    """The places a steps list reminds at right now: the list's own, or (a list with a place per step) those of the current steps."""
+    if not lst.get("per_step"):
+        return list(lst["places"])
+    return [i["place"] for i in current_steps(lst) if i.get("place")]
+
+
+def steps_due_at(lst: dict[str, Any], stamp: str) -> list[dict[str, Any]]:
+    """The current steps whose time is exactly [stamp] ("YYYY-MM-DD HH:MM")."""
+    return [i for i in current_steps(lst) if i.get("at") == stamp]
+
+
+def overdue_steps(lst: dict[str, Any], stamp: str) -> list[dict[str, Any]]:
+    """Open steps that cannot be done yet (an earlier step is still open on an In order list) whose time has already passed."""
+    if not lst.get("ordered", True) or not lst.get("per_step"):
+        return []
+    now_ids = {i["id"] for i in current_steps(lst)}
+    return [i for i in lst["items"] if i["status"] == OPEN and i["id"] not in now_ids and i.get("at") and i["at"] < stamp]
+
+
+def set_reminder(items: list[dict[str, Any]], item_id: str, place: Any, at: Any) -> list[dict[str, Any]]:
+    """[items] with one step's place and time replaced (an empty place or time takes it away)."""
+    if not any(i["id"] == item_id for i in items):
+        raise KeyError(item_id)
+    out = []
+    for i in items:
+        j = dict(i)
+        if i["id"] == item_id:
+            j.pop("place", None)
+            j.pop("at", None)
+            p, a = clean_place(place), valid_at(at)
+            if p:
+                j["place"] = p
+            if a:
+                j["at"] = a
+        out.append(j)
     return out

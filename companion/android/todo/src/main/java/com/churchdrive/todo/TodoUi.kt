@@ -111,7 +111,7 @@ private fun SectionIcon(section: TodoSection, tint: androidx.compose.ui.graphics
         TodoSection.Shared -> Icon(CdVectors.Group, contentDescription = null, tint = tint)
         TodoSection.House -> Icon(androidx.compose.ui.res.painterResource(com.churchdrive.core.R.drawable.cd_house), contentDescription = null, tint = tint)
         TodoSection.Shopping -> Icon(CdVectors.Cart, contentDescription = null, tint = tint)
-        TodoSection.Cleaning -> com.churchdrive.app.ui.CdIcon("cd:broom", tint, 24.dp)
+        TodoSection.Cleaning -> com.churchdrive.app.ui.CdIcon("cd:sparkles", tint, 24.dp)
     }
 }
 
@@ -229,7 +229,8 @@ fun TodoApp(vm: TodoModel) {
     if (assistantOpen) AssistantSheet(vm) { assistantOpen = false }
     SnapResults(vm)
     ItemScanSheet(vm)
-    if (vm.itemScan is ItemScan.Scanning) SnapScreen(vm, scanOnly = true) { vm.itemScanClosed() }
+    SubstituteSheet(vm)
+    if (vm.itemScan is ItemScan.Scanning || vm.substituteAsk?.scanning == true) SnapScreen(vm, scanOnly = true) { vm.itemScanClosed() }
     if (snapOpen || vm.snapAskPhotoFor != null) SnapScreen(vm, vm.snapAskPhotoFor) { snapOpen = false; vm.snapPhotoClosed() }
     if (vm.shopMode) ShoppingModeScreen(vm)
     if (vm.binsOpen) BinsPage(vm)

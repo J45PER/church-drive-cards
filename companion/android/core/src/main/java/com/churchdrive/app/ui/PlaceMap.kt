@@ -18,12 +18,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** The page the map is drawn from: Leaflet with satellite and road names, red pins for [results], indigo for [chosen]. */
-fun placeMapHtml(results: List<ShoppingPlace>, chosen: List<ShoppingPlace>): String {
+fun placeMapHtml(results: List<ShoppingPlace>, chosen: List<ShoppingPlace>, leaflet: Pair<String, String>? = null): String {
+    // Leaflet comes inside the app (assets/leaflet.css and .js): the map was blank on a phone that could not fetch it from a web address.
+    val head = if (leaflet != null) "<style>${leaflet.first}</style><script>${leaflet.second}</script>"
+    else """<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>"""
     fun arr(l: List<ShoppingPlace>) = JSONArray(l.map { it.toJson() }).toString().replace("</", "<\\/")
     return """
 <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+$head
 <style>html,body,#m{margin:0;height:100%;background:#2a2f2a}.pin{background:none;border:none}.pin svg{width:28px;height:38px;margin:-36px 0 0 -14px}
 .use{margin-top:8px;padding:8px 12px;border:0;border-radius:10px;background:#5c6bc0;color:#fff;font-size:14px}</style></head>
 <body><div id="m"></div><script>
@@ -58,7 +60,9 @@ private class PickBridge(private val onPick: (Int) -> Unit) {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun PlaceMap(results: List<ShoppingPlace>, chosen: List<ShoppingPlace>, onPick: (ShoppingPlace) -> Unit) {
-    val html = placeMapHtml(results, chosen)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val leaflet = remember { runCatching { context.assets.open("leaflet.css").bufferedReader().readText() to context.assets.open("leaflet.js").bufferedReader().readText() }.getOrNull() }
+    val html = placeMapHtml(results, chosen, leaflet)
     val latest = remember { arrayOf(results) }
     latest[0] = results
     AndroidView(

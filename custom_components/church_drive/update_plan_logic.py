@@ -77,3 +77,15 @@ def clean_held(held: Any) -> list[str]:
     if not isinstance(held, list):
         return []
     return [h for h in held if isinstance(h, str) and (h == "" or _VERSION.match(h))][:10]
+
+
+def update_blocked(hour: int, minute: int, airer_busy: bool, force: bool = False, not_before: Any = None) -> str:
+    """Why `church_drive.update_now` should wait ("" = go ahead). `not_before` is "HH:MM" local; the airer only matters in quiet hours."""
+    if force:
+        return ""
+    if isinstance(not_before, str) and re.match(r"^([01]\d|2[0-3]):[0-5]\d$", not_before):
+        if (hour, minute) < (int(not_before[:2]), int(not_before[3:])):
+            return f"Updates are held until {not_before}"
+    if airer_busy and is_quiet(hour, minute):
+        return "The heated airer is on or due to run overnight"
+    return ""

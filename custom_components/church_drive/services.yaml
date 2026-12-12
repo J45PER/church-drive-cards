@@ -354,4 +354,21 @@ update_planned:
           min: 1
           max: 60
           mode: box
+update_now:
+  fields:
+    minutes:
+      example: 20
+      selector:
+        number:
+          min: 1
+          max: 60
+          mode: box
+    force:
+      example: false
+      selector:
+        boolean:
+    not_before:
+      example: "19:00"
+      selector:
+        text:
 update_done:

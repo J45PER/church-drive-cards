@@ -55,6 +55,7 @@ class Shopping:
         self._missed: list[dict[str, Any]] = []
         self._history: dict[str, Any] = {}  # what has been bought, and on which days (sl.record_bought)
         self._dismissed: dict[str, str] = {}  # suggestions turned down, until a date
+        self._swaps: dict[str, Any] = {}  # what was bought instead of something not available (sl.remember_swap)
         self._now: dict[str, Any] = {}  # who is in a shop at the moment: {person, place, since}
         self._habits: list[dict[str, Any]] = []  # when and where the house shops (sl.record_shop)
         self._offer_dismissed = ""  # the date of the shop whose offer was turned down
@@ -75,6 +76,7 @@ class Shopping:
         self._missed = list(data.get("missed", []))
         self._history = dict(data.get("history", {}))
         self._dismissed = dict(data.get("dismissed", {}))
+        self._swaps = dict(data.get("swaps", {}))
         self._habits = list(data.get("habits", []))
         self._offer_dismissed = data.get("offer_dismissed", "")
         self._offer_told = data.get("offer_told", "")
@@ -118,7 +120,7 @@ class Shopping:
         await self._store.async_save(
             {"lists": self._lists, "missed": self._missed, "history": self._history, "dismissed": self._dismissed,
              "habits": self._habits, "offer_dismissed": self._offer_dismissed, "offer_told": self._offer_told, "reminded": self._reminded, "added_at": self._added_at,
-             "aisles": self._aisles, "aisle_memory": self._aisle_memory, "last_shop": self._last_shop}
+             "aisles": self._aisles, "aisle_memory": self._aisle_memory, "last_shop": self._last_shop, "swaps": self._swaps}
         )
 
     def _changed(self, context: Context | None = None) -> None:
@@ -272,6 +274,7 @@ class Shopping:
         time: str = "",
         kind: str = sl.SHOPPING,
         ordered: bool = True,
+        per_step: bool = False,
     ) -> dict[str, Any]:
         """Make a list. Items that weren't available last time are added when [include_missed] (and returned in 'offered').
         A steps list is a checklist: it has no missed items."""
@@ -285,6 +288,7 @@ class Shopping:
             "id": uuid.uuid4().hex[:12],
             "kind": kind,
             "ordered": bool(ordered),
+            "per_step": bool(per_step) and kind == sl.STEPS,
             "name": _clean(name),
             "people": who,
             "date": sl.valid_date(date),
@@ -310,13 +314,15 @@ class Shopping:
 
     async def async_update(
         self, list_id: str, name: str | None, people: list[str] | None, date: str | None, places: list[Any] | None, context: Context | None = None,
-        time: str | None = None, ordered: bool | None = None,
+        time: str | None = None, ordered: bool | None = None, per_step: bool | None = None,
     ) -> dict[str, Any]:
         lst = self._find(list_id)
         if name is not None:
             lst["name"] = _clean(name)
         if ordered is not None:
             lst["ordered"] = bool(ordered)
+        if per_step is not None and sl.kind_of(lst) == sl.STEPS:
+            lst["per_step"] = bool(per_step)
         if people is not None:
             who = self._people_valid(people)
             if not who:
@@ -330,6 +336,24 @@ class Shopping:
             lst["places"] = self._places_valid(places)
         self._when(lst, lst.get("time", "") if time is None else time)
         await self._async_after(lst, context)
+        return self._public(lst)
+
+    async def async_step_reminder(self, list_id: str, item_id: str, place: Any, at: Any, context: Context | None = None) -> dict[str, Any]:
+        """Set (or clear) the place and time one step reminds at."""
+        lst = self._find(list_id)
+        lst["items"] = sl.set_reminder(lst["items"], item_id, place, at)
+        lst["overdue_ok"] = [i for i in lst.get("overdue_ok", []) if i != item_id]
+        lst["asked"] = [i for i in lst.get("asked", []) if i != item_id]
+        await self._async_after(lst, context)
+        return self._public(lst)
+
+    async def async_overdue_ok(self, list_id: str, context: Context | None = None) -> dict[str, Any]:
+        """Leave the reminders as they are: do not ask again about the steps that are overdue now."""
+        lst = self._find(list_id)
+        stamp = dt_util.now().strftime("%Y-%m-%d %H:%M")
+        lst["overdue_ok"] = list({*lst.get("overdue_ok", []), *(i["id"] for i in sl.overdue_steps(lst, stamp))})
+        await self._async_save()
+        self._changed(context)
         return self._public(lst)
 
     async def async_add_items(self, list_id: str, texts: list[Any], context: Context | None = None) -> dict[str, Any]:
@@ -424,6 +448,33 @@ class Shopping:
         await self._async_after(lst, context)
         return self._public(lst)
 
+    def swap_offers(self) -> list[dict[str, Any]]:
+        """What was bought instead last time, for the items now in Not available last time."""
+        return sl.swap_offers(self._swaps, self._missed)
+
+    async def async_substitute(self, list_id: str, original: str, text: str, qty: Any = 1, ean: Any = None, context: Context | None = None) -> dict[str, Any]:
+        """Something was not available and something else was bought instead: it goes in the trolley saying what it replaced, and Clive remembers the swap.
+        The original stays in Not available last time."""
+        lst = self._find(list_id)
+        today = dt_util.now().date().isoformat()
+        lst["items"] = sl.add_substitute(lst["items"], text, qty, sl.clean_item(original), lambda: uuid.uuid4().hex[:8], ean, self.aisle_names(), self._aisle_memory, dt_util.utcnow().isoformat())
+        new = next(i for i in lst["items"] if sl.norm(i["text"]) == sl.norm(sl.clean_item(text)))
+        self._history = sl.record_bought(self._history, new["text"], new.get("cat") or sl.guess_category(new["text"], self.aisle_names(), self._aisle_memory, new.get("ean")), today)
+        self._swaps = sl.remember_swap(self._swaps, original, new["text"], new.get("ean"), today)
+        await self._async_after(lst, context)
+        return self._public(lst)
+
+    async def async_use_substitute(self, list_id: str, original: str, context: Context | None = None) -> dict[str, Any]:
+        """Next trip: the remembered substitute goes on the list in place of the missed original (one tap; Clive never does this by himself)."""
+        lst = self._find(list_id)
+        offer = next((o for o in self.swap_offers() if sl.norm(o["original"]) == sl.norm(original)), None)
+        if offer is None:
+            raise KeyError(original)
+        self._missed = sl.drop_missed(self._missed, [offer["original"]])
+        lst["items"], _ = sl.add_items(lst["items"], [{"text": offer["text"], "literal": True, "qty": offer["qty"], **({"ean": offer["ean"]} if offer.get("ean") else {})}], lambda: uuid.uuid4().hex[:8], sl.kind_of(lst), self.aisle_names(), self._aisle_memory)
+        await self._async_after(lst, context)
+        return self._public(lst)
+
     async def async_finish(self, list_id: str, drop: list[str], context: Context | None = None) -> dict[str, Any]:
         """Shopping mode's Finish: part-done items are confirmed, and the open items the person does not want next week are removed."""
         lst = self._find(list_id)
@@ -480,7 +531,10 @@ class Shopping:
     def _public(self, lst: dict[str, Any]) -> dict[str, Any]:
         kind = sl.kind_of(lst)
         names = self.aisle_names()
-        return {**lst, "items": [sl.with_defaults(i, kind, names, self._aisle_memory) for i in lst["items"]], "counts": sl.counts(lst["items"])}
+        out = {**lst, "items": [sl.with_defaults(i, kind, names, self._aisle_memory) for i in lst["items"]], "counts": sl.counts(lst["items"])}
+        stamp = dt_util.now().strftime("%Y-%m-%d %H:%M")
+        out["overdue"] = [i["id"] for i in sl.overdue_steps(lst, stamp) if i["id"] not in lst.get("overdue_ok", [])]
+        return out
 
     # ---- keeping the to-do tasks and the finished state in step -----------------
 
@@ -768,6 +822,25 @@ class Shopping:
         """At a list's time on its date, remind the people it is for, naming the place when it has one."""
         local = dt_util.as_local(now)
         today, hm = local.date().isoformat(), local.strftime("%H:%M")
+        stamp = f"{today} {hm}"
+        for lst in self._lists:
+            if lst["done"] or sl.kind_of(lst) != sl.STEPS or not lst.get("per_step"):
+                continue
+            # A step's own time: only when it is the step to do now (an In order list waits for the steps before it).
+            for step in sl.steps_due_at(lst, stamp):
+                where = f" at {step['place']['name']}" if step.get("place") else ""
+                await self._async_notify(lst["people"], "Time for a step", f"{lst['name'] or 'Steps'}: {step['text']}{where}.", lst["id"], tag=f"shopping-step-{step['id']}")
+            # A later step's time has passed while an earlier one is not done: ask once if the reminders need changing.
+            late = [i for i in sl.overdue_steps(lst, stamp) if i["id"] not in lst.get("asked", [])]
+            if late:
+                lst["asked"] = [*lst.get("asked", []), *(i["id"] for i in late)]
+                await self._async_save()
+                self._changed()
+                names = ", ".join(f'"{i["text"]}"' for i in late[:3])
+                await self._async_notify(
+                    lst["people"], "A step is overdue", f"{lst['name'] or 'Steps'}: {names} {'is' if len(late) == 1 else 'are'} overdue and an earlier step is not done. Open the list to change the reminders.",
+                    lst["id"], tag=f"shopping-overdue-{lst['id']}",
+                )
         for lst in self._lists:
             if lst["done"] or lst["date"] != today or lst.get("time") != hm or sl.kind_of(lst) == sl.PROJECT:
                 continue
@@ -829,7 +902,7 @@ class Shopping:
 
     def _check_near(self, old: Any, new: Any) -> None:
         """A phone has moved close to a place one of the person's lists will be bought at: bring that list up."""
-        if not any(l["places"] and not l["done"] for l in self._lists):
+        if not any(sl.step_places(l) and not l["done"] for l in self._lists):
             return
         accuracy = new.attributes.get("gps_accuracy")
         if isinstance(accuracy, (int, float)) and accuracy > 200:
@@ -837,11 +910,17 @@ class Shopping:
         first = next((p["first"] for p in (self._people.people() if self._people else []) if p["entity_id"] == new.entity_id), None)
         if first is None:
             return
-        for lst in sl.for_person(self._lists, first):
-            hit = sl.near_place(lst["places"], new.attributes.get("latitude"), new.attributes.get("longitude"))
+        mine = sl.for_person(self._lists, first)
+        if self._now.get("person") == first and any(p["name"] == self._now.get("place") for l in mine for p in l["places"]):
+            if not any(sl.near_place(sl.step_places(l), new.attributes.get("latitude"), new.attributes.get("longitude")) for l in mine):
+                self._now = {}  # they have moved away from the place Shopping mode was brought up for
+                self._changed()
+        for lst in mine:
+            here = sl.step_places(lst)
+            hit = sl.near_place(here, new.attributes.get("latitude"), new.attributes.get("longitude"))
             if hit is None:
                 continue
-            if old is not None and sl.near_place(lst["places"], old.attributes.get("latitude"), old.attributes.get("longitude")):
+            if old is not None and sl.near_place(here, old.attributes.get("latitude"), old.attributes.get("longitude")):
                 continue  # they were already there
             key = (first, f"{lst['id']}|{hit['lat']},{hit['lon']}")
             now = dt_util.utcnow()
@@ -849,9 +928,14 @@ class Shopping:
             if seen and now - seen < PLACE_AGAIN:
                 continue
             self._last[key] = now
-            self._now = {"person": first, "place": hit["name"], "since": now.isoformat()}
-            self._changed()
-            said = sl.arrival_message(hit["name"], [lst], [])
+            if sl.kind_of(lst) == sl.SHOPPING:  # a steps list with a place (a location reminder) is not a shop: no Shopping mode
+                self._now = {"person": first, "place": hit["name"], "since": now.isoformat()}
+                self._changed()
+            if lst.get("per_step"):
+                steps_here = [i["text"] for i in sl.current_steps(lst) if i.get("place") and sl.near_place([i["place"]], hit["lat"], hit["lon"])]
+                said = (f"At {hit['name']}", f"{lst['name'] or 'Steps'}: {', '.join(steps_here)}.")
+            else:
+                said = sl.arrival_message(hit["name"], [lst], [])
             if said:
                 self.hass.async_create_task(self._async_notify([first], said[0], said[1], lst["id"], tag=f"shopping-near-{lst['id']}", shop=True))
 

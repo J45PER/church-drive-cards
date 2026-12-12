@@ -25,6 +25,11 @@ data class ShoppingItem(
     val label: String = "",
     /** The snapped photo this item came from (Snap to Shop), when it was added from a product photo: scanning its barcode links the photo to it. */
     val photo: String = "",
+    /** When this was bought in place of something that was not available: what that was. */
+    val instead: String = "",
+    /** A step's own reminders (a steps list with a place or time per step): where, and when ("YYYY-MM-DD HH:MM"); none when not set. */
+    val place: ShoppingPlace? = null,
+    val at: String = "",
 ) {
     /** The words under the name for [label], or "" for an ordinary item. */
     val labelText: String get() = when (label) { "frequent" -> "Frequently purchased"; "last" -> "From last shop"; "missed" -> "Not available last time"; else -> "" }
@@ -56,6 +61,10 @@ data class ShoppingList(
     val main: Boolean = false,
     /** A steps list or project done in order (the next step leads) or in any order (a step is only suggested). A list the house made before this was added reads as in order. */
     val ordered: Boolean = true,
+    /** A steps list where each step has its own place and time (instead of one place for the whole list). */
+    val perStep: Boolean = false,
+    /** The ids of later steps whose time has passed while an earlier step is not done (the app asks whether to change the reminders). */
+    val overdue: List<String> = emptyList(),
 ) {
     val open: Int get() = items.count { it.status == "open" }
     /** The step to do now: the first one still open, whatever the order (for an unordered list it is only a suggestion). */
@@ -102,6 +111,9 @@ data class ShoppingOffer(val name: String, val date: String, val time: String, v
 /** Someone in a shop right now, and how many items are left on the main list. */
 data class ShoppingNow(val person: String, val place: String, val left: Int)
 
+/** A remembered substitute: [text] was bought when [original] was not available. */
+data class ShoppingSwap(val original: String, val text: String, val qty: Int = 1)
+
 /** Everything `church_drive/shopping` returns. [mine] is the signed-in person's first name, [missed] what wasn't available last time. */
 data class ShoppingState(
     val lists: List<ShoppingList>,
@@ -120,6 +132,8 @@ data class ShoppingState(
     val offer: ShoppingOffer? = null,
     /** What the last finished shop bought, kept until the next shop is finished; null when there is none. */
     val lastShop: LastShop? = null,
+    /** What was bought instead last time, for items now in [missed]: one tap puts it on the list. */
+    val swaps: List<ShoppingSwap> = emptyList(),
 ) {
     val main: ShoppingList? get() = lists.firstOrNull { it.main }
     /** The named trips (every shopping list but the main one), soonest first. */
@@ -138,11 +152,13 @@ fun parseShoppingList(o: JSONObject): ShoppingList = ShoppingList(
     places = o.optJSONArray("places").objects().mapNotNull { parsePlace(it) },
     done = o.optBoolean("done"),
     items = o.optJSONArray("items").objects().map {
-        ShoppingItem(it.optString("id"), it.optString("text"), it.optString("status", "open"), it.optInt("qty", 1).coerceAtLeast(1), it.optString("note"), it.optString("cat"), it.optInt("pack", 1).coerceAtLeast(1), it.optInt("got", 0).coerceAtLeast(0), it.optInt("orig", 0).coerceAtLeast(0), it.optString("twin_of"), it.optString("psize"), it.optString("label"), it.optString("photo"))
+        ShoppingItem(it.optString("id"), it.optString("text"), it.optString("status", "open"), it.optInt("qty", 1).coerceAtLeast(1), it.optString("note"), it.optString("cat"), it.optInt("pack", 1).coerceAtLeast(1), it.optInt("got", 0).coerceAtLeast(0), it.optInt("orig", 0).coerceAtLeast(0), it.optString("twin_of"), it.optString("psize"), it.optString("label"), it.optString("photo"), it.optString("instead"), it.optJSONObject("place")?.let { p -> parsePlace(p) }, it.optString("at"))
     },
     kind = when (o.optString("kind")) { "steps" -> "steps"; "project" -> "project"; else -> "shopping" },
     main = o.optBoolean("main"),
     ordered = o.optBoolean("ordered", true),
+    perStep = o.optBoolean("per_step"),
+    overdue = o.optJSONArray("overdue").strings(),
 )
 
 /** The reply of `church_drive/shopping`, or null if it isn't one. */
@@ -155,6 +171,7 @@ fun parseShopping(result: Any?): ShoppingState? {
         missed = o.optJSONArray("missed").objects().map { it.optString("text") }.filter { it.isNotEmpty() },
         missedQty = o.optJSONArray("missed").objects().filter { it.optInt("qty", 1) > 1 }.associate { it.optString("text") to it.optInt("qty", 1) },
         people = o.optJSONArray("people").strings(),
+        swaps = o.optJSONArray("swaps").objects().map { ShoppingSwap(it.optString("original"), it.optString("text"), it.optInt("qty", 1).coerceAtLeast(1)) }.filter { it.original.isNotEmpty() && it.text.isNotEmpty() },
         categories = o.optJSONArray("categories").strings(),
         aisles = o.optJSONArray("aisles").strings(),
         remembered = o.optJSONArray("remembered").objects().map { RememberedAisle(it.optString("key"), it.optString("text"), it.optString("cat")) }.filter { it.key.isNotEmpty() },

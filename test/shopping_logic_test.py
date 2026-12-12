@@ -311,6 +311,60 @@ class ShoppingModeTest(unittest.TestCase):
         self.assertEqual([i["id"] for i in left], ["b", "c"], "a bought item is never removed")
 
 
+
+class StepReminderTest(unittest.TestCase):
+    PLACE = {"name": "Ashfield School", "lat": 53.1, "lon": -1.2}
+
+    def steps(self, ordered=True):
+        items, _ = sl.add_items([], [{"text": "Buy a card", "place": {"name": "Shop", "lat": 53.0, "lon": -1.0}},
+                                     {"text": "Drop it at school", "place": self.PLACE, "at": "2026-12-13 08:30"},
+                                     "Post it"], lambda c=itertools.count(): str(next(c)), sl.STEPS)
+        return {"items": items, "ordered": ordered, "per_step": True, "places": []}
+
+    def test_a_step_keeps_a_checked_place_and_time(self):
+        lst = self.steps()
+        self.assertEqual(lst["items"][1]["place"]["name"], "Ashfield School")
+        self.assertEqual(lst["items"][1]["at"], "2026-12-13 08:30")
+        self.assertNotIn("place", lst["items"][2])
+        self.assertEqual(sl.valid_at("2026-12-13 8:05"), "2026-12-13 08:05")
+        self.assertEqual(sl.valid_at("soon"), "")
+        self.assertEqual(sl.valid_at("2026-13-45 08:00"), "")
+
+    def test_in_order_only_the_current_step_reminds(self):
+        lst = self.steps()
+        self.assertEqual([p["name"] for p in sl.step_places(lst)], ["Shop"])
+        self.assertEqual(sl.steps_due_at(lst, "2026-12-13 08:30"), [])
+        lst["items"][0]["status"] = sl.BOUGHT
+        self.assertEqual([p["name"] for p in sl.step_places(lst)], ["Ashfield School"])
+        self.assertEqual(len(sl.steps_due_at(lst, "2026-12-13 08:30")), 1)
+
+    def test_any_order_every_open_step_reminds(self):
+        lst = self.steps(ordered=False)
+        self.assertEqual(len(sl.step_places(lst)), 2)
+        self.assertEqual(len(sl.steps_due_at(lst, "2026-12-13 08:30")), 1)
+
+    def test_a_list_without_a_place_per_step_uses_its_own_places(self):
+        lst = {**self.steps(), "per_step": False, "places": [self.PLACE]}
+        self.assertEqual(sl.step_places(lst), [self.PLACE])
+
+    def test_a_later_step_that_is_overdue_is_found_only_while_blocked(self):
+        lst = self.steps()
+        self.assertEqual([i["text"] for i in sl.overdue_steps(lst, "2026-12-13 08:31")], ["Drop it at school"])
+        self.assertEqual(sl.overdue_steps(lst, "2026-12-13 08:30"), [])
+        lst["items"][0]["status"] = sl.BOUGHT
+        self.assertEqual(sl.overdue_steps(lst, "2026-12-13 09:00"), [])
+        self.assertEqual(sl.overdue_steps(self.steps(ordered=False), "2026-12-13 09:00"), [])
+
+    def test_a_reminder_can_be_changed_and_cleared(self):
+        lst = self.steps()
+        items = sl.set_reminder(lst["items"], "2", self.PLACE, "2026-12-14 10:00")
+        self.assertEqual(items[2]["at"], "2026-12-14 10:00")
+        items = sl.set_reminder(items, "2", None, "")
+        self.assertNotIn("place", items[2])
+        self.assertNotIn("at", items[2])
+        with self.assertRaises(KeyError):
+            sl.set_reminder(items, "nope", None, "")
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -520,3 +574,37 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(items[0]["photo"], "snap-20261212100000-ab12cd34.jpg")
         out = sl.link_ean(items, items[0]["id"], "1234567890128")
         self.assertEqual((out[0]["text"], out[0]["ean"], out[0]["photo"]), ("Yoghurt", "1234567890128", "snap-20261212100000-ab12cd34.jpg"))
+
+
+class SubstituteTest(unittest.TestCase):
+    def test_a_substitute_is_bought_and_says_what_it_replaced(self):
+        items = mk("Milk")
+        out = sl.add_substitute(items, "Ehrmann Light 4 pack", 2, "Yoghurt Treats 5", nid, "5000000000000", now="t")
+        sub = next(i for i in out if i["text"] == "Ehrmann Light 4 pack")
+        self.assertEqual((sub["status"], sub["qty"], sub["instead"], sub["ean"], sub["bought_at"]), ("bought", 2, "Yoghurt Treats 5", "5000000000000", "t"))
+        self.assertEqual(len(out), 2)
+
+    def test_a_substitute_already_in_the_trolley_gains_the_quantity(self):
+        out = sl.add_substitute(mk("Milk"), "Oat milk", 1, "Milk", nid)
+        out = sl.add_substitute(out, "Oat milk", 2, "Milk", nid)
+        self.assertEqual([(i["text"], i["qty"]) for i in out if i["text"] == "Oat milk"], [("Oat milk", 3)])
+
+    def test_an_empty_substitute_is_refused(self):
+        with self.assertRaises(ValueError):
+            sl.add_substitute(mk("Milk"), "  ", 1, "Milk", nid)
+
+    def test_swaps_are_remembered_and_offered_only_for_missed_items(self):
+        swaps = sl.remember_swap({}, "Yoghurt Treats 5", "Ehrmann Light 4 pack", "5000000000000", "2026-12-12")
+        self.assertEqual(sl.remember_swap(swaps, "Milk", "milk", None, "2026-12-12"), swaps)  # the same thing is no swap
+        missed = [{"text": "Yoghurt Treats 5", "qty": 2}, {"text": "Bread"}]
+        self.assertEqual(sl.swap_offers(swaps, missed), [{"original": "Yoghurt Treats 5", "text": "Ehrmann Light 4 pack", "qty": 2, "ean": "5000000000000"}])
+        self.assertEqual(sl.swap_offers(swaps, [{"text": "Bread"}]), [])
+
+    def test_the_newest_swap_wins_and_the_oldest_go_when_full(self):
+        swaps = sl.remember_swap({}, "A", "B", None, "2026-01-01")
+        swaps = sl.remember_swap(swaps, "A", "C", None, "2026-02-01")
+        self.assertEqual(swaps["a"]["text"], "C")
+        full = {}
+        for n in range(5):
+            full = sl.remember_swap(full, f"Item{n}", f"Other{n}", None, f"2026-01-0{n + 1}", limit=3)
+        self.assertEqual(sorted(full), ["item2", "item3", "item4"])
