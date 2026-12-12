@@ -815,7 +815,7 @@ class Shopping:
             await self._async_notify(
                 lst["people"], "Steps today" if steps else "Shopping today",
                 f"{lst['name'] or ('Steps' if steps else 'Shopping')}: {c[sl.OPEN]} to {'do' if steps else 'get'}.",
-                lst["id"], tag=f"shopping-day-{lst['id']}",
+                lst["id"], tag=f"{'steps' if steps else 'shopping'}-day-{lst['id']}",
             )
 
     async def _on_minute(self, now: Any) -> None:
@@ -829,7 +829,7 @@ class Shopping:
             # A step's own time: only when it is the step to do now (an In order list waits for the steps before it).
             for step in sl.steps_due_at(lst, stamp):
                 where = f" at {step['place']['name']}" if step.get("place") else ""
-                await self._async_notify(lst["people"], "Time for a step", f"{lst['name'] or 'Steps'}: {step['text']}{where}.", lst["id"], tag=f"shopping-step-{step['id']}")
+                await self._async_notify(lst["people"], "Time for a step", f"{lst['name'] or 'Steps'}: {step['text']}{where}.", lst["id"], tag=f"steps-step-{step['id']}")
             # A later step's time has passed while an earlier one is not done: ask once if the reminders need changing.
             late = [i for i in sl.overdue_steps(lst, stamp) if i["id"] not in lst.get("asked", [])]
             if late:
@@ -839,7 +839,7 @@ class Shopping:
                 names = ", ".join(f'"{i["text"]}"' for i in late[:3])
                 await self._async_notify(
                     lst["people"], "A step is overdue", f"{lst['name'] or 'Steps'}: {names} {'is' if len(late) == 1 else 'are'} overdue and an earlier step is not done. Open the list to change the reminders.",
-                    lst["id"], tag=f"shopping-overdue-{lst['id']}",
+                    lst["id"], tag=f"steps-overdue-{lst['id']}",
                 )
         for lst in self._lists:
             if lst["done"] or lst["date"] != today or lst.get("time") != hm or sl.kind_of(lst) == sl.PROJECT:
@@ -850,7 +850,7 @@ class Shopping:
             await self._async_notify(
                 lst["people"], "Time for your steps" if steps else "Time to go shopping",
                 f"{lst['name'] or ('Steps' if steps else 'Shopping')}{where}: {c[sl.OPEN]} to {'do' if steps else 'get'}.",
-                lst["id"], tag=f"shopping-time-{lst['id']}",
+                lst["id"], tag=f"{'steps' if steps else 'shopping'}-time-{lst['id']}",
             )
 
     async def _async_guard(self, todo: str) -> None:

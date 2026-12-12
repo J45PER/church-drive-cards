@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 1.13.3
+
+- Steps lists have their own icon (a tick, and boxes for the step you are on and the next) on the Tasks card, the New steps list tile and in the To-Do app.
+
 ## 1.13.2
 
 - Steps lists: with a place or time per step, each step is a row you tap to edit its place, day and time in a bottom sheet. The long place menu and the loose Place and Time tiles are gone.

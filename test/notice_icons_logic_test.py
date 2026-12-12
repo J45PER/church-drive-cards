@@ -53,6 +53,7 @@ class NoticeIconsLogic(unittest.TestCase):
         self.assertEqual(ni.default_icon(None, tag="church-drive-task-bins"), "todo-logo+pin")
         self.assertEqual(ni.default_icon(None, tag="inbox-3"), "todo-logo+alert-circle-solid")
         self.assertEqual(ni.default_icon(None, tag="shopping-today"), "cart")
+        self.assertEqual(ni.default_icon(None, tag="steps-time-3"), "steps")
         self.assertEqual(ni.default_icon(None, tag="something"), "")
 
     def test_managers_choice_wins_and_cleans(self):

@@ -79,6 +79,7 @@ object NoticeIcons {
             t.startsWith("inbox-") -> "todo-logo+alert-circle-solid"
             t.startsWith("church-drive-task") -> "todo-logo+pin"
             t.startsWith("church-drive-todo") -> "todo"
+            t.startsWith("steps-") -> "steps"
             t.startsWith("shopping-") -> "cart"
             else -> null
         }

@@ -492,7 +492,7 @@ private fun TaskRow(item: TodoItem, tone: ToneColors, onEdit: () -> Unit, onOpen
         if (list.isNotEmpty()) {
             // A shopping or steps list has no tick of its own: it is finished by finishing its items, in the main Church Drive app.
             Box(Modifier.padding(12.dp)) {
-                Icon(if (isStepsTask(item.description)) CdVectors.Todo else CdVectors.Cart, contentDescription = null, tint = if (isStepsTask(item.description)) toneColors(Tone.Calendar).accent else tone.onContainer)
+                Icon(if (isStepsTask(item.description)) CdVectors.Steps else CdVectors.Cart, contentDescription = null, tint = if (isStepsTask(item.description)) toneColors(Tone.Calendar).accent else tone.onContainer)
             }
         } else {
             Checkbox(checked = false, onCheckedChange = { onTick() }, colors = checks(tone))

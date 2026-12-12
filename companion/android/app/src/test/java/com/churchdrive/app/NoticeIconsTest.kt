@@ -15,6 +15,8 @@ class NoticeIconsTest {
         assertEquals("smoke-detector-alert", NoticeIcons.iconNameFor("smoke", null))
         assertEquals("fire-alert", NoticeIcons.iconNameFor("heat", null))
         assertEquals("doorbell", NoticeIcons.iconNameFor("doorbell", null))
+        assertEquals("steps", NoticeIcons.iconNameFor(null, "steps-time-3"))
+        assertEquals("cart", NoticeIcons.iconNameFor(null, "shopping-time-3"))
         assertEquals("car-ev", NoticeIcons.iconNameFor("car_charged", null))
         assertEquals("car+ev-plug", NoticeIcons.iconNameFor("car_not_plugged", null))
         assertEquals("octopus+pound", NoticeIcons.iconNameFor("cheap_rate", null))
