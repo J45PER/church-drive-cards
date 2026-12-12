@@ -1,0 +1,22 @@
+package com.churchdrive.app.ui
+
+import com.churchdrive.app.ha.EntityState
+import com.churchdrive.app.ha.Registry
+
+/**
+ * The brand icon of a known model, by what the device reports as its model (lower case, a part of it): a Hue Go is the Hue Go lamp, from the Custom brand icons
+ * pack (`phu:go`). Add a model here when it has an icon of its own.
+ */
+private val MODEL_ICONS = listOf("hue go" to "phu:go")
+
+/**
+ * The icon for a device in Device health: its model's own brand icon (My Boy Hugo is a Hue Go lamp, not a network device), else a Custom brand icon set on one of its
+ * entities in Home Assistant, else a bulb for a light. Null leaves the card's usual icon for what is wrong (a low battery, no answer).
+ */
+fun deviceIcon(item: DeviceHealthItem, entities: Map<String, EntityState>, registry: Registry): String? {
+    val model = registry.modelOf(item.deviceId)?.lowercase()
+    if (model != null) MODEL_ICONS.firstOrNull { (part, _) -> part in model }?.let { return it.second }
+    item.entityIds.firstNotNullOfOrNull { id -> (registry.iconOf(id) ?: entities[id]?.str("icon"))?.takeIf { it.startsWith("phu:") } }?.let { return it }
+    if (item.entityIds.any { it.startsWith("light.") }) return "cd:bulb"
+    return null
+}

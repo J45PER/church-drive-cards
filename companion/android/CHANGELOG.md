@@ -4,6 +4,11 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 1.17.0
+
+- **Cards in new colours.** Tasks is a neutral card with each list's pill in its own stronger colour (the shared list teal-blue); Coming up and Clive's devices wear Clive's three colours, each pill in its own colour; Device health and Updates and backups are neutral with the ring, icons and figures on a green to red scale, and View details is a plain neutral button. Clive Admin shows every kind of Clive device (phone, tablet, watch, satellite, wall panel) with its own icon.
+- **Brand icons keep drawing.** The Custom brand icons pack changed to a loader plus chunk files; the apps now read both formats, and a light row takes the icon the dashboard sets for it (Jamie, 2026-12-12).
+
 ## 1.16.0
 
 - **Scene card.** When Clive applies a scene (HA 1.15.0 sends it), his logo turns into a bulb, the bulb shrinks to its lit shape, then the rays and the scene's icon on a squircle badge pop in together; the scene's name and its room or zone fade in underneath. An older house shows the usual receipt.

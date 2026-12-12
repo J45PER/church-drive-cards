@@ -10,7 +10,10 @@ import org.json.JSONObject
 /** One thing on a card. */
 sealed interface HomeItem {
     /** A line: icon, name and a value at the right, coloured by [level] when it is not fine. */
-    data class Row(val icon: String, val name: String, val value: String, val level: HealthLevel = HealthLevel.Ok) : HomeItem
+    data class Row(val icon: String, val name: String, val value: String, val level: HealthLevel = HealthLevel.Ok, val severity: Float? = null) : HomeItem
+
+    /** One of Clive's devices, a pill coloured by [level] (fine is neutral, out of date is amber, not heard from is red). */
+    data class Device(val icon: String, val name: String, val value: String, val level: HealthLevel = HealthLevel.Ok) : HomeItem
 
     /** A small heading inside the card, with a figure at the right. */
     data class Head(val name: String, val value: String) : HomeItem
@@ -22,12 +25,22 @@ sealed interface HomeItem {
     val height: Float
         get() = when (this) {
             is Balance -> 1f
+            is Device -> 0.75f
             else -> 0.75f
         }
 }
 
 /** A card's headline and second line, its colour and the rows it shows open. */
-data class HomeSummary(val tone: Tone, val icon: String, val line1: String, val line2: String, val items: List<HomeItem>)
+data class HomeSummary(
+    val tone: Tone, val icon: String, val line1: String, val line2: String, val items: List<HomeItem>,
+    /** The card is the neutral grey and says how things are with colour on its icons and figures (Device health, Updates and backups). */
+    val neutral: Boolean = false,
+    /** For a status ring: the part filled (the share that is fine) and the colour's severity between green (0) and red (1); null draws the tone's full ring. */
+    val ringFraction: Float? = null,
+    val ringSeverity: Float? = null,
+    /** The card wears Clive's three colours (his devices). */
+    val clive: Boolean = false,
+)
 
 private val DOOR_CLASSES = setOf("door", "window", "opening", "garage_door")
 private val ALARM_CLASSES = setOf("smoke", "carbon_monoxide", "heat", "gas")
@@ -116,25 +129,33 @@ fun securitySummary(entities: Map<String, EntityState>, registry: Registry, now:
 }
 
 /** The Device health card: its colour is the worst device's; open, the devices that need attention, then what will need you next. */
-fun healthSummary(health: List<DeviceHealthItem>, rows: Int = 5): HomeSummary {
+fun healthSummary(health: List<DeviceHealthItem>, rows: Int = 5, iconFor: (DeviceHealthItem) -> String? = { null }): HomeSummary {
     val worst = health.maxOfOrNull { it.level } ?: HealthLevel.Ok
     val tone = when (worst) { HealthLevel.Bad -> Tone.Red; HealthLevel.Warn -> Tone.Amber; HealthLevel.Ok -> Tone.Green }
     val attention = health.filter { it.needsAttention }
-    fun icon(i: DeviceHealthItem) = when {
+    fun icon(i: DeviceHealthItem) = iconFor(i) ?: when {
         i.offline || i.staleReason != null -> "cd:network-off"
         i.batteryLevel != null && i.batteryLevel != HealthLevel.Ok -> "cd:battery-low"
         i.filterLevel != null && i.filterLevel != HealthLevel.Ok -> "cd:air-filter"
         else -> "cd:device-health"
     }
-    val items = attention.take(rows).map { HomeItem.Row(icon(it), it.name, it.summary, it.level) }.toMutableList()
+    // How bad each reading is, on the green to red scale: a device that does not answer is the worst, a battery or filter by its percent.
+    fun severity(i: DeviceHealthItem): Float = when {
+        i.offline || i.staleReason != null -> 1f
+        else -> listOfNotNull(i.battery?.let { HealthRamp.levelSeverity(it) }, i.filter?.let { HealthRamp.levelSeverity(it) }, if (i.batteryLow) 1f else null).maxOrNull() ?: HealthRamp.of(i.level)
+    }
+    val items = attention.take(rows).map { HomeItem.Row(icon(it), it.name, it.summary, it.level, severity(it)) }.toMutableList()
     // What will need you next: the lowest battery or filter among those that are fine.
     val next = health.filter { !it.needsAttention }
         .mapNotNull { i -> listOfNotNull(i.battery?.let { it to "cd:battery-100" }, i.filter?.let { it to "cd:air-filter" }).minByOrNull { it.first }?.let { (pct, ic) -> Triple(i, pct, ic) } }
         .sortedBy { it.second }
-    next.take((rows - items.size).coerceAtLeast(0)).forEach { (i, pct, ic) -> items += HomeItem.Row(ic, i.name, "$pct%") }
+    next.take((rows - items.size).coerceAtLeast(0)).forEach { (i, pct, ic) -> items += HomeItem.Row(iconFor(i) ?: ic, i.name, "$pct%", HealthLevel.Ok, HealthRamp.levelSeverity(pct)) }
     val line1 = if (health.isEmpty()) "No devices watched yet" else deviceHealthSummary(health)
     val line2 = if (attention.isEmpty()) "Nothing needs you" else attention.take(2).joinToString(" · ") { it.name }
-    return HomeSummary(tone, "cd:device-health", line1, line2, items)
+    return HomeSummary(
+        tone, "cd:device-health", line1, line2, items, neutral = true,
+        ringFraction = HealthRamp.fraction(attention.size, health.size), ringSeverity = HealthRamp.share(attention.size, health.size),
+    )
 }
 
 /** Who's home: each person and since when. */
@@ -220,30 +241,55 @@ fun systemSummary(entities: Map<String, EntityState>, now: Long): HomeSummary {
         else -> "All fine"
     }
     val items = rows.map { r ->
-        HomeItem.Row(r.icon, r.name, r.pill ?: r.sub, if (r.bad) HealthLevel.Bad else if (r.pill != null && r.name == "Updates") HealthLevel.Warn else HealthLevel.Ok)
+        val level = if (r.bad) HealthLevel.Bad else if (r.pill != null && r.name == "Updates") HealthLevel.Warn else HealthLevel.Ok
+        HomeItem.Row(r.icon, r.name, r.pill ?: r.sub, level, HealthRamp.of(level))
     }
-    return HomeSummary(tone, "cd:save", line1, backup?.sub ?: rows.firstOrNull()?.sub ?: "", items)
+    return HomeSummary(tone, "cd:save", line1, backup?.sub ?: rows.firstOrNull()?.sub ?: "", items, neutral = true)
 }
 
-/** Clive's devices, from `church_drive/clive/devices`: phones with the app and voice satellites. */
+/** The icon for a kind of Clive device: a phone, a tablet, a watch, a satellite, a wall panel, or a plain network device for anything else. */
+fun cliveDeviceIcon(kind: String): String = when (kind) {
+    "phone" -> "cd:device-phone"
+    "tablet" -> "cd:device-tablet"
+    "watch" -> "cd:watch"
+    "satellite" -> "cd:smart-speaker"
+    "panel" -> "cd:device-screen"
+    else -> "cd:device-network"
+}
+
+/** "Diane's S25-CDA" for a phone named "Diane's S25-CDA" belonging to Diane: the owner once, and the app's "-CDA" left off. */
+fun cliveDeviceName(who: String, name: String, fallback: String): String {
+    val device = name.removeSuffix("-CDA").trim().ifBlank { fallback }
+    return if (who.isBlank() || device.startsWith("$who's", ignoreCase = true) || device.startsWith(who, ignoreCase = true)) device else "$who's $device"
+}
+
+/**
+ * Clive's devices, from `church_drive/clive/devices`: phones, tablets and watches with the app, voice satellites and wall panels. Each is a pill: neutral when it is
+ * fine, amber when its app is older than the newest ("latest"), red when it has not been heard from.
+ */
 fun cliveDevicesSummary(data: JSONObject?, now: Long): HomeSummary {
-    if (data == null) return HomeSummary(Tone.Purple, "cd:smart-speaker", "Data not available", "", emptyList())
+    if (data == null) return HomeSummary(Tone.Purple, "cd:smart-speaker", "Data not available", "", emptyList(), clive = true)
+    val latest = data.optString("latest").takeIf { it.isNotBlank() && it != "null" }
     val items = mutableListOf<HomeItem>()
     var total = 0
     var silent = 0
+    var old = 0
     val phones = data.optJSONArray("phones")
     for (i in 0 until (phones?.length() ?: 0)) {
         val p = phones?.optJSONObject(i) ?: continue
         total++
         val answering = p.optBoolean("answering")
         if (!answering) silent++
-        val who = p.optString("who").ifBlank { "Phone" }
+        val who = p.optString("who")
         val seen = p.optString("seen").takeIf { it.isNotBlank() }?.let { parseMillis(it) }
-        val version = p.optString("version").takeIf { it.isNotBlank() }?.let { "v$it" }
-        items += HomeItem.Row(
-            "cd:device-phone", "$who's ${p.optString("name").ifBlank { "phone" }}",
+        val rawVersion = p.optString("version").takeIf { it.isNotBlank() }
+        val version = rawVersion?.let { "v$it" }
+        val outOfDate = answering && rawVersion != null && com.churchdrive.app.Compat.isOlder(rawVersion, latest)
+        if (outOfDate) old++
+        items += HomeItem.Device(
+            cliveDeviceIcon(p.optString("device").ifBlank { "phone" }), cliveDeviceName(who, p.optString("name"), "Phone"),
             if (answering) version ?: "Answering" else "Not heard" + (seen?.let { " since " + day(it, now) } ?: ""),
-            if (answering) HealthLevel.Ok else HealthLevel.Warn,
+            if (!answering) HealthLevel.Bad else if (outOfDate) HealthLevel.Warn else HealthLevel.Ok,
         )
     }
     val sats = data.optJSONArray("satellites")
@@ -252,12 +298,19 @@ fun cliveDevicesSummary(data: JSONObject?, now: Long): HomeSummary {
         total++
         val answering = s.optBoolean("answering")
         if (!answering) silent++
-        items += HomeItem.Row("cd:smart-speaker", s.optString("name"), s.optString("state").ifBlank { if (answering) "Answering" else "Not answering" }, if (answering) HealthLevel.Ok else HealthLevel.Warn)
+        items += HomeItem.Device("cd:smart-speaker", s.optString("name"), s.optString("state").ifBlank { if (answering) "Answering" else "Not answering" }, if (answering) HealthLevel.Ok else HealthLevel.Bad)
     }
-    val line1 = when { total == 0 -> "No devices yet"; silent == 0 -> "All $total answering"; else -> "$silent of $total not answering" }
+    val panels = data.optJSONArray("panels")
+    for (i in 0 until (panels?.length() ?: 0)) {
+        val s = panels?.optJSONObject(i) ?: continue
+        total++
+        val answering = s.optBoolean("answering")
+        if (!answering) silent++
+        items += HomeItem.Device("cd:device-screen", s.optString("name"), if (answering) "Answering" else if (s.optBoolean("paired")) "Not connected" else "Not paired", if (answering) HealthLevel.Ok else HealthLevel.Bad)
+    }
+    val line1 = when { total == 0 -> "No devices yet"; silent == 0 && old == 0 -> "All $total answering"; silent == 0 -> "$old of $total out of date"; else -> "$silent of $total not answering" }
     val wake = data.optString("wake_word").takeIf { it.isNotBlank() && it != "null" }?.let { "Wake word: " + it.replace('_', ' ') }.orEmpty()
-    // Clive's own purple; amber only when one of his devices is not answering.
-    return HomeSummary(if (silent > 0) Tone.Amber else Tone.Purple, "cd:smart-speaker", line1, wake, items)
+    return HomeSummary(if (silent > 0) Tone.Red else if (old > 0) Tone.Amber else Tone.Purple, "cd:smart-speaker", line1, wake, items, clive = true)
 }
 
 /** The kinds of edit sent from the website, in words. */

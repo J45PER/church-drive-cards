@@ -149,7 +149,7 @@ fun LightRoomCard(room: LightRoom, entities: Map<String, EntityState>, areaNames
         onHold = if (opensSettings(head)) ({ cardSettings = true }) else null,
     ) {
         LightPill(head, room.head, roomTitle(room, head, areaNames), tone, call, Modifier.at(0.5f, 0.5f + dy, 7f, 1f), entities,
-            tintFrom = tintLights, pillHeight = cell, scenes = sceneList)
+            tintFrom = tintLights, pillHeight = cell, scenes = sceneList, icon = room.icon)
         if (presence != null) {
             PresenceBar(presenceFraction(presence, remaining), presenceLine(presence, remaining), tone.onContainer, Modifier.at(0.5f, 1.6f + dy, 7f, 0.7f))
         } else if (!open && showHint && luxNow == null) {
@@ -164,7 +164,7 @@ fun LightRoomCard(room: LightRoom, entities: Map<String, EntityState>, areaNames
         if (open) {
             rowsShown.forEachIndexed { k, row ->
                 val x = 0.5f + 0.5f * row.level
-                LightPill(entities[row.entity], row.entity, row.name, tone, call, Modifier.at(x, top + 1.5f * k, 7.5f - x, 1f), entities, pillHeight = cell)
+                LightPill(entities[row.entity], row.entity, row.name, tone, call, Modifier.at(x, top + 1.5f * k, 7.5f - x, 1f), entities, pillHeight = cell, icon = row.icon)
             }
             if (sceneRows.isNotEmpty()) {
                 Text("Scenes", style = MaterialTheme.typography.labelLarge, modifier = Modifier.at(0.5f, lightsEnd + 0.25f, 3f, 0.5f))
@@ -305,6 +305,8 @@ fun LightPill(
     pillHeight: androidx.compose.ui.unit.Dp = Ui.TallTileHeight,
     /** For a room: its scenes (the card's list), shown in its settings with the hybrid scenes. */
     scenes: List<LightScene> = emptyList(),
+    /** The icon the dashboard gives this row (a Custom brand icon or one of ours), instead of the light's own. */
+    icon: String? = null,
 ) {
     // A room with a ring of segments (the Cloakroom's Govee) is one device: its own light stands for it, so a tap sends one command, not one per segment.
     val group = light
@@ -392,7 +394,7 @@ fun LightPill(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             HaIcon(
-                (group ?: light)?.str("icon"), CdVectors.Bulb,
+                icon ?: (group ?: light)?.str("icon"), CdVectors.Bulb,
                 tint = if (shownOn) tint else tone.onContainer.copy(alpha = 0.55f),
                 size = 26.dp,
             )

@@ -55,3 +55,26 @@ fun Modifier.glowBehind(ground: Color): Modifier {
         blob(b, -phase * 1.3f + 330f)
     }
 }
+
+/** Clive's three colours, the same as his round button's classic palette: indigo, purple and green. The cards that are his wear them as a wash. */
+object CliveThree {
+    /** The strong colours (the logo chip and the "Set by Clive" pill are tinted with these). */
+    val accents = listOf(Color(0xFF5C6BC0), Color(0xFFAB47BC), Color(0xFF4FD08A))
+
+    /** The deep colours a card is washed with, corner to corner. */
+    val grounds = listOf(Color(0xFF232850), Color(0xFF3A2142), Color(0xFF1B3A2C))
+
+    /** Text and icons on the wash. */
+    val ink = Color(0xFFEEF1F5)
+
+    /** The wash as a brush for a box of [size], from its top left to its bottom right. */
+    fun wash(size: androidx.compose.ui.geometry.Size): androidx.compose.ui.graphics.Brush =
+        androidx.compose.ui.graphics.Brush.linearGradient(grounds, start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset(size.width, size.height))
+
+    /** A tint of the three colours from left to right, for a chip. */
+    fun across(alpha: Float): androidx.compose.ui.graphics.Brush =
+        androidx.compose.ui.graphics.Brush.horizontalGradient(accents.map { it.copy(alpha = alpha) })
+}
+
+/** The three-colour wash behind a card (Clive's own cards: Coming up and his devices). */
+fun Modifier.cliveWash(): Modifier = drawBehind { drawRect(CliveThree.wash(size)) }

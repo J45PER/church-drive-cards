@@ -9,6 +9,22 @@ d = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(d)
 
 
+class DeviceKindTest(unittest.TestCase):
+    def test_phone_tablet_watch(self):
+        self.assertEqual(d.device_kind("Pixel 9-CDA", "Pixel 9"), "phone")
+        self.assertEqual(d.device_kind("Tab S10 Lite-CDA", "SM-X400"), "tablet")
+        self.assertEqual(d.device_kind("Hayley's iPad", ""), "tablet")
+        self.assertEqual(d.device_kind("Galaxy Watch 7", None), "watch")
+        self.assertEqual(d.device_kind(None, None), "phone")
+
+    def test_phones_carry_their_kind_and_panels_are_shaped(self):
+        rows = d.shape_phones([{"first": "J", "phones": [{"own_app": True, "name": "Tab S10 Lite", "seen": None}]}], 24, 1_794_000_000.0)
+        self.assertEqual(rows[0]["device"], "tablet")
+        panel = d.shape_panel({"panel": "hall", "name": "Hall", "paired": True, "connected": True, "state": "idle"})
+        self.assertEqual((panel["kind"], panel["answering"], panel["name"]), ("panel", True, "Hall"))
+        self.assertFalse(d.shape_panel({"panel": "x", "paired": True, "connected": False})["answering"])
+
+
 class PhonesTest(unittest.TestCase):
     def test_own_app_phones_only(self):
         people = [{"first": "Jamie", "phones": [{"own_app": True, "name": "Pixel", "model": "Pixel 10", "version": "0.150.3", "seen": "2026-11-14T10:00:00+00:00", "on": True},

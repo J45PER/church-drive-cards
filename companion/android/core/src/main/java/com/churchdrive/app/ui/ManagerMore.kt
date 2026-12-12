@@ -440,11 +440,13 @@ object DashboardLights {
         val rows = if (mode == "light") emptyList() else items.drop(1).mapNotNull { item ->
             val id = entityOf(item) ?: return@mapNotNull null
             val o = item as? JSONObject
-            LightRowSpec(id, o?.optString("name")?.takeIf { it.isNotBlank() }, o?.optInt("level", 1) ?: 1)
+            LightRowSpec(id, o?.optString("name")?.takeIf { it.isNotBlank() }, o?.optInt("level", 1) ?: 1, o?.optString("icon")?.takeIf { it.isNotBlank() })
         }
         val title = card.optString("name").takeIf { it.isNotBlank() }
             ?: (items.firstOrNull() as? JSONObject)?.optString("name")?.takeIf { it.isNotBlank() }
-        return LightRoom(title, card.optString("area").takeIf { it.isNotBlank() }, head, rows, scenes(card, head))
+        // The icon the dashboard gives the room's own row: on its entry, or on the card for a single light.
+        val icon = (items.firstOrNull() as? JSONObject)?.optString("icon")?.takeIf { it.isNotBlank() } ?: card.optString("icon").takeIf { it.isNotBlank() }
+        return LightRoom(title, card.optString("area").takeIf { it.isNotBlank() }, head, rows, scenes(card, head), icon)
     }
 
     private fun scenes(card: JSONObject, head: String): List<LightScene> {
@@ -673,10 +675,12 @@ data class LightRoom(
     val head: String,
     val rows: List<LightRowSpec>,
     val scenes: List<LightScene>,
+    /** The icon the dashboard gives the room's own row (a Custom brand icon such as `phu:centris`), or null for the light's own. */
+    val icon: String? = null,
 )
 
 /** A zone or light under a room. [level] is how far it is indented (1 = directly under the room). */
-data class LightRowSpec(val entity: String, val name: String? = null, val level: Int = 1)
+data class LightRowSpec(val entity: String, val name: String? = null, val level: Int = 1, val icon: String? = null)
 
 /**
  * A scene tile: a Church Drive scene [key] played on [target], or (when [haScene] is set) a Home Assistant

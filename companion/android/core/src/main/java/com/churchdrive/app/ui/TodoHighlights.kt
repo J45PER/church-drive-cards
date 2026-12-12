@@ -118,19 +118,30 @@ const val HIGHLIGHT_ROWS = 3
 
 /** A row's height and the gap between rows, and so the card's fixed list height: three rows and two gaps. */
 private val HIGHLIGHT_ROW_HEIGHT = 26.dp
+
+/** How strongly a pill is tinted in its list's colour (it was 16% over a purple card, which washed the colours into each other). */
+const val HIGHLIGHT_TINT = 0.40f
 internal val HIGHLIGHT_GAP = 4.dp
 internal val HIGHLIGHT_LIST_HEIGHT = HIGHLIGHT_ROW_HEIGHT * HIGHLIGHT_ROWS + HIGHLIGHT_GAP * (HIGHLIGHT_ROWS - 1)
 
 /** The highlights card itself: up to three pills (tick circle on those that can be ticked) and the "+N more" tile that opens the to-do page ([showOpen] false in the To-Do app itself, where that tile would lead nowhere). */
+/** The tone a highlight's pill wears, by what it is: overdue red, steps, shopping, a house job, the shared list's own teal-blue, else the person's Tasks colour. */
+fun highlightTone(h: Highlight): Tone = when {
+    h.overdue -> Tone.Red
+    h.steps -> Tone.Calendar
+    h.shopping -> Tone.Shopping
+    h.auto -> Tone.TodoHouse
+    h.list == SHARED_LIST -> Tone.TodoShared
+    else -> Tone.Tasks
+}
+
 @Composable
 fun TodoHighlightsView(shown: List<Highlight>, extra: Int, loaded: Boolean, onOpen: () -> Unit, onOpenTask: (Highlight) -> Unit, showOpen: Boolean = true, below: (@Composable () -> Unit)? = null, onTick: (Highlight) -> Unit) {
     val purple = toneColors(Tone.Tasks)
-    val red = toneColors(Tone.Red)
     val green = toneColors(Tone.Green)
-    val indigo = toneColors(Tone.Shopping)
-    val teal = toneColors(Tone.Calendar)
-    val coral = toneColors(Tone.TodoHouse)
-    EntityCard(purple.container, purple.onContainer) {
+    // The card is the neutral grey: each pill says which list it is from by its own colour, not a purple wash over all of them.
+    val neutral = toneColors(Tone.Grey)
+    EntityCard(neutral.container, neutral.onContainer) {
       Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth().height(HIGHLIGHT_LIST_HEIGHT), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(HIGHLIGHT_GAP)) {
@@ -138,7 +149,7 @@ fun TodoHighlightsView(shown: List<Highlight>, extra: Int, loaded: Boolean, onOp
                     HighlightPill(if (loaded) "Nothing waiting on you" else "Loading your to-dos…", if (loaded) "mdi:check-circle-outline" else "cd:todo", if (loaded) green else purple, null, onOpen)
                 }
                 shown.forEach { h ->
-                    HighlightPill(h.text, h.icon, if (h.overdue) red else if (h.steps) teal else if (h.shopping) indigo else if (h.auto) coral else purple, if (h.auto) null else ({
+                    HighlightPill(h.text, h.icon, toneColors(highlightTone(h)), if (h.auto) null else ({
                         onTick(h)
                     }), { onOpenTask(h) })
                 }
@@ -162,7 +173,7 @@ fun TodoHighlightsView(shown: List<Highlight>, extra: Int, loaded: Boolean, onOp
 @Composable
 fun HighlightPill(text: String, icon: String, tone: ToneColors, onTick: (() -> Unit)?, onOpen: (() -> Unit)?) {
     Row(
-        Modifier.fillMaxWidth().height(HIGHLIGHT_ROW_HEIGHT).background(tone.accent.copy(alpha = 0.16f), RoundedCornerShape(13.dp)).then(if (onOpen != null) Modifier.clickable { onOpen() } else Modifier)
+        Modifier.fillMaxWidth().height(HIGHLIGHT_ROW_HEIGHT).background(tone.accent.copy(alpha = HIGHLIGHT_TINT), RoundedCornerShape(13.dp)).then(if (onOpen != null) Modifier.clickable { onOpen() } else Modifier)
             .padding(start = 8.dp, end = if (onTick != null) 4.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),

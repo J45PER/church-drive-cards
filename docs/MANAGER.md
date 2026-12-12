@@ -233,7 +233,7 @@ Tick these off as they are done.
 
 ## 11. Still open
 
-- Indoor camera icon on the app's Security page: the dashboard sets `phu:ring-stick-up-cam`; the app does not show it. It belongs with icon sync.
+- Indoor camera icon on the app's Security page (`phu:ring-stick-up-cam`): the apps now read the Custom brand icons pack's new chunked format (1.17.0); check it on a phone.
 - Per-card redesigns not done: EV and charging backgrounds, the cards not built on the shared kit, purifier button label sizing.
 - To-Do and Satellites screens show none of the new style on any element (Jamie): ask which app version they show.
 - 0.113.0 (room colour from the ceiling light, Security mode, shared update banner) is on PR #361; this document came from that branch.

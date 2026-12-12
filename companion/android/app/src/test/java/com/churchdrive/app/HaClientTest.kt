@@ -23,6 +23,25 @@ class HaClientTest {
     }
 
     @Test
+    fun readsThePacksLoaderAndItsChunks() {
+        // The pack since 2026.12.0: a loader with a manifest (icon name to chunk number) and a chunk list, and the drawings in the chunks.
+        val loader = """var CHUNKS = ["cbi-0.js?v=6785de68","cbi-1.js?v=51b51e0d"];
+var MANIFEST = {"02tv":0,"go":1,"ring-stick-up-cam":1};
+var icons = await loadChunk(MANIFEST[name]);"""
+        assertEquals(mapOf("02tv" to 0, "go" to 1, "ring-stick-up-cam" to 1), IconPack.parseManifest(loader))
+        assertEquals(listOf("cbi-0.js?v=6785de68", "cbi-1.js?v=51b51e0d"), IconPack.parseChunks(loader))
+        // The old single file has neither.
+        assertEquals(emptyMap<String, Int>(), IconPack.parseManifest("var icons = {\"a\":[0,0,24,24,\"M0 0z\"]};"))
+        // A chunk is read the same way as the old file.
+        val chunk = """export default {
+  "go":[0,0,24,24,"M17.724 16.177Z"],
+  "ring-stick-up-cam":[0,0,24,24,"m8.808 2Z"]
+};"""
+        assertEquals(24f to "M17.724 16.177Z", IconPack.parse(chunk, "go"))
+        assertEquals(24f to "m8.808 2Z", IconPack.parse(chunk, "ring-stick-up-cam"))
+    }
+
+    @Test
     fun findsIconInPack() {
         val pack = """var icons = {
   "02tv":[0,0,24,24,"m16.5 8.2Z"],
