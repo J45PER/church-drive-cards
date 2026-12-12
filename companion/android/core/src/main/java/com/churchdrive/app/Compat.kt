@@ -27,6 +27,16 @@ object Compat {
         return compareValuesBy(x, y, { it.first }, { it.second }, { it.third }) < 0
     }
 
+    /**
+     * True only when the house names a minimum for [appKey] ("todo", "satellites" or "admin") in `min_by_app` and [appVersion] is below it: the
+     * integration has changed something this app can't work without, so its update pop-up has no Later. No reply, no entry for the app, or
+     * anything unreadable is false: the update can always wait.
+     */
+    fun updateRequired(reply: JSONObject?, appKey: String, appVersion: String): Boolean {
+        val min = reply?.optJSONObject("min_by_app")?.optString(appKey)?.takeIf { it.isNotEmpty() }
+        return isOlder(appVersion, min)
+    }
+
     data class Verdict(val appTooOld: Boolean, val integrationTooOld: Boolean, val integration: String?, val minApps: String?) {
         val anyProblem get() = appTooOld || integrationTooOld
     }

@@ -53,4 +53,13 @@ class CompatTest {
         // The reply gains fields over time; an app ignores the ones it doesn't know.
         assertFalse(Compat.verdict(JSONObject("""{"format":1,"integration":"1.0.0","min_apps":"1.0.0","later":{"a":1}}"""), "1.0.0").anyProblem)
     }
+
+    @Test fun anUpdateIsRequiredOnlyBelowTheMinimumNamedForThatApp() {
+        val reply = JSONObject("""{"format":1,"integration":"1.10.0","min_apps":"1.0.0","min_by_app":{"todo":"1.11.0"}}""")
+        assertTrue(Compat.updateRequired(reply, "todo", "1.10.0"))
+        assertFalse(Compat.updateRequired(reply, "todo", "1.11.0"))
+        assertFalse(Compat.updateRequired(reply, "admin", "1.0.0"))
+        assertFalse(Compat.updateRequired(JSONObject("""{"min_apps":"9.0.0"}"""), "todo", "1.0.0"))
+        assertFalse(Compat.updateRequired(null, "todo", "1.0.0"))
+    }
 }

@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 1.11.0
+
+- Clive Tasks, Clive Satellites and Clive Admin: the update pop-up now has Later. Later shows an Update available card at the top of the app and the pop-up comes back the next day. An update is only required (no Later) when Home Assistant needs it for that app.
+
 ## 1.10.0
 
 - A "Home Assistant updating" pill (blue) while the house is down for an announced update, instead of "No connection". The restart pill stays until the entities have settled. About shows the Home Assistant Core and Supervisor versions.

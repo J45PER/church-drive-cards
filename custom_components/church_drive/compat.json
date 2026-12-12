@@ -1,1 +1,1 @@
-{"format": 1, "min_apps": "1.0.0"}
+{"format": 1, "min_apps": "1.0.0", "min_by_app": {"todo": "1.0.0", "satellites": "1.0.0", "admin": "1.0.0"}}

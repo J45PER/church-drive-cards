@@ -13,6 +13,8 @@ import re
 from typing import Any
 
 FORMAT = 1
+# The apps that may run an older version until the house says one of them must update (min_by_app in compat.json, 2026-12-12).
+APP_KEYS = ("todo", "satellites", "admin")
 _SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 
 
@@ -32,11 +34,18 @@ def reply(integration_version: Any, compat_text: Any, os_version: Any = None, co
 
     `os` is the Home Assistant OS version (for the apps' About page); it is left out when the house isn't a Home Assistant OS install.
     `core` is the Home Assistant Core version and `supervisor` the Supervisor's; each is left out when it can't be read."""
+    by_app: dict[str, str] = {}
     try:
-        minimum = _clean(json.loads(compat_text).get("min_apps"))
+        data = json.loads(compat_text)
+        minimum = _clean(data.get("min_apps"))
+        raw = data.get("min_by_app")
+        if isinstance(raw, dict):
+            by_app = {k: v for k, v in raw.items() if k in APP_KEYS and _clean(v)}
     except (ValueError, TypeError, AttributeError):
         minimum = None
     out: dict[str, Any] = {"format": FORMAT, "integration": _clean(integration_version), "min_apps": minimum}
+    if by_app:
+        out["min_by_app"] = by_app
     os_clean = _clean_os(os_version)
     if os_clean:
         out["os"] = os_clean

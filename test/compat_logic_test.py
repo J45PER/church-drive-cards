@@ -15,6 +15,12 @@ class CompatReplyTest(unittest.TestCase):
     def test_the_reply_has_the_versions(self):
         self.assertEqual(m.reply("1.0.0", '{"min_apps": "1.0.0"}'), {"format": 1, "integration": "1.0.0", "min_apps": "1.0.0"})
 
+    def test_a_minimum_per_app_is_passed_on_only_for_known_apps_and_real_versions(self):
+        text = '{"min_apps": "1.0.0", "min_by_app": {"todo": "1.11.0", "admin": "x", "phone": "9.9.9", "satellites": "1.2.0"}}'
+        self.assertEqual(m.reply("1.0.0", text)["min_by_app"], {"todo": "1.11.0", "satellites": "1.2.0"})
+        self.assertNotIn("min_by_app", m.reply("1.0.0", '{"min_apps": "1.0.0"}'))
+        self.assertNotIn("min_by_app", m.reply("1.0.0", '{"min_by_app": []}'))
+
     def test_anything_unreadable_means_no_minimum(self):
         for bad in (None, "", "nope", "[]", '{"min_apps": "x"}', '{}', '{"min_apps": 5}'):
             self.assertIsNone(m.reply("1.0.0", bad)["min_apps"], bad)
