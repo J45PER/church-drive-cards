@@ -37,7 +37,8 @@ import com.churchdrive.app.ui.ShoppingItem
 import com.churchdrive.app.ui.ShoppingList
 import com.churchdrive.app.ui.ShoppingScreen
 import com.churchdrive.app.ui.ShoppingState
-import com.churchdrive.app.ui.ShoppingSuggestion
+import com.churchdrive.app.ui.LastShop
+import com.churchdrive.app.ui.LastShopItem
 import com.churchdrive.app.ui.TileItem
 import com.churchdrive.app.ui.TileRow
 import com.churchdrive.app.ui.Tone
@@ -68,6 +69,9 @@ fun ShoppingPage(vm: TodoModel) {
         }
         return
     }
+    var showLast by rememberSaveable { mutableStateOf(false) }
+    val lastShop = state.lastShop
+    if (showLast && lastShop != null) { LastShopPage(vm, state, lastShop, tone) { showLast = false }; return }
     NowBanner(vm, state, tone)
     state.offer?.let { OfferCard(vm, it) }
     ShoppingModeButton(vm, tone)
@@ -78,7 +82,7 @@ fun ShoppingPage(vm: TodoModel) {
         Surface(shape = RoundedCornerShape(28.dp), color = tone.container, contentColor = tone.onContainer, modifier = Modifier.fillMaxWidth()) {
             Text("Update Clive in Home Assistant.", modifier = Modifier.padding(16.dp))
         }
-    } else MainListCard(vm, state, main, tone)
+    } else MainListCard(vm, state, main, tone, onLastShop = if (lastShop != null) ({ showLast = true }) else null)
     SectionHeader("Trips", null, tone) { Icon(CdVectors.Pin, contentDescription = null, tint = tone.accent) }
     NewTripButton(tone, Modifier.tourTarget(TourTarget.NewTrip)) { trip = "new" }
     state.trips.forEach { t -> TripCard(vm, t, tone) { trip = t.id } }
@@ -125,7 +129,7 @@ private fun NowBanner(vm: TodoModel, state: ShoppingState, tone: ToneColors) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MainListCard(vm: TodoModel, state: ShoppingState, main: ShoppingList, tone: ToneColors) {
+private fun MainListCard(vm: TodoModel, state: ShoppingState, main: ShoppingList, tone: ToneColors, onLastShop: (() -> Unit)? = null) {
     val neutral = toneColors(Tone.Grey)
     var text by rememberSaveable { mutableStateOf("") }
     var choiceFor by remember { mutableStateOf<String?>(null) }
@@ -143,16 +147,6 @@ private fun MainListCard(vm: TodoModel, state: ShoppingState, main: ShoppingList
     val bought = items.filter { it.status == "bought" }
     Surface(shape = RoundedCornerShape(28.dp), color = tone.container, contentColor = tone.onContainer, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.glowBehind(tone.container).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Clive's suggestions come first, so they are decided before the list.
-            if (state.suggestions.isNotEmpty()) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(start = 4.dp)) {
-                    AssistantLogo(CliveInk, 16.dp)
-                    Text("CLIVE SUGGESTS", style = MaterialTheme.typography.labelMedium, color = tone.onContainer.copy(alpha = 0.75f))
-                }
-                FlowRow(Modifier.tourTarget(TourTarget.Suggestions), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    state.suggestions.forEach { s -> SuggestionChip(s, { vm.addSuggestion(s) }, { vm.dismissSuggestion(s) }) }
-                }
-            }
             if (state.missed.isNotEmpty()) {
                 Row(
                     Modifier.fillMaxWidth().background(tone.accent.copy(alpha = 0.2f), RoundedCornerShape(18.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
@@ -176,7 +170,13 @@ private fun MainListCard(vm: TodoModel, state: ShoppingState, main: ShoppingList
             (order + grouped.keys.filter { it !in order }).filter { grouped.containsKey(it) }.forEach { cat ->
                 Text(cat.uppercase(), style = MaterialTheme.typography.labelMedium, color = tone.onContainer.copy(alpha = 0.75f), modifier = Modifier.padding(start = 4.dp, top = 4.dp))
                 grouped.getValue(cat).forEach { item ->
-                    ItemRow(item, tone, if (item.id == openItems.firstOrNull()?.id) Modifier.tourTarget(TourTarget.FirstItem) else Modifier, onEdit = { editing = item })
+                    val firstFrequent = openItems.firstOrNull { it.label == "frequent" }?.id
+                    ItemRow(
+                        item, tone,
+                        (if (item.id == openItems.firstOrNull()?.id) Modifier.tourTarget(TourTarget.FirstItem) else Modifier)
+                            .then(if (item.id == firstFrequent) Modifier.tourTarget(TourTarget.Suggestions) else Modifier),
+                        onEdit = { editing = item }, onRemove = if (item.label == "frequent") ({ vm.removeFrequent(main, item) }) else null,
+                    )
                 }
             }
             if (bought.isNotEmpty()) {
@@ -198,10 +198,11 @@ private fun MainListCard(vm: TodoModel, state: ShoppingState, main: ShoppingList
             Box(Modifier.tourTarget(TourTarget.AddItem)) { AddRow("Add an item (milk 2 adds two)", text, { text = it }, tone) { vm.addShopping(text); text = "" } }
         }
     }
+    if (onLastShop != null) LastShopButton(state.lastShop, tone, onLastShop)
 }
 
 @Composable
-private fun ItemRow(item: ShoppingItem, tone: ToneColors, modifier: Modifier, onEdit: () -> Unit) {
+private fun ItemRow(item: ShoppingItem, tone: ToneColors, modifier: Modifier, onEdit: () -> Unit, onRemove: (() -> Unit)? = null) {
     Row(
         modifier.fillMaxWidth().background(tone.accent.copy(alpha = 0.1f), RoundedCornerShape(18.dp)).padding(horizontal = 4.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -212,11 +213,17 @@ private fun ItemRow(item: ShoppingItem, tone: ToneColors, modifier: Modifier, on
             Text(item.text, style = MaterialTheme.typography.bodyLarge)
             if (item.pack > 1) Text(item.packLabel, style = MaterialTheme.typography.bodySmall, color = tone.accent)
             if (item.note.isNotBlank()) Text(item.note, style = MaterialTheme.typography.bodySmall, color = tone.onContainer.copy(alpha = 0.72f))
+            ItemLabel(item, tone)
         }
         if (item.qty > 1) Text(
             item.qtyLabel, style = MaterialTheme.typography.labelMedium, color = tone.accent,
             modifier = Modifier.padding(horizontal = 4.dp).background(tone.accent.copy(alpha = 0.18f), RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 3.dp),
         )
+        // A Frequently purchased item (added by Clive) can be taken off with the cross; he then leaves it out for a few weeks.
+        if (onRemove != null) Box(
+            Modifier.padding(end = 4.dp).size(32.dp).background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(50)).clickable(onClickLabel = "Remove") { onRemove() },
+            contentAlignment = Alignment.Center,
+        ) { com.churchdrive.app.ui.CdIcon("cd:close", tone.onContainer.copy(alpha = 0.8f), 18.dp) }
         // The pencil edits the item (its words, pack size, how many and a note, or delete it).
         Box(
             Modifier.padding(end = 4.dp).size(32.dp).background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(50)).clickable(onClickLabel = "Edit") { onEdit() },
@@ -225,17 +232,80 @@ private fun ItemRow(item: ShoppingItem, tone: ToneColors, modifier: Modifier, on
     }
 }
 
-/** One of Clive's suggestions: his mark, the item and why. Tap to add it; press and hold to turn it down. */
-@OptIn(ExperimentalFoundationApi::class)
+/** Why an item is on the list, small, under its name: Frequently purchased (Clive's mark), From last shop, or Not available last time. Nothing for an ordinary item. */
 @Composable
-private fun SuggestionChip(s: ShoppingSuggestion, onAdd: () -> Unit, onDismiss: () -> Unit) {
+private fun ItemLabel(item: ShoppingItem, tone: ToneColors) {
+    val text = item.labelText
+    if (text.isEmpty()) return
+    val colour = when (item.label) { "frequent" -> CliveInk; "missed" -> Color(0xFFFDD663); else -> tone.accent }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        when (item.label) {
+            "frequent" -> AssistantLogo(colour, 14.dp)
+            "missed" -> com.churchdrive.app.ui.CdIcon("cd:alert", colour, 14.dp)
+            else -> com.churchdrive.app.ui.CdIcon("cd:history", colour, 14.dp)
+        }
+        Text(text, style = MaterialTheme.typography.bodySmall, color = colour)
+    }
+}
+
+/** Below the shopping card once a shop has been finished: opens what it bought. */
+@Composable
+private fun LastShopButton(last: LastShop?, tone: ToneColors, onClick: () -> Unit) {
+    if (last == null) return
     Row(
-        Modifier.background(CliveGround.copy(alpha = 0.3f), RoundedCornerShape(50)).combinedClickable(onClick = onAdd, onLongClick = onDismiss).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().height(56.dp).background(tone.accent.copy(alpha = 0.16f), RoundedCornerShape(18.dp)).clickable(onClickLabel = "Open the last shop") { onClick() }.padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AssistantLogo(CliveInk, 13.dp)
-        Text(s.text, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE8EAED))
-        if (s.reason.isNotBlank()) Text(s.reason, style = MaterialTheme.typography.labelSmall, color = CliveInk.copy(alpha = 0.85f))
+        com.churchdrive.app.ui.CdIcon("cd:history", tone.accent, 28.dp)
+        Column(Modifier.weight(1f)) {
+            Text("Last shop", style = MaterialTheme.typography.titleSmall, color = tone.onContainer)
+            Text(listOf(lastShopDay(last.at), "${last.items.size} items").filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = tone.onContainer.copy(alpha = 0.75f))
+        }
+        com.churchdrive.app.ui.CdIcon("cd:arrow-right", tone.onContainer, 22.dp)
+    }
+}
+
+/** "Fri 11 Dec" for the time the last shop was finished, or "" when it can't be read. */
+private fun lastShopDay(iso: String): String = runCatching {
+    java.time.OffsetDateTime.parse(iso).atZoneSameInstant(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.UK))
+}.getOrDefault("")
+
+/** What the last shop bought, by aisle. Add puts an item back on the list (marked From last shop); one already on the list says so. */
+@Composable
+private fun LastShopPage(vm: TodoModel, state: ShoppingState, last: LastShop, tone: ToneColors, onBack: () -> Unit) {
+    val onList = (state.main?.items ?: emptyList()).filter { it.status == "open" }.map { it.text.lowercase() }.toSet()
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clickable(onClickLabel = "Back") { onBack() }, contentAlignment = Alignment.Center) { com.churchdrive.app.ui.CdIcon("cd:back", tone.onContainer, 24.dp) }
+    }
+    SectionHeader("Last shop", "${last.items.size} items", tone) { Icon(CdVectors.Cart, contentDescription = null, tint = tone.accent) }
+    lastShopDay(last.at).takeIf { it.isNotEmpty() }?.let {
+        Text("$it. Stays until the next shop is finished.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f), modifier = Modifier.padding(horizontal = 4.dp))
+    }
+    Surface(shape = RoundedCornerShape(28.dp), color = tone.container, contentColor = tone.onContainer, modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.glowBehind(tone.container).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val order = state.categories.ifEmpty { last.items.map { it.cat }.distinct() }
+            val grouped = last.items.groupBy { it.cat.ifBlank { "Unsorted" } }
+            (order + grouped.keys.filter { it !in order }).filter { grouped.containsKey(it) }.forEach { cat ->
+                Text(cat.uppercase(), style = MaterialTheme.typography.labelMedium, color = tone.onContainer.copy(alpha = 0.75f), modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+                grouped.getValue(cat).forEach { item -> LastShopRow(item, item.text.lowercase() in onList, tone) { vm.addFromLastShop(item) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LastShopRow(item: LastShopItem, onList: Boolean, tone: ToneColors, onAdd: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(tone.accent.copy(alpha = 0.1f), RoundedCornerShape(18.dp)).padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.padding(start = 12.dp, end = 12.dp)) { com.churchdrive.app.ui.CdIcon("cd:check", tone.accent, 22.dp) }
+        Text(item.text + (if (item.qty > 1) " x${item.qty}" else ""), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(vertical = 14.dp), color = tone.onContainer.copy(alpha = if (onList) 0.65f else 1f))
+        if (onList) Text("On the list", style = MaterialTheme.typography.bodySmall, color = tone.onContainer.copy(alpha = 0.75f), modifier = Modifier.padding(end = 12.dp))
+        else Text(
+            "Add", style = MaterialTheme.typography.labelLarge, color = tone.onAccent,
+            modifier = Modifier.padding(end = 8.dp).background(tone.accent, RoundedCornerShape(50)).clickable(onClickLabel = "Add ${item.text}") { onAdd() }.padding(horizontal = 16.dp, vertical = 7.dp),
+        )
     }
 }
 

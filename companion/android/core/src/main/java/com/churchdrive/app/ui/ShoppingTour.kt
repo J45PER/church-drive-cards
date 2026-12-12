@@ -63,12 +63,12 @@ data class TourStep(val target: TourTarget, val title: String, val text: String,
 /** What the page has on it right now, which decides the steps that make sense. */
 data class TourFacts(val hasItems: Boolean, val hasSuggestions: Boolean)
 
-/** The steps for what is on the page: no "tick it off" with nothing to tick, no "Clive suggests" with nothing suggested. */
+/** The steps for what is on the page: no "tick it off" with nothing to tick, no "Frequently purchased" with nothing added by Clive. */
 fun shoppingTourSteps(facts: TourFacts): List<TourStep> = buildList {
     add(TourStep(TourTarget.ShoppingTab, "Your shopping list", "Tap Shopping to open it.", doIt = true))
     add(TourStep(TourTarget.AddItem, "Add what you need", "Type an item and press +. Put a number after it, like \"milk 2\", to add two. Try one now.", doIt = true))
     if (facts.hasItems) add(TourStep(TourTarget.FirstItem, "Tick it off in Shopping mode", "Tick items off in Shopping mode. The pencil edits."))
-    if (facts.hasSuggestions) add(TourStep(TourTarget.Suggestions, "Clive suggests", "Tap to add, hold to turn down."))
+    if (facts.hasSuggestions) add(TourStep(TourTarget.Suggestions, "Frequently purchased", "Clive adds what you buy often. The cross takes it off."))
     add(TourStep(TourTarget.Camera, "Snap to shop", "Scan a barcode, product or list."))
     add(TourStep(TourTarget.CameraDemo, "Here's how it looks", "Clive adds it for you, with an Undo. Just a picture."))
     add(TourStep(TourTarget.NewTrip, "Plan a trip", "Make a trip for a shop, with a day and place."))

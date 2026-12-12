@@ -460,3 +460,33 @@ class AisleOverrideTest(unittest.TestCase):
         self.assertEqual(item["cat"], "Unsorted")
         item = sl.with_defaults({"id": "a", "text": "Milk", "status": "open", "cat": "Gone"}, sl.SHOPPING, sl.aisle_names(["Garden"]))
         self.assertEqual(item["cat"], "Unsorted")
+
+
+class LabelsTest(unittest.TestCase):
+    def test_a_label_is_kept_only_when_it_is_one_of_the_three(self):
+        items, _ = sl.add_items([], [{"text": "Eggs", "label": "missed"}, {"text": "Apples", "label": "last"}, {"text": "Fish", "label": "nonsense"}, "Tea"], nid)
+        self.assertEqual([i.get("label") for i in items], ["missed", "last", None, None])
+
+    def test_editing_an_item_makes_it_ordinary_but_a_tick_in_the_trolley_does_not(self):
+        items, _ = sl.add_items([], [{"text": "Eggs", "label": "frequent"}], nid)
+        self.assertEqual(sl.set_fields(items, items[0]["id"], got=1)[0].get("label"), "frequent")
+        self.assertNotIn("label", sl.set_fields(items, items[0]["id"], qty=2)[0])
+        self.assertNotIn("label", sl.rename_item(items, items[0]["id"], "Free range eggs")[0])
+
+    def test_finish_clears_the_basket_and_the_labels_and_gives_the_last_shop(self):
+        items, _ = sl.add_items([], [{"text": "Eggs", "label": "frequent", "qty": 2}, {"text": "Milk", "label": "last"}, "Tea"], nid)
+        items = sl.set_status(items, items[0]["id"], sl.BOUGHT)
+        kept, bought = sl.finish_trip(items)
+        self.assertEqual([i["text"] for i in kept], ["Milk", "Tea"])
+        self.assertTrue(all("label" not in i for i in kept))
+        self.assertEqual([(b["text"], b["qty"]) for b in bought], [("Eggs", 2)])
+
+    def test_frequent_items_are_added_up_to_six_and_never_twice(self):
+        due = [{"text": f"Thing {n}", "cat": "Dairy"} for n in range(9)]
+        items, added = sl.with_frequent(mk("Thing 0"), due, nid)
+        self.assertEqual(added, 6)
+        self.assertEqual(len([i for i in items if i.get("label") == "frequent"]), 6)
+        self.assertEqual(len([i for i in items if i["text"] == "Thing 0"]), 1)
+        again, more = sl.with_frequent(items, due, nid)
+        self.assertEqual(more, 0)
+        self.assertEqual(again, items)

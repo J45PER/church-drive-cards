@@ -881,20 +881,19 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
         val st = shopping ?: return
         val main = st.main ?: return
         if (st.missed.isEmpty()) return
-        sendList("church_drive/shopping/add", JSONObject().put("list", main.id).put("items", JSONArray(st.missed)))
+        sendList("church_drive/shopping/add", JSONObject().put("list", main.id).put("items", JSONArray(st.missed.map { JSONObject().put("text", it).put("label", "missed") })))
     }
 
-    /** Adds one of Clive's suggestions to the main list. */
-    fun addSuggestion(s: com.churchdrive.app.ui.ShoppingSuggestion) {
+    /** Puts an item of the Last shop back on the main list, marked From last shop. */
+    fun addFromLastShop(item: com.churchdrive.app.ui.LastShopItem) {
         val main = shopping?.main ?: return
-        shopping = shopping?.copy(suggestions = shopping!!.suggestions.filter { it.text != s.text })
-        sendList("church_drive/shopping/add", JSONObject().put("list", main.id).put("items", JSONArray().put(JSONObject().put("text", s.text).put("cat", s.cat))))
+        sendList("church_drive/shopping/add", JSONObject().put("list", main.id).put("items", JSONArray().put(JSONObject().put("text", item.text).put("cat", item.cat).put("qty", item.qty).put("label", "last"))))
     }
 
-    /** Turns a suggestion down: Clive leaves it out for a few weeks. */
-    fun dismissSuggestion(s: com.churchdrive.app.ui.ShoppingSuggestion) {
-        shopping = shopping?.copy(suggestions = shopping!!.suggestions.filter { it.text != s.text })
-        sendList("church_drive/shopping/dismiss", JSONObject().put("text", s.text))
+    /** Takes a Frequently purchased item off the list: Clive leaves it out for a few weeks. */
+    fun removeFrequent(list: ShoppingList, item: ShoppingItem) {
+        shopping = shopping?.copy(lists = shopping!!.lists.map { l -> if (l.id == list.id) l.copy(items = l.items.filter { it.id != item.id }) else l })
+        sendList("church_drive/shopping/item", JSONObject().put("list", list.id).put("item", item.id).put("status", "remove"))
     }
 
     /** Answers Clive's offer of the weekly grocery shop: true makes the trip (the open items move onto it), false turns it down. */

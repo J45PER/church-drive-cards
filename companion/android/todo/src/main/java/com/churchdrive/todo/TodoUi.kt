@@ -243,7 +243,7 @@ private fun ShoppingTour(vm: TodoModel, targets: TourTargets) {
     val index = vm.tourStep ?: return
     val state = vm.shopping
     val openCount = state?.main?.items?.count { it.status == "open" } ?: 0
-    val steps = remember(openCount > 0, state?.suggestions?.isNotEmpty() == true) { shoppingTourSteps(TourFacts(openCount > 0, state?.suggestions?.isNotEmpty() == true)) }
+    val steps = remember(openCount > 0, state?.main?.items?.any { it.status == "open" && it.label == "frequent" } == true) { shoppingTourSteps(TourFacts(openCount > 0, state?.main?.items?.any { it.status == "open" && it.label == "frequent" } == true)) }
     val startCount = remember(index) { openCount }
     androidx.compose.runtime.LaunchedEffect(index, vm.tab, openCount) {
         val step = steps.getOrNull(index) ?: return@LaunchedEffect

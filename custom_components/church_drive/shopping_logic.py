@@ -209,12 +209,16 @@ def add_items(items: list[dict[str, Any]], texts: list[Any], new_id: Any, kind: 
             if same["status"] != OPEN:
                 same["status"] = OPEN
                 same.pop("bought_at", None)
+                if given.get("label") in LABELS:
+                    same["label"] = given["label"]
                 added += 1
             if not checklist(kind) and (qty > 1 or note):
                 same["qty"] = qty if qty > 1 else same.get("qty", 1)
                 same["note"] = note or same.get("note", "")
             continue
         entry: dict[str, Any] = {"id": new_id(), "text": text, "status": OPEN}
+        if given.get("label") in LABELS and not checklist(kind):
+            entry["label"] = given["label"]
         if not checklist(kind):
             cat = canon_aisle(given.get("cat"), names) or guess_category(text, names, memory, given.get("ean"))
             entry.update({"qty": qty, "note": note, "cat": cat})
@@ -243,6 +247,8 @@ def set_fields(items: list[dict[str, Any]], item_id: str, qty: Any = None, note:
             out.append(dict(i))
             continue
         j = dict(i)
+        if any(v is not None for v in (qty, note, cat, pack)):
+            j.pop("label", None)  # edited by hand: an ordinary item now
         if qty is not None:
             j["qty"] = max(1, min(int(qty), 99))
         if pack is not None:
@@ -319,7 +325,7 @@ def rename_item(items: list[dict[str, Any]], item_id: str, text: Any, kind: str 
         raise KeyError(item_id)
     if any(i["id"] != item_id and norm(i["text"]) == norm(clean) for i in items):
         raise ValueError("Another item already says that")
-    return [{**i, "text": clean} if i["id"] == item_id else dict(i) for i in items]
+    return [{**{k: v for k, v in i.items() if k != "label"}, "text": clean} if i["id"] == item_id else dict(i) for i in items]
 
 
 def counts(items: list[dict[str, Any]]) -> dict[str, int]:
@@ -392,6 +398,34 @@ def carry_over(items: list[dict[str, Any]], missed: list[dict[str, Any]]) -> lis
 def finish_open(items: list[dict[str, Any]], drop: list[str]) -> list[dict[str, Any]]:
     """Shopping mode's Finish: the open items the person said are not wanted next week are removed (the others stay on the list)."""
     return [dict(i) for i in items if not (i["status"] == OPEN and i["id"] in drop)]
+
+
+LABELS = ("frequent", "last", "missed")  # why an item is on the list, shown under its name: Frequently purchased, From last shop, Not available last time
+MAX_FREQUENT = 6  # how many Frequently purchased items Clive keeps on the list at once
+
+
+def finish_trip(items: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Finish: (what stays on the list, what was bought). The bought items leave the list (the next trip starts clear) and become the Last shop;
+    what stays loses its label (why it was there was for that shop)."""
+    kept = [{k: v for k, v in i.items() if k != "label"} for i in items if i["status"] != BOUGHT]
+    bought = [{"text": i["text"], "cat": i.get("cat", ""), "qty": int(i.get("qty") or 1)} for i in items if i["status"] == BOUGHT]
+    return kept, bought
+
+
+def with_frequent(items: list[dict[str, Any]], due: list[dict[str, Any]], new_id: Any) -> tuple[list[dict[str, Any]], int]:
+    """[items] with Clive's due suggestions added as Frequently purchased, so that at most MAX_FREQUENT of them are open. Returns (items, how many were added)."""
+    room = MAX_FREQUENT - len([i for i in items if i["status"] == OPEN and i.get("label") == "frequent"])
+    if room <= 0:
+        return items, 0
+    out = [dict(i) for i in items]
+    added = 0
+    on_list = {norm(i["text"]) for i in out if i["status"] == OPEN}
+    for s in due:
+        if added >= room or len(out) >= MAX_ITEMS or norm(s["text"]) in on_list:
+            continue
+        out.append({"id": new_id(), "text": s["text"], "status": OPEN, "qty": 1, "note": "", "cat": s.get("cat") or OTHER, "label": "frequent"})
+        added += 1
+    return out, added
 
 
 def drop_missed(missed: list[dict[str, Any]], texts: list[str]) -> list[dict[str, Any]]:

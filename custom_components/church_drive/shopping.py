@@ -63,6 +63,7 @@ class Shopping:
         self._added_at = ""  # when something was last added to the main list (an ISO time)
         self._aisles: list[str] | None = None  # the aisles the house chose, in shop order (None = the usual ones)
         self._aisle_memory: dict[str, Any] = {}  # the aisle chosen for a product (sl.remember_aisle)
+        self._last_shop: dict[str, Any] = {}  # what the last finished shop bought: {at, items: [{text, cat, qty}]}; kept until the next shop is finished
         self._unsub: list[Callable[[], None]] = []
         self._last: dict[tuple[str, str], Any] = {}
 
@@ -81,6 +82,7 @@ class Shopping:
         self._added_at = data.get("added_at", "")
         self._aisles = sl.aisle_list(data["aisles"]) if data.get("aisles") is not None else None
         self._aisle_memory = dict(data.get("aisle_memory", {}))
+        self._last_shop = dict(data.get("last_shop") or {})
         changed = False
         if not any(l.get("main") for l in self._lists):
             self._lists.insert(0, self._new_main())
@@ -116,7 +118,7 @@ class Shopping:
         await self._store.async_save(
             {"lists": self._lists, "missed": self._missed, "history": self._history, "dismissed": self._dismissed,
              "habits": self._habits, "offer_dismissed": self._offer_dismissed, "offer_told": self._offer_told, "reminded": self._reminded, "added_at": self._added_at,
-             "aisles": self._aisles, "aisle_memory": self._aisle_memory}
+             "aisles": self._aisles, "aisle_memory": self._aisle_memory, "last_shop": self._last_shop}
         )
 
     def _changed(self, context: Context | None = None) -> None:
@@ -416,6 +418,11 @@ class Shopping:
             done = next(i for i in lst["items"] if i["id"] == item["id"])
             done["bought_at"] = dt_util.utcnow().isoformat()
         lst["items"] = sl.finish_open(lst["items"], drop)
+        if lst.get("main"):
+            # The basket is cleared so the list is ready for the next trip; what was bought is the Last shop until the next shop is finished.
+            lst["items"], bought = sl.finish_trip(lst["items"])
+            if bought:
+                self._last_shop = {"at": dt_util.utcnow().isoformat(), "items": bought}
         await self._async_after(lst, context)
         return self._public(lst)
 
@@ -427,6 +434,10 @@ class Shopping:
 
     async def async_remove_item(self, list_id: str, item_id: str, context: Context | None = None) -> dict[str, Any]:
         lst = self._find(list_id)
+        gone = next((i for i in lst["items"] if i["id"] == item_id), None)
+        if gone is not None and gone.get("label") == "frequent" and lst.get("main"):
+            # Clive added it and it was taken off again: he leaves it out for a few weeks.
+            self._dismissed[sl.norm(gone["text"])] = sl.dismissed_until(dt_util.now().date().isoformat())
         lst["items"] = [i for i in lst["items"] if i["id"] != item_id]
         await self._async_after(lst, context)
         return self._public(lst)
@@ -556,12 +567,21 @@ class Shopping:
             if len(kept) != len(main["items"]):
                 main["items"] = kept
                 changed = True
+            # What the house buys regularly and is due again goes on the list by itself, marked Frequently purchased.
+            with_due, added = sl.with_frequent(main["items"], self.suggestions(), lambda: uuid.uuid4().hex[:8])
+            if added:
+                main["items"] = with_due
+                changed = True
         if changed:
             await self._async_save()
             self._changed()
         await self._async_purge()
 
     # ---- what to suggest, and who is shopping ----------------------------------------
+
+    def last_shop(self) -> dict[str, Any] | None:
+        """What the last finished shop bought (until the next shop is finished), or None."""
+        return self._last_shop if self._last_shop.get("items") else None
 
     def suggestions(self) -> list[dict[str, Any]]:
         """Things usually bought that are due again and not on the main list (Clive offers them)."""

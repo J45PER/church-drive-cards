@@ -1574,7 +1574,7 @@ def ws_shopping(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
             "lists": shopping.lists(), "mine": _person_of(hass, connection), "missed": shopping.missed(),
             "zones": shopping.zones(), "people": shopping.firsts(),
             # The aisles items are sorted into (in shop order), what Clive suggests adding, and who is in a shop now.
-            "categories": shopping.aisle_names(), "aisles": shopping.aisles(), "remembered": shopping.remembered(), "suggestions": shopping.suggestions(), "now": shopping.shopping_now(), "offer": shopping.offer(),
+            "categories": shopping.aisle_names(), "aisles": shopping.aisles(), "remembered": shopping.remembered(), "suggestions": shopping.suggestions(), "now": shopping.shopping_now(), "offer": shopping.offer(), "last_shop": shopping.last_shop(),
         },
     )
 
