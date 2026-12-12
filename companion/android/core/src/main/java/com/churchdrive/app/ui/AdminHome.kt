@@ -76,10 +76,10 @@ fun AdminHome(
                 HomeCard("energy", "Energy", e.copy(items = e.items + weekItems(week)), ring = false)
             }
         }
-        // Clive's section wears his own mark (the two rounded squares) in his purple, not the notification bubble.
+        // Clive's section wears his own mark (the two rounded squares, still: the moving one is for when he is working) in his purple, not the notification bubble.
         SectionPanel("Clive", tone = Tone.Purple, iconSlot = { c ->
             Box(Modifier.size(36.dp).background(c.accent.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
-                AssistantGlyph(AssistantGlyphPose.Idle, c.accent, 24.dp)
+                AssistantLogo(c.accent, 24.dp)
             }
         }) {
             HomeCard("clive", "Clive's devices", cliveDevicesSummary(clive.data, now), ring = false)

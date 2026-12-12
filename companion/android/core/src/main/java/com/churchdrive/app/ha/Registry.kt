@@ -21,6 +21,9 @@ class Registry(
     /** The model a device reports ("Hue go"), or null. */
     fun modelOf(deviceId: String): String? = deviceModel[deviceId]
 
+    /** The model of the device an entity belongs to, or null. */
+    fun modelOfEntity(entityId: String): String? = entityDevice[entityId]?.let { deviceModel[it] }
+
     /** The icon set on an entity in the registry (`phu:go`, `mdi:...`), or null. */
     fun iconOf(entityId: String): String? = entityIcon[entityId]
 

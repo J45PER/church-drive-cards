@@ -333,7 +333,8 @@ fun rememberWs(type: String, rev: Any? = null): WsView {
         }
         return false
     }
-    LaunchedEffect(type, rev) { if (!load()) failed = true }
+    // A house that did not answer (just restarted, a weak signal) is asked again every half minute while the screen is open, not once.
+    LaunchedEffect(type, rev) { while (!load()) { failed = true; kotlinx.coroutines.delay(30_000L) } }
     return WsView(answer, failed) { t, p ->
         scope.launch {
             api?.ask(t, p)
