@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 1.9.0
+
+- Shopping: the quantity in an item's edit sheet is a box you can type in, with rounded square − and + buttons and a warning above 10. The Tasks page makes room for the keyboard so the add-item box stays in view. Scanned product names keep their numbers instead of reading them as a quantity.
+
 ## 1.8.1
 
 **Shorter, plainer wording.** Descriptions under settings and cards are gone where the title says it (titles only), dialogs and errors are one short line saying what happened and what to do, and placeholders sit inside the boxes. Names are Clive and Tasks everywhere (no more Church Drive or To-Do). Some titles are clearer: Task counter, Notifications Manager, People Manager, Heating access, Entrance PIN, Push alerts, Battery use, Wake word. A failed save now reads "Couldn't save. Try again."

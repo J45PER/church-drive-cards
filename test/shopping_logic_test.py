@@ -85,6 +85,15 @@ class Shopping(unittest.TestCase):
         self.assertIsNone(sl.arrival_message("Tesco", [], []))
 
 
+class ScannedNames(unittest.TestCase):
+    def test_number_in_a_scanned_name_is_not_a_quantity(self):
+        nid = itertools.count(1).__next__
+        items, _ = sl.add_items([], [{"text": "Weebox Lick-e-lix Yoghurt Treats 5", "literal": True, "pack": 5}], lambda: str(nid()))
+        self.assertEqual((items[0]["text"], items[0]["qty"], items[0]["pack"]), ("Weebox Lick-e-lix Yoghurt Treats 5", 1, 5))
+        typed, _ = sl.add_items([], ["Weebox Lick-e-lix Yoghurt Treats 5"], lambda: str(nid()))
+        self.assertEqual(typed[0]["qty"], 5)
+
+
 class Projects(unittest.TestCase):
     def test_a_project_is_a_checklist_that_is_not_a_task(self):
         self.assertEqual(sl.kind_of({"kind": "project"}), "project")

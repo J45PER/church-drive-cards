@@ -18,6 +18,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.onFocusEvent
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -195,7 +199,7 @@ fun TodoApp(vm: TodoModel) {
         // The page scrolls under the acrylic bar, so the bar's height is padding at the foot of the page, not around it.
         Box(Modifier.fillMaxSize().acrylicBehind(acrylic)) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding.withoutBottom()).verticalScroll(pageScroll).padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxSize().imePadding().padding(padding.withoutBottom()).verticalScroll(pageScroll).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             com.churchdrive.app.ui.UpdateNotice(BuildConfig.PLAY, vm.updateAvailable, com.churchdrive.app.UpdateCheck.TODO_APK_URL, "Clive Tasks")
@@ -359,12 +363,15 @@ private fun TaskCard(vm: TodoModel, section: TodoSection) {
 }
 
 /** The text box and round plus button at the foot of a card. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun AddRow(hint: String, text: String, onText: (String) -> Unit, tone: ToneColors, onAdd: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
         androidx.compose.material3.TextField(
             value = text, onValueChange = onText, placeholder = { Text(hint) }, singleLine = true,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).bringIntoViewRequester(bring).onFocusEvent { if (it.isFocused) scope.launch { kotlinx.coroutines.delay(300); bring.bringIntoView() } },
             shape = RoundedCornerShape(16.dp),
             colors = androidx.compose.material3.TextFieldDefaults.colors(
                 focusedContainerColor = tone.onContainer.copy(alpha = 0.12f), unfocusedContainerColor = tone.onContainer.copy(alpha = 0.08f),

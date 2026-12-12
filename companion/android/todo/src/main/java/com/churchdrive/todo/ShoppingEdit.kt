@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.focus.onFocusChanged
+import com.churchdrive.app.ui.WashField
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -60,6 +62,7 @@ fun EditItemSheet(
     val tone = toneColors(Tone.Shopping)
     var text by remember { mutableStateOf(item.text) }
     var qty by remember { mutableStateOf(item.qty) }
+    var qtyText by remember { mutableStateOf(item.qty.toString()) }
     var packText by remember { mutableStateOf(if (item.pack > 1) item.pack.toString() else "") }
     var updating by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf(item.note) }
@@ -102,10 +105,25 @@ fun EditItemSheet(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Round("cd:minus", "One fewer", qty > 1) { qty = (qty - 1).coerceAtLeast(1) }
-                Text(qty.toString(), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(48.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Round("cd:plus", "One more", qty < 99) { qty = (qty + 1).coerceAtMost(99) }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Quantity", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Round("cd:minus", "One fewer", qty > 1) { qty = (qty - 1).coerceAtLeast(1); qtyText = qty.toString() }
+                    WashField(
+                        qtyText, { v -> qtyText = v.filter { it.isDigit() }.take(2); qtyText.toIntOrNull()?.let { qty = it.coerceIn(1, 99) } }, "", tone,
+                        modifier = Modifier.weight(1f).onFocusChanged { if (!it.isFocused) qtyText = qty.toString() },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                    )
+                    Round("cd:plus", "One more", qty < 99) { qty = (qty + 1).coerceAtMost(99); qtyText = qty.toString() }
+                }
+                if (qty > 10) Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CdIcon("cd:alert", MaterialTheme.colorScheme.error, 18.dp)
+                    Text("That's a lot. Is $qty right?", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                }
             }
             TitledField(note, { note = it }, "Notes", tone, placeholder = "Enter shopping notes")
             Box(
@@ -157,7 +175,7 @@ private fun Chip(label: String, on: Boolean, modifier: Modifier, onClick: () -> 
 private fun Round(icon: String, label: String, enabled: Boolean, onClick: () -> Unit) {
     val tone = toneColors(Tone.Shopping)
     Box(
-        Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.10f else 0.04f)).clickable(enabled = enabled, onClickLabel = label, onClick = onClick),
+        Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.10f else 0.04f)).clickable(enabled = enabled, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { CdIcon(icon, if (enabled) tone.accent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f), 24.dp) }
 }

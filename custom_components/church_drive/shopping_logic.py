@@ -194,7 +194,11 @@ def add_items(items: list[dict[str, Any]], texts: list[Any], new_id: Any, kind: 
     added = 0
     for raw in texts:
         given = raw if isinstance(raw, dict) else {}
-        text, qty, note = parse_item(given.get("text") if given else raw, kind)
+        if given.get("literal"):
+            # A product name from a scan or a photo: kept as written, so a number in it ("... Treats 5") is not read as how many to buy.
+            text, qty, note = clean_item(" ".join(str(given.get("text") or "").split()), kind), 1, ""
+        else:
+            text, qty, note = parse_item(given.get("text") if given else raw, kind)
         if given:
             qty = max(1, min(int(given.get("qty") or qty), 99))
             note = str(given.get("note") if given.get("note") is not None else note)[:60]

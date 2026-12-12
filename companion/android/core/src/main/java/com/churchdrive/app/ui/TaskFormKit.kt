@@ -41,9 +41,11 @@ fun WashField(
     trailing: (@Composable () -> Unit)? = null, enabled: Boolean = true, keyboardOptions: KeyboardOptions? = null,
     keyboardActions: androidx.compose.foundation.text.KeyboardActions? = null,
     visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
+    textStyle: androidx.compose.ui.text.TextStyle = androidx.compose.ui.text.TextStyle.Default,
 ) {
     val ink = tone.onContainer
     TextField(
+        textStyle = textStyle,
         value = value, onValueChange = onChange, enabled = enabled, singleLine = singleLine, minLines = minLines, isError = isError,
         label = label.takeIf { it.isNotBlank() }?.let { l -> { Text(l) } },
         placeholder = placeholder?.let { p -> { Text(p) } },
