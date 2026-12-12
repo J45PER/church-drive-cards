@@ -77,6 +77,15 @@ class LinkStatusTest {
         assertEquals(true, busy.settled(n - 1, SETTLE_CAP_MS))
     }
 
+    @Test fun restartDoesNotSettleWhileChurchDriveIsStillLoading() {
+        val t = SettleTracker(0)
+        assertEquals(false, t.settled(25, 1_000, ready = false))
+        assertEquals(false, t.settled(25, 60_000, ready = false))
+        assertEquals(true, t.settled(25, 61_000, ready = true))
+        // A house that never answers still ends at the cap.
+        assertEquals(true, SettleTracker(0).settled(25, SETTLE_CAP_MS, ready = false))
+    }
+
     @Test fun failedSignInHasItsOwnScreen() {
         assertEquals(PillKind.None, pillKind(LinkStatus(ConnectionState.AuthFailed, restarting = true), 99_000))
     }

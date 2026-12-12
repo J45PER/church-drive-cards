@@ -54,11 +54,11 @@ class SettleTracker(private val startMs: Long) {
     private var last = -1
     private var changedAt = startMs
 
-    fun settled(unavailable: Int, nowMs: Long): Boolean {
+    fun settled(unavailable: Int, nowMs: Long, ready: Boolean = true): Boolean {
         if (unavailable != last) {
             last = unavailable
             changedAt = nowMs
         }
-        return nowMs - changedAt >= SETTLE_STEADY_MS || nowMs - startMs >= SETTLE_CAP_MS
+        return (ready && nowMs - changedAt >= SETTLE_STEADY_MS) || nowMs - startMs >= SETTLE_CAP_MS
     }
 }
