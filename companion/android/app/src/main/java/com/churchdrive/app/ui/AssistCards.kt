@@ -101,7 +101,7 @@ private fun cardSides(card: AssistantCard): List<JSONObject> {
 }
 
 /** Whether a card draws pictures that have to be fetched. */
-fun cardHasPictures(card: AssistantCard): Boolean = cardSides(card).isNotEmpty() || card.kind == ClockCards.KIND
+fun cardHasPictures(card: AssistantCard): Boolean = cardSides(card).isNotEmpty() || card.kind == ClockCards.KIND || SceneCards.isScene(card) || doneMotion(card)?.let { RichDone.of(it) } != null
 
 /**
  * Finds and downloads every badge in [card] before it is shown, so the card appears finished and nothing pops in afterwards. Gives up after a few
@@ -109,6 +109,8 @@ fun cardHasPictures(card: AssistantCard): Boolean = cardSides(card).isNotEmpty()
  */
 suspend fun preloadCardImages(context: android.content.Context, card: AssistantCard) {
     if (card.kind == ClockCards.KIND) { runCatching { ClockMorph.load(context) }; return }
+    // A scene, or a light or lock that is drawn piece by piece: the baked pieces are read before the card is shown.
+    if (SceneCards.isScene(card) || doneMotion(card)?.let { RichDone.of(it) } != null) { runCatching { SceneMorph.load(context) }; return }
     kotlinx.coroutines.withTimeoutOrNull(4_000) {
         kotlinx.coroutines.coroutineScope {
             cardSides(card).map { side ->
@@ -269,7 +271,7 @@ fun AssistantCardView(card: AssistantCard, modifier: Modifier = Modifier, morph:
                 val foot = listOfNotNull(f.number("outside")?.let { "Outside ${"%.1f".format(it)}°" }, f.optString("quality").takeIf { it.isNotBlank() })
                 if (foot.isNotEmpty()) Text(foot.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = soft, modifier = Modifier.fillMaxWidth())
             }
-            "done" -> {
+            "done" -> if (SceneCards.isScene(card)) SceneCardBody(card, ink, soft) else {
                 val failed = f.has("ok") && !f.optBoolean("ok", true)
                 val given = f.optString("colour")
                 val tone = if (failed) Tone.Red else toneFromColour(given) ?: Tone.Green
@@ -434,6 +436,14 @@ fun CardIconZone(card: AssistantCard, tint: Color, morph: Float = 1f) {
         Box(Modifier.fillMaxWidth().height(CARD_ICON_ZONE), contentAlignment = Alignment.Center) { ClockCardIcon(card, tint, CARD_ICON_SIZE, morph) }
         return
     }
+    // A scene he applied: his logo turns into a bulb, which lights up with the scene's own icon knocked out of a badge.
+    if (SceneCards.isScene(card)) {
+        val f = card.fields
+        val looks = LocalSceneLooks.current
+        val icon = looks.icon(f.optString("scene_key"), f.optString("name")) ?: "cd:palette"
+        Box(Modifier.fillMaxWidth().height(CARD_ICON_ZONE), contentAlignment = Alignment.Center) { SceneCardIcon(card, tint, CARD_ICON_SIZE, morph, MaterialTheme.colorScheme.surfaceContainerHigh, icon) }
+        return
+    }
     Box(Modifier.fillMaxWidth().height(CARD_ICON_ZONE), contentAlignment = Alignment.Center) {
         if (morph < 1f) Box(Modifier.graphicsLayer { alpha = 1f - morph; val k = 1f - 0.35f * morph; scaleX = k; scaleY = k; rotationZ = 25f * morph }) {
             AssistantGlyph(AssistantGlyphPose.Thinking, tint, CARD_ICON_SIZE)
@@ -445,6 +455,17 @@ fun CardIconZone(card: AssistantCard, tint: Color, morph: Float = 1f) {
 /** The icon of something he just did, moving once (see [DoneMotion]); it starts when [play] is set, which is when the icon has arrived. */
 @Composable
 private fun DoneIcon(motion: DoneMotion, tint: Color, size: Dp, play: Boolean) {
+    // The lights and the padlock are drawn piece by piece, not crossfaded (see [RichDone]).
+    RichDone.of(motion)?.let { kind ->
+        val p = androidx.compose.runtime.remember(motion) { androidx.compose.animation.core.Animatable(0f) }
+        androidx.compose.runtime.LaunchedEffect(motion, play) {
+            if (!play) return@LaunchedEffect
+            kotlinx.coroutines.delay(300)
+            p.animateTo(1f, tween(kind.ms, easing = androidx.compose.animation.core.LinearEasing))
+        }
+        RichDoneIcon(kind, tint, size, p.value)
+        return
+    }
     val t = androidx.compose.runtime.remember(motion) { androidx.compose.animation.core.Animatable(0f) }
     androidx.compose.runtime.LaunchedEffect(motion, play) {
         if (!play) return@LaunchedEffect

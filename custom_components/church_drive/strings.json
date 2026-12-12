@@ -75,6 +75,10 @@
         "scene": {
           "name": "Scene",
           "description": "Scene name, e.g. Bright or Relax."
+        },
+        "show_card": {
+          "name": "Show a card",
+          "description": "Also show Clive's scene card (the bulb with the scene's icon) to the person who asked."
         }
       }
     },

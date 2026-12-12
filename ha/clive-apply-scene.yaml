@@ -56,3 +56,4 @@ sequence:
     entity_id:
     - '{{ room }}'
     scene: '{{ scene }}'
+    show_card: true

@@ -219,7 +219,6 @@ test('a view gives its titled panels in order, and card, icon and layout changes
 });
 
 import { readFileSync } from 'node:fs';
-
 test("the site's copy of the watch rules is the dashboard card's own file", () => {
   assert.equal(readFileSync(new URL('../web/manager/pages/watch-logic.js', import.meta.url), 'utf8'), readFileSync(new URL('../src/watch-logic.js', import.meta.url), 'utf8'));
 });
@@ -324,13 +323,26 @@ test('the week: a missing yesterday is filled from the house\'s own previous-day
   const w = buildWeek(r, ids, now); assert.equal(w.latest.elecCost, 3.79); assert.equal(w.latest.gasCost, 2.91);
 });
 
-import { markPath, morphAt, POSES } from '../web/manager/pages/animations.js';
+import { markPath, morphAt, POSES, RICH, SCENE, prep, richFrame, bbox, lockLift, lightOn, lightOff, badgeAt } from '../web/manager/pages/animations.js';
 import { homeFacts } from '../web/manager/pages/home.js';
 test('animations: every pose draws, the squircles cut out where they overlap, and the answer card morph runs mark, symbol, mark', () => {
   for (const [pose] of POSES) { const d = markPath(pose, 123); assert.match(d, /^M/); assert.ok(!d.includes('NaN'), pose); }
   assert.equal((markPath('idle', 0).match(/Z/g) || []).length, 2); assert.equal((markPath('listening', 0).match(/Z/g) || []).length, 1); assert.equal((markPath('speaking', 0).match(/Z/g) || []).length, 2);
   assert.notEqual(markPath('thinking', 0), markPath('thinking', 300));
   assert.equal(morphAt(0), 0); assert.equal(morphAt(1700), 1); assert.equal(morphAt(3400), 0);
+});
+test('animations: the scene card, lights and padlock draw every frame from the baked pieces and rest where the icons are', () => {
+  const D = prep(JSON.parse(readFileSync(new URL('../web/manager/scene-morph.json', import.meta.url), 'utf8')));
+  assert.equal(RICH.length, 5); assert.equal(D.rays.length, 5); assert.equal(SCENE.total, SCENE.morph + SCENE.popAt + SCENE.popMs);
+  for (const [kind, , , , dur] of RICH) for (let f = 0; f <= 20; f++) { const svg = richFrame(D, kind, (dur * f) / 20, 'm'); assert.ok(svg.length > 20 && !svg.includes('NaN') && !svg.includes('Infinity'), `${kind} ${f}`); }
+  // The shackle is lifted when open and sits down when shut; the rays pop in only at the end of light on and are gone at the start of light off.
+  assert.equal(lockLift(0), 0 + 29); assert.ok(Math.abs(lockLift(1)) < 1e-9);
+  assert.equal(lightOn(0).rays, 0); assert.equal(lightOn(1).rays, 1); assert.equal(lightOff(0).rays, 1); assert.equal(lightOff(1).rays, 0);
+  assert.equal(lightOn(0).hole, 1); assert.equal(lightOn(1).hole, 0);
+  assert.equal(badgeAt(SCENE.morph), 0); assert.ok(Math.abs(badgeAt(SCENE.total) - 1) < 1e-9);
+  // Light on starts as, and light off ends as, the real unlit bulb (the ring with its centre cut out).
+  assert.ok(richFrame(D, 'lighton', 0, 'm').includes(D.ringBase)); assert.ok(richFrame(D, 'lightoff', 900, 'm').includes(D.ringBase));
+  const b = bbox('M 10,20 L 30,20 L 30,60 Z'); assert.deepEqual([b.x0, b.y0, b.w, b.h], [10, 20, 20, 40]);
 });
 test('home: the status tiles say what the house knows and leave the rest out', () => {
   const st = { 'sensor.church_drive_proposals': { state: '2' } };

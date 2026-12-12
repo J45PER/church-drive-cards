@@ -1,6 +1,6 @@
 {
  "version": 1,
- "app": "1.14.3",
+ "app": "1.15.0",
  "$comment": "Clive's card layouts, palettes and animations as data. Edit here, run `node tools/export-clive-assets.mjs`, and Home Assistant serves the result at /church_drive/clive/cards.json. A new KIND of card still needs code in the apps; everything else (icons, palettes, which icon a card shows, its fields, its animation) is data.",
  "palettes": {
   "Base": [
@@ -738,15 +738,15 @@
  "icons": {
   "light": {
    "type": "swap",
-   "from": "cd:bulb",
+   "from": "cd:bulb-off",
    "to": "cd:bulb-lit",
-   "ms": 450
+   "ms": 1100
   },
   "lock": {
    "type": "swap",
    "from": "cd:lock-open",
    "to": "cd:lock",
-   "ms": 650
+   "ms": 1100
   },
   "volume": {
    "type": "cycle",
@@ -1744,8 +1744,8 @@
     "motion": {
      "type": "swap",
      "from": "cd:bulb-lit",
-     "to": "mdi:lightbulb-off",
-     "ms": 450
+     "to": "cd:bulb-off",
+     "ms": 900
     }
    },
    {
@@ -1766,8 +1766,8 @@
     "motion": {
      "type": "swap",
      "from": "cd:bulb-lit",
-     "to": "mdi:lightbulb-off",
-     "ms": 450
+     "to": "cd:bulb-off",
+     "ms": 900
     }
    },
    {
@@ -1784,9 +1784,9 @@
     ],
     "motion": {
      "type": "swap",
-     "from": "cd:bulb",
+     "from": "cd:bulb-off",
      "to": "cd:bulb-lit",
-     "ms": 450
+     "ms": 1100
     }
    },
    {
@@ -1843,7 +1843,7 @@
      "type": "swap",
      "from": "cd:lock",
      "to": "cd:lock-open",
-     "ms": 650
+     "ms": 1100
     }
    },
    {
@@ -1860,7 +1860,7 @@
      "type": "swap",
      "from": "cd:lock",
      "to": "cd:lock-open",
-     "ms": 650
+     "ms": 1100
     }
    },
    {
@@ -1874,7 +1874,7 @@
      "type": "swap",
      "from": "cd:lock-open",
      "to": "cd:lock",
-     "ms": 650
+     "ms": 1100
     }
    },
    {

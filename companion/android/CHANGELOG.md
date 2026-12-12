@@ -4,6 +4,11 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 1.16.0
+
+- **Scene card.** When Clive applies a scene (HA 1.15.0 sends it), his logo turns into a bulb, the bulb shrinks to its lit shape, then the rays and the scene's icon on a squircle badge pop in together; the scene's name and its room or zone fade in underneath. An older house shows the usual receipt.
+- **Lights and padlock, drawn not crossfaded.** Light on: the ring fills in and shrinks into the lit bulb, then the rays pop out. Light off: the rays go, the glass grows a little and its centre knocks out. Lock and Unlock: the padlock's shackle pops down onto a fixed base or lifts off it (the shorter end slides into the base instead of appearing).
+
 ## 1.15.0
 
 - **Shared tasks can be for named people.** On a shared task's Edit page a new **For** drop-down (Everyone by default; tick one or more people) makes it only visible to them (and to whoever made it), and only they are reminded. **Remind me at a place** on the shared list reminds the people it is for. Needs Home Assistant 1.14.0; on an older house the sections stay hidden.

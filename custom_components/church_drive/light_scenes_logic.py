@@ -59,3 +59,10 @@ def closest_lights(wanted: str, lights: list[str], count: int = 3) -> list[str]:
 
     wanted = str(wanted).strip().lower()
     return difflib.get_close_matches(wanted, [x.lower() for x in lights], n=count, cutoff=0.5)
+
+
+def scene_card(key: str, name: str, lights: list[str]) -> dict[str, Any]:
+    """The card Clive shows after a scene: a "done" card (so every older app still shows a receipt) with the scene's key, which makes the phone draw the lit bulb with the scene's icon on a badge. `lights` are the friendly names of the lights it went to."""
+    names = [str(n).strip() for n in lights if str(n).strip()]
+    detail = ", ".join(names) if len(names) <= 2 else f"{len(names)} lights"
+    return {"kind": "done", "name": str(name), "detail": detail, "scene_key": str(key), "ok": True}

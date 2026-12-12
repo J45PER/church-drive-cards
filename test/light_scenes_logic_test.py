@@ -39,6 +39,15 @@ class LightScenesLogic(unittest.TestCase):
         self.assertEqual(ls.with_light(cur, "switch.a", ["q"]), cur)
         self.assertEqual(cur, {"light.a": ["x", "y"], "light.b": ["z"]})  # not changed in place
 
+    def test_the_scene_card_is_a_done_card_with_the_scene_key(self):
+        c = ls.scene_card("cyber_fidelity", "Cyber Fidelity", ["Hayley's Bedroom Ambiance"])
+        self.assertEqual(c["kind"], "done")  # so every older app still shows a receipt
+        self.assertEqual((c["name"], c["detail"], c["scene_key"]), ("Cyber Fidelity", "Hayley's Bedroom Ambiance", "cyber_fidelity"))
+        self.assertNotIn("icon", c)  # an icon would make the app play a light or lock motion instead
+        self.assertEqual(ls.scene_card("bright", "Bright", ["A", "B"])["detail"], "A, B")
+        self.assertEqual(ls.scene_card("bright", "Bright", ["A", "B", "C"])["detail"], "3 lights")
+        self.assertEqual(ls.scene_card("bright", "Bright", [])["detail"], "")
+
 
 if __name__ == "__main__":
     unittest.main()
