@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **apps 1.13.4** (2026-12-12): The Tasks app's Steps section title uses the new steps icon too (apps only).
 - **HA 1.12.1** (2026-12-12): **A steps icon.** Steps lists have their own Church Drive icon (a tick, and boxes for the step you are on and the next), in the library as `cd:steps`; a steps reminder on your phone shows it instead of the shopping cart (Home Assistant only).
 - **apps 1.13.3** (2026-12-12): **A steps icon.** The Tasks card, the New steps list tile and the To-Do app show the new steps icon instead of the tasks icon or a cart (the notification icon comes from Home Assistant 1.12.1).
 - **apps 1.13.2** (2026-12-12): **Steps: a place and time on each step, tidied.** With "A place or time per step" on, tap a step to edit it in a bottom sheet (place drop-down, day and time) instead of the crowded tiles on the form (apps only; Home Assistant stays at 1.12.0).
