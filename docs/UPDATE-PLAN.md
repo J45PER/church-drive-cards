@@ -19,8 +19,10 @@ instead of **No connection**, then **Home Assistant restarting** (amber) until t
 | Announced, house still up | Home Assistant updating |
 | House down, announced | Home Assistant updating |
 | House answers again | Home Assistant restarting |
-| Number of unavailable entities steady for 10 s (3 minute cap) | none |
+| Number of unavailable entities steady for 30 s (3 minute cap) | none |
 | House down, nothing announced | No connection (as before) |
+
+`sensor.church_drive_update` also carries `restarted` (true once the restart has started or happened). An app that was asleep and missed the drop reads it and says restarting until everything has loaded, so the pill follows what the house says and not only what the app saw.
 
 The wait is for the count of unavailable entities to stop changing, not to reach zero: a device that is switched off stays unavailable
 (`SettleTracker` in `LinkStatus.kt`). The same rule now ends an unplanned restart's pill.

@@ -90,6 +90,11 @@ class HaClient(private val scope: CoroutineScope) {
             if (until == settledUntilMs || (until in 1..System.currentTimeMillis())) return
             if (!_updatePlanned.value) { _updatePlanned.value = true; _updateDropped.value = false }
             plannedUntilMs = until
+            // The house says the restart has already happened (an app that was asleep missed the drop): it is restarting until everything has loaded.
+            if (e.attributes.optBoolean("restarted", false) && !_updateDropped.value) {
+                _updateDropped.value = true
+                if (_statesLoaded.value) startSettle()
+            }
             if (until > 0) scope.launch {
                 delay((until - System.currentTimeMillis()).coerceAtLeast(1_000L))
                 // It lapsed without a restart (the update was cancelled, or never needed one).
