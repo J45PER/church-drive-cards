@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -40,12 +42,13 @@ import com.churchdrive.app.ui.ToneCard
 import com.churchdrive.app.ui.SectionHeaderRow
 import com.churchdrive.app.ui.WashField
 import com.churchdrive.app.ui.addBinDay
+import com.churchdrive.app.ui.BarSheet
+import com.churchdrive.app.ui.changeBinDay
 import com.churchdrive.app.ui.binLabels
 import com.churchdrive.app.ui.binDayLabel
 import com.churchdrive.app.ui.binDaysFrom
 import com.churchdrive.app.ui.binKind
 import com.churchdrive.app.ui.hourLabel
-import com.churchdrive.app.ui.toggleBin
 import com.churchdrive.app.ui.toneColors
 import java.time.LocalDate
 
@@ -108,6 +111,7 @@ fun BinsPage(vm: TodoModel) {
     var asking by remember { mutableStateOf(false) }
     var hourPick by remember { mutableStateOf(false) }
     var datePick by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<BinDay?>(null) }
     var uprn by remember(schedule?.uprn) { mutableStateOf(schedule?.uprn.orEmpty()) }
     if (camera) PhotoCaptureScreen("Bin calendar", "Fit the calendar in view, then take the photo", { vm.readBinPhoto(it) }) { camera = false }
     if (asking) {
@@ -125,17 +129,22 @@ fun BinsPage(vm: TodoModel) {
     }
     if (hourPick) PickDialog("Remind everyone at", (17..22).toList(), schedule?.hour, { hourLabel(it) + " the evening before" }, { hourPick = false }) { vm.saveBins(schedule?.days.orEmpty(), hour = it) }
     if (datePick) DatePickDialog(today, { d -> vm.binsDraft = addBinDay(draft.orEmpty(), d.toString(), listOf("general")) }) { datePick = false }
+    editing?.let { day -> BinDaySheet(day, today, tone, onDismiss = { editing = null }) { newDate, bins -> vm.binsDraft = changeBinDay(draft.orEmpty(), day.date, newDate, bins); editing = null } }
     FullPage("Bins", onBack = { vm.binsOpen = false; vm.binsDraft = null }, handleBack = { if (draft != null) { vm.binsDraft = null; true } else false }, tone = tone) {
         vm.binsNote?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
         if (vm.binsBusy) ToneCard(Tone.Blinds) { ink, _ -> Text("Working it out…", color = ink, style = MaterialTheme.typography.titleMedium) }
         if (draft != null) {
             ToneCard(Tone.Blinds) { ink, soft ->
                 Text("Check these days", color = ink, style = MaterialTheme.typography.titleMedium)
-                Text("Tap a bin to put it out or take it back. Nothing is kept until you save.", color = soft, style = MaterialTheme.typography.bodySmall)
+                Text("Tap the pencil to change a day. Nothing is kept until you save.", color = soft, style = MaterialTheme.typography.bodySmall)
                 binDaysFrom(draft, today.minusDays(14)).forEach { d ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(binDayLabel(d.date, today), color = ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        BIN_KINDS.forEach { k -> BinChip(k, k.key in d.bins) { vm.binsDraft = toggleBin(draft, d.date, k.key) } }
+                        d.bins.mapNotNull { binKind(it) }.forEach { BinChip(it, true) }
+                        Box(
+                            Modifier.size(40.dp).clip(CircleShape).background(tone.accent.copy(alpha = 0.18f)).clickable(onClickLabel = "Change ${binDayLabel(d.date, today)}") { editing = d },
+                            contentAlignment = Alignment.Center,
+                        ) { CdIcon("cd:pencil", tone.accent, 20.dp) }
                     }
                 }
                 TileRow(
@@ -168,9 +177,9 @@ fun BinsPage(vm: TodoModel) {
                     listOf(
                         TileItem("mdi:camera", "From a photo", false) { vm.binsNote = null; camera = true },
                         TileItem("mdi:home-city-outline", "From the council", false) { asking = true },
-                        TileItem("mdi:pencil", "Edit", false) { vm.binsDraft = schedule?.days.orEmpty() },
+                        TileItem("mdi:pencil", "Edit the days", false) { vm.binsDraft = schedule?.days.orEmpty() },
                     ),
-                    tone, ink, perRow = 3,
+                    tone, ink, perRow = 1,
                 )
             }
             ToneCard(Tone.Blinds) { ink, soft ->
@@ -178,6 +187,45 @@ fun BinsPage(vm: TodoModel) {
                 Text("Everyone is told which bins go out, ${hourLabel(schedule?.hour ?: 19)} the evening before.", color = soft, style = MaterialTheme.typography.bodyMedium)
                 TileRow(listOf(TileItem("mdi:clock-outline", "Change the time", false) { hourPick = true }), tone, ink, perRow = 1)
             }
+        }
+    }
+}
+
+/** The card for changing one bin day (decided 2026-12-12, Jamie): a bottom sheet with the date to move it to and the bins going out. Nothing is kept until the page is saved. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun BinDaySheet(day: BinDay, today: LocalDate, tone: com.churchdrive.app.ui.ToneColors, onDismiss: () -> Unit, onDone: (String, List<String>) -> Unit) {
+    var date by remember(day.date) { mutableStateOf(day.date) }
+    var bins by remember(day.date) { mutableStateOf(day.bins) }
+    var picking by remember { mutableStateOf(false) }
+    if (picking) DatePickDialog(runCatching { LocalDate.parse(date) }.getOrNull() ?: today, { date = it.toString(); picking = false }, { picking = false })
+    BarSheet(onDismissRequest = onDismiss, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Change this day", style = MaterialTheme.typography.titleMedium)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                    .clickable(onClickLabel = "Change the date") { picking = true }.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Collected on", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(binDayLabel(date, today), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            }
+            Text("Bins going out", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TileRow(
+                BIN_KINDS.map { k -> TileItem(if (k.key == "food") "cd:food-caddy" else "cd:wheelie-bin", k.label, k.key in bins) { bins = if (k.key in bins) bins - k.key else bins + k.key } },
+                tone, tone.onContainer, perRow = 4,
+            )
+            TileRow(
+                listOf(
+                    TileItem("mdi:delete-outline", "Remove day", false) { onDone(day.date, emptyList()) },
+                    TileItem("mdi:close", "Cancel", false) { onDismiss() },
+                    TileItem("mdi:check", "Done", true) { onDone(date, BIN_KINDS.map { it.key }.filter { it in bins }) },
+                ),
+                tone, tone.onContainer, perRow = 3,
+            )
         }
     }
 }
