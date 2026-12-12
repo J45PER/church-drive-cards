@@ -16,7 +16,7 @@ from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .tracks_logic import REPO, build, latest_by_app
+from .tracks_logic import REPO, build, latest_by_app, latest_ha_tag
 
 _LOGGER = logging.getLogger(__name__)
 REFRESH_S = 6 * 3600
@@ -43,6 +43,19 @@ async def _github_latest(hass: HomeAssistant) -> dict[str, str | None]:
         _LOGGER.debug("Couldn't read the apps releases: %s", err)
         state["wait"] = RETRY_S
     return state["latest"]
+
+
+async def async_latest_ha_tag(hass: HomeAssistant) -> str | None:
+    """The newest Home Assistant release tag GitHub reports right now (not cached), or None when it can't be read."""
+    try:
+        resp = await async_get_clientsession(hass).get(
+            f"https://api.github.com/repos/{REPO}/releases?per_page=30", headers={"Accept": "application/vnd.github+json"}, timeout=10)
+        if resp.status != 200:
+            raise ValueError(f"GitHub answered {resp.status}")
+        return latest_ha_tag(await resp.json())
+    except Exception as err:  # noqa: BLE001 - the caller falls back to the Marketplace's own answer
+        _LOGGER.debug("Couldn't read the newest release: %s", err)
+        return None
 
 
 def _read_shipped() -> tuple[str, str]:

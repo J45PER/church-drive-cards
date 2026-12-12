@@ -66,6 +66,23 @@ def latest_by_app(releases: Any) -> dict[str, str | None]:
     return {k: _text(v) for k, v in best.items()}
 
 
+_HA_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+
+
+def latest_ha_tag(releases: Any) -> str | None:
+    """The newest Home Assistant release tag ("v1.14.0") among GitHub's releases (drafts and pre-releases ignored), or None."""
+    best: tuple[int, int, int] | None = None
+    for release in releases if isinstance(releases, list) else []:
+        if not isinstance(release, dict) or release.get("draft") or release.get("prerelease"):
+            continue
+        found = _HA_TAG.match(str(release.get("tag_name") or ""))
+        if found:
+            version = tuple(int(x) for x in found.groups())
+            if best is None or version > best:
+                best = version
+    return "v" + ".".join(str(x) for x in best) if best else None
+
+
 def _by_app(tracks_text: Any) -> dict[str, str | None]:
     try:
         raw = json.loads(tracks_text).get("by_app") or {}
