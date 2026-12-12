@@ -30,6 +30,10 @@ var MANIFEST = {"02tv":0,"go":1,"ring-stick-up-cam":1};
 var icons = await loadChunk(MANIFEST[name]);"""
         assertEquals(mapOf("02tv" to 0, "go" to 1, "ring-stick-up-cam" to 1), IconPack.parseManifest(loader))
         assertEquals(listOf("cbi-0.js?v=6785de68", "cbi-1.js?v=51b51e0d"), IconPack.parseChunks(loader))
+        // The loader is accepted as the pack when it is downloaded (it has no `var icons`), the old file too, an error page is not.
+        assertEquals(true, IconPack.isPack("var CHUNKS = [\"a.js\"];\nvar MANIFEST = {\"go\":0};"))
+        assertEquals(true, IconPack.isPack("var icons = {};"))
+        assertEquals(false, IconPack.isPack("<html>404</html>"))
         // The old single file has neither.
         assertEquals(emptyMap<String, Int>(), IconPack.parseManifest("var icons = {\"a\":[0,0,24,24,\"M0 0z\"]};"))
         // A chunk is read the same way as the old file.

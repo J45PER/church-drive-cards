@@ -136,7 +136,7 @@ fun healthSummary(health: List<DeviceHealthItem>, rows: Int = 5, iconFor: (Devic
     fun icon(i: DeviceHealthItem) = iconFor(i) ?: when {
         i.offline || i.staleReason != null -> "cd:network-off"
         i.batteryLevel != null && i.batteryLevel != HealthLevel.Ok -> "cd:battery-low"
-        i.filterLevel != null && i.filterLevel != HealthLevel.Ok -> "cd:air-filter"
+        i.filterLevel != null && i.filterLevel != HealthLevel.Ok -> "cd:air-purifier"
         else -> "cd:device-health"
     }
     // How bad each reading is, on the green to red scale: a device that does not answer is the worst, a battery or filter by its percent.
@@ -147,7 +147,7 @@ fun healthSummary(health: List<DeviceHealthItem>, rows: Int = 5, iconFor: (Devic
     val items = attention.take(rows).map { HomeItem.Row(icon(it), it.name, it.summary, it.level, severity(it)) }.toMutableList()
     // What will need you next: the lowest battery or filter among those that are fine.
     val next = health.filter { !it.needsAttention }
-        .mapNotNull { i -> listOfNotNull(i.battery?.let { it to "cd:battery-100" }, i.filter?.let { it to "cd:air-filter" }).minByOrNull { it.first }?.let { (pct, ic) -> Triple(i, pct, ic) } }
+        .mapNotNull { i -> listOfNotNull(i.battery?.let { it to "cd:battery-100" }, i.filter?.let { it to "cd:air-purifier" }).minByOrNull { it.first }?.let { (pct, ic) -> Triple(i, pct, ic) } }
         .sortedBy { it.second }
     next.take((rows - items.size).coerceAtLeast(0)).forEach { (i, pct, ic) -> items += HomeItem.Row(iconFor(i) ?: ic, i.name, "$pct%", HealthLevel.Ok, HealthRamp.levelSeverity(pct)) }
     val line1 = if (health.isEmpty()) "No devices watched yet" else deviceHealthSummary(health)

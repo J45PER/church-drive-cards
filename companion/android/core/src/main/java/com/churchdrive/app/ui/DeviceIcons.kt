@@ -17,6 +17,9 @@ fun deviceIcon(item: DeviceHealthItem, entities: Map<String, EntityState>, regis
     val model = registry.modelOf(item.deviceId)?.lowercase()
     if (model != null) MODEL_ICONS.firstOrNull { (part, _) -> part in model }?.let { return it.second }
     item.entityIds.firstNotNullOfOrNull { id -> (registry.iconOf(id) ?: entities[id]?.str("icon"))?.takeIf { it.startsWith("phu:") } }?.let { return it }
-    if (item.entityIds.any { it.startsWith("light.") }) return "cd:bulb"
+    // A device with a filter reading is an air purifier: its own icon, not the filter or a bulb.
+    if (item.filter != null) return "cd:air-purifier"
+    // A bulb only for a plain light: an air purifier or a sensor can have a light among its entities, but is not one.
+    if (item.battery == null && item.filter == null && item.entityIds.any { it.startsWith("light.") }) return "cd:bulb"
     return null
 }
