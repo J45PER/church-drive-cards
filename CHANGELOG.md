@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.13.0** (2026-12-12): **A version for each app.** The update list (`church_drive/tracks`) now has `clive`, `tasks`, `satellites` and `admin` entries (each `{latest, min, url}`) beside `apps` (the phone app's, as before), read from each app's own `<app>-v` GitHub release; the Manager's Versions card shows one row per app. Apps are now released as `clive-v`, `tasks-v`, `satellites-v` and `admin-v` (older ones are `apps-v`), and `node tools/versions.mjs set` takes an app.
 - **apps 1.13.4** (2026-12-12): The Tasks app's Steps section title uses the new steps icon too (apps only).
 - **HA 1.12.1** (2026-12-12): **A steps icon.** Steps lists have their own Church Drive icon (a tick, and boxes for the step you are on and the next), in the library as `cd:steps`; a steps reminder on your phone shows it instead of the shopping cart (Home Assistant only).
 - **apps 1.13.3** (2026-12-12): **A steps icon.** The Tasks card, the New steps list tile and the To-Do app show the new steps icon instead of the tasks icon or a cart (the notification icon comes from Home Assistant 1.12.1).

@@ -1,12 +1,12 @@
 name: Upload to Google Play
 
-# Upload the bundles of a version that already has a GitHub release (apps-v<version>) to Google Play's internal testing: for when the automatic upload
+# Upload the bundles of a version that already has a GitHub release (`<app>-v<version>`, or the old shared `apps-v<version>`) to Google Play's internal testing: for when the automatic upload
 # in "Companion Android" failed or was skipped (it runs once, the first time a build has a version). Run it from the Actions tab.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to upload, for example 0.80.0 (its apps-v<version> release must exist and hold the bundles)"
+        description: "Version to upload, for example 1.13.4 (the app's own <app>-v<version> release, or the old apps-v<version>, must exist and hold the bundles). Each app has its own version: run one app at a time."
         required: true
       apps:
         description: "Which apps"
@@ -27,9 +27,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Get the bundles and release notes
         run: |
-          # The apps track keeps everything for a version on one release, apps-v<version> (docs/VERSIONING.md).
+          # Each app has its own release, <app>-v<version> (docs/VERSIONING.md); before the split the apps shared apps-v<version>.
           mkdir -p aabs play-notes-main play-notes-todo play-notes-satellites play-notes-admin
-          gh release download "apps-v${VERSION}" --pattern '*.aab' --dir aabs
+          for tag in clive tasks satellites admin apps; do
+            gh release download "${tag}-v${VERSION}" --pattern '*.aab' --dir aabs 2>/dev/null || true
+          done
           notes_for() { awk -v v="$VERSION" '$0 ~ "^## "v"( |$)" {on=1; next} /^## / {on=0} on' "$1" | { cat; echo; } ; }
           for pair in "main:companion/android/CHANGELOG.md" "todo:companion/android/todo/CHANGELOG.md" "satellites:companion/android/satellites/CHANGELOG.md" "admin:companion/android/admin/CHANGELOG.md"; do
             dir="play-notes-${pair%%:*}"; notes=$(notes_for "${pair#*:}")

@@ -14,7 +14,7 @@ break another.**
 | Track | What is in it | Version file(s) | Release tag | Updates reach people by |
 |---|---|---|---|---|
 | **Clive for Home Assistant** | The integration, Clive's logic (conversation agents, panel manager), the dashboard cards bundle, the Manager website, the shared design files | `package.json` (+ manifest, `web/manager/version.json`) | `v<ver>` | The Marketplace. The only track that needs the update announcements and a restart |
-| **Clive Android phone apps** | Church Drive (phone), the watch app (ships with it), To-Do, Admin, Satellites. They compile one shared `core`, so they stay one version | `companion/android/**/version.properties` | `apps-v<ver>` | Play, GitHub test builds |
+| **Clive Android phone apps** | Church Drive (phone), the watch app (ships with it), To-Do, Admin, Satellites. They compile one shared `core` but each has its own version (2026-12-12) | `companion/android/**/version.properties` | `<app>-v<ver>` (`clive`, `tasks`, `satellites`, `admin`) | Play, GitHub test builds |
 | **Clive Satellite Devices** | The voice-satellite hardware and its ESPHome firmware (`satellite/`) | `satellite/version.txt` (new) | `satellite-v<ver>` | Flashed by hand or over the air |
 | **Clive Smart Panels** | The Android app for the entrance and other wall panels. Own repo (`PanelElevateForClive`) | its own | its own | Installed APK |
 
@@ -78,3 +78,7 @@ The pop-up has no Later only when the house says so: `custom_components/church_d
 and `church_drive/compat` returns it. An app below its own entry shows "Update needed" with no Later. **Raise an entry only when an integration
 change really needs that app's update** (a changed or new websocket field the old app can't handle); never because a new version came out.
 `tools/versions.mjs` checks each entry is x.y.z and not above the apps version. Rules: `Compat.updateRequired` (core `Compat.kt`), `UpdateNotice`.
+
+## Separate app versions (decided 2026-12-12, Jamie)
+
+Each Android app has its own version and its own release (`clive-v`, `tasks-v`, `satellites-v`, `admin-v`), bumped only when that app changed; a change in the shared `core` bumps all four. `tracks.json` has `apps` (the phone app's, as before) and `by_app`; `church_drive/tracks` lists `apps` plus `clive`, `tasks`, `satellites` and `admin` (each `{latest, min, url}`). The Manager's Versions card shows one row per app. Old `apps-v` releases count as the newest of any app with no release of its own. Not yet done: Tasks, Satellites and Admin report their own installed version to the house (only the phone app does, so the Manager lists phones for Clive only).

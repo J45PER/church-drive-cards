@@ -176,25 +176,29 @@ test('a change is described in a line', () => {
   assert.match(describe({ mode: 'reset', keys: ['a'] }), /Put back a/);
 });
 
-import { compareVersions, newestAppsRelease, parseVersion, summary as versionSummary, testBuilds, trackVersions, versionRows } from '../web/manager/pages/versions.js';
+import { compareVersions, newestAppReleases, newestAppsRelease, parseVersion, summary as versionSummary, testBuilds, trackVersions, versionRows } from '../web/manager/pages/versions.js';
 
-test('versions compare as numbers; the website side is checked against the website, the apps against the newest apps release', () => {
+test('versions compare as numbers; the website side is checked against the website, each app against its own newest release', () => {
   assert.deepEqual(parseVersion('v0.133.0'), [0, 133, 0]); assert.equal(parseVersion('nothing'), null);
   assert.equal(compareVersions('0.99.0', '0.133.0'), -1); assert.equal(compareVersions('0.133.0', '0.133.0'), 0); assert.equal(compareVersions('1.0.0', '0.133.9'), 1);
   assert.equal(newestAppsRelease([{ tag_name: 'v1.0.0' }, { tag_name: 'apps-v1.0.0' }, { tag_name: 'apps-v1.10.0' }, { tag_name: 'apps-v1.2.0' }, { tag_name: 'todo-latest' }]), '1.10.0');
   assert.equal(newestAppsRelease([{ tag_name: 'v1.0.0' }]), null);
+  // each app has its own release; before the split they shared apps-v, which still counts for every app until it has a release of its own
+  assert.deepEqual(newestAppReleases([{ tag_name: 'v1.0.0' }, { tag_name: 'apps-v1.13.4' }, { tag_name: 'tasks-v1.14.0' }, { tag_name: 'tasks-v1.9.0' }, { tag_name: 'clive-v1.13.0' }, { tag_name: 'todo-latest' }]),
+    { clive: '1.13.4', tasks: '1.14.0', satellites: '1.13.4', admin: '1.13.4' });
+  assert.deepEqual(newestAppReleases([{ tag_name: 'v1.0.0' }]), { clive: null, tasks: null, satellites: null, admin: null });
   const builds = testBuilds([{ tag_name: 'admin-latest', name: 'Clive Admin 1.0.0 (test build 880)' }, { tag_name: 'todo-latest', name: 'Church Drive To-Do 1.1.0 (test build 12)' }]);
-  assert.deepEqual(builds[3], { name: 'Clive Admin app', version: '1.0.0', build: '880' }); assert.equal(builds[0].version, null);
-  const rows = versionRows({ site: '1.0.0', integration: '1.0.0', release: '1.0.0', builds, appsRelease: '1.1.0' });
-  assert.deepEqual(rows.map((r) => [r.name, r.status]), [['This website', 'same'], ['Church Drive in Home Assistant', 'same'], ['Latest release on GitHub', 'same'], ['Newest apps release', 'same'],
-    ['Phone and watch app', 'unknown'], ['To-Do app', 'same'], ['Satellites app', 'unknown'], ['Clive Admin app', 'behind']]);
-  assert.deepEqual(trackVersions(rows), { ha: '1.0.0', apps: '1.1.0' });
-  assert.match(versionSummary(rows).text, /Clive Admin app is behind \(1\.0\.0\)/);
-  const same = versionRows({ site: '1.0.0', integration: '1.0.0', release: '1.0.0', builds: builds.map((b) => ({ ...b, version: '1.1.0' })), appsRelease: '1.1.0' });
-  assert.deepEqual(versionSummary(same), { tone: 'ok', text: 'Home Assistant side is on 1.0.0, the apps on 1.1.0.' });
-  // no apps release yet: the highest app build is the reference, and an integration older than the website is still behind
+  assert.deepEqual(builds[3], { key: 'admin', name: 'Clive Admin', version: '1.0.0', build: '880' }); assert.equal(builds[0].version, null);
+  const rows = versionRows({ site: '1.0.0', integration: '1.0.0', release: '1.0.0', builds, appReleases: { clive: '1.1.0', tasks: '1.1.0', satellites: '1.0.0', admin: '1.1.0' } });
+  assert.deepEqual(rows.map((r) => [r.name, r.status]), [['This website', 'same'], ['Clive in Home Assistant', 'same'], ['Latest release on GitHub', 'same'],
+    ['Clive (phone and watch)', 'same'], ['Clive Tasks', 'same'], ['Clive Satellites', 'same'], ['Clive Admin', 'behind']]);
+  assert.deepEqual(trackVersions(rows), { ha: '1.0.0', apps: '1.1.0', byApp: { clive: '1.1.0', tasks: '1.1.0', satellites: '1.0.0', admin: '1.1.0' } });
+  assert.match(versionSummary(rows).text, /Clive Admin is behind \(1\.1\.0\)/);
+  const same = versionRows({ site: '1.0.0', integration: '1.0.0', release: '1.0.0', builds: builds.map((b) => ({ ...b, version: '1.1.0' })), appReleases: { clive: '1.1.0', tasks: '1.1.0', satellites: '1.1.0', admin: '1.1.0' } });
+  assert.deepEqual(versionSummary(same), { tone: 'ok', text: 'Home Assistant is on 1.0.0; every app is on its newest version.' });
+  // no release yet: the app's own latest test build stands in, and an integration older than the website is still behind
   const noRelease = versionRows({ site: '1.0.0', integration: '0.226.0', release: '1.0.0', builds });
-  assert.equal(noRelease[3].version, '1.1.0'); assert.equal(noRelease[1].status, 'behind');
+  assert.equal(noRelease[4].version, '1.1.0'); assert.equal(noRelease[1].status, 'behind');
 });
 
 import { CARDS, CARD_GROUPS } from '../web/manager/pages/cards-data.js';
@@ -330,8 +334,8 @@ test('animations: every pose draws, the squircles cut out where they overlap, an
 });
 test('home: the status tiles say what the house knows and leave the rest out', () => {
   const st = { 'sensor.church_drive_proposals': { state: '2' } };
-  const f = homeFacts(st, { rows: [{ track: 'ha', version: '0.149.3' }, { track: 'apps', ref: true, version: '1.1.0' }], tone: 'ok' }, { behind: 1, lastAt: Date.now() - 600000 });
-  assert.equal(f.edits.title, '2 waiting'); assert.equal(f.edits.badge, 2); assert.equal(f.versions.title, '0.149.3 · apps 1.1.0'); assert.equal(f.behind.tone, 'warn'); assert.ok(f.lastact.title);
+  const f = homeFacts(st, { rows: [{ track: 'ha', version: '0.149.3' }, { track: 'apps', key: 'clive', version: '1.1.0' }], tone: 'ok' }, { behind: 1, lastAt: Date.now() - 600000 });
+  assert.equal(f.edits.title, '2 waiting'); assert.equal(f.edits.badge, 2); assert.equal(f.versions.title, '0.149.3 · Clive 1.1.0'); assert.equal(f.behind.tone, 'warn'); assert.ok(f.lastact.title);
   assert.deepEqual(Object.keys(homeFacts({}, null)), []);
 });
 

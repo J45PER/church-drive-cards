@@ -18,7 +18,7 @@ export function homeFacts(states, versions, extra = {}) {
   const out = {};
   const edits = num('sensor.church_drive_proposals');
   if (edits != null) out.edits = { title: edits ? `${edits} waiting` : 'None waiting', tone: '', badge: edits };
-  if (versions) out.versions = { title: versions.rows.length ? `${trackVersions(versions.rows).ha || '–'} · apps ${trackVersions(versions.rows).apps || '–'}` : '–', tone: versions.tone === 'ok' ? 'ok' : 'warn' };
+  if (versions) out.versions = { title: versions.rows.length ? `${trackVersions(versions.rows).ha || '–'} · Clive ${trackVersions(versions.rows).apps || '–'}` : '–', tone: versions.tone === 'ok' ? 'ok' : 'warn' };
   if (extra.behind != null) out.behind = { title: extra.behind ? String(extra.behind) : 'None', tone: extra.behind ? 'warn' : 'ok' };
   if (extra.lastAt) out.lastact = { title: ago(extra.lastAt), tone: '' };
   if (extra.devices) { const sats = extra.devices.satellites || [], down = sats.filter((d) => !d.answering), busy = sats.filter((d) => d.answering && d.state !== 'Waiting');
@@ -60,7 +60,7 @@ export function renderHome(el, ctx) {
     try { rows = await readVersions(ctx); } catch (e) { versions = { text: `Could not read the versions: ${e.message}`, tone: 'warn', rows: [], html: '' }; }
     if (rows) {
       const sum = versionSummary(rows);
-      versions = { text: sum.text, tone: sum.tone, rows, html: `<div class="hm-vgrid">${rows.map((r) => verRow(r.name, r.note.replace(/^latest test build /, 'build '), r.version, r.status, r.ref)).join('')}</div><p class="label" style="margin-top:12px">On each phone</p><div class="hm-vgrid" id="who-versions"><p class="sub">Reading the phones…</p></div>` };
+      versions = { text: sum.text, tone: sum.tone, rows, html: `<p class="label">Home Assistant side</p><div class="hm-vgrid">${rows.filter((r) => r.track === 'ha').map((r) => verRow(r.name, r.note, r.version, r.status)).join('')}</div><p class="label" style="margin-top:12px">Apps: each has its own version</p><div class="hm-vgrid">${rows.filter((r) => r.track === 'apps').map((r) => verRow(r.name, r.note, r.version, r.status, r.status === 'same')).join('')}</div><p class="label" style="margin-top:12px">On each phone</p><div class="hm-vgrid" id="who-versions"><p class="sub">Reading the phones…</p></div>` };
     }
     facts = homeFacts(states, versions, extra); if (!el.isConnected) return; draw();
     if (!rows) return;

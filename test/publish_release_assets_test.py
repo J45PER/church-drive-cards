@@ -41,7 +41,7 @@ sys.exit(2)
 
 
 class PublishReleaseAssets(unittest.TestCase):
-    def run_script(self, releases, marker, files, race=False):
+    def run_script(self, releases, marker, files, race=False, prefix=None):
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp) / "state.json"
             state.write_text(json.dumps({"releases": releases, "race": race}))
@@ -49,6 +49,8 @@ class PublishReleaseAssets(unittest.TestCase):
             gh.write_text(FAKE_GH.replace("%STATE%", str(state)))
             gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
             env = dict(os.environ, PATH=f"{tmp}:{os.environ['PATH']}", GITHUB_SHA="abc1234")
+            if prefix:
+                env["RELEASE_PREFIX"] = prefix
             done = subprocess.run([str(SCRIPT), "0.80.0", marker, *files], capture_output=True, text=True, env=env)
             return done, json.loads(state.read_text())
 
@@ -85,6 +87,16 @@ class PublishReleaseAssets(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout.strip().splitlines()[-1], "new=true")
         self.assertEqual(state["releases"]["apps-v0.80.0"], ["church-drive-todo-0.80.0-b1.aab"])
+
+    def test_each_app_has_its_own_release(self):
+        done, state = self.run_script({}, "church-drive-todo-0.80.0-", ["church-drive-todo-0.80.0-b1.aab"], prefix="tasks")
+        self.assertEqual(done.stdout.strip().splitlines()[-1], "new=true")
+        self.assertEqual(list(state["releases"]), ["tasks-v0.80.0"])
+
+    def test_a_version_already_on_the_old_shared_release_is_not_released_again(self):
+        done, state = self.run_script({"apps-v0.80.0": ["church-drive-todo-0.80.0-b1.aab"]}, "church-drive-todo-0.80.0-", ["church-drive-todo-0.80.0-b2.aab"], prefix="tasks")
+        self.assertEqual(done.stdout.strip().splitlines()[-1], "new=false")
+        self.assertEqual(list(state["releases"]), ["apps-v0.80.0"])  # no empty tasks-v release made
 
 
 if __name__ == "__main__":
