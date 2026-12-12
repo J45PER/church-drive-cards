@@ -192,6 +192,18 @@ def cache_fix(cache: dict[str, Any], ean: str, name: Any, brand: Any = None, tod
     return {**cache, ean: entry}
 
 
+def cache_photo(cache: dict[str, Any], ean: str, photo: Any) -> dict[str, Any]:
+    """A photo someone took of a product is linked to its barcode: kept past the usual week, and the next scan of it can show it."""
+    name = str(photo or "")
+    if ean not in cache or photo_stamp(name) is None:
+        return cache
+    return {**cache, ean: {**cache[ean], "photo": name}}
+
+
+def linked_photos(cache: dict[str, Any]) -> set[str]:
+    return {str(e["photo"]) for e in cache.values() if isinstance(e, dict) and e.get("photo")}
+
+
 def cache_pack(cache: dict[str, Any], ean: str, pack: Any) -> dict[str, Any]:
     """The house set the pack size of a barcode by hand; it sticks."""
     if ean not in cache:

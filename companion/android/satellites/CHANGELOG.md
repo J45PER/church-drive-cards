@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 1.12.0
+
+- Clive Tasks: a **Scan barcode to update** button in an item's edit sheet. A typed item can take the scanned product's name, pack and size; an item that came from a product photo is linked to the barcode, so the next scan of it adds the product at once. Nothing changes until you say yes. Needs Home Assistant 1.11.0.
+
 ## 1.11.1
 
 - The restarting pill now waits until the number of unavailable items has been steady for 30 seconds (was 10), so it stays up while slow integrations such as Ring finish loading. If the app missed the restart (it was asleep), it reads the house's `restarted` flag and says restarting anyway (needs Home Assistant 1.10.1).

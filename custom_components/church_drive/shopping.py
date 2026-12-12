@@ -377,6 +377,20 @@ class Shopping:
         await self._async_after(lst, context)
         return self._public(lst)
 
+    async def async_apply_product(self, list_id: str, item_id: str, text: str, ean: str, pack: Any, context: Context | None = None) -> dict[str, Any]:
+        """Make an item match a scanned product (see sl.apply_product)."""
+        lst = self._find(list_id)
+        aisle = sl.recall_aisle(self._aisle_memory, text, ean, self.aisle_names())
+        lst["items"] = sl.apply_product(lst["items"], item_id, text, ean, pack, sl.kind_of(lst), aisle)
+        await self._async_after(lst, context)
+        return self._public(lst)
+
+    async def async_link_ean(self, list_id: str, item_id: str, ean: str, context: Context | None = None) -> dict[str, Any]:
+        lst = self._find(list_id)
+        lst["items"] = sl.link_ean(lst["items"], item_id, ean)
+        await self._async_after(lst, context)
+        return self._public(lst)
+
     async def async_split_item(self, list_id: str, item_id: str, context: Context | None = None) -> dict[str, Any]:
         """Shopping mode's Confirm: what is in the trolley is bought, and what was missing is carried over (see sl.split_item)."""
         lst = self._find(list_id)

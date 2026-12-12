@@ -80,12 +80,12 @@ enum class SnapMode(val label: String, val icon: String, val server: String) {
 }
 
 /**
- * The full-screen camera for Snap to Shop. A barcode is read by the phone itself (ML Kit) and only its number goes to the house; a product or
+ * The full-screen camera for Snap to Shop. With [scanOnly] it only reads a barcode, for an item already on a list (see [ItemScan]). A barcode is read by the phone itself (ML Kit) and only its number goes to the house; a product or
  * list photo is shrunk to 1280 px and sent to be read. The screen closes as soon as something is sent: the answer comes back as a toast or a sheet.
  */
 @androidx.annotation.OptIn(ExperimentalGetImage::class)
 @Composable
-fun SnapScreen(vm: TodoModel, forEan: String? = null, onClose: () -> Unit) {
+fun SnapScreen(vm: TodoModel, forEan: String? = null, scanOnly: Boolean = false, onClose: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val tone = toneColors(Tone.Shopping)
@@ -93,7 +93,7 @@ fun SnapScreen(vm: TodoModel, forEan: String? = null, onClose: () -> Unit) {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     LaunchedEffect(Unit) { if (!granted) ask.launch(Manifest.permission.CAMERA) }
     // [forEan] is a barcode the house did not know: the camera starts on Product and the photo is remembered under that barcode.
-    var mode by remember { mutableStateOf(if (forEan != null) SnapMode.Product else SnapMode.Auto) }
+    var mode by remember { mutableStateOf(if (scanOnly) SnapMode.Barcode else if (forEan != null) SnapMode.Product else SnapMode.Auto) }
     var camera by remember { mutableStateOf<Camera?>(null) }
     var torch by remember { mutableStateOf(false) }
     val modeNow = rememberUpdatedState(mode)
@@ -141,7 +141,7 @@ fun SnapScreen(vm: TodoModel, forEan: String? = null, onClose: () -> Unit) {
                                 scanner.process(image)
                                     .addOnSuccessListener { codes ->
                                         val code = codes.firstOrNull()?.rawValue
-                                        if (code != null) android.os.Handler(android.os.Looper.getMainLooper()).post { send { vm.snapBarcode(code) } }
+                                        if (code != null) android.os.Handler(android.os.Looper.getMainLooper()).post { send { if (scanOnly) vm.itemScanCode(code) else vm.snapBarcode(code) } }
                                     }
                                     .addOnCompleteListener { proxy.close() }
                             }
@@ -176,7 +176,7 @@ fun SnapScreen(vm: TodoModel, forEan: String? = null, onClose: () -> Unit) {
                 Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).clickable(onClickLabel = "Close") { onClose() },
                 contentAlignment = Alignment.Center,
             ) { CdIcon("cd:close", Color.White, 24.dp) }
-            Text("Snap to shop", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(if (scanOnly) "Scan barcode" else "Snap to shop", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             // The torch, for dark kitchens and cupboards; only on a phone that has one.
             if (camera?.cameraInfo?.hasFlashUnit() == true) {
                 Box(
@@ -204,7 +204,7 @@ fun SnapScreen(vm: TodoModel, forEan: String? = null, onClose: () -> Unit) {
                 color = Color.White, fontSize = 15.sp,
             )
             // Auto first and chosen; the others are there when Clive guesses wrong. Small, so the shutter stays the main thing.
-            if (forEan == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (forEan == null && !scanOnly) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SnapMode.entries.forEach { m ->
                     val on = m == mode
                     Column(

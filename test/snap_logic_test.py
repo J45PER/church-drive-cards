@@ -188,3 +188,18 @@ class PhotoForBarcode(unittest.TestCase):
         self.assertIsNone(sn.entry_from_photo("123", {"name": "Beans"}, "2026-12-10"))
         self.assertIsNone(sn.entry_from_photo("5000157024671", {"name": "  "}, "2026-12-10"))
         self.assertIsNone(sn.entry_from_photo("5000157024671", None, "2026-12-10"))
+
+
+class LinkedPhotos(unittest.TestCase):
+    PHOTO = "snap-20261201090000-ab12cd34.jpg"
+
+    def test_a_photo_is_linked_to_a_known_barcode_only(self):
+        cache = {"5000000000000": {"ean": "5000000000000", "name": "Yoghurt"}}
+        linked = sn.cache_photo(cache, "5000000000000", self.PHOTO)
+        self.assertEqual(linked["5000000000000"]["photo"], self.PHOTO)
+        self.assertEqual(sn.cache_photo(cache, "9999999999999", self.PHOTO), cache)
+        self.assertEqual(sn.cache_photo(cache, "5000000000000", "not-a-snap.jpg"), cache)
+
+    def test_linked_photos_are_listed_so_the_sweep_keeps_them(self):
+        cache = sn.cache_photo({"5000000000000": {"ean": "5000000000000", "name": "Y"}, "1": {"name": "Z"}}, "5000000000000", self.PHOTO)
+        self.assertEqual(sn.linked_photos(cache), {self.PHOTO})

@@ -772,6 +772,46 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
 
     fun snapDismiss() { snapOutcome = null }
 
+    // ---- Scan to update: a barcode scanned for an item already on the list (see ItemScan) ----
+
+    /** The scan in progress for one item, or null. */
+    var itemScan by mutableStateOf<ItemScan?>(null)
+        private set
+
+    /** Opens the camera to read the barcode of [item]. */
+    fun startItemScan(list: ShoppingList, item: ShoppingItem) { itemScan = ItemScan.Scanning(list.id, item) }
+
+    /** The camera closed. A scan that was still waiting for a barcode is dropped. */
+    fun itemScanClosed() { if (itemScan is ItemScan.Scanning) itemScan = null }
+
+    fun itemScanAgain() { itemScan?.let { itemScan = ItemScan.Scanning(it.listId, it.item) } }
+
+    fun itemScanDismiss() { itemScan = null }
+
+    /** A barcode was read: ask the house what it is (nothing is changed yet). */
+    fun itemScanCode(code: String) {
+        val cur = itemScan ?: return
+        itemScan = ItemScan.Looking(cur.listId, cur.item)
+        viewModelScope.launch {
+            val r = api.ask("church_drive/snap/lookup", JSONObject().put("code", code)) as? JSONObject
+            itemScan = when (r?.optString("status")) {
+                "found" -> ItemScan.Found(cur.listId, cur.item, r.optString("ean"), r.optString("name"), r.optString("size"), r.optInt("pack", 1).coerceAtLeast(1))
+                "unknown" -> ItemScan.Failed(cur.listId, cur.item, "Clive doesn't know that barcode yet.")
+                "invalid" -> ItemScan.Failed(cur.listId, cur.item, "That isn't a barcode Clive can read.")
+                else -> ItemScan.Failed(cur.listId, cur.item, snapWhy())
+            }
+        }
+    }
+
+    /** The person said yes: a typed item takes the product's name and details, a photo item is linked to the barcode. */
+    fun applyItemScan(found: ItemScan.Found) {
+        itemScan = null
+        viewModelScope.launch {
+            api.ask("church_drive/snap/apply", JSONObject().put("list", found.listId).put("item", found.item.id).put("code", found.ean).put("mode", if (found.item.photo.isNotEmpty()) "link" else "update"))
+            loadShopping()
+        }
+    }
+
     // ---- Shopping: the main list and its trips ----
 
     /** Adds what was typed to the main shopping list: one item per line or comma, each with an optional quantity ("milk 2") and note. */

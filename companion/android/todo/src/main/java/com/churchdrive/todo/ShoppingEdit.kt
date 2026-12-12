@@ -58,6 +58,7 @@ import com.churchdrive.app.ui.toneColors
 fun EditItemSheet(
     item: ShoppingItem, aisles: List<String>, onNewAisle: (String) -> Unit, onClose: () -> Unit,
     onSave: (text: String, qty: Int, pack: Int, note: String, cat: String, packAsked: Boolean) -> Unit, onDelete: () -> Unit,
+    onScan: (() -> Unit)? = null,
 ) {
     val tone = toneColors(Tone.Shopping)
     var text by remember { mutableStateOf(item.text) }
@@ -81,6 +82,14 @@ fun EditItemSheet(
         ) {
             Text("Edit item", style = MaterialTheme.typography.titleMedium)
             TitledField(text, { text = it }, "Item", tone, placeholder = "Enter item")
+            // Scan its barcode: a typed item gets the product's name and details, a photo item is linked to the barcode (see ItemScan).
+            if (onScan != null) Row(
+                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)).clickable(onClickLabel = "Scan its barcode to update this item") { onScan() },
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CdIcon("cd:qr-code", tone.accent, 22.dp)
+                Text("  Scan barcode to update", color = tone.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FieldTitle("Aisle")
                 AppDropdown(cat, options, { cat = it }, tone, extra = "Other…", onExtra = { newAisle = true }, label = "Choose aisle")

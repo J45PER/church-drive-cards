@@ -942,6 +942,15 @@
    "items"
   ]
  },
+ "church_drive/snap/apply": {
+  "optional": [],
+  "required": [
+   "code",
+   "item",
+   "list",
+   "mode"
+  ]
+ },
  "church_drive/snap/barcode": {
   "optional": [],
   "required": [
@@ -953,6 +962,12 @@
   "required": [
    "ean",
    "name"
+  ]
+ },
+ "church_drive/snap/lookup": {
+  "optional": [],
+  "required": [
+   "code"
   ]
  },
  "church_drive/snap/photo": {

@@ -79,6 +79,21 @@ Snap sets a pack size when it adds an item and says so on the toast. Order of tr
 - **Seeing and correcting cached items** in Manager (`snap/fix` exists).
 - **Kotlin unit tests** for the answer parser. The Android code was written without a local build; CI is its first compile.
 
+## Scan to update an item (HA 1.11.0, apps 1.12.0; mock-up signed off by Jamie 2026-12-12)
+
+The edit sheet (pencil) of a main-list item has **Scan barcode to update**. It opens the snap camera in barcode-only mode (`SnapScreen(scanOnly = true)`) and asks the house what the barcode is (`church_drive/snap/lookup`, `{code}` returns `status` found, unknown or invalid, with `ean`, `name`, `brand`, `size`, `pack`; nothing is added). Then:
+
+| Item | Sheet | Yes does |
+| --- | --- | --- |
+| Typed (no `photo`) | Barcode found: the product, what would change (name, pack and size), **Update item** or Keep my name | `church_drive/snap/apply` with `mode: update`: the item takes the product's name, `ean`, pack (with `psize: known`) and the aisle the house remembers for it; its label goes (`shopping_logic.apply_product`). Another item with the same name refuses. |
+| From a product photo (has `photo`) | Link photo to barcode, **Link photo** or Not this one | `mode: link`: the item gets the `ean` (name unchanged) and the photo is kept with the barcode's cache entry (`photo`), so the next scan of it can use it and the one-week sweep no longer deletes it (`snap_logic.cache_photo`, `linked_photos`). |
+
+An item added from a product photo now records `photo` (the saved file's name); items added before 1.11.0 have none, so they use the typed sheet. A barcode nobody knows says so and offers Scan again (it does not add one; naming it is the unknown-barcode sheet's job). Items from a list or receipt photo have no single photo to link. Only fields are added to the websocket and the item, so older apps and the house keep working.
+
+## Planned after the update: Substitute purchased
+
+In shopping mode each unticked item gets a cycle button. It opens "Bought something else?": scan or type what was bought, **Substitute purchased** ticks the substitute and says what it replaced, and the original is not counted as bought (so Clive can suggest it again). Mock-up only for now (https://claude.ai/artifact/UZ9UgTX2VPeeqh9WuryVLg, part 3); the questions are still to be asked before any build.
+
 ## Aisles you choose (1.7.0)
 
 Shopping aisles are the house's own list (`Shopping._aisles`, default the usual eight, always followed by the catch-all `Unsorted`, which replaced `Other`). Changing an item's aisle (`church_drive/shopping/fields` with `cat`) remembers it for the product: by barcode first, then by the name ignoring size and case (`shopping_logic.product_key`), and every later add (a snap, voice, the app) uses it before the keyword guess. Setting it back to what the words guess forgets it. `church_drive/shopping/aisles` sets the list (with `renames` so items follow) and `church_drive/shopping/forget_aisle` drops one remembered product; both are on the Manager website under Clive > Shopping aisles and in the To-Do app's menu. An item gains `psize`: `known` (set by hand, the barcode, a learned kind or a sure guess), `unsure` (Clive saw a multipack but was not sure) or nothing (never asked); the edit sheet shows the pack box only for the last two.
