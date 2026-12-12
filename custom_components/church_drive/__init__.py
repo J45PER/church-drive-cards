@@ -460,6 +460,13 @@ CUSTOM_SCENE = vol.Schema(
 )
 
 
+def _newer_waiting(attrs: Any) -> bool:
+    """True when the update entity's latest version differs from the installed one (its state can lag)."""
+    latest = str(attrs.get("latest_version") or "").lstrip("v")
+    installed = str(attrs.get("installed_version") or "").lstrip("v")
+    return bool(latest) and bool(installed) and latest != installed
+
+
 def _library(hass: HomeAssistant) -> Library:
     return hass.data[DOMAIN]["library"]
 
@@ -3881,10 +3888,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 await repo.update_repository(ignore_issues=True, force=True)
         except Exception:  # noqa: BLE001 - the refresh below still runs
             _LOGGER.warning("Could not refresh the Marketplace entry", exc_info=True)
-        await hass.services.async_call("homeassistant", "update_entity", {"entity_id": entity}, blocking=True)
-        state = hass.states.get(entity)
-        if state is None or state.state != "on":
-            return {"updated": False, "reason": "No newer version is waiting", "installed": (state.attributes.get("installed_version") if state else None)}
+        for attempt in range(3):  # the entity can lag the refresh: ask again before deciding nothing is waiting
+            await hass.services.async_call("homeassistant", "update_entity", {"entity_id": entity}, blocking=True)
+            state = hass.states.get(entity)
+            if state is not None and (state.state == "on" or _newer_waiting(state.attributes)):
+                break
+            if attempt < 2:
+                await asyncio.sleep(3)
+        if state is None or not (state.state == "on" or _newer_waiting(state.attributes)):
+            installed = state.attributes.get("installed_version") if state else None
+            latest = state.attributes.get("latest_version") if state else None
+            _LOGGER.warning("update_now: nothing to install (installed %s, latest %s, state %s)", installed, latest, state.state if state else None)
+            return {"updated": False, "reason": "No newer version is waiting", "installed": installed, "latest": latest}
         version = str(state.attributes.get("latest_version") or "").lstrip("v")
         await plan.async_plan(version, call.data.get("minutes"))
         await hass.services.async_call("update", "install", {"entity_id": entity}, blocking=True)
