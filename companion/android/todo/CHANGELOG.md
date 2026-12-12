@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 1.17.1
+
+- Brand icons (Hue Go and the other `phu:` ones) draw again after the icon pack's new format was being refused; an air purifier is no longer drawn as a bulb; the Device health page shows each device's own icon.
+
 ## 1.17.0
 
 - The Tasks card on Home takes its new look (neutral card, a colour for each list) from shared code; nothing else changes here.

@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 1.17.1
+
+- Brand icons (Hue Go and the other `phu:` ones) draw again after the icon pack's new format was being refused; an air purifier is no longer drawn as a bulb; the Device health page shows each device's own icon.
+
 ## 1.17.0
 
 - **Cards in new colours.** Tasks is a neutral card with each list's pill in its own stronger colour (the shared list teal-blue); Coming up and Clive's devices wear Clive's three colours, each pill in its own colour; Device health and Updates and backups are neutral with the ring, icons and figures on a green to red scale, and View details is a plain neutral button. Clive Admin shows every kind of Clive device (phone, tablet, watch, satellite, wall panel) with its own icon.

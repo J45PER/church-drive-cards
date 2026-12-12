@@ -68,9 +68,9 @@ fun DeviceHealthOverlay(
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val item = selected?.let { healthOfDevice(it, entities, registry, areaNames) }
         if (item != null) {
-            DevicePage(item, onBack = { if (startId == null) selected = null else onClose() })
+            DevicePage(item, onBack = { if (startId == null) selected = null else onClose() }, icon = deviceIcon(item, entities, registry))
         } else {
-            HealthList(deviceHealthList(entities, registry, areaNames), onClose) { selected = it.deviceId }
+            HealthList(deviceHealthList(entities, registry, areaNames), onClose, iconFor = { deviceIcon(it, entities, registry) }) { selected = it.deviceId }
         }
     }
 }
@@ -87,7 +87,7 @@ private fun HealthHeader(title: String, subtitle: String?, onBack: () -> Unit) {
 }
 
 @Composable
-private fun HealthList(items: List<DeviceHealthItem>, onClose: () -> Unit, embedded: Boolean = false, onOpen: (DeviceHealthItem) -> Unit) {
+private fun HealthList(items: List<DeviceHealthItem>, onClose: () -> Unit, embedded: Boolean = false, iconFor: (DeviceHealthItem) -> String? = { null }, onOpen: (DeviceHealthItem) -> Unit) {
     Column(
         Modifier.fillMaxSize().let { if (embedded) it else it.safeDrawingPadding() }.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -98,11 +98,11 @@ private fun HealthList(items: List<DeviceHealthItem>, onClose: () -> Unit, embed
         val (attention, fine) = items.partition { it.needsAttention }
         if (attention.isNotEmpty()) {
             Text("Needs attention", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            attention.forEach { HealthRow(it) { onOpen(it) } }
+            attention.forEach { HealthRow(it, iconFor(it)) { onOpen(it) } }
         }
         if (fine.isNotEmpty()) {
             Text("All fine", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            fine.forEach { HealthRow(it) { onOpen(it) } }
+            fine.forEach { HealthRow(it, iconFor(it)) { onOpen(it) } }
         }
     }
 }
@@ -137,11 +137,11 @@ private fun DeviceHealthItem.problem(): String? = when {
 }
 
 @Composable
-private fun HealthRow(item: DeviceHealthItem, onClick: () -> Unit) {
+private fun HealthRow(item: DeviceHealthItem, icon: String?, onClick: () -> Unit) {
     val tone = toneColors(item.level.tone())
     EntityCard(tone.container, tone.onContainer, Modifier.clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ToneIconName(item.icon(), CdVectors.Info, tone, 36)
+            ToneIconName(icon ?: item.icon(), CdVectors.Info, tone, 36)
             Column(Modifier.weight(1f)) {
                 Text(item.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                 listOfNotNull(item.area, item.problem()).joinToString(" · ").takeIf { it.isNotBlank() }
@@ -161,7 +161,7 @@ val LocalDeviceExtras = compositionLocalOf<@Composable (DeviceHealthItem) -> Uni
 
 /** A device's page: just what a person needs, its battery and filter with bars, whether it is answering, and when it was last heard. */
 @Composable
-private fun DevicePage(item: DeviceHealthItem, onBack: () -> Unit, embedded: Boolean = false) {
+private fun DevicePage(item: DeviceHealthItem, onBack: () -> Unit, embedded: Boolean = false, icon: String? = null) {
     Column(
         Modifier.fillMaxSize().let { if (embedded) it else it.safeDrawingPadding() }.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -173,7 +173,7 @@ private fun DevicePage(item: DeviceHealthItem, onBack: () -> Unit, embedded: Boo
             item.filter?.let { HealthReading("Filter", it, item.filterLevel ?: HealthLevel.Ok) }
             if (item.battery == null && item.filter == null) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ToneIconName(item.icon(), CdVectors.Info, tone)
+                    ToneIconName(icon ?: item.icon(), CdVectors.Info, tone)
                     Text(item.problem() ?: "No battery or filter to report", style = MaterialTheme.typography.titleMedium)
                 }
             } else {
@@ -195,6 +195,6 @@ fun DeviceHealthTab(entities: Map<String, EntityState>, registry: Registry, area
     var selected by remember { mutableStateOf<String?>(null) }
     BackHandler(enabled = selected != null) { selected = null }
     val item = selected?.let { healthOfDevice(it, entities, registry, areaNames) }
-    if (item != null) DevicePage(item, { selected = null }, embedded = true)
-    else HealthList(deviceHealthList(entities, registry, areaNames), {}, embedded = true) { selected = it.deviceId }
+    if (item != null) DevicePage(item, { selected = null }, embedded = true, icon = deviceIcon(item, entities, registry))
+    else HealthList(deviceHealthList(entities, registry, areaNames), {}, embedded = true, iconFor = { deviceIcon(it, entities, registry) }) { selected = it.deviceId }
 }

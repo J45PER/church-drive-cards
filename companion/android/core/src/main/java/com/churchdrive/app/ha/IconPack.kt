@@ -106,13 +106,16 @@ object IconPack {
             val stale = !cached.exists() || System.currentTimeMillis() - cached.lastModified() > MAX_AGE_MS
             if (stale) {
                 val fresh = runCatching { download(baseUrl, token) }.getOrNull()
-                if (fresh != null && fresh.contains("var icons")) {
+                if (fresh != null && isPack(fresh)) {
                     runCatching { cached.writeText(fresh) }
                     withContext(Dispatchers.Main) { text = fresh }
                 }
             }
         }
     }
+
+    /** Whether a download is the pack: the old single file (`var icons`) or the new loader (`MANIFEST = {`), and not an error page. */
+    fun isPack(text: String): Boolean = text.contains("var icons") || text.contains("MANIFEST = {")
 
     private fun download(baseUrl: String, token: String): String? = get(baseUrl, token, PATH)
 
@@ -151,7 +154,7 @@ object IconPack {
         lastRefreshAt = now
         src.scope.launch(Dispatchers.IO) {
             val fresh = runCatching { download(src.baseUrl, src.token) }.getOrNull()
-            if (fresh != null && fresh.contains("var icons") && fresh != text) {
+            if (fresh != null && isPack(fresh) && fresh != text) {
                 runCatching { File(src.dir, FILE).writeText(fresh) }
                 withContext(Dispatchers.Main) { text = fresh }
             }

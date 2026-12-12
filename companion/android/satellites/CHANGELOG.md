@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 1.17.1
+
+- Brand icons (Hue Go and the other `phu:` ones) draw again after the icon pack's new format was being refused; an air purifier is no longer drawn as a bulb; the Device health page shows each device's own icon.
+
 ## 1.17.0
 
 - Shared code only (the Tasks card colours and the brand icon pack reader); nothing else changes here.
