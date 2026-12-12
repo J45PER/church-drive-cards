@@ -202,7 +202,7 @@ fun TodoApp(vm: TodoModel) {
             modifier = Modifier.fillMaxSize().imePadding().padding(padding.withoutBottom()).verticalScroll(pageScroll).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            com.churchdrive.app.ui.UpdateNotice(BuildConfig.PLAY, vm.updateAvailable, com.churchdrive.app.UpdateCheck.TODO_APK_URL, "Clive Tasks")
+            com.churchdrive.app.ui.UpdateNotice(BuildConfig.PLAY, vm.updateAvailable, com.churchdrive.app.UpdateCheck.TODO_APK_URL, "Clive Tasks", appKey = "todo", api = vm.api, appVersion = BuildConfig.VERSION_NAME)
             com.churchdrive.app.ui.CompatNotice(vm.api, BuildConfig.VERSION_NAME, "Clive Tasks")
             TodoSummary(vm) { panel = null; vm.openTab(TodoTab.Home); toTop() }
             when (tab) {
@@ -243,7 +243,7 @@ private fun ShoppingTour(vm: TodoModel, targets: TourTargets) {
     val index = vm.tourStep ?: return
     val state = vm.shopping
     val openCount = state?.main?.items?.count { it.status == "open" } ?: 0
-    val steps = remember(openCount > 0, state?.suggestions?.isNotEmpty() == true) { shoppingTourSteps(TourFacts(openCount > 0, state?.suggestions?.isNotEmpty() == true)) }
+    val steps = remember(openCount > 0, state?.main?.items?.any { it.status == "open" && it.label == "frequent" } == true) { shoppingTourSteps(TourFacts(openCount > 0, state?.main?.items?.any { it.status == "open" && it.label == "frequent" } == true)) }
     val startCount = remember(index) { openCount }
     androidx.compose.runtime.LaunchedEffect(index, vm.tab, openCount) {
         val step = steps.getOrNull(index) ?: return@LaunchedEffect

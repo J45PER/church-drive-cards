@@ -49,6 +49,8 @@ const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map
 function compatProblems() {
   const out = [], haVersion = JSON.parse(readFileSync('package.json', 'utf8')).version, appsVersion = propVersion(PROPS[0][1]);
   let minApps; try { minApps = JSON.parse(readFileSync(COMPAT, 'utf8')).min_apps; } catch { /* reported below */ }
+  let byApp; try { byApp = JSON.parse(readFileSync(COMPAT, 'utf8')).min_by_app || {}; } catch { byApp = {}; }
+  for (const [k, v] of Object.entries(byApp)) if (!SEMVER.test(v || '')) out.push(`${COMPAT}: min_by_app.${k} is not x.y.z`); else if (SEMVER.test(appsVersion || '') && cmp(v, appsVersion) > 0) out.push(`min_by_app.${k} ${v} is above the apps version ${appsVersion}`);
   if (!SEMVER.test(minApps || '')) out.push(`${COMPAT}: min_apps is missing or not x.y.z`); else if (SEMVER.test(appsVersion || '') && cmp(minApps, appsVersion) > 0) out.push(`min_apps ${minApps} is above the apps version ${appsVersion}`);
   // min_panels and min_devices are optional (the panel app and the devices are released elsewhere, so there is nothing here to compare them with), but when set they must be real versions.
   let compat = {}; try { compat = JSON.parse(readFileSync(COMPAT, 'utf8')); } catch { /* reported above */ }

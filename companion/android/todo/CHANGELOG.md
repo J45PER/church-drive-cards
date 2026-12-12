@@ -3,6 +3,11 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 1.11.0
+
+- Clive Tasks, Clive Satellites and Clive Admin: the update pop-up now has Later. Later shows an Update available card at the top of the app and the pop-up comes back the next day. An update is only required (no Later) when Home Assistant needs it for that app.
+- Clive Tasks: shopping shows Frequently purchased items on the list (Clive adds what you buy often; the cross takes one off), labels for items added from Last shop or that were not available last time, and a Last shop button under the card. Finish now clears the basket. Needs Home Assistant 1.10.0 or newer.
+
 ## 1.10.0
 
 - A "Home Assistant updating" pill (blue) while the house is down for an announced update, instead of "No connection". The restart pill stays until the entities have settled. About shows the Home Assistant Core and Supervisor versions.

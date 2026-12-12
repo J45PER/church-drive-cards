@@ -67,3 +67,14 @@ Phases 2 to 6 are separate PRs, each releasable on its own.
 - Starting numbers for the new tracks: simplest is to continue each from `0.225.0`.
 - Where the satellite firmware's version is kept, and when it first gets a release.
 - Whether Play's internal-testing upload should keep waiting for a green `main` (it does now) or run per apps release only.
+
+## Update later for Tasks, Satellites and Admin (decided 2026-12-12, Jamie)
+
+An app update no longer has to be taken at once (a forced update on Hayley's phone interrupted her shopping). Clive Tasks, Clive Satellites and
+Clive Admin show "Update available" with **Update** and **Later**; Later puts an "Update available" card at the top of the app (tap it to update)
+and holds the pop-up back until the next day. The phone app (Clive) is unchanged: its pop-up still has no Later.
+
+The pop-up has no Later only when the house says so: `custom_components/church_drive/compat.json` has `min_by_app` (`todo`, `satellites`, `admin`),
+and `church_drive/compat` returns it. An app below its own entry shows "Update needed" with no Later. **Raise an entry only when an integration
+change really needs that app's update** (a changed or new websocket field the old app can't handle); never because a new version came out.
+`tools/versions.mjs` checks each entry is x.y.z and not above the apps version. Rules: `Compat.updateRequired` (core `Compat.kt`), `UpdateNotice`.
