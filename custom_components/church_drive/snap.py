@@ -327,7 +327,7 @@ class Snap:
         for i in items:
             pack = int(i.get("pack") or self._guess.pop(sl.norm(sl.clean_item(i.get("text"))), 0) or sn.kind_pack(self._kinds, i.get("text")) or 1)
             state = i.get("psize") or self._pstate.pop(i.get("ean") or "", "") or self._pstate.pop(sl.norm(sl.clean_item(i.get("text"))), "")
-            entries.append({"text": i["text"], **({"pack": pack} if pack > 1 else {}), **({"ean": i["ean"]} if i.get("ean") else {}), **({"psize": state} if state else {})})
+            entries.append({"text": i["text"], "literal": True, **({"pack": pack} if pack > 1 else {}), **({"ean": i["ean"]} if i.get("ean") else {}), **({"psize": state} if state else {})})
         await self._shopping.async_add_items(list_id, entries, context)
         lst = next(l for l in self._shopping.lists() if l["id"] == list_id)
         ids, already = [], []
