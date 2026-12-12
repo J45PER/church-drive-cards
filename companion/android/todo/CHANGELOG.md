@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 1.13.2
+
+- Steps lists: with a place or time per step, each step is a row you tap to edit its place, day and time in a bottom sheet. The long place menu and the loose Place and Time tiles are gone.
+
 ## 1.13.1
 
 - Clive Tasks: **Edit the bin days.** In the bin days editor each day now shows the bins going out with a pencil; it opens a sheet to move the day to another date (Thursday 24th collected on the 23rd) and change its bins, or remove it. Nothing is kept until Save. The three buttons under "Fill in or change the days" are one per row now, so the text and icons no longer spill over.
