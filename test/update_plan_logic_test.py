@@ -50,6 +50,16 @@ class UpdatePlanTest(unittest.TestCase):
         self.assertEqual(m.clean_held(["1.9.0", "<b>", 5]), ["1.9.0"])
         self.assertEqual(m.clean_held(None), [])
 
+    def test_update_now_waits_only_when_it_should(self):
+        self.assertEqual(m.update_blocked(12, 0, True), "")
+        self.assertEqual(m.update_blocked(23, 45, False), "")
+        self.assertIn("airer", m.update_blocked(23, 45, True))
+        self.assertIn("airer", m.update_blocked(3, 0, True))
+        self.assertEqual(m.update_blocked(3, 0, True, force=True), "")
+        self.assertIn("19:00", m.update_blocked(18, 59, False, not_before="19:00"))
+        self.assertEqual(m.update_blocked(19, 0, False, not_before="19:00"), "")
+        self.assertEqual(m.update_blocked(10, 0, False, not_before="soon"), "")
+
 
 if __name__ == "__main__":
     unittest.main()

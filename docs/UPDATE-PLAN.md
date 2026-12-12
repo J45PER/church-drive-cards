@@ -32,6 +32,15 @@ The wait is for the count of unavailable entities to stop changing, not to reach
 `church_drive/compat` gains `core` (Home Assistant Core) and `supervisor` beside `os`; the About page shows them as "Home Assistant Core version"
 and "Supervisor version", "Not available" when the house does not say.
 
+## One call to update (HA 1.12.0, decided 2026-12-12, Jamie)
+
+`church_drive.update_now` does a whole update in one service call, so there is one permission prompt instead of four (planned, Marketplace
+refresh, download, restart). It checks the guard, refreshes the Marketplace entry, refreshes `update.church_drive_cards_update`, plans the
+update (the announcements above follow), installs it and restarts Home Assistant. It answers `{updated, version}`; if nothing newer is waiting
+it answers `{updated: false}` and changes nothing. Fields: `minutes` (plan length), `force` (skip the guard) and `not_before` ("HH:MM" local:
+refuse earlier than that). The guard refuses in quiet hours (23:30 to 08:00) while the heated airer is on or due to run, unless `force` is set.
+The call that installs the first release containing it still needs the old four steps.
+
 ## The announcements (decided 2026-12-12, Jamie)
 
 `church_drive.update_planned` is also the only call needed to announce an update. The integration sends three notifications itself, to

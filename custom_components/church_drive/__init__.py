@@ -174,6 +174,9 @@ from .const import (
     EVENT_NOTICE_TEST,
     SERVICE_NOTIFY,
     SERVICE_UPDATE_DONE,
+    SERVICE_UPDATE_NOW,
+    UPDATE_ENTITY,
+    HACS_REPOSITORY_ID,
     SERVICE_UPDATE_PLANNED,
     SERVICE_SYNC_SCENES,
     SIGNAL_LIBRARY,
@@ -300,6 +303,7 @@ from .colours import ColourSettings
 from .mirror import Mirror
 from .proposals import Proposals
 from .update_plan import UpdatePlan
+from .update_plan_logic import update_blocked
 from .watch import WatchSettings
 from .inbox import Inbox
 from .shopping import Shopping
@@ -3832,6 +3836,45 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
     hass.services.async_register(DOMAIN, SERVICE_UPDATE_DONE, update_done, schema=vol.Schema({}))
 
+    async def update_now(call: ServiceCall) -> ServiceResponse:
+        """One call for a whole update: announce, refresh the Marketplace, install, restart (docs/UPDATE-PLAN.md)."""
+        plan = data.get("update_plan")
+        if plan is None:
+            raise ServiceValidationError("The update flag isn't running")
+        local = dt_util.now()
+        airer = data.get("airer")
+        busy = False
+        if airer is not None:
+            st = airer.status()
+            busy = st.get("state") == "on" or bool(st.get("next") and not st["next"].get("skipped"))
+        why = update_blocked(local.hour, local.minute, busy, call.data.get("force", False), call.data.get("not_before"))
+        if why:
+            raise ServiceValidationError(why)
+        entity = UPDATE_ENTITY
+        hacs = hass.data.get("hacs")
+        try:  # ask the Marketplace for the newest release
+            repo = hacs.repositories.get_by_id(HACS_REPOSITORY_ID) if hacs is not None else None
+            if repo is not None:
+                await repo.update_repository(ignore_issues=True, force=True)
+        except Exception:  # noqa: BLE001 - the refresh below still runs
+            _LOGGER.warning("Could not refresh the Marketplace entry", exc_info=True)
+        await hass.services.async_call("homeassistant", "update_entity", {"entity_id": entity}, blocking=True)
+        state = hass.states.get(entity)
+        if state is None or state.state != "on":
+            return {"updated": False, "reason": "No newer version is waiting", "installed": (state.attributes.get("installed_version") if state else None)}
+        version = str(state.attributes.get("latest_version") or "").lstrip("v")
+        await plan.async_plan(version, call.data.get("minutes"))
+        await hass.services.async_call("update", "install", {"entity_id": entity}, blocking=True)
+        await hass.services.async_call("homeassistant", "restart", {}, blocking=False)
+        return {"updated": True, "version": version}
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_UPDATE_NOW, update_now,
+        schema=vol.Schema({vol.Optional("minutes"): vol.Coerce(int), vol.Optional("force", default=False): cv.boolean,
+                           vol.Optional("not_before"): cv.string}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+
     async def health_fix(call: ServiceCall) -> None:
         if data.get("health") is None:
             raise ServiceValidationError("Device health isn't running")
@@ -4188,6 +4231,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.services.async_remove(DOMAIN, SERVICE_NOTIFY)
     hass.services.async_remove(DOMAIN, SERVICE_UPDATE_PLANNED)
     hass.services.async_remove(DOMAIN, SERVICE_UPDATE_DONE)
+    hass.services.async_remove(DOMAIN, SERVICE_UPDATE_NOW)
     hass.services.async_remove(DOMAIN, SERVICE_ADD_TASKS)
     hass.services.async_remove(DOMAIN, SERVICE_SHOPPING_ADD)
     hass.services.async_remove(DOMAIN, SERVICE_SHOPPING_READ)
