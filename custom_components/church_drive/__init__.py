@@ -3354,7 +3354,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.exception("The Manager proposals couldn't load; the website's editors are off")
 
     # The planned-update flag the apps read to say "Home Assistant updating"; without it they just say "No connection" as before.
-    update_plan = UpdatePlan(hass)
+    async def announce(title: str, message: str, tag: str) -> None:
+        # To everyone (no kind, no people), the way `church_drive.notify` does it; the integration sends the update notices itself.
+        if data.get("people") is not None:
+            await data["people"].async_notify(None, None, title, message, tag=tag)
+
+    update_plan = UpdatePlan(hass, version, announce)
     try:
         await update_plan.async_load()
         data["update_plan"] = update_plan
@@ -4125,6 +4130,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.services.async_remove(DOMAIN, service)
     if (panels := get_panels(hass)) is not None:
         panels.async_stop()
+    if (plan := hass.data.get(DOMAIN, {}).get("update_plan")) is not None:
+        plan.async_shutdown()
     hass.services.async_remove(DOMAIN, SERVICE_HEALTH_FIX)
     hass.services.async_remove(DOMAIN, SERVICE_LOG_LOGO_REQUEST)
     hass.services.async_remove(DOMAIN, SERVICE_SET_PALETTE)

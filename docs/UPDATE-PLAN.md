@@ -29,3 +29,16 @@ The wait is for the count of unavailable entities to stop changing, not to reach
 
 `church_drive/compat` gains `core` (Home Assistant Core) and `supervisor` beside `os`; the About page shows them as "Home Assistant Core version"
 and "Supervisor version", "Not available" when the house does not say.
+
+## The announcements (decided 2026-12-12, Jamie)
+
+`church_drive.update_planned` is also the only call needed to announce an update. The integration sends three notifications itself, to
+everyone, title "Clive update", tag `ha-update`:
+
+1. when planned: "Home Assistant is updating the Clive Integration"
+2. when a Home Assistant restart is asked for (the `homeassistant.restart` service call, or Home Assistant stopping): "Home Assistant is restarting, back soon"
+3. 15 seconds after Home Assistant is back: "Home Assistant back online, Clive Integration version x" (x is the running version)
+
+Quiet hours 23:30 to 08:00 (local time): nothing is sent. If the update finished in quiet hours, one summary goes at 08:00: "Clive Integration in
+Home Assistant updated to x overnight." (the held versions are kept in the store, so they survive a restart). So the chat no longer calls
+`church_drive.notify` for updates. Rules: `update_plan_logic.py`; the sending: `update_plan.py`.

@@ -31,6 +31,25 @@ class UpdatePlanTest(unittest.TestCase):
         for bad in (None, "x", [], {}, {"until": "soon"}):
             self.assertIsNone(m.live(bad, 0), bad)
 
+    def test_quiet_hours_are_2330_to_0800(self):
+        self.assertTrue(m.is_quiet(23, 30))
+        self.assertTrue(m.is_quiet(0, 0))
+        self.assertTrue(m.is_quiet(7, 59))
+        self.assertFalse(m.is_quiet(8, 0))
+        self.assertFalse(m.is_quiet(23, 29))
+        self.assertFalse(m.is_quiet(12, 0))
+
+    def test_the_wording_is_the_signed_off_wording(self):
+        self.assertEqual(m.TITLE, "Clive update")
+        self.assertEqual(m.starting_text(), "Home Assistant is updating the Clive Integration")
+        self.assertEqual(m.restarting_text(), "Home Assistant is restarting, back soon")
+        self.assertEqual(m.back_text("1.9.0"), "Home Assistant back online, Clive Integration version 1.9.0")
+        self.assertEqual(m.overnight_text(["1.8.0", "1.9.0"]), "Clive Integration in Home Assistant updated to 1.9.0 overnight.")
+
+    def test_held_versions_are_cleaned(self):
+        self.assertEqual(m.clean_held(["1.9.0", "<b>", 5]), ["1.9.0"])
+        self.assertEqual(m.clean_held(None), [])
+
 
 if __name__ == "__main__":
     unittest.main()
