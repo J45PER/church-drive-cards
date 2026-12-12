@@ -228,6 +228,8 @@ def add_items(items: list[dict[str, Any]], texts: list[Any], new_id: Any, kind: 
                 entry["ean"] = str(given["ean"])[:14]
             if given.get("psize") in PACK_STATES:
                 entry["psize"] = given["psize"]
+            if given.get("photo"):
+                entry["photo"] = str(given["photo"])[:60]
         out.append(entry)
         added += 1
     return out, added
@@ -326,6 +328,40 @@ def rename_item(items: list[dict[str, Any]], item_id: str, text: Any, kind: str 
     if any(i["id"] != item_id and norm(i["text"]) == norm(clean) for i in items):
         raise ValueError("Another item already says that")
     return [{**{k: v for k, v in i.items() if k != "label"}, "text": clean} if i["id"] == item_id else dict(i) for i in items]
+
+
+def apply_product(items: list[dict[str, Any]], item_id: str, text: Any, ean: Any, pack: Any = None, kind: str = SHOPPING, aisle: str | None = None) -> list[dict[str, Any]]:
+    """[items] with one item made to match a scanned product: its words, its barcode, its pack size (when the barcode says it is a multipack) and,
+    when the house already knows this product's aisle, that aisle. It counts as edited, so its label goes. A clash with another item is refused."""
+    clean = clean_item(" ".join(str(text or "").split()), kind)
+    if not clean:
+        raise ValueError("An item needs some words")
+    if not any(i["id"] == item_id for i in items):
+        raise KeyError(item_id)
+    if any(i["id"] != item_id and norm(i["text"]) == norm(clean) for i in items):
+        raise ValueError("Another item already says that")
+    out = []
+    for i in items:
+        if i["id"] != item_id:
+            out.append(dict(i))
+            continue
+        j = {k: v for k, v in i.items() if k != "label"}
+        j["text"] = clean
+        j["ean"] = str(ean)[:14]
+        if pack is not None and int(pack) > 1:
+            j["pack"] = max(2, min(int(pack), 99))
+            j["psize"] = "known"
+        if aisle:
+            j["cat"] = aisle
+        out.append(j)
+    return out
+
+
+def link_ean(items: list[dict[str, Any]], item_id: str, ean: Any) -> list[dict[str, Any]]:
+    """[items] with one item's barcode set (its name and the rest stay as they are)."""
+    if not any(i["id"] == item_id for i in items):
+        raise KeyError(item_id)
+    return [{**i, "ean": str(ean)[:14]} if i["id"] == item_id else dict(i) for i in items]
 
 
 def counts(items: list[dict[str, Any]]) -> dict[str, int]:

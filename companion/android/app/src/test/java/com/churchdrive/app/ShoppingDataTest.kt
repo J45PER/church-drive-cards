@@ -205,4 +205,15 @@ class ShoppingDataTest {
         assertEquals(true, Regex("[?&]mode=shop\\b").containsMatchIn("/dashboard-tasks/shopping?list=aaaaaa111111&mode=shop"))
         assertEquals("aaaaaa111111", shoppingIdFromLink("/dashboard-tasks/shopping?list=aaaaaa111111&mode=shop"))
     }
+
+    @Test
+    fun readsThePhotoAnItemCameFrom() {
+        val s = parseShopping(JSONObject(
+            """{"mine":"Jamie","missed":[],"people":["Jamie"],"categories":["Dairy"],"suggestions":[],
+            "lists":[{"id":"aaaaaa111111","name":"Shopping","main":true,"people":["Jamie"],"date":"","places":[],"done":false,
+              "items":[{"id":"i1","text":"Yoghurt","status":"open","photo":"snap-20261212100000-ab12cd34.jpg"},{"id":"i2","text":"Milk","status":"open"}]}]}""",
+        ))!!
+        assertEquals("snap-20261212100000-ab12cd34.jpg", s.main!!.items[0].photo)
+        assertEquals("", s.main!!.items[1].photo)
+    }
 }

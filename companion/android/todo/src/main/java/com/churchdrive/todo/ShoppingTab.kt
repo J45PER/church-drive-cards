@@ -139,6 +139,7 @@ private fun MainListCard(vm: TodoModel, state: ShoppingState, main: ShoppingList
             item, aisles = state.categories, onNewAisle = { name -> vm.setAisles(state.aisles + name) }, onClose = { editing = null },
             onSave = { text, qty, pack, note, cat, asked -> vm.editShoppingItem(main, item, text, qty, pack, note, cat, asked); editing = null },
             onDelete = { vm.deleteShoppingItem(main, item); editing = null },
+            onScan = { vm.startItemScan(main, item); editing = null },
         )
     }
     var showBought by rememberSaveable { mutableStateOf(false) }

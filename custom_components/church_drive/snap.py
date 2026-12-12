@@ -185,24 +185,59 @@ class Snap:
                 return {**found, "source": key}
         return None
 
+    async def _async_entry(self, ean: str) -> dict[str, Any] | None:
+        """What the house knows of a barcode: its cache, then the online sources (kept, so the internet is asked once). None when nobody knows it."""
+        entry = self._cache.get(ean)
+        if entry is None:
+            online = await self._async_online(ean)
+            if online is None:
+                return None
+            entry = sn.make_entry(ean, online["name"], online["brand"], online["size"], online["source"], dt_util.now().date().isoformat())
+            self._cache = sn.cache_put(self._cache, entry)
+            await self._async_save()
+        return entry
+
     async def async_barcode(self, code: str, context: Context | None = None) -> dict[str, Any]:
         """Look a barcode up and, when the list is clear, put the item on it. See _answer for the shapes."""
         ean = sn.valid_ean(code)
         if ean is None:
             return {"status": "invalid"}
-        today = dt_util.now().date().isoformat()
-        entry = self._cache.get(ean)
+        entry = await self._async_entry(ean)
         if entry is None:
-            online = await self._async_online(ean)
-            if online is None:
-                return {"status": "unknown", "ean": ean}
-            entry = sn.make_entry(ean, online["name"], online["brand"], online["size"], online["source"], today)
-            self._cache = sn.cache_put(self._cache, entry)
-            await self._async_save()
+            return {"status": "unknown", "ean": ean}
         item = {"name": sn.item_text(entry["name"], entry.get("brand")), "size": entry.get("size", ""), "pack": entry.get("pack", 1), "pack_fixed": bool(entry.get("pack_fixed"))}
         return await self._answer(item, entry.get("list", ""), ean, context)
 
-    async def _answer(self, item: dict[str, Any], usual: str, ean: str, context: Context | None) -> dict[str, Any]:
+    async def async_lookup(self, code: str) -> dict[str, Any]:
+        """A scanned barcode's product, for an item already on a list (nothing is added): {"status": "found", ean, name, size, pack}, "unknown" or "invalid"."""
+        ean = sn.valid_ean(code)
+        if ean is None:
+            return {"status": "invalid"}
+        entry = await self._async_entry(ean)
+        if entry is None:
+            return {"status": "unknown", "ean": ean}
+        return {"status": "found", "ean": ean, "name": sn.item_text(entry["name"], entry.get("brand")), "brand": entry.get("brand", ""), "size": entry.get("size", ""), "pack": int(entry.get("pack") or 1)}
+
+    async def async_apply_scan(self, list_id: str, item_id: str, code: str, mode: str, context: Context | None = None) -> dict[str, Any]:
+        """Use a scanned barcode on an item that is already on a list. "update" gives a typed item the product's name and details; "link" sets the
+        barcode on an item that came from a photo and keeps that photo under the barcode (past the usual week), leaving the name as it is."""
+        found = await self.async_lookup(code)
+        if found["status"] != "found":
+            return found
+        ean = found["ean"]
+        item = next((i for l in self._shopping.lists() if l["id"] == list_id for i in l["items"] if i["id"] == item_id), None)
+        if item is None:
+            raise KeyError(item_id)
+        if mode == "link":
+            await self._shopping.async_link_ean(list_id, item_id, ean, context)
+            if item.get("photo"):
+                self._cache = sn.cache_photo(self._cache, ean, item["photo"])
+                await self._async_save()
+        else:
+            await self._shopping.async_apply_product(list_id, item_id, found["name"], ean, found["pack"], context)
+        return {**found, "status": "applied", "mode": mode}
+
+    async def _answer(self, item: dict[str, Any], usual: str, ean: str, context: Context | None, photo: str = "") -> dict[str, Any]:
         """{"status": "added", ...} when the list was clear, or {"status": "ask", "ask": "choose" | "make", ...} when the person decides."""
         route = self._decide(item, usual)
         pack = self._pack_of(item)
@@ -210,7 +245,7 @@ class Snap:
         self._pstate[ean or sl.norm(item["name"])] = state
         base = {"item": item["name"], "size": item.get("size", ""), "pack": pack, "pack_state": state, "ean": ean, "lists": self._lists(), "suggested": item.get("list", "")}
         if "list" in route:
-            return {**base, **await self.async_add(route["list"], None, [{"text": item["name"], "ean": ean, "pack": pack, "psize": state}], context), "status": "added"}
+            return {**base, **await self.async_add(route["list"], None, [{"text": item["name"], "ean": ean, "pack": pack, "psize": state, **({"photo": photo} if photo else {})}], context), "status": "added"}
         return {**base, "status": "ask", **route}
 
     def _pack_state(self, item: dict[str, Any]) -> str:
@@ -268,7 +303,7 @@ class Snap:
             if entry:
                 self._cache = sn.cache_put(self._cache, entry)
                 await self._async_save()
-            return await self._answer({**found[0], "model_pack": found[0].get("pack"), "pack": 1}, "", key or "", context)
+            return await self._answer({**found[0], "model_pack": found[0].get("pack"), "pack": 1}, "", key or "", context, name if mode == "product" else "")
         main = self._main_id()
         items = []
         for f in found:
@@ -327,7 +362,7 @@ class Snap:
         for i in items:
             pack = int(i.get("pack") or self._guess.pop(sl.norm(sl.clean_item(i.get("text"))), 0) or sn.kind_pack(self._kinds, i.get("text")) or 1)
             state = i.get("psize") or self._pstate.pop(i.get("ean") or "", "") or self._pstate.pop(sl.norm(sl.clean_item(i.get("text"))), "")
-            entries.append({"text": i["text"], "literal": True, **({"pack": pack} if pack > 1 else {}), **({"ean": i["ean"]} if i.get("ean") else {}), **({"psize": state} if state else {})})
+            entries.append({"text": i["text"], "literal": True, **({"photo": i["photo"]} if i.get("photo") else {}), **({"pack": pack} if pack > 1 else {}), **({"ean": i["ean"]} if i.get("ean") else {}), **({"psize": state} if state else {})})
         await self._shopping.async_add_items(list_id, entries, context)
         lst = next(l for l in self._shopping.lists() if l["id"] == list_id)
         ids, already = [], []
@@ -379,7 +414,8 @@ class Snap:
             names = os.listdir(self._folder())
         except OSError:
             return 0
-        gone = sn.expired_photos(names, now.replace(tzinfo=None), sn.keep_for(self._settings.get("keep_days")))
+        kept = sn.linked_photos(self._cache)  # a photo linked to a barcode is not thrown away with the rest
+        gone = [n for n in sn.expired_photos(names, now.replace(tzinfo=None), sn.keep_for(self._settings.get("keep_days"))) if n not in kept]
         for n in gone:
             try:
                 os.remove(os.path.join(self._folder(), n))

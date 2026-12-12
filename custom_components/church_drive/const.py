@@ -172,6 +172,8 @@ WS_SNAP_BARCODE = "church_drive/snap/barcode"
 WS_SNAP_PHOTO = "church_drive/snap/photo"
 WS_SNAP_ADD = "church_drive/snap/add"
 WS_SNAP_FIX = "church_drive/snap/fix"
+WS_SNAP_LOOKUP = "church_drive/snap/lookup"
+WS_SNAP_APPLY = "church_drive/snap/apply"
 WS_SNAP_SETTINGS = "church_drive/snap/settings"
 WS_SNAP_SETTINGS_SET = "church_drive/snap/settings/set"
 

@@ -23,6 +23,8 @@ data class ShoppingItem(
     val psize: String = "",
     /** Why it is on the list, shown under its name: "frequent" (Frequently purchased), "last" (From last shop), "missed" (Not available last time), or empty. */
     val label: String = "",
+    /** The snapped photo this item came from (Snap to Shop), when it was added from a product photo: scanning its barcode links the photo to it. */
+    val photo: String = "",
 ) {
     /** The words under the name for [label], or "" for an ordinary item. */
     val labelText: String get() = when (label) { "frequent" -> "Frequently purchased"; "last" -> "From last shop"; "missed" -> "Not available last time"; else -> "" }
@@ -136,7 +138,7 @@ fun parseShoppingList(o: JSONObject): ShoppingList = ShoppingList(
     places = o.optJSONArray("places").objects().mapNotNull { parsePlace(it) },
     done = o.optBoolean("done"),
     items = o.optJSONArray("items").objects().map {
-        ShoppingItem(it.optString("id"), it.optString("text"), it.optString("status", "open"), it.optInt("qty", 1).coerceAtLeast(1), it.optString("note"), it.optString("cat"), it.optInt("pack", 1).coerceAtLeast(1), it.optInt("got", 0).coerceAtLeast(0), it.optInt("orig", 0).coerceAtLeast(0), it.optString("twin_of"), it.optString("psize"), it.optString("label"))
+        ShoppingItem(it.optString("id"), it.optString("text"), it.optString("status", "open"), it.optInt("qty", 1).coerceAtLeast(1), it.optString("note"), it.optString("cat"), it.optInt("pack", 1).coerceAtLeast(1), it.optInt("got", 0).coerceAtLeast(0), it.optInt("orig", 0).coerceAtLeast(0), it.optString("twin_of"), it.optString("psize"), it.optString("label"), it.optString("photo"))
     },
     kind = when (o.optString("kind")) { "steps" -> "steps"; "project" -> "project"; else -> "shopping" },
     main = o.optBoolean("main"),

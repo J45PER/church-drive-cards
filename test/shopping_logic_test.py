@@ -490,3 +490,33 @@ class LabelsTest(unittest.TestCase):
         again, more = sl.with_frequent(items, due, nid)
         self.assertEqual(more, 0)
         self.assertEqual(again, items)
+
+
+class ScanTest(unittest.TestCase):
+    def test_apply_product_renames_sets_barcode_and_pack_and_clears_label(self):
+        items, _ = sl.add_items([], [{"text": "Yoghurt", "label": "last"}, "Milk"], nid)
+        yid = items[0]["id"]
+        out = sl.apply_product(items, yid, "Ehrmann Yoghurt Treats 5", "5000000000000", 5)
+        y = next(i for i in out if i["id"] == yid)
+        self.assertEqual((y["text"], y["ean"], y["pack"], y["psize"]), ("Ehrmann Yoghurt Treats 5", "5000000000000", 5, "known"))
+        self.assertNotIn("label", y)
+        self.assertEqual(len(out), 2)
+
+    def test_apply_product_single_keeps_pack_and_uses_known_aisle(self):
+        items, _ = sl.add_items([], ["Yoghurt"], nid)
+        out = sl.apply_product(items, items[0]["id"], "Yoghurt Pot", "1234567890128", 1, aisle="Dairy")
+        self.assertNotIn("pack", out[0])
+        self.assertEqual(out[0]["cat"], "Dairy")
+
+    def test_apply_product_refuses_a_clash_and_an_unknown_item(self):
+        items, _ = sl.add_items([], ["Yoghurt", "Ehrmann Light"], nid)
+        with self.assertRaises(ValueError):
+            sl.apply_product(items, items[0]["id"], "Ehrmann Light", "1234567890128")
+        with self.assertRaises(KeyError):
+            sl.apply_product(items, "nope", "X", "1234567890128")
+
+    def test_link_ean_leaves_the_name_alone(self):
+        items, _ = sl.add_items([], [{"text": "Yoghurt", "photo": "snap-20261212100000-ab12cd34.jpg"}], nid)
+        self.assertEqual(items[0]["photo"], "snap-20261212100000-ab12cd34.jpg")
+        out = sl.link_ean(items, items[0]["id"], "1234567890128")
+        self.assertEqual((out[0]["text"], out[0]["ean"], out[0]["photo"]), ("Yoghurt", "1234567890128", "snap-20261212100000-ab12cd34.jpg"))

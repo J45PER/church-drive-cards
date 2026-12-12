@@ -118,6 +118,8 @@ from .const import (
     WS_SNAP_ADD,
     WS_SNAP_BARCODE,
     WS_SNAP_FIX,
+    WS_SNAP_LOOKUP,
+    WS_SNAP_APPLY,
     WS_SNAP_PHOTO,
     WS_SNAP_SETTINGS,
     WS_SNAP_SETTINGS_SET,
@@ -1905,6 +1907,27 @@ async def ws_snap_fix(hass, snap, connection, msg):
     return await snap.async_fix(msg["ean"], msg["name"])
 
 
+@websocket_api.websocket_command({vol.Required("type"): WS_SNAP_LOOKUP, vol.Required("code"): cv.string})
+@websocket_api.async_response
+@_snap_ws
+async def ws_snap_lookup(hass, snap, connection, msg):
+    """A scanned barcode's product, for an item already on a list. Nothing is added."""
+    return await snap.async_lookup(msg["code"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_SNAP_APPLY, vol.Required("list"): cv.string, vol.Required("item"): cv.string, vol.Required("code"): cv.string,
+        vol.Required("mode"): vol.In(["update", "link"]),
+    }
+)
+@websocket_api.async_response
+@_snap_ws
+async def ws_snap_apply(hass, snap, connection, msg):
+    """Use a scanned barcode on an item already on a list: update a typed item with the product's name and details, or link a photo item to the barcode."""
+    return await snap.async_apply_scan(msg["list"], msg["item"], msg["code"], msg["mode"], connection.context(msg))
+
+
 @websocket_api.websocket_command({vol.Required("type"): WS_SNAP_SETTINGS})
 @websocket_api.async_response
 @_snap_ws
@@ -3260,7 +3283,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_people_places, ws_people_cars, ws_people_access, ws_people_tracking, ws_people_main_phone, ws_people_settings, ws_camera_events, ws_camera_settings, ws_camera_links, ws_camera_link_set, ws_camera_alert_set, ws_maps, ws_maps_search, ws_assist_info,
             ws_inbox, ws_inbox_submit, ws_inbox_confirm, ws_inbox_dismiss, ws_reminders, ws_reminder_set, ws_task_alerts, ws_task_alert_set,
             ws_shopping_split, ws_shopping_found, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_aisles, ws_shopping_forget_aisle, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
-            ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
+            ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_lookup, ws_snap_apply, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
             ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design, ws_satellite_add, ws_satellite_room, ws_satellite_place,
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_clock, ws_clock_cancel, ws_clock_armed, ws_clock_add, ws_alarm_tests, ws_alarm_tests_set,
