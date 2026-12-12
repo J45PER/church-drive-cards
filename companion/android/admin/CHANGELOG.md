@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 1.14.0
+
+- No change for Admin (shared code only).
+
 ## 1.13.5
 
 - The "Home Assistant restarting" pill no longer goes before Clive itself is back: it waits for Clive's own sensor to return, as well as the unavailable count staying steady, so it stays up until everything has loaded (the cap still ends it after three minutes).
