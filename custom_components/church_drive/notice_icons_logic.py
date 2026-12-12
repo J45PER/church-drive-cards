@@ -72,6 +72,7 @@ TAG_ICONS: list[tuple[str, str]] = [
     ("inbox-", "todo-logo+alert-circle-solid"),
     ("church-drive-task", "todo-logo+pin"),
     ("church-drive-todo", "todo"),
+    ("steps-", "steps"),
     ("shopping-", "cart"),
 ]
 
