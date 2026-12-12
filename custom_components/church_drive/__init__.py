@@ -297,6 +297,7 @@ from .light_roles import LightRoles
 from .approvals import Approvals
 from .heated_airer import HeatedAirer
 from .light_scenes import LightScenes
+from .light_scenes_logic import closest_lights
 from .saved_colours import SavedColours
 from .layouts import Layouts
 from .library import Library, normalise
@@ -4053,6 +4054,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         found = library.find(call.data["scene"])
         if found is None:
             raise ServiceValidationError(f"Unknown scene: {call.data['scene']}")
+        # A guessed light id used to be accepted silently, so Clive reported a
+        # scene as applied when nothing had changed. Say which ones are missing.
+        missing = [e for e in call.data[ATTR_ENTITY_ID] if hass.states.get(e) is None]
+        if missing:
+            lights = hass.states.async_entity_ids("light")
+            near = {m: closest_lights(m, lights) for m in missing}
+            hint = "; ".join(f"{m} (did you mean {', '.join(n) or 'a light from the house list'}?)" for m, n in near.items())
+            raise ServiceValidationError(f"No such light: {hint}. Nothing was changed.")
         await async_apply(hass, call.data[ATTR_ENTITY_ID], found[0], found[1], call.context)
 
     hass.services.async_register(

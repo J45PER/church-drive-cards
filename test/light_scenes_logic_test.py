@@ -11,6 +11,12 @@ spec.loader.exec_module(ls)
 
 
 class LightScenesLogic(unittest.TestCase):
+    def test_a_guessed_light_points_at_the_real_one(self):
+        lights = ["light.hayley_s_bedroom_ambiance", "light.kitchen", "light.hayleys_bedroom"]
+        got = ls.closest_lights("light.bedroom_ambience", lights)
+        self.assertEqual(got[0], "light.hayley_s_bedroom_ambiance")
+        self.assertEqual(ls.closest_lights("sensor.qqqqqqqq", lights), [])
+
     def test_keys_are_cleaned(self):
         self.assertEqual(ls.clean_keys([" aqua ", "aqua", "", 5, "arise", None]), ["aqua", "arise"])
         self.assertEqual(ls.clean_keys("aqua"), [])
