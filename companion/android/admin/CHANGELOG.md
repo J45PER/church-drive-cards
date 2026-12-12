@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 1.15.0
+
+- No change for Admin (shared code only).
+
 ## 1.14.0
 
 - No change for Admin (shared code only).

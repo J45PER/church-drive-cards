@@ -69,5 +69,23 @@ class Alerts(unittest.TestCase):
         self.assertEqual(tl.prune({"a|1": {}, "b|2": {}}, {"a|1"}), {"a|1": {}})
 
 
+class Assignees(unittest.TestCase):
+    EVERYONE = ["Jamie", "Diane", "Hayley", "Ian"]
+
+    def test_empty_or_everyone_means_everyone(self):
+        self.assertEqual(tl.clean_assignees([], self.EVERYONE), [])
+        self.assertEqual(tl.clean_assignees(["Everyone", "Diane"], self.EVERYONE), [])
+        self.assertEqual(tl.clean_assignees(self.EVERYONE, self.EVERYONE), [])
+
+    def test_named_people_in_the_houses_order_and_only_known_ones(self):
+        self.assertEqual(tl.clean_assignees(["hayley", "Jamie", "Nobody"], self.EVERYONE), ["Jamie", "Hayley"])
+
+    def test_reminders_go_to_the_assigned_people_else_everyone(self):
+        self.assertEqual(tl.recipients_for(self.EVERYONE, {"for": ["Diane"], "by": "Jamie"}), ["Diane"])
+        self.assertEqual(tl.recipients_for(self.EVERYONE, None), self.EVERYONE)
+        # Someone who has since left the house is not reminded; if nobody left is named it is for everyone.
+        self.assertEqual(tl.recipients_for(["Jamie"], {"for": ["Gone"]}), ["Jamie"])
+
+
 if __name__ == "__main__":
     unittest.main()

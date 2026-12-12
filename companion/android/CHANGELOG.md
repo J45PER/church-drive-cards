@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 1.15.0
+
+- **Shared tasks can be for named people.** On a shared task's Edit page a new **For** drop-down (Everyone by default; tick one or more people) makes it only visible to them (and to whoever made it), and only they are reminded. **Remind me at a place** on the shared list reminds the people it is for. Needs Home Assistant 1.14.0; on an older house the sections stay hidden.
+
 ## 1.14.0
 
 - **Disarm before you update.** When the alarm is on and Clive needs an update, the update pop-up now has the alarm card under it (ring, who armed it and when, the countdown, Disarm / Home / Away and who is home) in the pop-up's own grey, so you can disarm the house first instead of waiting on the phone to update. A triggered alarm still shows red. The other apps' update pop-ups are unchanged.

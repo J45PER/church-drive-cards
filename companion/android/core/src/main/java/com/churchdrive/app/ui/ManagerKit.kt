@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -514,7 +515,11 @@ fun rememberTodoItems(listId: String, entities: Map<String, EntityState>): List<
     val api = LocalHaApi.current
     var items by remember(listId) { mutableStateOf<List<TodoItem>?>(null) }
     val count = entities[listId]?.state
+    val first = LocalUserName.current?.trim()?.substringBefore(' ')
+    // Who the shared list's tasks are for is read with it; a task made for named people is only shown to them (and to whoever made it).
+    val assignRev by TaskAssign.version.collectAsState()
     LaunchedEffect(listId, count) {
+        if (listId == SHARED_LIST) TaskAssign.refresh(api)
         if (api != null && listId.isNotBlank()) {
             // A failed or slow answer is asked for again (a few times); it is not taken for an empty list.
             // It keeps asking, slower each time (up to 30 seconds), until the house answers: a house that is restarting is not an empty list,
@@ -531,7 +536,7 @@ fun rememberTodoItems(listId: String, entities: Map<String, EntityState>): List<
             }
         }
     }
-    return items
+    return if (assignRev >= 0) items?.filter { TaskAssign.visible(listId, it.uid, first) } else items
 }
 
 /** Home Assistant's address, for pictures and video (they're fetched with a token in the link). Set in MainActivity. */

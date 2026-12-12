@@ -31,17 +31,9 @@ fun TaskDialog(item: TodoItem, listId: String, first: String?, tone: ToneColors,
     var who by remember { mutableStateOf(whoChoiceOf(words.who, first)) }
     var time by remember { mutableStateOf(timeOf(words.repeat) ?: timeOf(item.due?.takeIf { 'T' in it }?.substringAfter('T')) ?: "09:00") }
     var notes by remember { mutableStateOf(words.notes) }
-    // A reminder at a place instead of a time: the places come from the house, and a house without them shows nothing here.
+    // Who a shared task is for and the place it reminds at: kept by the house (see TaskExtras).
     val api = LocalHaApi.current
-    var places by remember { mutableStateOf<List<Place>?>(null) }
-    var place by remember { mutableStateOf(NO_PLACE) }
-    var placeWas by remember { mutableStateOf(NO_PLACE) }
-    LaunchedEffect(item.uid) {
-        val found = api?.ask("church_drive/reminders", JSONObject())?.let(::parsePlaceReminders) ?: return@LaunchedEffect
-        places = found.places
-        placeWas = placeChoiceOf(found.places, found.zoneByTask[reminderKey(listId, item.uid)])
-        place = placeWas
-    }
+    val extras = rememberTaskExtras(listId, item.uid, first)
 
     val dueOptions = DUE_CHOICES + if (due == "Keep") listOf("Keep") else emptyList()
     val repeatOptions = REPEAT_CHOICES + if (repeat !in REPEAT_CHOICES) listOf(repeat) else emptyList()
@@ -58,19 +50,13 @@ fun TaskDialog(item: TodoItem, listId: String, first: String?, tone: ToneColors,
             buildDescription(words2, whoWords(who, first), notes), picked,
         )
         call("todo", "update_item", listId, data(*fields.map { it.key to (it.value ?: JSONObject.NULL) }.toTypedArray()))
-        if (place != placeWas && first != null) {
-            api?.request(
-                "church_drive/reminders/set",
-                JSONObject().put("list", listId).put("uid", item.uid).put("zone", places?.let { zoneOfChoice(it, place) } ?: JSONObject.NULL)
-                    .put("who", JSONArray().put(first)),
-            ) { }
-        }
+        extras.save(api)
         onClose()
     }
     var sure by remember { mutableStateOf(false) }
     val delete = {
         call("todo", "remove_item", listId, data("item" to item.uid))
-        if (placeWas != NO_PLACE) api?.request("church_drive/reminders/set", JSONObject().put("list", listId).put("uid", item.uid).put("zone", JSONObject.NULL).put("who", JSONArray())) { }
+        extras.forget(api)
         onClose()
     }
 
@@ -93,11 +79,7 @@ fun TaskDialog(item: TodoItem, listId: String, first: String?, tone: ToneColors,
             Text("Remind", style = MaterialTheme.typography.labelLarge)
             OptionRow(whoOptions, who, tone) { who = it }
         }
-        places?.takeIf { it.isNotEmpty() && first != null }?.let { all ->
-            Text("Remind me at a place", style = MaterialTheme.typography.labelLarge)
-            OptionRow(placeChoices(all), place, tone) { place = it }
-            if (place != NO_PLACE) Text("Reminds you each time you arrive, until it's done.", style = MaterialTheme.typography.bodySmall)
-        }
+        TaskExtrasFields(extras, tone, first)
         WashField(notes, { notes = it }, "Notes", tone, singleLine = false, minLines = 3)
         TileRow(
             listOf(

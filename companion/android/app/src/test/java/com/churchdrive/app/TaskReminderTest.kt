@@ -5,6 +5,8 @@ import com.churchdrive.app.ha.SNOOZE_MINUTES
 import com.churchdrive.app.ha.parseTaskAction
 import com.churchdrive.app.ha.snoozeLabel
 import com.churchdrive.app.ui.NO_PLACE
+import com.churchdrive.app.ui.SHARED_LIST
+import com.churchdrive.app.ui.TaskAssign
 import com.churchdrive.app.ui.Place
 import com.churchdrive.app.ui.parsePlaceReminders
 import com.churchdrive.app.ui.placeChoiceOf
@@ -80,5 +82,37 @@ class TaskReminderTest {
     fun aHouseWithoutPlaceRemindersGivesNothing() {
         assertNull(parsePlaceReminders(null))
         assertNull(parsePlaceReminders(JSONObject("{}")))
+    }
+
+    private val houseReply = JSONObject(
+        """{"zones":[{"zone":"zone.home","name":"Home"}],"reminders":{},"people":["Jamie","Diane","Hayley"],
+           "assigned":{"todo.priorities_everyone|u1":{"for":["Diane"],"by":"Jamie"}}}""",
+    )
+
+    @Test
+    fun whoASharedTaskIsForIsRead() {
+        val found = parsePlaceReminders(houseReply)!!
+        assertEquals(listOf("Jamie", "Diane", "Hayley"), found.people)
+        assertEquals(listOf("Diane"), found.assigned["todo.priorities_everyone|u1"]!!.people)
+        assertEquals("Jamie", found.assigned["todo.priorities_everyone|u1"]!!.by)
+    }
+
+    @Test
+    fun aTaskForNamedPeopleIsOnlySeenByThemAndWhoMadeIt() {
+        TaskAssign.update(parsePlaceReminders(houseReply)!!.assigned)
+        assertEquals(true, TaskAssign.visible(SHARED_LIST, "u1", "Diane"))
+        assertEquals(true, TaskAssign.visible(SHARED_LIST, "u1", "Jamie"))
+        assertEquals(false, TaskAssign.visible(SHARED_LIST, "u1", "Hayley"))
+        // A task nobody was named for is for everyone, and so is anything on someone's own list.
+        assertEquals(true, TaskAssign.visible(SHARED_LIST, "other", "Hayley"))
+        assertEquals(true, TaskAssign.visible("todo.priorities_jamie", "u1", "Hayley"))
+        TaskAssign.update(emptyMap())
+    }
+
+    @Test
+    fun anOlderHouseGivesNoOneAnyAssignments() {
+        val found = parsePlaceReminders(JSONObject("""{"zones":[],"reminders":{}}"""))!!
+        assertEquals(emptyList<String>(), found.people)
+        assertEquals(emptyMap<String, Any>(), found.assigned)
     }
 }

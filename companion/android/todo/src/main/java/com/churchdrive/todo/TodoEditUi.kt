@@ -46,7 +46,7 @@ import com.churchdrive.app.ui.toneColors
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TodoEditDialog(item: TodoItem, first: String?, tone: ToneColors, lead: Int?, canRemind: Boolean, onSave: (Map<String, Any?>, Int?) -> Unit, onDelete: () -> Unit, onClose: () -> Unit) {
+fun TodoEditDialog(item: TodoItem, listId: String, first: String?, tone: ToneColors, lead: Int?, canRemind: Boolean, onSave: (Map<String, Any?>, Int?) -> Unit, onDelete: () -> Unit, onClose: () -> Unit) {
     val today = remember { LocalDate.now() }
     val words = remember(item) { parseTaskWords(item.description) }
     val keepDay = remember(item) { item.due?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } }
@@ -60,6 +60,8 @@ fun TodoEditDialog(item: TodoItem, first: String?, tone: ToneColors, lead: Int?,
     var notes by remember { mutableStateOf(words.notes) }
     var sure by remember { mutableStateOf(false) }
     var leadChoice by remember { mutableStateOf(lead) }
+    val api = com.churchdrive.app.ui.LocalHaApi.current
+    val extras = com.churchdrive.app.ui.rememberTaskExtras(listId, item.uid, first)
 
     val dueOptions = DUE_CHOICES + if (due == "Keep") listOf("Keep") else emptyList()
     val repeatOptions = REPEAT_CHOICES + if (repeat !in REPEAT_CHOICES) listOf(repeat) else emptyList()
@@ -72,6 +74,7 @@ fun TodoEditDialog(item: TodoItem, first: String?, tone: ToneColors, lead: Int?,
         if (name.isBlank() || (repeating && cleaned == null)) return
         val day = picked ?: dueDateOf(due, today) ?: keepDay ?: today
         val timeOrNull = if (repeating || due != "No date" || picked != null) cleaned else null
+        extras.save(api)
         onSave(
             updateFields(
                 item.uid, name, due, if (due == "No date" && picked == null) null else timeOrNull, today,
@@ -109,6 +112,7 @@ fun TodoEditDialog(item: TodoItem, first: String?, tone: ToneColors, lead: Int?,
             Text("Remind me", style = MaterialTheme.typography.labelLarge)
             OptionRow(LEAD_CHOICES.map { it.first }, leadLabel(leadChoice), tone) { picked2 -> leadChoice = LEAD_CHOICES.first { it.first == picked2 }.second }
         }
+        if (canRemind) com.churchdrive.app.ui.TaskExtrasFields(extras, tone, first)
         WashField(notes, { notes = it }, "Notes", tone, singleLine = false, minLines = 3)
         TileRow(
             listOf(
@@ -118,7 +122,7 @@ fun TodoEditDialog(item: TodoItem, first: String?, tone: ToneColors, lead: Int?,
             tone, tone.onContainer,
         )
         TileRow(
-            listOf(TileItem("mdi:delete-outline", if (sure) "Tap again to delete" else "Delete", sure) { if (sure) onDelete() else sure = true }),
+            listOf(TileItem("mdi:delete-outline", if (sure) "Tap again to delete" else "Delete", sure) { if (sure) { extras.forget(api); onDelete() } else sure = true }),
             toneColors(Tone.Red), tone.onContainer,
         )
     }

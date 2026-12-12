@@ -36,6 +36,7 @@ class TaskAlerts:
         self._people = people
         self._store: Store = Store(hass, STORE_VERSION, "church_drive.task_alerts")
         self._leads: dict[str, int] = {}
+        self._assigned: dict[str, dict[str, Any]] = {}  # shared tasks made for named people: {for: [...], by: first}
         self._sent: dict[str, dict[str, str]] = {}
         self._unsub: list[Callable[[], None]] = []
 
@@ -43,6 +44,7 @@ class TaskAlerts:
         data = await self._store.async_load() or {}
         self._leads = {k: int(v) for k, v in (data.get("leads") or {}).items()}
         self._sent = dict(data.get("sent") or {})
+        self._assigned = {k: dict(v) for k, v in (data.get("assigned") or {}).items()}
         self._unsub.append(async_track_time_interval(self.hass, self._on_minute, timedelta(minutes=1)))
 
     @callback
@@ -52,7 +54,7 @@ class TaskAlerts:
         self._unsub.clear()
 
     async def _async_save(self) -> None:
-        await self._store.async_save({"leads": self._leads, "sent": self._sent})
+        await self._store.async_save({"leads": self._leads, "sent": self._sent, "assigned": self._assigned})
 
     def leads(self) -> dict[str, int]:
         return dict(self._leads)
@@ -73,6 +75,27 @@ class TaskAlerts:
             if self._leads.get(k) != kept:
                 self._sent.get(k, {}).pop("lead", None)
             self._leads[k] = kept
+        await self._async_save()
+        async_dispatcher_send(self.hass, SIGNAL_TASK_ALERTS)
+        return kept
+
+    def assigned(self) -> dict[str, dict[str, Any]]:
+        return {k: dict(v) for k, v in self._assigned.items()}
+
+    def firsts(self) -> list[str]:
+        return [p["first"] for p in self._people.people()] if self._people else []
+
+    async def async_set_assign(self, todo: str, uid: str, who: Any, by: str = "") -> dict[str, Any] | None:
+        """Make a shared task for named people (an empty list, or Everyone, makes it for everyone again). Returns what was kept."""
+        if todo != SHARED_LIST:
+            raise ValueError("Only the shared list's tasks can be made for people")
+        k = tl.key(todo, uid)
+        picked = tl.clean_assignees(who, self.firsts())
+        kept = {"for": picked, "by": by} if picked else None
+        if kept is None:
+            self._assigned.pop(k, None)
+        else:
+            self._assigned[k] = kept
         await self._async_save()
         async_dispatcher_send(self.hass, SIGNAL_TASK_ALERTS)
         return kept
@@ -111,7 +134,7 @@ class TaskAlerts:
     def _who(self, task: dict[str, Any]) -> list[str]:
         if task["owner"]:
             return [task["owner"]]
-        return [p["first"] for p in self._people.people()] if self._people else []
+        return tl.recipients_for(self.firsts(), self._assigned.get(tl.key(task["todo"], task["uid"])))
 
     async def _async_send(self, kind: str, task: dict[str, Any], title: str, message: str) -> None:
         for first in self._who(task):
