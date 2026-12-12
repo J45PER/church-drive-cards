@@ -39,3 +39,41 @@ def live(plan: Any, now: float) -> dict[str, Any] | None:
         return None
     version = plan.get("version")
     return {"version": version if isinstance(version, str) and _VERSION.match(version) else "", "until": until}
+
+
+# The announcements (Jamie, 2026-12-12): the integration sends them itself, to everyone, and holds them in quiet hours.
+TITLE = "Clive update"
+TAG = "ha-update"
+QUIET_START = (23, 30)
+QUIET_END = (8, 0)
+
+
+def is_quiet(hour: int, minute: int) -> bool:
+    """True between 23:30 and 08:00 (local time), when no update notices go out."""
+    return (hour, minute) >= QUIET_START or (hour, minute) < QUIET_END
+
+
+def starting_text() -> str:
+    return "Home Assistant is updating the Clive Integration"
+
+
+def restarting_text() -> str:
+    return "Home Assistant is restarting, back soon"
+
+
+def back_text(version: str) -> str:
+    return f"Home Assistant back online, Clive Integration version {version}" if version else "Home Assistant back online"
+
+
+def overnight_text(versions: list[str]) -> str:
+    """One summary of what updated while notices were held."""
+    seen = [v for v in dict.fromkeys(versions) if v]
+    last = seen[-1] if seen else ""
+    return f"Clive Integration in Home Assistant updated to {last} overnight." if last else "Clive Integration in Home Assistant updated overnight."
+
+
+def clean_held(held: Any) -> list[str]:
+    """The versions of updates that finished in quiet hours and are waiting for the summary."""
+    if not isinstance(held, list):
+        return []
+    return [h for h in held if isinstance(h, str) and (h == "" or _VERSION.match(h))][:10]
