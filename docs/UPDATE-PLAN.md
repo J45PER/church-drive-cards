@@ -19,7 +19,7 @@ instead of **No connection**, then **Home Assistant restarting** (amber) until t
 | Announced, house still up | Home Assistant updating |
 | House down, announced | Home Assistant updating |
 | House answers again | Home Assistant restarting |
-| Number of unavailable entities steady for 10 s (3 minute cap) | none |
+| Number of unavailable entities steady for 30 s (3 minute cap) | none |
 | House down, nothing announced | No connection (as before) |
 
 The wait is for the count of unavailable entities to stop changing, not to reach zero: a device that is switched off stays unavailable

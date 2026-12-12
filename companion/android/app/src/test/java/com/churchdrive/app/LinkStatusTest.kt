@@ -61,15 +61,15 @@ class LinkStatusTest {
         val t = SettleTracker(0)
         assertEquals(false, t.settled(40, 1_000))
         assertEquals(false, t.settled(25, 5_000))
-        assertEquals(false, t.settled(25, 14_999))
-        assertEquals(true, t.settled(25, 15_000))
+        assertEquals(false, t.settled(25, 34_999))
+        assertEquals(true, t.settled(25, 35_000))
     }
 
     @Test fun aChangeRestartsTheSteadyTimeAndTheCapStopsItSticking() {
         val t = SettleTracker(0)
         t.settled(10, 1_000)
-        assertEquals(false, t.settled(9, 10_000))
-        assertEquals(false, t.settled(9, 19_999))
+        assertEquals(false, t.settled(9, 20_000))
+        assertEquals(false, t.settled(9, 49_999))
         val busy = SettleTracker(0)
         var now = 0L
         var n = 100

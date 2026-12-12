@@ -41,7 +41,7 @@ fun pillKind(s: LinkStatus, offlineForMs: Long): PillKind = when {
 }
 
 /** How long the number of unavailable entities must stay the same before a restart counts as over. */
-const val SETTLE_STEADY_MS = 10_000L
+const val SETTLE_STEADY_MS = 30_000L
 
 /** The longest the pill waits for a restart to settle, so it can never stick. */
 const val SETTLE_CAP_MS = 180_000L
