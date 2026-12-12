@@ -319,7 +319,7 @@ from .activity import Activity
 from .chats import Chats
 from .edit_tasks import EditTasks
 from .access_logic import can_use, media_call, visible_media
-from .clive_devices_logic import shape_phones, shape_satellite
+from .clive_devices_logic import shape_panel, shape_phones, shape_satellite
 from .panels import PanelError, PanelManager, get_manager as get_panels
 from .chats_logic import MAX_LIMIT as CHATS_MAX_LIMIT, RATINGS as CHAT_RATINGS
 from .activity_logic import KINDS as ACTIVITY_KINDS, MAX_LIMIT as ACTIVITY_MAX_LIMIT
@@ -3292,7 +3292,11 @@ async def ws_clive_devices(hass: HomeAssistant, connection: websocket_api.Active
         wake_word = assist_pipeline.async_get_pipeline(hass).wake_word_id
     except Exception:  # noqa: BLE001
         pass
-    connection.send_result(msg["id"], {"phones": phones, "satellites": sorted(satellites, key=lambda s: (not s["answering"], s["name"])), "wake_word": wake_word})
+    manager = get_panels(hass)
+    panels = [shape_panel(row) for row in manager.listing()] if manager is not None else []
+    newest_tracks = ((await async_tracks(hass)).get("tracks") or {})
+    latest = (newest_tracks.get("clive") or newest_tracks.get("apps") or {}).get("latest")
+    connection.send_result(msg["id"], {"phones": phones, "satellites": sorted(satellites, key=lambda s: (not s["answering"], s["name"])), "panels": panels, "latest": latest, "wake_word": wake_word})
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_ASSIST_INFO})

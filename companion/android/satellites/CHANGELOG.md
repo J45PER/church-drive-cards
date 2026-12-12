@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 1.17.0
+
+- Shared code only (the Tasks card colours and the brand icon pack reader); nothing else changes here.
+
 ## 1.16.0
 
 - No change for Satellites (shared code only).

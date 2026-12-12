@@ -15,7 +15,15 @@ class Registry(
     private val entityPlatform: Map<String, String> = emptyMap(),
     private val hidden: Set<String> = emptySet(),
     private val labels: Map<String, Set<String>> = emptyMap(),
+    private val deviceModel: Map<String, String> = emptyMap(),
+    private val entityIcon: Map<String, String> = emptyMap(),
 ) {
+    /** The model a device reports ("Hue go"), or null. */
+    fun modelOf(deviceId: String): String? = deviceModel[deviceId]
+
+    /** The icon set on an entity in the registry (`phu:go`, `mdi:...`), or null. */
+    fun iconOf(entityId: String): String? = entityIcon[entityId]
+
     /** The labels set on an entity in Home Assistant (their ids, such as `away_security_light`). */
     fun labelsOf(entityId: String): Set<String> = labels[entityId].orEmpty()
 
@@ -64,6 +72,7 @@ class Registry(
             val platform = mutableMapOf<String, String>()
             val hiddenIds = mutableSetOf<String>()
             val labelMap = mutableMapOf<String, Set<String>>()
+            val icons = mutableMapOf<String, String>()
             for (i in 0 until (list?.length() ?: 0)) {
                 val e = list?.optJSONObject(i) ?: continue
                 val id = e.text("ei")
@@ -72,12 +81,14 @@ class Registry(
                 val area = e.text("ai")
                 if (id != null && area != null) entityArea[id] = area
                 e.text("pl")?.let { if (id != null) platform[id] = it }
+                e.text("ic")?.let { if (id != null) icons[id] = it }
                 if (id != null && e.optBoolean("hb")) hiddenIds += id
                 val lb = e.optJSONArray("lb")
                 if (id != null && lb != null && lb.length() > 0) labelMap[id] = (0 until lb.length()).mapNotNull { lb.optString(it).takeIf { l -> l.isNotBlank() } }.toSet()
             }
             val names = mutableMapOf<String, String>()
             val deviceArea = mutableMapOf<String, String>()
+            val models = mutableMapOf<String, String>()
             val d = devices as? JSONArray
             for (i in 0 until (d?.length() ?: 0)) {
                 val o = d?.optJSONObject(i) ?: continue
@@ -86,8 +97,9 @@ class Registry(
                 if (name != null && id != null) names[id] = name
                 val area = o.text("area_id")
                 if (area != null && id != null) deviceArea[id] = area
+                o.text("model")?.let { if (id != null) models[id] = it }
             }
-            return Registry(entityDevice, names, entityArea, deviceArea, platform, hiddenIds, labelMap)
+            return Registry(entityDevice, names, entityArea, deviceArea, platform, hiddenIds, labelMap, models, icons)
         }
     }
 }

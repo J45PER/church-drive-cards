@@ -19,7 +19,8 @@ import java.io.File
  */
 object IconPack {
     private const val FILE = "custom-brand-icons.js"
-    private const val PATH = "/hacsfiles/custom-brand-icons/custom-brand-icons.js"
+    private const val FOLDER = "/hacsfiles/custom-brand-icons/"
+    private const val PATH = FOLDER + "custom-brand-icons.js"
     private const val MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000
     private const val REFRESH_MISSING_MS = 30L * 60 * 1000
 
@@ -27,7 +28,62 @@ object IconPack {
     var text: String? by mutableStateOf(null)
         private set
 
+    /** Counts the chunks that have arrived, so an icon that was waiting for its chunk is drawn again when it lands. */
+    var revision: Int by mutableStateOf(0)
+        private set
+
     private val http = OkHttpClient()
+
+    // Since the pack's 2026.12.0 release it is a small loader (`MANIFEST`: icon name to chunk number, `CHUNKS`: the chunk files) and 33 chunk files that hold the
+    // drawings (`export default {"name":[0,0,24,24,"path"]}`); before that it was one file with all of them. Both are read: the loader's chunks are fetched the first time
+    // one of their icons is wanted, and kept on the phone.
+    private var manifestOf: String? = null
+    private var manifest: Map<String, Int> = emptyMap()
+    private var chunkFiles: List<String> = emptyList()
+    private val chunks = mutableMapOf<Int, String>()
+    private val loading = java.util.Collections.synchronizedSet(mutableSetOf<Int>())
+
+    /** The loader's manifest and chunk list, read from its text once for each text. */
+    private fun readLoader(pack: String) {
+        if (manifestOf === pack) return
+        manifestOf = pack
+        manifest = runCatching { parseManifest(pack) }.getOrDefault(emptyMap())
+        chunkFiles = runCatching { parseChunks(pack) }.getOrDefault(emptyList())
+    }
+
+    /** `var MANIFEST = {"name":0,...}` in the loader: icon name to chunk number. Empty for the old single-file pack. */
+    fun parseManifest(pack: String): Map<String, Int> {
+        val at = pack.indexOf("MANIFEST = {")
+        if (at < 0) return emptyMap()
+        val start = pack.indexOf('{', at)
+        val end = pack.indexOf('}', start)
+        if (start < 0 || end < 0) return emptyMap()
+        val json = org.json.JSONObject(pack.substring(start, end + 1))
+        return json.keys().asSequence().associateWith { json.optInt(it, -1) }.filterValues { it >= 0 }
+    }
+
+    /** `var CHUNKS = ["cbi-0.js?v=…",...]` in the loader: the chunk files, by number. */
+    fun parseChunks(pack: String): List<String> {
+        val at = pack.indexOf("CHUNKS = [")
+        if (at < 0) return emptyList()
+        val start = pack.indexOf('[', at)
+        val end = pack.indexOf(']', start)
+        if (start < 0 || end < 0) return emptyList()
+        val arr = org.json.JSONArray(pack.substring(start, end + 1))
+        return (0 until arr.length()).map { arr.optString(it) }
+    }
+
+    private fun fetchChunk(index: Int) {
+        val src = source ?: return
+        val file = chunkFiles.getOrNull(index) ?: return
+        if (!loading.add(index)) return
+        src.scope.launch(Dispatchers.IO) {
+            val local = File(src.dir, "cbi-" + file.replace('?', '-').replace('=', '-').replace('&', '-'))
+            val body = (if (local.exists()) runCatching { local.readText() }.getOrNull() else null)
+                ?: runCatching { get(src.baseUrl, src.token, FOLDER + file) }.getOrNull()?.also { runCatching { local.writeText(it) } }
+            if (body != null) withContext(Dispatchers.Main) { chunks[index] = body; revision++ } else loading.remove(index)
+        }
+    }
 
     /**
      * Makes sure the pack's state exists before any screen is composed. If the first thing to touch [IconPack] is an icon in the
@@ -58,9 +114,11 @@ object IconPack {
         }
     }
 
-    private fun download(baseUrl: String, token: String): String? {
+    private fun download(baseUrl: String, token: String): String? = get(baseUrl, token, PATH)
+
+    private fun get(baseUrl: String, token: String, path: String): String? {
         val request = Request.Builder()
-            .url(baseUrl.trim().trimEnd('/') + PATH)
+            .url(baseUrl.trim().trimEnd('/') + path)
             .header("Authorization", "Bearer $token")
             .build()
         http.newCall(request).execute().use { r -> return if (r.isSuccessful) r.body?.string() else null }
@@ -69,9 +127,17 @@ object IconPack {
     /** An icon's viewBox size and SVG path data, or null when it isn't in the pack. */
     fun find(name: String): Pair<Float, String>? {
         val t = text ?: return null
-        val found = parse(t, name)
-        if (found == null) refreshForMissing()
-        return found
+        revision // read so an icon waiting for its chunk is drawn again when the chunk lands
+        parse(t, name)?.let { return it }
+        readLoader(t)
+        val index = manifest[name]
+        if (index != null) {
+            val chunk = chunks[index]
+            if (chunk == null) { fetchChunk(index); return null }
+            return parse(chunk, name)
+        }
+        refreshForMissing()
+        return null
     }
 
     /**

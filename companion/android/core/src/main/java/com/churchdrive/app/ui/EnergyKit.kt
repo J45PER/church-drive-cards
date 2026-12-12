@@ -908,6 +908,8 @@ fun GridCard(
     arrowTop: Float = 0f,
     /** Pressing and holding the card does this instead of opening [deviceEntity]'s device page (a thermostat opens Heating details). */
     onHold: (() -> Unit)? = null,
+    /** Clive's own cards: the three-colour wash instead of the glow. */
+    wash: Boolean = false,
     body: @Composable GridScope.() -> Unit,
 ) {
     val openDevice = LocalOpenDevice.current
@@ -923,7 +925,7 @@ fun GridCard(
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
     ) {
-        Box(modifier = Modifier.glowBehind(container)) {
+        Box(modifier = if (wash) Modifier.cliveWash() else Modifier.glowBehind(container)) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val cell = maxWidth / 8f
                 Box(Modifier.fillMaxWidth().height(cell * rows)) {

@@ -62,6 +62,31 @@ fun SectionHeaderRow(title: String, summary: String?, accent: Color, icon: @Comp
     }
 }
 
+/**
+ * The heading of one of Clive's own cards: his mark in a circle of his three colours, the title, and a pill of the three colours (see [CliveThree]).
+ */
+@Composable
+fun CliveSectionHeaderRow(title: String, summary: String?, icon: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(36.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.linearGradient(CliveThree.grounds)), contentAlignment = Alignment.Center) { icon() }
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.weight(1f))
+        if (!summary.isNullOrBlank()) Text(
+            summary, color = CliveThree.ink, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+            modifier = Modifier.clip(CircleShape).background(CliveThree.across(0.5f)).padding(horizontal = 12.dp, vertical = 5.dp),
+        )
+    }
+}
+
+/** One of Clive's own cards: the shared card shape washed with his three colours, corner to corner. The pills on it each wear their own colour. */
+@Composable
+fun CliveCard(modifier: Modifier = Modifier, body: @Composable ColumnScope.(ink: Color) -> Unit) {
+    Column(
+        modifier.fillMaxWidth().clip(ToneCardShape).cliveWash().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) { body(CliveThree.ink) }
+}
+
 /** A section's heading with one of the built-in icons (see [SectionHeaderRow]). */
 @Composable
 fun ToneSectionHeader(title: String, icon: ImageVector, tone: Tone, summary: String? = null) {

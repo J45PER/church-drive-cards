@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 1.17.0
+
+- The Tasks card on Home takes its new look (neutral card, a colour for each list) from shared code; nothing else changes here.
+
 ## 1.16.0
 
 - No change for Tasks (shared code only).

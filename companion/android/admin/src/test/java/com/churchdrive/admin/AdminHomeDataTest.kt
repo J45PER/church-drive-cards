@@ -10,6 +10,8 @@ import com.churchdrive.app.ui.Tone
 import com.churchdrive.app.ui.cheapWindow
 import com.churchdrive.app.ui.cliveDevicesSummary
 import com.churchdrive.app.ui.editsWaiting
+import com.churchdrive.app.ui.HealthRamp
+import com.churchdrive.app.ui.cliveDeviceIcon
 import com.churchdrive.app.ui.healthSummary
 import com.churchdrive.app.ui.securitySummary
 import org.json.JSONArray
@@ -61,6 +63,47 @@ class AdminHomeDataTest {
         assertTrue(bad.line1.contains("2 of 3"))
     }
 
+    @Test fun healthRingShowsTheShareThatIsFineAndTurnsRedAtHalf() {
+        val one = healthSummary(List(33) { device("Fine $it", battery = 90) } + device("Lamp", offline = true))
+        assertTrue(one.neutral)
+        assertEquals(33f / 34f, one.ringFraction!!, 0.001f)
+        // One of 34 is still mostly green; half of them is fully red.
+        assertTrue(one.ringSeverity!! < 0.1f)
+        assertEquals(1f, HealthRamp.share(17, 34), 0.001f)
+        assertEquals(0.5f, HealthRamp.share(17, 68), 0.001f)
+        assertEquals(1f, HealthRamp.fraction(0, 34), 0.001f)
+        // The row of the device that does not answer is the worst colour, a fine battery is green.
+        val rows = one.items.filterIsInstance<HomeItem.Row>()
+        assertEquals(1f, rows.first { it.name == "Lamp" }.severity!!, 0.001f)
+        assertTrue(HealthRamp.levelSeverity(90) == 0f && HealthRamp.levelSeverity(15) == 1f && HealthRamp.levelSeverity(46) in 0.3f..0.7f)
+    }
+
+    @Test fun aDeviceTakesItsModelsBrandIconWhenOneIsGiven() {
+        val s = healthSummary(listOf(device("My Boy Hugo", offline = true))) { "phu:go" }
+        assertEquals("phu:go", (s.items.first() as HomeItem.Row).icon)
+    }
+
+    @Test fun cliveDevicesAreColourCodedPillsWithAnIconForTheirType() {
+        val data = JSONObject()
+            .put("latest", "1.16.0")
+            .put("phones", JSONArray()
+                .put(JSONObject().put("who", "Diane").put("name", "Diane's S25-CDA").put("device", "phone").put("answering", true).put("version", "1.16.0"))
+                .put(JSONObject().put("who", "Hayley").put("name", "Pixel 9-CDA").put("device", "phone").put("answering", true).put("version", "1.13.0"))
+                .put(JSONObject().put("who", "Jamie").put("name", "Tab S10 Lite-CDA").put("device", "tablet").put("answering", true).put("version", "1.16.0"))
+                .put(JSONObject().put("who", "Ian").put("name", "S22-CDA").put("device", "phone").put("answering", false)))
+            .put("satellites", JSONArray().put(JSONObject().put("name", "Kitchen").put("answering", true).put("state", "Waiting")))
+            .put("panels", JSONArray().put(JSONObject().put("name", "Hall").put("answering", true).put("paired", true)))
+        val s = cliveDevicesSummary(data, 0L)
+        val d = s.items.filterIsInstance<HomeItem.Device>()
+        assertTrue(s.clive)
+        assertEquals(listOf("Diane's S25", "Hayley's Pixel 9", "Jamie's Tab S10 Lite", "Ian's S22", "Kitchen", "Hall"), d.map { it.name })
+        assertEquals(listOf(HealthLevel.Ok, HealthLevel.Warn, HealthLevel.Ok, HealthLevel.Bad, HealthLevel.Ok, HealthLevel.Ok), d.map { it.level })
+        assertEquals(listOf("cd:device-phone", "cd:device-phone", "cd:device-tablet", "cd:device-phone", "cd:smart-speaker", "cd:device-screen"), d.map { it.icon })
+        assertEquals("1 of 6 not answering", s.line1)
+        assertEquals("cd:watch", cliveDeviceIcon("watch"))
+        assertEquals("cd:device-network", cliveDeviceIcon("something else"))
+    }
+
     @Test fun securityCardSaysWhatIsOpenAndLeavesCarsOut() {
         val entities = map(
             state("alarm_control_panel.church_drive_alarm", "disarmed"),
@@ -89,7 +132,7 @@ class AdminHomeDataTest {
             .put("satellites", JSONArray().put(JSONObject().put("name", "Living room").put("answering", false).put("state", "Not answering")))
         val s = cliveDevicesSummary(data, 0L)
         assertEquals("1 of 2 not answering", s.line1)
-        assertEquals(Tone.Amber, s.tone)
+        assertEquals(Tone.Red, s.tone)
         assertEquals("Data not available", cliveDevicesSummary(null, 0L).line1)
     }
 

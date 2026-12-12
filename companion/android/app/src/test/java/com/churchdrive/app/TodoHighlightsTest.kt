@@ -99,4 +99,19 @@ class TodoHighlightsTest {
         org.junit.Assert.assertEquals("15 min before", com.churchdrive.app.ui.leadLabel(15))
         org.junit.Assert.assertEquals("No reminder", com.churchdrive.app.ui.leadLabel(null))
     }
+
+    @org.junit.Test
+    fun eachKindOfTaskHasItsOwnColourAndTheSharedListIsNotPurple() {
+        fun h(list: String = "todo.mine", overdue: Boolean = false, auto: Boolean = false, shopping: Boolean = false, steps: Boolean = false) =
+            com.churchdrive.app.ui.Highlight("u", list, "t", overdue, auto, "cd:person", shopping, steps)
+        val t = com.churchdrive.app.ui.highlightTone(h())
+        assertEquals(com.churchdrive.app.ui.Tone.Tasks, t)
+        assertEquals(com.churchdrive.app.ui.Tone.TodoShared, com.churchdrive.app.ui.highlightTone(h(list = com.churchdrive.app.ui.SHARED_LIST)))
+        assertEquals(com.churchdrive.app.ui.Tone.Red, com.churchdrive.app.ui.highlightTone(h(overdue = true, list = com.churchdrive.app.ui.SHARED_LIST)))
+        assertEquals(com.churchdrive.app.ui.Tone.Calendar, com.churchdrive.app.ui.highlightTone(h(steps = true, auto = true)))
+        assertEquals(com.churchdrive.app.ui.Tone.Shopping, com.churchdrive.app.ui.highlightTone(h(shopping = true, auto = true)))
+        assertEquals(com.churchdrive.app.ui.Tone.TodoHouse, com.churchdrive.app.ui.highlightTone(h(auto = true)))
+        // The tint is strong enough to tell the lists apart.
+        assertTrue(com.churchdrive.app.ui.HIGHLIGHT_TINT >= 0.3f)
+    }
 }

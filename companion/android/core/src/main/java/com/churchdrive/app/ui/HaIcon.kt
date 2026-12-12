@@ -29,6 +29,7 @@ fun HaIcon(iconName: String?, fallback: ImageVector, tint: Color, size: Dp, modi
     if (CdIcon(icon, tint, size, modifier)) return
     val name = icon?.takeIf { it.startsWith("phu:") }?.removePrefix("phu:")
     val pack = IconPack.text
+    val chunkRevision = IconPack.revision
     val context = LocalContext.current
     // The whole Material Design set is read the first time an icon outside the small built-in set is wanted, in every app (the To-Do and
     // Admin apps used to draw the (i) for the flag, the people and the rest because only the phone app read it).
@@ -43,7 +44,7 @@ fun HaIcon(iconName: String?, fallback: ImageVector, tint: Color, size: Dp, modi
     val olName = icon?.takeIf { it.startsWith("ol:") }?.removePrefix("ol:")
     if (olName != null) LaunchedEffect(Unit) { OwnLogos.load(context) }
     val ol = olName?.let { OwnLogos.paths?.get(SimpleIcons.slugFor(it)) }
-    val found = remember(name, mdi, si, ol, pack) {
+    val found = remember(name, mdi, si, ol, pack, chunkRevision) {
         when {
             mdi != null -> 24f to mdi
             si != null -> 24f to si

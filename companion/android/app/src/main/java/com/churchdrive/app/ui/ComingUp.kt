@@ -168,25 +168,24 @@ fun ComingUpCard(isAdmin: Boolean, onOpenList: () -> Unit) {
     val tick by produceState(LocalDateTime.now()) { while (true) { delay(1_000); value = LocalDateTime.now() } }
     val rows = remember(items, version, changed, tick.minute, tick.hour) { comingRows(items.orEmpty(), ClockRinger.local(context), tick, isAdmin) }
     var picked by remember { mutableStateOf<String?>(null) }
-    val clive = toneColors(Tone.Gregg)
     val (shown, more) = comingShown(rows)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionHeaderRow("Coming up", "Set by Clive", clive.accent) { AssistantLogo(clive.accent, 22.dp) }
-        ToneCard(Tone.Gregg) { _, _ ->
+        CliveSectionHeaderRow("Coming up", "Set by Clive") { AssistantLogo(CliveThree.ink, 22.dp) }
+        CliveCard { ink ->
             if (rows.isEmpty()) {
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CircleShape).background(clive.accent.copy(alpha = 0.10f)).padding(horizontal = 18.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CircleShape).background(ink.copy(alpha = 0.09f)).padding(horizontal = 18.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    AssistantLogo(clive.accent, 22.dp)
-                    Text("Nothing set", style = MaterialTheme.typography.bodyMedium, color = clive.accent)
+                    AssistantLogo(ink.copy(alpha = 0.8f), 22.dp)
+                    Text("Nothing set", style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = 0.8f))
                 }
             }
             shown.forEachIndexed { n, row ->
-                ComingPill(row, solid = n == 0 && row.kind == "act", now = tick, onClick = if (row.mayAct) ({ picked = if (picked == row.key) null else row.key }) else null)
+                ComingPill(row, solid = false, now = tick, onClick = if (row.mayAct) ({ picked = if (picked == row.key) null else row.key }) else null)
                 if (picked == row.key && row.mayAct) RowActions(row, toneColors(row.tone)) { picked = null; changed++ }
             }
-            if (more > 0) MorePill("+$more more", clive.accent, onOpenList)
+            if (more > 0) MorePill("+$more more", ink, onOpenList)
         }
     }
 }
@@ -229,17 +228,19 @@ fun ClockListPage(isAdmin: Boolean) {
 @Composable
 fun ComingPill(row: ComingRow, solid: Boolean, now: LocalDateTime, setOn: Boolean = false, onClick: (() -> Unit)? = null) {
     val colors = toneColors(row.tone)
-    val ground = if (solid) colors.accent else colors.accent.copy(alpha = 0.18f)
+    val ground = if (solid) colors.accent else colors.accent.copy(alpha = 0.22f)
     val ink = if (solid) colors.onAccent else colors.onContainer
+    // Each pill is in its own colour (a Clive action blue, a timer purple, an alarm green): the icon and the time take it, the words stay plain.
+    val mark = if (solid) ink else colors.accent
     val ends = row.endsAt
     Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CircleShape).background(ground).let { if (onClick != null) it.clickable(onClick = onClick) else it }) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            HaIcon(row.icon, CdVectors.Info, ink, 24.dp)
+            HaIcon(row.icon, CdVectors.Info, mark, 24.dp)
             Column(Modifier.weight(1f)) {
                 Text(row.title, style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (setOn && row.where.isNotBlank()) Text("Set on ${row.where}", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f), maxLines = 1)
             }
-            Text(if (ends != null) timeLeft(ends, now) + " left" else row.time, color = ink, maxLines = 1, style = MaterialTheme.typography.titleSmall)
+            Text(if (ends != null) timeLeft(ends, now) + " left" else row.time, color = mark, maxLines = 1, style = MaterialTheme.typography.titleSmall)
         }
         if (ends != null && row.durationSec > 0) {
             val left = java.time.Duration.between(now, ends).seconds.coerceAtLeast(0)

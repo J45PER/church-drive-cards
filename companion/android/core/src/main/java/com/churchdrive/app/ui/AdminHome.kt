@@ -85,7 +85,7 @@ fun AdminHome(
             HomeCard("clive", "Clive's devices", cliveDevicesSummary(clive.data, now), ring = false)
         }
         SectionPanel("System", icon = CdVectors.Cog, tone = Tone.Grey) {
-            HomeCard("health", "Device health", healthSummary(health), ring = true, onTap = openHealth)
+            HomeCard("health", "Device health", healthSummary(health) { deviceIcon(it, entities, registry) }, ring = true, onTap = openHealth)
             HomeCard("system", "Updates and backups", systemSummary(entities, now), ring = false, onTap = openDevices)
         }
     }
@@ -94,7 +94,9 @@ fun AdminHome(
 /** One card of the Home page. [ring] draws the status ring with the headline beside it; otherwise the headline is one line under the title. */
 @Composable
 private fun HomeCard(key: String, title: String, s: HomeSummary, ring: Boolean, foldable: Boolean = true, onTap: (() -> Unit)? = null) {
-    val colours = toneColors(s.tone)
+    // Device health and Updates and backups are the neutral card and say how things are with the colour of their figures; Clive's devices wear his three colours.
+    val colours = if (s.clive) ToneColors(CliveThree.grounds[0], CliveThree.ink, CliveThree.accents[0], CliveThree.ink) else if (s.neutral) toneColors(Tone.Grey) else toneColors(s.tone)
+    val ringColour = s.ringSeverity?.let { HealthRamp.colour(it) } ?: colours.accent
     val fold = rememberFold("admin-home|$key", true)
     val open = !foldable || !fold.value
     // Open: the band over rows 2 and 3 (as the alarm card), or none for a plain card, then a row every three quarters of a cell and half a cell under the last.
@@ -102,17 +104,17 @@ private fun HomeCard(key: String, title: String, s: HomeSummary, ring: Boolean, 
     // A card with a page of its own and no heading that opens it has a View details row under its lines.
     val more = if (onTap != null) 0.75 else 0.0
     val rows = if (open) Math.ceil(((top + s.items.sumOf { it.height.toDouble() } + more + 0.5) * 2.0)).toFloat() / 2f else if (ring) 2.5f else 2f
-    GridCard(colours.container, colours.onContainer, rows, title, Modifier, fold = if (foldable) fold else null) {
+    GridCard(colours.container, colours.onContainer, rows, title, Modifier, fold = if (foldable) fold else null, wash = s.clive) {
         val ink = colours.onContainer
         if (ring) {
             if (open) {
-                Box(Modifier.atCentre(1.25f, 2f, 1.5f, 1.5f), contentAlignment = Alignment.Center) { StatusRing(colours.accent, 1.5f, cell, s.icon, 40) }
+                Box(Modifier.atCentre(1.25f, 2f, 1.5f, 1.5f), contentAlignment = Alignment.Center) { StatusRing(ringColour, 1.5f, cell, s.icon, 40, s.ringFraction) }
                 Column(Modifier.at(2.5f, 1f, 5f, 2f), verticalArrangement = Arrangement.Center) {
                     Text(s.line1, style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (s.line2.isNotBlank()) Text(s.line2, style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             } else {
-                Box(Modifier.atCentre(1f, 1.5f, 1f, 1f), contentAlignment = Alignment.Center) { StatusRing(colours.accent, 1f, cell, s.icon, 26) }
+                Box(Modifier.atCentre(1f, 1.5f, 1f, 1f), contentAlignment = Alignment.Center) { StatusRing(ringColour, 1f, cell, s.icon, 26, s.ringFraction) }
                 Column(Modifier.at(2f, 0.9f, 5.5f, 1.2f), verticalArrangement = Arrangement.Center) {
                     Text(s.line1, style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (s.line2.isNotBlank()) Text(s.line2, style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -129,6 +131,7 @@ private fun HomeCard(key: String, title: String, s: HomeSummary, ring: Boolean, 
             s.items.forEach { item ->
                 when (item) {
                     is HomeItem.Row -> HomeRow(item, colours, Modifier.at(0.5f, y, 7f, 0.75f))
+                    is HomeItem.Device -> DevicePill(item, colours, Modifier.at(0.5f, y, 7f, 0.65f))
                     is HomeItem.Head -> Row(Modifier.at(0.5f, y, 7f, 0.75f), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(item.name, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = ink.copy(alpha = 0.8f), maxLines = 1)
                         Text(item.value, style = MaterialTheme.typography.labelLarge, color = ink.copy(alpha = 0.8f), maxLines = 1)
@@ -154,29 +157,49 @@ private fun HomeCard(key: String, title: String, s: HomeSummary, ring: Boolean, 
     }
 }
 
-/** The way to a card's page, now that the whole card opens nothing: a small pill at the foot of the card. */
+/** The way to a card's page, now that the whole card opens nothing: a plain neutral button at the foot of the card, whatever the card's colour. */
 @Composable
 private fun ViewDetailsPill(colours: ToneColors, onClick: () -> Unit) {
     Row(
-        Modifier.clip(RoundedCornerShape(16.dp)).background(colours.accent.copy(alpha = 0.18f))
+        Modifier.clip(RoundedCornerShape(16.dp)).background(colours.onContainer.copy(alpha = 0.12f))
             .clickable(onClickLabel = "View details", onClick = onClick)
             .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("View details", style = MaterialTheme.typography.labelLarge, color = colours.accent)
-        Icon(CdVectors.ChevronRight, contentDescription = null, tint = colours.accent, modifier = Modifier.size(18.dp))
+        Text("View details", style = MaterialTheme.typography.labelLarge, color = colours.onContainer)
+        Icon(CdVectors.ChevronRight, contentDescription = null, tint = colours.onContainer, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** One of Clive's devices: a pill with its type's icon, its name and what it says at the right; neutral when fine, amber when out of date, red when not heard from. */
+@Composable
+private fun DevicePill(item: HomeItem.Device, colours: ToneColors, modifier: Modifier) {
+    val accent = when (item.level) {
+        HealthLevel.Ok -> null
+        HealthLevel.Warn -> toneColors(Tone.Amber).accent
+        HealthLevel.Bad -> toneColors(Tone.Red).accent
+    }
+    val ink = colours.onContainer
+    Row(
+        modifier.clip(CircleShape).background(accent?.copy(alpha = 0.22f) ?: ink.copy(alpha = 0.09f)).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        HaIcon(item.icon, CdVectors.Info, accent ?: ink.copy(alpha = 0.8f), 20.dp)
+        Text(item.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(item.value, style = MaterialTheme.typography.bodySmall, color = accent ?: ink.copy(alpha = 0.8f), maxLines = 1)
     }
 }
 
 /** A line on a card: icon, name, value. A warning or a fault takes its colour for the icon and the value. */
 @Composable
 private fun HomeRow(item: HomeItem.Row, colours: ToneColors, modifier: Modifier) {
-    val colour = when (item.level) {
+    // A row with a severity (Device health, Updates and backups) takes its colour from the green to red scale; the others by their level.
+    val colour = item.severity?.let { HealthRamp.colour(it) } ?: when (item.level) {
         HealthLevel.Ok -> colours.accent
         HealthLevel.Warn -> toneColors(Tone.Amber).accent
         HealthLevel.Bad -> toneColors(Tone.Red).accent
     }
-    val valueColour = if (item.level == HealthLevel.Ok) colours.onContainer.copy(alpha = 0.8f) else colour
+    val valueColour = if (item.severity != null) colour else if (item.level == HealthLevel.Ok) colours.onContainer.copy(alpha = 0.8f) else colour
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         HaIcon(item.icon, CdVectors.Info, colour, 20.dp)
         Text(item.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colours.onContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -187,13 +210,18 @@ private fun HomeRow(item: HomeItem.Row, colours: ToneColors, modifier: Modifier)
     }
 }
 
-/** The status ring a card's headline sits beside: a full ring in the card's strong colour with the card's icon in it. */
+/**
+ * The status ring a card's headline sits beside, with the card's icon in it. [fraction] is the part filled (Device health: the share of devices that are fine), with the
+ * rest a faint track of the same colour; null draws it full.
+ */
 @Composable
-private fun StatusRing(colour: Color, sizeCells: Float, cell: androidx.compose.ui.unit.Dp, icon: String, iconDp: Int) {
+private fun StatusRing(colour: Color, sizeCells: Float, cell: androidx.compose.ui.unit.Dp, icon: String, iconDp: Int, fraction: Float? = null) {
     Canvas(Modifier.size(cell * sizeCells)) {
         val stroke = 5.dp.toPx() * sizeCells / 1.5f
         val inset = stroke / 2
-        drawArc(colour, -90f, 360f, false, Offset(inset, inset), Size(size.width - stroke, size.height - stroke), style = Stroke(stroke, cap = StrokeCap.Round))
+        val box = Size(size.width - stroke, size.height - stroke)
+        if (fraction != null) drawArc(colour.copy(alpha = 0.22f), -90f, 360f, false, Offset(inset, inset), box, style = Stroke(stroke))
+        drawArc(colour, -90f, 360f * (fraction ?: 1f), false, Offset(inset, inset), box, style = Stroke(stroke, cap = StrokeCap.Round))
     }
     HaIcon(icon, CdVectors.Info, colour, iconDp.dp)
 }
@@ -220,17 +248,14 @@ private fun HomeTasks(entities: Map<String, EntityState>, openTodo: (String?, St
         },
         first,
     )
-    val teal = toneColors(Tone.Teal)
-    val indigo = toneColors(Tone.Shopping)
     val purple = toneColors(Tone.Tasks)
-    val red = toneColors(Tone.Red)
     val green = toneColors(Tone.Green)
-    val coral = toneColors(Tone.TodoHouse)
+    val neutral = toneColors(Tone.Grey)
     // (words, icon, colour, the task it opens in the To-Do app, if it is one)
-    val lines = jobs.map { h -> TaskLine(h.text, h.icon, if (h.overdue) red else if (h.steps) teal else if (h.shopping) indigo else if (h.auto) coral else purple, h) }
+    val lines = jobs.map { h -> TaskLine(h.text, h.icon, toneColors(highlightTone(h)), h) }
     val shown = lines.take(HIGHLIGHT_ROWS)
     val extra = lines.size - shown.size
-    EntityCard(purple.container, purple.onContainer) {
+    EntityCard(neutral.container, neutral.onContainer) {
         // The same fixed height as the other apps' to-do card: room for three rows, whatever is shown.
         Row(Modifier.fillMaxWidth().height(HIGHLIGHT_LIST_HEIGHT), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(HIGHLIGHT_GAP)) {
