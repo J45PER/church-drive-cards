@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 1.17.2
+
+- Hue Go lamps show their own icon in every list of lights; Clive's mark on Admin's Home is still; a card whose answer from the house failed asks again every half minute.
+
 ## 1.17.1
 - Device health page: each device is one short row (icon, name and area, the percent with a thin bar); an air purifier has the air purifier icon.
 

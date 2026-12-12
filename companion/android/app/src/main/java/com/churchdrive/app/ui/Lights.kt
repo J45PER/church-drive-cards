@@ -394,7 +394,7 @@ fun LightPill(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             HaIcon(
-                icon ?: (group ?: light)?.str("icon"), CdVectors.Bulb,
+                icon ?: (group ?: light)?.str("icon").let { own -> if (group == null && entityId.isNotBlank()) entityIcon(entityId, registry, own) else own }, CdVectors.Bulb,
                 tint = if (shownOn) tint else tone.onContainer.copy(alpha = 0.55f),
                 size = 26.dp,
             )

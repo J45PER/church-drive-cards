@@ -3294,7 +3294,11 @@ async def ws_clive_devices(hass: HomeAssistant, connection: websocket_api.Active
         pass
     manager = get_panels(hass)
     panels = [shape_panel(row) for row in manager.listing()] if manager is not None else []
-    newest_tracks = ((await async_tracks(hass)).get("tracks") or {})
+    # The newest app version is a nicety: never hold the answer for it (a slow GitHub read) or fail it.
+    try:
+        newest_tracks = ((await asyncio.wait_for(async_tracks(hass), 3)).get("tracks") or {})
+    except Exception:  # noqa: BLE001
+        newest_tracks = {}
     latest = (newest_tracks.get("clive") or newest_tracks.get("apps") or {}).get("latest")
     connection.send_result(msg["id"], {"phones": phones, "satellites": sorted(satellites, key=lambda s: (not s["answering"], s["name"])), "panels": panels, "latest": latest, "wake_word": wake_word})
 

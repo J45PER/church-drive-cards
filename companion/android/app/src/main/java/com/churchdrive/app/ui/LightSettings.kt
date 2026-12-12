@@ -202,7 +202,7 @@ private fun PowerBar(light: EntityState, on: Boolean, tint: Color, status: Strin
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            HaIcon(light.str("icon"), CdVectors.Bulb, tint, 28.dp)
+            HaIcon(entityIcon(light.entityId, LocalRegistry.current, light.str("icon")), CdVectors.Bulb, tint, 28.dp)
             Text(status, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 2)
         }
         PowerSquircle(on, tint, enabled = light.available, label = if (on) "Turn off" else "Turn on", size = Ui.TallTileHeight) {
@@ -500,7 +500,7 @@ private fun MemberRow(light: EntityState, call: CallService, tone: ToneColors, s
             .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        HaIcon(light.str("icon"), CdVectors.Bulb, tint, 26.dp)
+        HaIcon(entityIcon(light.entityId, LocalRegistry.current, light.str("icon")), CdVectors.Bulb, tint, 26.dp)
         Column(Modifier.weight(1f)) {
             Text(light.friendlyName, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
             Text(
