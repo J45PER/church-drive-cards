@@ -25,6 +25,8 @@ data class ShoppingItem(
     val label: String = "",
     /** The snapped photo this item came from (Snap to Shop), when it was added from a product photo: scanning its barcode links the photo to it. */
     val photo: String = "",
+    /** When this was bought in place of something that was not available: what that was. */
+    val instead: String = "",
 ) {
     /** The words under the name for [label], or "" for an ordinary item. */
     val labelText: String get() = when (label) { "frequent" -> "Frequently purchased"; "last" -> "From last shop"; "missed" -> "Not available last time"; else -> "" }
@@ -102,6 +104,9 @@ data class ShoppingOffer(val name: String, val date: String, val time: String, v
 /** Someone in a shop right now, and how many items are left on the main list. */
 data class ShoppingNow(val person: String, val place: String, val left: Int)
 
+/** A remembered substitute: [text] was bought when [original] was not available. */
+data class ShoppingSwap(val original: String, val text: String, val qty: Int = 1)
+
 /** Everything `church_drive/shopping` returns. [mine] is the signed-in person's first name, [missed] what wasn't available last time. */
 data class ShoppingState(
     val lists: List<ShoppingList>,
@@ -120,6 +125,8 @@ data class ShoppingState(
     val offer: ShoppingOffer? = null,
     /** What the last finished shop bought, kept until the next shop is finished; null when there is none. */
     val lastShop: LastShop? = null,
+    /** What was bought instead last time, for items now in [missed]: one tap puts it on the list. */
+    val swaps: List<ShoppingSwap> = emptyList(),
 ) {
     val main: ShoppingList? get() = lists.firstOrNull { it.main }
     /** The named trips (every shopping list but the main one), soonest first. */
@@ -138,7 +145,7 @@ fun parseShoppingList(o: JSONObject): ShoppingList = ShoppingList(
     places = o.optJSONArray("places").objects().mapNotNull { parsePlace(it) },
     done = o.optBoolean("done"),
     items = o.optJSONArray("items").objects().map {
-        ShoppingItem(it.optString("id"), it.optString("text"), it.optString("status", "open"), it.optInt("qty", 1).coerceAtLeast(1), it.optString("note"), it.optString("cat"), it.optInt("pack", 1).coerceAtLeast(1), it.optInt("got", 0).coerceAtLeast(0), it.optInt("orig", 0).coerceAtLeast(0), it.optString("twin_of"), it.optString("psize"), it.optString("label"), it.optString("photo"))
+        ShoppingItem(it.optString("id"), it.optString("text"), it.optString("status", "open"), it.optInt("qty", 1).coerceAtLeast(1), it.optString("note"), it.optString("cat"), it.optInt("pack", 1).coerceAtLeast(1), it.optInt("got", 0).coerceAtLeast(0), it.optInt("orig", 0).coerceAtLeast(0), it.optString("twin_of"), it.optString("psize"), it.optString("label"), it.optString("photo"), it.optString("instead"))
     },
     kind = when (o.optString("kind")) { "steps" -> "steps"; "project" -> "project"; else -> "shopping" },
     main = o.optBoolean("main"),
@@ -155,6 +162,7 @@ fun parseShopping(result: Any?): ShoppingState? {
         missed = o.optJSONArray("missed").objects().map { it.optString("text") }.filter { it.isNotEmpty() },
         missedQty = o.optJSONArray("missed").objects().filter { it.optInt("qty", 1) > 1 }.associate { it.optString("text") to it.optInt("qty", 1) },
         people = o.optJSONArray("people").strings(),
+        swaps = o.optJSONArray("swaps").objects().map { ShoppingSwap(it.optString("original"), it.optString("text"), it.optInt("qty", 1).coerceAtLeast(1)) }.filter { it.original.isNotEmpty() && it.text.isNotEmpty() },
         categories = o.optJSONArray("categories").strings(),
         aisles = o.optJSONArray("aisles").strings(),
         remembered = o.optJSONArray("remembered").objects().map { RememberedAisle(it.optString("key"), it.optString("text"), it.optString("cat")) }.filter { it.key.isNotEmpty() },

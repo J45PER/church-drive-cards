@@ -464,6 +464,48 @@ def with_frequent(items: list[dict[str, Any]], due: list[dict[str, Any]], new_id
     return out, added
 
 
+def add_substitute(items: list[dict[str, Any]], text: Any, qty: Any, instead: Any, new_id: Any, ean: Any = None, names: list[str] | None = None, memory: dict[str, Any] | None = None, now: str = "") -> list[dict[str, Any]]:
+    """[items] with what was bought instead of something that was not available: in the trolley (bought) with `instead` saying what it replaced.
+    One already in the trolley gains the quantity."""
+    clean = clean_item(" ".join(str(text or "").split()))
+    if not clean:
+        raise ValueError("A substitute needs some words")
+    n = max(1, min(int(qty or 1), 99))
+    out = [dict(i) for i in items]
+    same = next((i for i in out if norm(i["text"]) == norm(clean) and i["status"] == BOUGHT), None)
+    if same is not None:
+        same["qty"] = min(99, int(same.get("qty") or 1) + n)
+        same["instead"] = str(instead)[:80]
+        return out
+    out, _ = add_items(out, [{"text": clean, "literal": True, "qty": n, **({"ean": str(ean)} if ean else {})}], new_id, SHOPPING, names, memory)
+    new = next(i for i in out if norm(i["text"]) == norm(clean))
+    new.update({"status": BOUGHT, "bought_at": now, "qty": n, "instead": str(instead)[:80]})
+    return out
+
+
+def remember_swap(swaps: dict[str, Any], original: Any, text: Any, ean: Any, today: str, limit: int = 60) -> dict[str, Any]:
+    """Clive remembers what was bought instead of an item that was not available (only ever offered, never swapped by himself)."""
+    key = norm(original)
+    sub = clean_item(" ".join(str(text or "").split()))
+    if not key or not sub or norm(sub) == key:
+        return dict(swaps)
+    out = {k: v for k, v in swaps.items() if k != key}
+    out[key] = {"original": clean_item(original)[:80], "text": sub, **({"ean": str(ean)[:14]} if ean else {}), "date": today}
+    for old in sorted(out, key=lambda k: out[k].get("date", ""))[: max(0, len(out) - limit)]:
+        del out[old]
+    return out
+
+
+def swap_offers(swaps: dict[str, Any], missed: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The remembered swaps for items that are in Not available last time: [{"original", "text", "qty"}]."""
+    out = []
+    for m in missed:
+        hit = swaps.get(norm(m["text"]))
+        if hit:
+            out.append({"original": m["text"], "text": hit["text"], "qty": int(m.get("qty") or 1), **({"ean": hit["ean"]} if hit.get("ean") else {})})
+    return out
+
+
 def drop_missed(missed: list[dict[str, Any]], texts: list[str]) -> list[dict[str, Any]]:
     """Forget items that are on a list again (or were bought)."""
     gone = {norm(t) for t in texts}

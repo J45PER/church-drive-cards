@@ -782,7 +782,10 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
     fun startItemScan(list: ShoppingList, item: ShoppingItem) { itemScan = ItemScan.Scanning(list.id, item) }
 
     /** The camera closed. A scan that was still waiting for a barcode is dropped. */
-    fun itemScanClosed() { if (itemScan is ItemScan.Scanning) itemScan = null }
+    fun itemScanClosed() {
+        if (itemScan is ItemScan.Scanning) itemScan = null
+        substituteAsk?.let { if (it.scanning) substituteAsk = it.copy(scanning = false) }
+    }
 
     fun itemScanAgain() { itemScan?.let { itemScan = ItemScan.Scanning(it.listId, it.item) } }
 
@@ -790,6 +793,18 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
 
     /** A barcode was read: ask the house what it is (nothing is changed yet). */
     fun itemScanCode(code: String) {
+        val sub = substituteAsk
+        if (sub != null && sub.scanning) {
+            viewModelScope.launch {
+                val r = api.ask("church_drive/snap/lookup", JSONObject().put("code", code)) as? JSONObject
+                val found = r?.takeIf { it.optString("status") == "found" }
+                substituteAsk = substituteAsk?.copy(
+                    scanning = false, text = found?.optString("name") ?: sub.text, ean = found?.optString("ean") ?: sub.ean,
+                    message = if (found == null) "Clive doesn't know that barcode. Type what you bought." else "",
+                )
+            }
+            return
+        }
         val cur = itemScan ?: return
         itemScan = ItemScan.Looking(cur.listId, cur.item)
         viewModelScope.launch {
@@ -922,6 +937,36 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
         val main = st.main ?: return
         if (st.missed.isEmpty()) return
         sendList("church_drive/shopping/add", JSONObject().put("list", main.id).put("items", JSONArray(st.missed.map { JSONObject().put("text", it).put("label", "missed") })))
+    }
+
+    /** Puts the substitute Clive remembers on the list in place of a missed item. */
+    fun useSubstitute(swap: com.churchdrive.app.ui.ShoppingSwap) {
+        val main = shopping?.main ?: return
+        sendList("church_drive/shopping/use_substitute", JSONObject().put("list", main.id).put("original", swap.original))
+    }
+
+    // ---- Substitute purchased: asked only after an item is marked Not available (see SubstituteSheet) ----
+
+    /** The question after Not available, or null. [text] and [ean] fill in when a barcode is scanned or the name is typed. */
+    var substituteAsk by mutableStateOf<SubstituteAsk?>(null)
+        private set
+
+    /** Marks an item not available in shopping mode, then asks if something else was bought instead. */
+    fun markUnavailable(list: ShoppingList, item: ShoppingItem) {
+        setShoppingItem(list, item, "unavailable")
+        substituteAsk = SubstituteAsk(list.id, item.text, item.qty.coerceAtLeast(1))
+    }
+
+    fun substituteEdit(ask: SubstituteAsk) { substituteAsk = ask }
+
+    fun substituteDismiss() { substituteAsk = null }
+
+    /** Records what was bought instead: it goes in the trolley and Clive remembers the swap. */
+    fun substituteConfirm() {
+        val ask = substituteAsk ?: return
+        substituteAsk = null
+        if (ask.text.isBlank()) return
+        sendList("church_drive/shopping/substitute", JSONObject().put("list", ask.listId).put("original", ask.original).put("text", ask.text.trim()).put("qty", ask.qty).apply { if (ask.ean.isNotEmpty()) put("ean", ask.ean) })
     }
 
     /** Puts an item of the Last shop back on the main list, marked From last shop. */

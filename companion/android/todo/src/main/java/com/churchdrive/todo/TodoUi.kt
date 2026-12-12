@@ -229,7 +229,8 @@ fun TodoApp(vm: TodoModel) {
     if (assistantOpen) AssistantSheet(vm) { assistantOpen = false }
     SnapResults(vm)
     ItemScanSheet(vm)
-    if (vm.itemScan is ItemScan.Scanning) SnapScreen(vm, scanOnly = true) { vm.itemScanClosed() }
+    SubstituteSheet(vm)
+    if (vm.itemScan is ItemScan.Scanning || vm.substituteAsk?.scanning == true) SnapScreen(vm, scanOnly = true) { vm.itemScanClosed() }
     if (snapOpen || vm.snapAskPhotoFor != null) SnapScreen(vm, vm.snapAskPhotoFor) { snapOpen = false; vm.snapPhotoClosed() }
     if (vm.shopMode) ShoppingModeScreen(vm)
     if (vm.binsOpen) BinsPage(vm)

@@ -206,7 +206,7 @@ private fun OpenRow(vm: TodoModel, main: ShoppingList, item: ShoppingItem, tone:
             if (item.note.isNotBlank()) Text(item.note, style = MaterialTheme.typography.bodySmall, color = tone.onContainer.copy(alpha = 0.72f))
         }
         if (item.qty > 1 && item.got in 1 until item.qty) RowButton("cd:check", "Confirm", true, tone) { vm.confirmPartial(main, item) }
-        else RowButton("cd:close", "Not available", false, tone) { if (item.got > 0) vm.confirmPartial(main, item) else vm.setShoppingItem(main, item, "unavailable") }
+        else RowButton("cd:close", "Not available", false, tone) { if (item.got > 0) vm.confirmPartial(main, item) else vm.markUnavailable(main, item) }
     }
 }
 
@@ -214,10 +214,13 @@ private fun OpenRow(vm: TodoModel, main: ShoppingList, item: ShoppingItem, tone:
 private fun TrolleyRow(vm: TodoModel, main: ShoppingList, item: ShoppingItem, tone: ToneColors) {
     RowShell(tone) {
         Checkbox(checked = true, onCheckedChange = { vm.setShoppingItem(main, item, "open") }, colors = checks(tone))
-        Text(
-            item.text, style = MaterialTheme.typography.bodyLarge, color = tone.onContainer.copy(alpha = 0.7f),
-            textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough, modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-        )
+        Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+            Text(
+                item.text, style = MaterialTheme.typography.bodyLarge, color = tone.onContainer.copy(alpha = 0.7f),
+                textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough,
+            )
+            if (item.instead.isNotBlank()) Text("Instead of ${item.instead}", style = MaterialTheme.typography.bodySmall, color = tone.accent)
+        }
         if (item.qty > 1) Text("${item.qty}×", style = MaterialTheme.typography.labelMedium, color = tone.accent, modifier = Modifier.padding(end = 6.dp))
         RowButton("cd:cart-outline", "Remove", false, tone) { vm.setShoppingItem(main, item, "open") }
     }

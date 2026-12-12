@@ -55,6 +55,7 @@ class Shopping:
         self._missed: list[dict[str, Any]] = []
         self._history: dict[str, Any] = {}  # what has been bought, and on which days (sl.record_bought)
         self._dismissed: dict[str, str] = {}  # suggestions turned down, until a date
+        self._swaps: dict[str, Any] = {}  # what was bought instead of something not available (sl.remember_swap)
         self._now: dict[str, Any] = {}  # who is in a shop at the moment: {person, place, since}
         self._habits: list[dict[str, Any]] = []  # when and where the house shops (sl.record_shop)
         self._offer_dismissed = ""  # the date of the shop whose offer was turned down
@@ -75,6 +76,7 @@ class Shopping:
         self._missed = list(data.get("missed", []))
         self._history = dict(data.get("history", {}))
         self._dismissed = dict(data.get("dismissed", {}))
+        self._swaps = dict(data.get("swaps", {}))
         self._habits = list(data.get("habits", []))
         self._offer_dismissed = data.get("offer_dismissed", "")
         self._offer_told = data.get("offer_told", "")
@@ -118,7 +120,7 @@ class Shopping:
         await self._store.async_save(
             {"lists": self._lists, "missed": self._missed, "history": self._history, "dismissed": self._dismissed,
              "habits": self._habits, "offer_dismissed": self._offer_dismissed, "offer_told": self._offer_told, "reminded": self._reminded, "added_at": self._added_at,
-             "aisles": self._aisles, "aisle_memory": self._aisle_memory, "last_shop": self._last_shop}
+             "aisles": self._aisles, "aisle_memory": self._aisle_memory, "last_shop": self._last_shop, "swaps": self._swaps}
         )
 
     def _changed(self, context: Context | None = None) -> None:
@@ -421,6 +423,33 @@ class Shopping:
             new["status"] = sl.BOUGHT
             new["bought_at"] = dt_util.utcnow().isoformat()
             self._history = sl.record_bought(self._history, new["text"], new.get("cat") or sl.guess_category(new["text"], self.aisle_names(), self._aisle_memory, new.get("ean")), dt_util.now().date().isoformat())
+        await self._async_after(lst, context)
+        return self._public(lst)
+
+    def swap_offers(self) -> list[dict[str, Any]]:
+        """What was bought instead last time, for the items now in Not available last time."""
+        return sl.swap_offers(self._swaps, self._missed)
+
+    async def async_substitute(self, list_id: str, original: str, text: str, qty: Any = 1, ean: Any = None, context: Context | None = None) -> dict[str, Any]:
+        """Something was not available and something else was bought instead: it goes in the trolley saying what it replaced, and Clive remembers the swap.
+        The original stays in Not available last time."""
+        lst = self._find(list_id)
+        today = dt_util.now().date().isoformat()
+        lst["items"] = sl.add_substitute(lst["items"], text, qty, sl.clean_item(original), lambda: uuid.uuid4().hex[:8], ean, self.aisle_names(), self._aisle_memory, dt_util.utcnow().isoformat())
+        new = next(i for i in lst["items"] if sl.norm(i["text"]) == sl.norm(sl.clean_item(text)))
+        self._history = sl.record_bought(self._history, new["text"], new.get("cat") or sl.guess_category(new["text"], self.aisle_names(), self._aisle_memory, new.get("ean")), today)
+        self._swaps = sl.remember_swap(self._swaps, original, new["text"], new.get("ean"), today)
+        await self._async_after(lst, context)
+        return self._public(lst)
+
+    async def async_use_substitute(self, list_id: str, original: str, context: Context | None = None) -> dict[str, Any]:
+        """Next trip: the remembered substitute goes on the list in place of the missed original (one tap; Clive never does this by himself)."""
+        lst = self._find(list_id)
+        offer = next((o for o in self.swap_offers() if sl.norm(o["original"]) == sl.norm(original)), None)
+        if offer is None:
+            raise KeyError(original)
+        self._missed = sl.drop_missed(self._missed, [offer["original"]])
+        lst["items"], _ = sl.add_items(lst["items"], [{"text": offer["text"], "literal": True, "qty": offer["qty"], **({"ean": offer["ean"]} if offer.get("ean") else {})}], lambda: uuid.uuid4().hex[:8], sl.kind_of(lst), self.aisle_names(), self._aisle_memory)
         await self._async_after(lst, context)
         return self._public(lst)
 

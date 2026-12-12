@@ -111,6 +111,8 @@ from .const import (
     WS_SHOPPING_FORGET_AISLE,
     WS_SHOPPING_FINISH,
     WS_SHOPPING_FOUND,
+    WS_SHOPPING_SUBSTITUTE,
+    WS_SHOPPING_USE_SUBSTITUTE,
     WS_SHOPPING_SPLIT,
     WS_SHOPPING_DISMISS,
     WS_SHOPPING_NOW,
@@ -1573,7 +1575,7 @@ def ws_shopping(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
     connection.send_result(
         msg["id"],
         {
-            "lists": shopping.lists(), "mine": _person_of(hass, connection), "missed": shopping.missed(),
+            "lists": shopping.lists(), "mine": _person_of(hass, connection), "missed": shopping.missed(), "swaps": shopping.swap_offers(),
             "zones": shopping.zones(), "people": shopping.firsts(),
             # The aisles items are sorted into (in shop order), what Clive suggests adding, and who is in a shop now.
             "categories": shopping.aisle_names(), "aisles": shopping.aisles(), "remembered": shopping.remembered(), "suggestions": shopping.suggestions(), "now": shopping.shopping_now(), "offer": shopping.offer(), "last_shop": shopping.last_shop(),
@@ -1679,6 +1681,27 @@ async def ws_shopping_split(hass, shopping, connection, msg):
 async def ws_shopping_found(hass, shopping, connection, msg):
     """The missing part of an item was found: it goes in the trolley."""
     return {"list": await shopping.async_found(msg["list"], msg["text"], connection.context(msg))}
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_SHOPPING_SUBSTITUTE, vol.Required("list"): cv.string, vol.Required("original"): cv.string, vol.Required("text"): cv.string,
+        vol.Optional("qty", default=1): vol.Coerce(int), vol.Optional("ean"): cv.string,
+    }
+)
+@websocket_api.async_response
+@_shopping_ws
+async def ws_shopping_substitute(hass, shopping, connection, msg):
+    """Something was not available and something else was bought instead: it goes in the trolley and Clive remembers the swap."""
+    return {"list": await shopping.async_substitute(msg["list"], msg["original"], msg["text"], msg["qty"], msg.get("ean"), connection.context(msg))}
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_SHOPPING_USE_SUBSTITUTE, vol.Required("list"): cv.string, vol.Required("original"): cv.string})
+@websocket_api.async_response
+@_shopping_ws
+async def ws_shopping_use_substitute(hass, shopping, connection, msg):
+    """Put the remembered substitute on the list in place of a missed item (one tap)."""
+    return {"list": await shopping.async_use_substitute(msg["list"], msg["original"], connection.context(msg))}
 
 
 @websocket_api.websocket_command(
@@ -3282,7 +3305,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_tasks_recheck, ws_tasks_confirm_off, ws_house_check, ws_house_check_run, ws_library, ws_saved_colours, ws_saved_colours_set, ws_light_scenes, ws_light_scenes_set, ws_approvals, ws_approvals_gate, ws_approvals_request, ws_approvals_answer, ws_approvals_cancel, ws_approvals_set, ws_layout, ws_layout_set, ws_hybrids, ws_hybrid_save, ws_hybrid_delete, ws_light_role_set, ws_presence, ws_subscribe, ws_lux_history, ws_airer, ws_airer_start, ws_airer_stop, ws_airer_duration, ws_airer_answer, ws_airer_set, ws_airer_dismiss, ws_airer_reset, ws_icons, ws_icon_set, ws_watch, ws_watch_set, ws_colours, ws_colours_set, ws_manager_whoami, ws_manager_propose, ws_manager_proposals, ws_manager_resolve, ws_manager_versions, ws_manager_design, ws_manager_groups_set, ws_scene_save, ws_scene_look, ws_scene_delete, ws_scene_preview, ws_people, ws_people_assign, ws_people_icon, ws_people_mine, ws_notices_missed, ws_people_phone,
             ws_people_places, ws_people_cars, ws_people_access, ws_people_tracking, ws_people_main_phone, ws_people_settings, ws_camera_events, ws_camera_settings, ws_camera_links, ws_camera_link_set, ws_camera_alert_set, ws_maps, ws_maps_search, ws_assist_info,
             ws_inbox, ws_inbox_submit, ws_inbox_confirm, ws_inbox_dismiss, ws_reminders, ws_reminder_set, ws_task_alerts, ws_task_alert_set,
-            ws_shopping_split, ws_shopping_found, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_aisles, ws_shopping_forget_aisle, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
+            ws_shopping_split, ws_shopping_found, ws_shopping_substitute, ws_shopping_use_substitute, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_aisles, ws_shopping_forget_aisle, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_lookup, ws_snap_apply, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
             ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design, ws_satellite_add, ws_satellite_room, ws_satellite_place,

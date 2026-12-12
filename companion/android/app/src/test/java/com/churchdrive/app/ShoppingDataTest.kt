@@ -216,4 +216,18 @@ class ShoppingDataTest {
         assertEquals("snap-20261212100000-ab12cd34.jpg", s.main!!.items[0].photo)
         assertEquals("", s.main!!.items[1].photo)
     }
+
+    @Test
+    fun readsWhatWasBoughtInsteadAndTheRememberedSwaps() {
+        val s = parseShopping(JSONObject(
+            """{"mine":"Jamie","missed":[{"text":"Yoghurt Treats 5","qty":2}],"people":["Jamie"],"categories":["Dairy"],"suggestions":[],
+            "swaps":[{"original":"Yoghurt Treats 5","text":"Ehrmann Light 4 pack","qty":2},{"original":"","text":"x"}],
+            "lists":[{"id":"aaaaaa111111","name":"Shopping","main":true,"people":["Jamie"],"date":"","places":[],"done":false,
+              "items":[{"id":"i1","text":"Ehrmann Light 4 pack","status":"bought","qty":2,"instead":"Yoghurt Treats 5"},{"id":"i2","text":"Milk","status":"open"}]}]}""",
+        ))!!
+        assertEquals("Yoghurt Treats 5", s.main!!.items[0].instead)
+        assertEquals("", s.main!!.items[1].instead)
+        assertEquals(listOf("Ehrmann Light 4 pack"), s.swaps.map { it.text })
+        assertEquals(2, s.swaps.single().qty)
+    }
 }

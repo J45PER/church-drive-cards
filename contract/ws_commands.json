@@ -920,6 +920,17 @@
    "list"
   ]
  },
+ "church_drive/shopping/substitute": {
+  "optional": [
+   "ean",
+   "qty"
+  ],
+  "required": [
+   "list",
+   "original",
+   "text"
+  ]
+ },
  "church_drive/shopping/update": {
   "optional": [
    "date",
@@ -931,6 +942,13 @@
   ],
   "required": [
    "list"
+  ]
+ },
+ "church_drive/shopping/use_substitute": {
+  "optional": [],
+  "required": [
+   "list",
+   "original"
   ]
  },
  "church_drive/snap/add": {
