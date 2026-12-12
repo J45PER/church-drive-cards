@@ -28,6 +28,7 @@ from .const import CONF_ASSISTANT_NAME, DEFAULT_ASSISTANT_NAME, DOMAIN, SIGNAL_H
 from .colours import SIGNAL_COLOURS
 from .proposals import SIGNAL_PROPOSALS
 from .people import SIGNAL_PEOPLE
+from .update_plan import SIGNAL_UPDATE_PLAN
 from .panels import SIGNAL_PANEL_ADDED, PanelManager, get_manager, panel_signal
 
 
@@ -43,6 +44,8 @@ async def async_setup_entry(
         entities.append(ColoursSensor(hass))
     if hass.data[DOMAIN].get("proposals") is not None:
         entities.append(ProposalsSensor(hass))
+    if hass.data[DOMAIN].get("update_plan") is not None:
+        entities.append(UpdatePlanSensor(hass))
     async_add_entities(entities)
     _add_panel_codes(hass, entry, async_add_entities)
 
@@ -160,6 +163,31 @@ class ProposalsSensor(SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return {"pending": self._hass.data[DOMAIN]["proposals"].pending}
+
+
+class UpdatePlanSensor(SensorEntity):
+    """"planned" while a Home Assistant update has been announced (with its `version` and `until`), otherwise "none". The apps read it to say
+    "Home Assistant updating" instead of "No connection" while the house restarts."""
+
+    _attr_should_poll = False
+    _attr_icon = "mdi:update"
+    _attr_name = "Church Drive update"
+    _attr_unique_id = f"{DOMAIN}_update"
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self._hass = hass
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL_UPDATE_PLAN, self.async_write_ha_state))
+
+    @property
+    def native_value(self) -> str:
+        return "planned" if self._hass.data[DOMAIN]["update_plan"].plan else "none"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        plan = self._hass.data[DOMAIN]["update_plan"].plan or {}
+        return {"version": plan.get("version", ""), "until": plan.get("until")}
 
 
 class DeviceHealthSensor(SensorEntity):

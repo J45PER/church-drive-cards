@@ -110,6 +110,8 @@ fun SidebarAboutPage(
             PanelRow(CdVectors.Info, "App version", version, leading = { CdIcon("cd:device-phone", rowIcon, 24.dp) })
             PanelRow(CdVectors.Info, "Clive version", houseValue("integration"), leading = { CdIcon("cd:home", rowIcon, 24.dp) })
             PanelRow(CdVectors.Info, "Home Assistant OS version", houseValue("os"), leading = { CdIcon("si:homeassistant", rowIcon, 24.dp) })
+            PanelRow(CdVectors.Info, "Home Assistant Core version", houseValue("core"), leading = { CdIcon("si:homeassistant", rowIcon, 24.dp) })
+            PanelRow(CdVectors.Info, "Supervisor version", houseValue("supervisor"), leading = { CdIcon("si:homeassistant", rowIcon, 24.dp) })
         }
         PanelCard {
             if (onCheckUpdate != null) {

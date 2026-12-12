@@ -189,6 +189,8 @@ class MainActivity : ComponentActivity() {
                         val refreshing by vm.refreshing.collectAsStateWithLifecycle()
                         val restarting by vm.restarting.collectAsStateWithLifecycle()
                         val integrationLoading by vm.integrationLoading.collectAsStateWithLifecycle()
+                        val updatePlanned by vm.updatePlanned.collectAsStateWithLifecycle()
+                        val updateDropped by vm.updateDropped.collectAsStateWithLifecycle()
                         val updateAvailable by vm.updateAvailable.collectAsStateWithLifecycle()
                         val notifyOn by vm.notifyOn.collectAsStateWithLifecycle()
                         val locationOn by vm.locationOn.collectAsStateWithLifecycle()
@@ -257,6 +259,8 @@ class MainActivity : ComponentActivity() {
                                     refreshing = refreshing,
                                     restarting = restarting,
                                     integrationLoading = integrationLoading,
+                                    updatePlanned = updatePlanned,
+                                    updateDropped = updateDropped,
                                     onRefresh = vm::refresh,
                                     updateAvailable = updateAvailable,
                                     account = account,

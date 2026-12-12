@@ -48,6 +48,8 @@ class HaClient(private val scope: CoroutineScope) {
     @Volatile var lastRefreshChanged = false
         private set
     private val _restarting = MutableStateFlow(false)
+    private val _updatePlanned = MutableStateFlow(false)
+    private val _updateDropped = MutableStateFlow(false)
     private val _integrationLoading = MutableStateFlow(false)
     private val pendingTypes = java.util.concurrent.ConcurrentHashMap<Int, String>()
 
@@ -58,9 +60,59 @@ class HaClient(private val scope: CoroutineScope) {
     val restarting: StateFlow<Boolean> = _restarting
 
     /** Everything the status pill is drawn from, in one value. */
-    val link: StateFlow<LinkStatus> = kotlinx.coroutines.flow.combine(_connection, _statesLoaded, _refreshing, _restarting, _integrationLoading) { c, s, r, x, l ->
-        LinkStatus(c, s, r, x, l)
+    val link: StateFlow<LinkStatus> = kotlinx.coroutines.flow.combine(
+        listOf(_connection, _statesLoaded, _refreshing, _restarting, _integrationLoading, _updatePlanned, _updateDropped),
+    ) { v ->
+        LinkStatus(v[0] as ConnectionState, v[1] as Boolean, v[2] as Boolean, v[3] as Boolean, v[4] as Boolean, v[5] as Boolean, v[6] as Boolean)
     }.stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, LinkStatus())
+
+    /** An update was announced and has not settled yet (see [LinkStatus.updatePlanned]); it is remembered while the line is down. */
+    val updatePlanned: StateFlow<Boolean> = _updatePlanned
+
+    /** The line dropped after the update was announced (see [LinkStatus.updateDropped]). */
+    val updateDropped: StateFlow<Boolean> = _updateDropped
+
+    private var plannedUntilMs = 0L
+    private var settledUntilMs = -1L
+    private var settleJob: Job? = null
+
+    init {
+        // The announced update: read from the house's own sensor while it is up, remembered when the line drops.
+        scope.launch { _entities.collect { notePlan(it[UPDATE_ENTITY]) } }
+        scope.launch { _connection.collect { if (it != ConnectionState.Connected && _updatePlanned.value) _updateDropped.value = true } }
+    }
+
+    private fun notePlan(e: EntityState?) {
+        if (e == null) return
+        val until = (e.attributes.optDouble("until", 0.0) * 1000).toLong()
+        if (e.state == "planned") {
+            // One that has already settled is not announced again while the house is still clearing it.
+            if (until == settledUntilMs || (until in 1..System.currentTimeMillis())) return
+            if (!_updatePlanned.value) { _updatePlanned.value = true; _updateDropped.value = false }
+            plannedUntilMs = until
+            if (until > 0) scope.launch {
+                delay((until - System.currentTimeMillis()).coerceAtLeast(1_000L))
+                // It lapsed without a restart (the update was cancelled, or never needed one).
+                if (plannedUntilMs == until && settleJob?.isActive != true) { _updatePlanned.value = false; _updateDropped.value = false }
+            }
+        } else if (_statesLoaded.value && settleJob?.isActive != true && !_updateDropped.value) {
+            _updatePlanned.value = false
+        }
+    }
+
+    /** The states are back after a restart: keep saying so until the number of unavailable entities has stopped changing (see [SettleTracker]). */
+    private fun startSettle() {
+        if (!(_restarting.value || (_updatePlanned.value && _updateDropped.value)) || settleJob?.isActive == true) return
+        settleJob = scope.launch {
+            val start = System.currentTimeMillis()
+            val tracker = SettleTracker(start)
+            while (!tracker.settled(_entities.value.values.count { it.state == "unavailable" }, System.currentTimeMillis())) delay(1_000L)
+            if (_updatePlanned.value) settledUntilMs = plannedUntilMs
+            _restarting.value = false
+            _updatePlanned.value = false
+            _updateDropped.value = false
+        }
+    }
 
     /**
      * True while Home Assistant is up but Church Drive in it has not finished loading: it answers "unknown command" to every Church Drive command
@@ -86,6 +138,7 @@ class HaClient(private val scope: CoroutineScope) {
     private fun noteRestarting() {
         if (_restarting.value) return
         _restarting.value = true
+        if (_statesLoaded.value) startSettle()
         scope.launch {
             delay(300_000L)
             _restarting.value = false
@@ -279,6 +332,7 @@ class HaClient(private val scope: CoroutineScope) {
                 _entities.value = fresh
                 _statesLoaded.value = true
                 lastSyncAt = System.currentTimeMillis()
+                startSettle()
             }
             lastRefreshChanged = changed
             if (quiet && changed) {
@@ -432,7 +486,7 @@ class HaClient(private val scope: CoroutineScope) {
                             _entities.value = parseStates(msg.getJSONArray("result"))
                             _statesLoaded.value = true
                             lastSyncAt = System.currentTimeMillis()
-                            _restarting.value = false
+                            startSettle()
                             noteColours(_entities.value[COLOURS_ENTITY]?.state)
                         }
                         configId -> {
@@ -506,6 +560,9 @@ class HaClient(private val scope: CoroutineScope) {
     companion object {
         /** The sensor whose state is the palettes' revision (colours.py). */
         const val COLOURS_ENTITY = "sensor.church_drive_colours"
+
+        /** "planned" while a Home Assistant update has been announced (church_drive.update_planned); its `until` attribute is when it lapses (seconds). */
+        const val UPDATE_ENTITY = "sensor.church_drive_update"
 
         fun websocketUrl(base: String): String {
             val trimmed = base.trim().trimEnd('/')

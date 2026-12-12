@@ -88,6 +88,9 @@ fun HomeScreen(
     restarting: Boolean = false,
     /** Home Assistant is up but Church Drive in it has not loaded yet: the pill says it is restarting until it has. */
     integrationLoading: Boolean = false,
+    /** A Home Assistant update was announced and has not settled: the pill says it is updating, then restarting. */
+    updatePlanned: Boolean = false,
+    updateDropped: Boolean = false,
     /** Pull down to refresh the connection. */
     onRefresh: () -> Unit = {},
     updateAvailable: Boolean,
@@ -211,7 +214,7 @@ fun HomeScreen(
     ) {
     // The pull is outside the Scaffold so the collapsing title bar hears the drag first and can open before a pull starts.
     com.churchdrive.app.ui.LinkRefresh(
-        com.churchdrive.app.ha.LinkStatus(connection, statesLoaded, refreshing, restarting, integrationLoading), onRefresh, Modifier.fillMaxSize(), assistPalette(),
+        com.churchdrive.app.ha.LinkStatus(connection, statesLoaded, refreshing, restarting, integrationLoading, updatePlanned, updateDropped), onRefresh, Modifier.fillMaxSize(), assistPalette(),
     ) {
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),

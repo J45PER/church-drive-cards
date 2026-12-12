@@ -341,3 +341,17 @@ panel_remove:
       example: entrance
       selector:
         text:
+update_planned:
+  fields:
+    version:
+      example: "1.8.0"
+      selector:
+        text:
+    minutes:
+      example: 20
+      selector:
+        number:
+          min: 1
+          max: 60
+          mode: box
+update_done:
