@@ -51,3 +51,11 @@ def with_light(current: dict[str, list[str]], entity: Any, keys: Any) -> dict[st
     if not light:
         return dict(current)
     return clean({**current, light: clean_keys(keys)})
+
+
+def closest_lights(wanted: str, lights: list[str], count: int = 3) -> list[str]:
+    """The real light entity ids that look most like a guessed one."""
+    import difflib
+
+    wanted = str(wanted).strip().lower()
+    return difflib.get_close_matches(wanted, [x.lower() for x in lights], n=count, cutoff=0.5)
