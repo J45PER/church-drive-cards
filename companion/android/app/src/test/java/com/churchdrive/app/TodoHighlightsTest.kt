@@ -71,7 +71,7 @@ class TodoHighlightsTest {
         )
         val rows = todoHighlights(lists, "Jamie", now, ZoneOffset.UTC)
         assertEquals(listOf("Change bedding", "Bins"), rows.map { it.text })
-        assertEquals("cd:vac", rows[0].icon)
+        assertEquals("cd:sparkles", rows[0].icon)
         assertFalse(rows[0].auto)
     }
 

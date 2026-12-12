@@ -8,6 +8,7 @@ with the APK, so there is a record of what shipped. Newest first.
 
 - Clive Tasks: **Substitute purchased.** In shopping mode, after you mark an item Not available, Clive asks if you bought something else instead (scan or type it, with the quantity starting at what the original needed). It goes in the trolley saying what it replaced, and the original stays in Not available last time. Next trip, when the original is in Not available last time, Clive offers the substitute as a one-tap chip. He only suggests. Needs Home Assistant 1.12.0.
 - Clive Tasks: **A place or time on each step, and a saved-places drop-down.** On a new steps list, "Remind me" is now either one place for the list, chosen from a drop-down of your saved places (Home Assistant zones, without the shops) with "Other" to search Google Maps, or a place and/or time on each step. A step's reminder waits until it is the current step on an In order list; if a later step's time passes while an earlier one is not done, the list asks if you want to change the reminders. The Google Maps search map now carries its own map code, so it shows even when the phone could not fetch it. Needs Home Assistant 1.12.0.
+- Clive Tasks and the Cleaning page: the cleaning tasks now use the sparkles icon (the same as the Cleaning tab) instead of Gregg's icon and the broom.
 
 ## 1.12.0
 

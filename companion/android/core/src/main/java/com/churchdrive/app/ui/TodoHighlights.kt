@@ -83,7 +83,7 @@ fun todoHighlights(lists: Map<String, List<TodoItem>>, first: String?, now: Loca
                 house = task != null,
                 kind = task?.kind.orEmpty(),
                 // The house's own icons, by where the task comes from: the person, the group, the cart, the steps list, the house.
-                icon = task?.icon ?: if (shoppingIdOf(item.description).isNotEmpty()) (if (isStepsTask(item.description)) "cd:todo" else "cd:cart") else if (list == CLEANING_LIST) "cd:vac" else if (list == SHARED_LIST) "cd:group" else "cd:person",
+                icon = task?.icon ?: if (shoppingIdOf(item.description).isNotEmpty()) (if (isStepsTask(item.description)) "cd:todo" else "cd:cart") else if (list == CLEANING_LIST) "cd:sparkles" else if (list == SHARED_LIST) "cd:group" else "cd:person",
             )
         }
 }
