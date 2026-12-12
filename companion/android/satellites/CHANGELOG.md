@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 1.16.0
+
+- No change for Satellites (shared code only).
+
 ## 1.15.0
 
 - No change for Satellites (shared code only).

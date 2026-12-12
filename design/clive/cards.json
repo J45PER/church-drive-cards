@@ -736,15 +736,15 @@
   "icons": {
     "light": {
       "type": "swap",
-      "from": "cd:bulb",
+      "from": "cd:bulb-off",
       "to": "cd:bulb-lit",
-      "ms": 450
+      "ms": 1100
     },
     "lock": {
       "type": "swap",
       "from": "cd:lock-open",
       "to": "cd:lock",
-      "ms": 650
+      "ms": 1100
     },
     "volume": {
       "type": "cycle",
@@ -1742,8 +1742,8 @@
         "motion": {
           "type": "swap",
           "from": "cd:bulb-lit",
-          "to": "mdi:lightbulb-off",
-          "ms": 450
+          "to": "cd:bulb-off",
+          "ms": 900
         }
       },
       {
@@ -1764,8 +1764,8 @@
         "motion": {
           "type": "swap",
           "from": "cd:bulb-lit",
-          "to": "mdi:lightbulb-off",
-          "ms": 450
+          "to": "cd:bulb-off",
+          "ms": 900
         }
       },
       {
@@ -1782,9 +1782,9 @@
         ],
         "motion": {
           "type": "swap",
-          "from": "cd:bulb",
+          "from": "cd:bulb-off",
           "to": "cd:bulb-lit",
-          "ms": 450
+          "ms": 1100
         }
       },
       {
@@ -1841,7 +1841,7 @@
           "type": "swap",
           "from": "cd:lock",
           "to": "cd:lock-open",
-          "ms": 650
+          "ms": 1100
         }
       },
       {
@@ -1858,7 +1858,7 @@
           "type": "swap",
           "from": "cd:lock",
           "to": "cd:lock-open",
-          "ms": 650
+          "ms": 1100
         }
       },
       {
@@ -1872,7 +1872,7 @@
           "type": "swap",
           "from": "cd:lock-open",
           "to": "cd:lock",
-          "ms": 650
+          "ms": 1100
         }
       },
       {

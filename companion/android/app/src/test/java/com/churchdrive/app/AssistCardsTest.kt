@@ -151,17 +151,17 @@ class AssistCardsTest {
     @Test fun somethingDoneToTheHouseShowsItHappening() {
         // The two cards the house really sent: a blind opening, and lights turned off.
         assertEquals(up, done("""{"name":"Hayley's bedroom blind","detail":"Opening","icon":"mdi:blinds-open"}"""))
-        assertEquals(DoneMotion.Swap("cd:bulb-lit", "mdi:lightbulb-off", 450), done("""{"name":"Hayley's bedroom lights","detail":"Turned off","icon":"mdi:lightbulb-off","percent":0}"""))
+        assertEquals(DoneMotion.Swap("cd:bulb-lit", "cd:bulb-off", 900), done("""{"name":"Hayley's bedroom lights","detail":"Turned off","icon":"mdi:lightbulb-off","percent":0}"""))
         assertEquals(down, done("""{"detail":"Closing","icon":"mdi:blinds-open"}"""))
         assertEquals(down, done("""{"icon":"mdi:blinds"}"""))
         assertEquals(up, done("""{"detail":"Upstairs","icon":"mdi:roller-shade"}"""))
-        assertEquals(DoneMotion.Swap("cd:bulb", "cd:bulb-lit", 450), done("""{"detail":"Turned on","icon":"mdi:lightbulb"}"""))
+        assertEquals(DoneMotion.Swap("cd:bulb-off", "cd:bulb-lit", 1100), done("""{"detail":"Turned on","icon":"mdi:lightbulb"}"""))
         assertEquals(DoneMotion.Spin("cd:fan", 1100, 3), done("""{"detail":"On, speed 2","icon":"mdi:fan"}"""))
         // A fan that is turned off ends on the crossed-out fan, as a light goes out.
         assertEquals(DoneMotion.Swap("cd:fan", "cd:fan-off", 450), done("""{"name":"Bedroom Fan","detail":"Turned off","icon":"mdi:fan"}"""))
         assertEquals(DoneMotion.Swap("cd:fan", "cd:fan-off", 450), done("""{"name":"Bedroom Fan","detail":"Off","icon":"mdi:fan-off"}"""))
-        assertEquals(DoneMotion.Swap("cd:lock-open", "cd:lock", 650), done("""{"detail":"Locked","icon":"mdi:lock"}"""))
-        assertEquals(DoneMotion.Swap("cd:lock", "cd:lock-open", 650), done("""{"detail":"Unlocked","icon":"mdi:lock"}"""))
+        assertEquals(DoneMotion.Swap("cd:lock-open", "cd:lock", 1100), done("""{"detail":"Locked","icon":"mdi:lock"}"""))
+        assertEquals(DoneMotion.Swap("cd:lock", "cd:lock-open", 1100), done("""{"detail":"Unlocked","icon":"mdi:lock"}"""))
         assertEquals(DoneMotion.Cycle(listOf("cd:volume-low", "cd:volume-medium", "cd:volume-high"), 480), done("""{"detail":"Volume 40%","icon":"mdi:volume-high"}"""))
     }
 

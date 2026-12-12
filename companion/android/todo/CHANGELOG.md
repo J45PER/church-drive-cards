@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 1.16.0
+
+- No change for Tasks (shared code only).
+
 ## 1.15.0
 
 - **Shared tasks can be for named people, and tasks can remind at a place.** The Edit task page has a **For** drop-down on the shared list (Everyone by default; tick people; only they see it and are reminded) and **Remind me at a place** on every list (My List too), as the Clive app has. Needs Home Assistant 1.14.0.

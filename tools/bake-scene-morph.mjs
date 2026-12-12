@@ -1,6 +1,7 @@
 // Bakes the scene card's icon into companion/android/app/src/main/assets/scene-morph.json: Clive's logo morphing into the unlit bulb (the real morph engine's
 // frames, design/clive/icon-morphs.html, recipe 'bulb') plus the pieces the card then animates by hand: the unlit bulb's body and base, the lit bulb's
 // globe and base, and its five rays in clockwise order from the top. Everything is in the 200 unit icon grid.
+// Also copied to web/manager/scene-morph.json for the Manager's Animations page.
 // Run again whenever the engine, the 'bulb' recipe or the bulb icons change:  node tools/bake-scene-morph.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -24,7 +25,7 @@ const FRAMES = 60;
 const browser = await chromium.launch();
 const page = await browser.newPage();
 await page.setContent('<svg id="s" xmlns="http://www.w3.org/2000/svg"></svg><script>' + engine + '</script>');
-const out = await page.evaluate(({ bulb, lit, FRAMES }) => {
+const out = await page.evaluate(({ bulb, lit, off, FRAMES }) => {
   const rings = (list) => MK.shapeSet(list.map((d) => ({ d, a: 1 })));
   const RB = rings(bulb), RL = rings(lit);
   const tr = MK.track(MARK, RB, MK.recipeFor('bulb'));
@@ -42,8 +43,14 @@ const out = await page.evaluate(({ bulb, lit, FRAMES }) => {
   const ang = (r) => { const b = bb(r); const t = Math.atan2(b.cx - 100, -(b.cy - 100)); return t < 0 ? t + 2 * Math.PI : t; };
   const rays = rest.filter((r) => r !== litBase).sort((x, y) => ang(x) - ang(y));
   if (byA.length !== 2 || !litBase || rays.length !== 5) throw new Error('the bulb icons changed shape: expected a body and a base, and a globe, a base and five rays');
-  return { frames, body: pd(byA[0]), base: pd(byA[1]), globe: pd(globe), litBase: pd(litBase), rays: rays.map(pd) };
-}, { bulb: icons.bulb, lit: icons['bulb-lit'], FRAMES });
+  const ROFF = rings(off).slice().sort((x, y) => Math.abs(y.area) - Math.abs(x.area));
+  const ringBase = ROFF.find((r) => bb(r).y0 > 150), ringParts = ROFF.filter((r) => r !== ringBase);
+  if (!ringBase || ringParts.length !== 2) throw new Error('the unlit bulb icon changed shape: expected a ring (outer and inner) and a base');
+  return { frames, ringOuter: pd(ringParts[0]), ringInner: pd(ringParts[1]), ringBase: pd(ringBase), body: pd(byA[0]), base: pd(byA[1]), globe: pd(globe), litBase: pd(litBase), rays: rays.map(pd) };
+}, { bulb: icons.bulb, lit: icons['bulb-lit'], off: icons['bulb-off'], FRAMES });
 await browser.close();
-writeFileSync('companion/android/app/src/main/assets/scene-morph.json', JSON.stringify({ viewBox: 200, ms: 1100, ...out }));
+const baked = JSON.stringify({ viewBox: 200, ms: 1100, ...out, lock: icons.lock.join(' ') });
+writeFileSync('companion/android/app/src/main/assets/scene-morph.json', baked);
+// The Manager's Animations page plays the same pieces.
+writeFileSync('web/manager/scene-morph.json', baked);
 console.log('frames', out.frames.length, 'rays', out.rays.length);

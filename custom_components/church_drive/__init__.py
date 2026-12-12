@@ -297,7 +297,7 @@ from .light_roles import LightRoles
 from .approvals import Approvals
 from .heated_airer import HeatedAirer
 from .light_scenes import LightScenes
-from .light_scenes_logic import closest_lights
+from .light_scenes_logic import closest_lights, scene_card
 from .saved_colours import SavedColours
 from .layouts import Layouts
 from .library import Library, normalise
@@ -442,7 +442,7 @@ MEDIA_CONTROL_SCHEMA = vol.Schema(
     }
 )
 APPLY_SCENE_SCHEMA = vol.Schema(
-    {vol.Required(ATTR_ENTITY_ID): cv.entity_ids, vol.Required("scene"): cv.string}
+    {vol.Required(ATTR_ENTITY_ID): cv.entity_ids, vol.Required("scene"): cv.string, vol.Optional("show_card", default=False): cv.boolean}
 )
 
 HEX = vol.Match(r"^#[0-9a-fA-F]{6}$")
@@ -4066,6 +4066,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 "for example: \"I can't find that light, did you mean <closest>?\""
             )
         await async_apply(hass, call.data[ATTR_ENTITY_ID], found[0], found[1], call.context)
+        if call.data["show_card"]:
+            # Clive's card for it, to the person who asked (the event is personal: it carries their context).
+            names = [(hass.states.get(e).attributes.get("friendly_name") or e) for e in call.data[ATTR_ENTITY_ID]]
+            hass.bus.async_fire("church_drive_assistant_show", {"card": scene_card(found[0], found[1]["name"], names)}, context=call.context)
 
     hass.services.async_register(
         DOMAIN, SERVICE_SYNC_SCENES, sync_scenes, supports_response=SupportsResponse.OPTIONAL

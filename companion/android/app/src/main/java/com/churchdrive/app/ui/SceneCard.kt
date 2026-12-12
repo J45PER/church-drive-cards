@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
@@ -76,6 +78,14 @@ object SceneMorph {
         private set
     @Volatile var rays: List<Path> = emptyList()
         private set
+    @Volatile var ringOuter: Path? = null
+        private set
+    @Volatile var ringInner: Path? = null
+        private set
+    @Volatile var ringBase: Path? = null
+        private set
+    @Volatile var lock: Path? = null
+        private set
 
     private fun path(d: String) = PathParser().parsePathString(d).toPath().apply { fillType = PathFillType.EvenOdd }
 
@@ -88,6 +98,10 @@ object SceneMorph {
                 val parts = list.getJSONArray(i)
                 path((0 until parts.length()).joinToString(" ") { parts.getJSONObject(it).getString("d") })
             }
+            ringOuter = path(json.getString("ringOuter"))
+            ringInner = path(json.getString("ringInner"))
+            ringBase = path(json.getString("ringBase"))
+            lock = path(json.getString("lock"))
             body = path(json.getString("body"))
             base = path(json.getString("base"))
             globe = path(json.getString("globe"))
@@ -195,5 +209,124 @@ fun SceneCardBody(card: AssistantCard, ink: Color, soft: Color) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(f.optString("name"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = ink, textAlign = TextAlign.Center)
         if (f.optString("detail").isNotBlank()) Text(f.optString("detail"), style = MaterialTheme.typography.bodySmall, color = soft, textAlign = TextAlign.Center)
+    }
+}
+
+/** The lights and the padlock on a "done" card: the same pieces as the scene card (mock-up signed off 2026-12-12), so these do not just crossfade. */
+enum class RichDone(val ms: Int) {
+    /** The ring fills in and shrinks to the lit bulb, then the rays pop out. */
+    LightOn(1100),
+    /** The rays go, the glass grows a little and its centre knocks out. */
+    LightOff(900),
+    /** The shackle pops down onto the fixed base. */
+    Lock(1100),
+    /** The shackle lifts off the base. */
+    Unlock(1100);
+
+    companion object {
+        /** Which of these a swap is (by the icons it swaps), or null for any other swap. */
+        fun of(motion: DoneMotion): RichDone? = (motion as? DoneMotion.Swap)?.let { s ->
+            when (s.from to s.to) {
+                "cd:bulb-off" to "cd:bulb-lit" -> LightOn
+                "cd:bulb-lit" to "cd:bulb-off" -> LightOff
+                "cd:lock-open" to "cd:lock" -> Lock
+                "cd:lock" to "cd:lock-open" -> Unlock
+                else -> null
+            }
+        }
+    }
+}
+
+/** The numbers behind [RichDone]; pure, so they are tested without a phone. [u] is 0 to 1 through the motion. */
+object RichMotion {
+    private fun cl(x: Float) = x.coerceIn(0f, 1f)
+    fun inOut(x: Float): Float { val v = cl(x); return if (v < 0.5f) 4f * v * v * v else 1f - Math.pow((-2.0 * v + 2.0), 3.0).toFloat() / 2f }
+    /** A move that overshoots a little and settles (the same pop as the alarm's badge, a little stronger). */
+    fun back(x: Float): Float { val v = cl(x); val c = 1.9f; val c3 = c + 1f; val t = v - 1f; return 1f + c3 * t * t * t + c * t * t }
+
+    /** Where the light is: [shape] 0 is the unlit ring and 1 the lit bulb, [hole] how open the ring's centre is, [rays] how far the rays have popped. */
+    data class Light(val shape: Float, val hole: Float, val rays: Float)
+    fun lightOn(u: Float) = Light(inOut((u - 0.2f) / 0.45f), 1f - inOut(u / 0.3f), back((u - 0.62f) / 0.38f))
+    fun lightOff(u: Float) = Light(1f - inOut((u - 0.2f) / 0.5f), back((u - 0.55f) / 0.45f), 1f - inOut(u / 0.35f))
+
+    /** How far the padlock's shackle is lifted above the locked position, in the 200 grid (29 when open, 0 when locked). */
+    const val LIFT = 29f
+    fun lockLift(u: Float) = LIFT * (1f - back((cl(u) - 0.2f) / 0.6f))
+}
+
+/** One of the [RichDone] motions drawn at [progress] (0 to 1). */
+@Composable
+fun RichDoneIcon(kind: RichDone, tint: Color, size: Dp, progress: Float) {
+    val globe = SceneMorph.globe; val litBase = SceneMorph.litBase; val outer = SceneMorph.ringOuter
+    val inner = SceneMorph.ringInner; val ringBase = SceneMorph.ringBase; val lock = SceneMorph.lock
+    if (globe == null || litBase == null || outer == null || inner == null || ringBase == null || lock == null) {
+        HaIcon(if (kind == RichDone.LightOn) "cd:bulb-lit" else if (kind == RichDone.LightOff) "cd:bulb-off" else if (kind == RichDone.Lock) "cd:lock" else "cd:lock-open", CdVectors.Info, tint, size)
+        return
+    }
+    Canvas(Modifier.size(size)) {
+        val s = this.size.minDimension / 200f
+        scale(s, s, pivot = Offset.Zero) {
+            when (kind) {
+                RichDone.LightOn, RichDone.LightOff -> {
+                    val u = progress.coerceIn(0f, 1f)
+                    val l = if (kind == RichDone.LightOn) RichMotion.lightOn(u) else RichMotion.lightOff(u)
+                    if ((kind == RichDone.LightOff && u >= 1f) || (kind == RichDone.LightOn && u <= 0f)) {
+                        // At rest the unlit bulb is the real icon: the ring (its centre cut out) and its base.
+                        drawPath(Path().apply { addPath(outer); addPath(inner); fillType = PathFillType.EvenOdd }, tint)
+                        drawPath(ringBase, tint)
+                    } else drawLight(l, tint, globe, litBase, outer, inner, ringBase)
+                }
+                else -> {
+                    val u = if (kind == RichDone.Lock) progress else 1f - progress
+                    if (u >= 1f) drawPath(lock, tint) else drawShackle(lock, RichMotion.lockLift(u), tint)
+                }
+            }
+        }
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLight(l: RichMotion.Light, tint: Color, globe: Path, litBase: Path, outer: Path, inner: Path, ringBase: Path) {
+    val g = globe.getBounds(); val o = outer.getBounds(); val lb = litBase.getBounds(); val rb = ringBase.getBounds()
+    val e = l.shape
+    // The glass: the lit globe scaled up to the ring's outside (0) or as it is (1), with the ring's centre knocked out of it.
+    val gb = SceneCards.between(SceneCards.Box2(o.center.x, o.center.y, o.width, o.height), SceneCards.Box2(g.center.x, g.center.y, g.width, g.height), e)
+    val bb = SceneCards.between(SceneCards.Box2(rb.center.x, rb.center.y, rb.width, rb.height), SceneCards.Box2(lb.center.x, lb.center.y, lb.width, lb.height), e)
+    drawIntoCanvas { canvas ->
+        val paint = androidx.compose.ui.graphics.Paint()
+        canvas.saveLayer(androidx.compose.ui.geometry.Rect(-40f, -40f, 240f, 240f), paint)
+        withTransform({ boxTransform(g, gb) }) { drawPath(globe, tint) }
+        if (l.hole > 0.001f) {
+            val c = inner.getBounds().center
+            withTransform({ translate(c.x, c.y); scale(l.hole, l.hole, pivot = Offset.Zero); translate(-c.x, -c.y) }) { drawPath(inner, Color.Black, blendMode = androidx.compose.ui.graphics.BlendMode.Clear) }
+        }
+        canvas.restore()
+    }
+    withTransform({ boxTransform(lb, bb) }) { drawPath(litBase, tint) }
+    if (l.rays > 0.001f) for (ray in SceneMorph.rays) {
+        val c = ray.getBounds().center
+        withTransform({ translate(c.x, c.y); scale(l.rays, l.rays, pivot = Offset.Zero); translate(-c.x, -c.y) }) { drawPath(ray, tint) }
+    }
+}
+
+/** Moves and stretches what is drawn in [from] so it fills [to]. */
+private fun androidx.compose.ui.graphics.drawscope.DrawTransform.boxTransform(from: androidx.compose.ui.geometry.Rect, to: SceneCards.Box2) {
+    val sx = if (from.width == 0f) 1f else to.w / from.width
+    val sy = if (from.height == 0f) 1f else to.h / from.height
+    translate(to.cx - sx * from.center.x, to.cy - sy * from.center.y)
+    scale(sx, sy, pivot = Offset.Zero)
+}
+
+/** The padlock with its shackle [lift] above the locked position: the base is the real locked icon below the shackle line and never moves; the shackle (right leg in the base, left end shorter and rounded, long enough to slide into the base and blend in) is drawn over it. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawShackle(lock: Path, lift: Float, tint: Color) {
+    clipRect(left = -40f, top = 90.4f, right = 240f, bottom = 240f) { drawPath(lock, tint) }
+    val cy = 73f - lift
+    val shackle = Path().apply {
+        moveTo(64f, 100f); lineTo(64f, cy)
+        arcTo(androidx.compose.ui.geometry.Rect(64f, cy - 36f, 136f, cy + 36f), 180f, 180f, false)
+        lineTo(136f, cy + 24f)
+    }
+    withTransform({ translate(200f, 0f); scale(-1f, 1f, pivot = Offset.Zero) }) {
+        drawPath(shackle, tint, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 24f))
+        drawCircle(tint, radius = 12f, center = Offset(136f, cy + 24f))
     }
 }

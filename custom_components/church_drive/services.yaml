@@ -86,6 +86,11 @@ apply_scene:
             - Relax
             - Rest
             - Nightlight
+    show_card:
+      required: false
+      default: false
+      selector:
+        boolean:
 media_control:
   fields:
     entity_id:
