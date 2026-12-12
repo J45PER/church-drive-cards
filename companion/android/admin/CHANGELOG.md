@@ -2,7 +2,7 @@
 
 ## 1.11.1
 
-- The restarting pill now waits until the number of unavailable items has been steady for 30 seconds (was 10), so it stays up while slow integrations such as Ring finish loading.
+- The restarting pill now waits until the number of unavailable items has been steady for 30 seconds (was 10), so it stays up while slow integrations such as Ring finish loading. If the app missed the restart (it was asleep), it reads the house's `restarted` flag and says restarting anyway (needs Home Assistant 1.10.1).
 
 ## 1.11.0
 

@@ -187,7 +187,7 @@ class UpdatePlanSensor(SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         plan = self._hass.data[DOMAIN]["update_plan"].plan or {}
-        return {"version": plan.get("version", ""), "until": plan.get("until")}
+        return {"version": plan.get("version", ""), "until": plan.get("until"), "restarted": bool(plan.get("restarted"))}
 
 
 class DeviceHealthSensor(SensorEntity):
