@@ -396,7 +396,8 @@ private fun ShoppingForm(existing: ShoppingList?, steps: Boolean, state: Shoppin
     LaunchedEffect(existing?.id) {
         existing?.items?.forEach { i -> i.place?.let { stepPlace[i.id] = it }; if (i.at.isNotEmpty()) stepAt[i.id] = i.at }
     }
-    var searching by remember { mutableStateOf<String?>(null) }  // who the open map search is for: "list" or a step's key
+    var searching by remember { mutableStateOf<String?>(null) }  // "list" while the list's map search is open
+    var editKey by remember { mutableStateOf<String?>(null) }  // the step open in its editor: a new list's row number, or an existing step's id
     var error by remember { mutableStateOf("") }
     if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
     WashField(name, { name = it }, "Name", tone)
@@ -447,20 +448,45 @@ private fun ShoppingForm(existing: ShoppingList?, steps: Boolean, state: Shoppin
         if (places.isNotEmpty()) TileRow(places.map { p -> TileItem("mdi:map-marker-remove-outline", p.name, true) { places = places - p } }, tone, neutral.onContainer)
     }
     if (steps && perStep && existing != null) {
-        existing.items.filter { it.status == "open" }.forEach { it2 ->
-            Text(it2.text, style = MaterialTheme.typography.bodyLarge)
-            StepReminder(it2.id, zones, stepPlace, stepAt, tone, neutral.onContainer) { searching = it2.id }
+        Text("Steps", style = MaterialTheme.typography.labelLarge)
+        existing.items.filter { it.status == "open" }.forEachIndexed { n, it2 ->
+            StepRow(n + 1, it2.text, stepSummary(stepPlace[it2.id], stepAt[it2.id].orEmpty()), tone) { editKey = it2.id }
         }
+        Text("Tap a step to add a place or time.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    searching?.takeIf { it != "list" }?.let { key ->
-        Text("Search for the place of this step", style = MaterialTheme.typography.labelLarge)
-        PlaceSearch(send, tone, neutral.onContainer, listOfNotNull(stepPlace[key])) { p -> stepPlace[key] = p; searching = null }
+    editKey?.let { key ->
+        val idx = key.toIntOrNull()
+        val old = existing?.items?.firstOrNull { it.id == key }
+        StepSheet(
+            text = if (existing == null && idx != null) itemRows.getOrElse(idx) { "" } else null, shown = old?.text.orEmpty(), place = stepPlace[key], at = stepAt[key].orEmpty(),
+            zones = zones, send = send, tone = tone,
+            onSave = { t, p, at ->
+                if (t != null && idx != null) itemRows = itemRows.toMutableList().also { it[idx] = t }
+                if (p != null) stepPlace[key] = p else stepPlace.remove(key)
+                if (at.isNotEmpty()) stepAt[key] = at else stepAt.remove(key)
+                editKey = null
+            },
+            onRemove = if (existing == null && idx != null) ({
+                itemRows = itemRows.toMutableList().also { it.removeAt(idx) }.ifEmpty { listOf("") }
+                // later rows move up one place
+                val moved = (idx + 1 until itemRows.size + 1).map { it.toString() }
+                val keepP = moved.associateWith { stepPlace[it] }; val keepA = moved.associateWith { stepAt[it] }
+                (idx until itemRows.size + 1).forEach { stepPlace.remove(it.toString()); stepAt.remove(it.toString()) }
+                moved.forEach { k -> val nk = (k.toInt() - 1).toString(); keepP[k]?.let { stepPlace[nk] = it }; keepA[k]?.let { stepAt[nk] = it } }
+                editKey = null
+            }) else null,
+            onCancel = { editKey = null },
+        )
     }
     if (existing == null) {
         itemRows.forEachIndexed { i, row ->
+            if (steps && perStep && i < itemRows.lastIndex && row.isNotBlank()) {
+                StepRow(i + 1, row, stepSummary(stepPlace[i.toString()], stepAt[i.toString()].orEmpty()), tone) { editKey = i.toString() }
+                return@forEachIndexed
+            }
             val requester = itemFocus.getOrPut(i) { androidx.compose.ui.focus.FocusRequester() }
             WashField(
-                row, { v -> itemRows = itemRows.toMutableList().also { it[i] = v } }, if (steps) "Step" else "Item", tone,
+                row, { v -> itemRows = itemRows.toMutableList().also { it[i] = v } }, if (steps) (if (perStep) "Add a step" else "Step") else "Item", tone,
                 modifier = Modifier.focusRequester(requester), imeAction = androidx.compose.ui.text.input.ImeAction.Next,
                 onImeAction = {
                     if (row.isNotBlank()) {
@@ -469,8 +495,8 @@ private fun ShoppingForm(existing: ShoppingList?, steps: Boolean, state: Shoppin
                     }
                 },
             )
-            if (steps && perStep && row.isNotBlank()) StepReminder(i.toString(), zones, stepPlace, stepAt, tone, neutral.onContainer) { searching = i.toString() }
         }
+        if (steps && perStep) Text("Press Next to add the step, then tap it to add a place or time.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!steps && state.missed.isNotEmpty()) {
             val n = state.missed.size
             TileRow(
@@ -564,37 +590,84 @@ fun savedPlaceOf(o: JSONObject): ShoppingPlace? {
     return ShoppingPlace(name, "", at.optDouble("latitude"), at.optDouble("longitude"))
 }
 
-/** One step's place and time (a steps list with a place or time per step): two tiles, each opening its choice. [onOther] opens the map search for this step. */
+/** "Shirebrook Post Office · Today 17:00", or "No reminder". */
+private fun stepSummary(place: ShoppingPlace?, at: String): String =
+    listOfNotNull(place?.name, at.takeIf { it.isNotEmpty() }?.let { stepWhen(it) }).joinToString(" \u00B7 ").ifEmpty { "No reminder" }
+
+/** A step in a steps list (when a place or time per step is on): its number, words and reminder, and a pencil that opens its editor. */
 @Composable
-private fun StepReminder(
-    key: String, zones: List<ShoppingPlace>, places: androidx.compose.runtime.snapshots.SnapshotStateMap<String, ShoppingPlace>,
-    times: androidx.compose.runtime.snapshots.SnapshotStateMap<String, String>, tone: ToneColors, ink: androidx.compose.ui.graphics.Color, onOther: () -> Unit,
+private fun StepRow(number: Int, text: String, summary: String, tone: ToneColors, onEdit: () -> Unit) {
+    val ink = toneColors(Tone.Grey).onContainer
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(ink.copy(alpha = 0.10f)).clickable(onClickLabel = "Edit step $number") { onEdit() }.padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("$number", style = MaterialTheme.typography.labelLarge, color = tone.accent)
+        Column(Modifier.weight(1f)) {
+            Text(text, style = MaterialTheme.typography.bodyLarge, color = ink)
+            Text(summary, style = MaterialTheme.typography.bodySmall, color = if (summary == "No reminder") ink.copy(alpha = 0.6f) else tone.accent)
+        }
+        HaIcon("mdi:pencil", CdVectors.Info, tone.accent, 24.dp)
+    }
+}
+
+/**
+ * One step's editor, a bottom sheet: its words (a new list only), its place (a saved place, or Other to search Google Maps), its day and its time.
+ * Nothing changes until Save.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun StepSheet(
+    text: String?, shown: String, place: ShoppingPlace?, at: String, zones: List<ShoppingPlace>, send: Send, tone: ToneColors,
+    onSave: (String?, ShoppingPlace?, String) -> Unit, onRemove: (() -> Unit)?, onCancel: () -> Unit,
 ) {
-    var placeMenu by remember(key) { mutableStateOf(false) }
-    var timeMenu by remember(key) { mutableStateOf(false) }
-    var pickingDate by remember(key) { mutableStateOf(false) }
-    var pickedDate by remember(key) { mutableStateOf<LocalDate?>(null) }
-    val place = places[key]
-    val at = times[key].orEmpty()
-    TileRow(
-        listOf(
-            TileItem("cd:pin", place?.name ?: "Place", place != null) { placeMenu = true },
-            TileItem("cd:clock", if (at.isNotEmpty()) stepWhen(at) else "Time", at.isNotEmpty()) { timeMenu = true },
-        ),
-        tone, ink, perRow = 2,
-    )
-    AppMenu(placeMenu, { placeMenu = false }) {
-        if (place != null) AppMenuItem("mdi:close", "No place", { places.remove(key); placeMenu = false })
-        zones.forEach { z -> AppMenuItem(if (z.name == "Home") "mdi:home-outline" else "mdi:map-marker-outline", z.name, { places[key] = z; placeMenu = false }, selected = place?.name == z.name) }
-        AppMenuItem("mdi:magnify", "Other: search Google Maps", { placeMenu = false; onOther() })
-    }
-    AppMenu(timeMenu, { timeMenu = false }) {
-        AppMenuItem("mdi:calendar-clock", "Choose day and time", { timeMenu = false; pickingDate = true })
-        if (at.isNotEmpty()) AppMenuItem("mdi:close", "No time", { times.remove(key); timeMenu = false })
-    }
-    if (pickingDate) DatePickDialog(runCatching { LocalDate.parse(at.take(10)) }.getOrNull() ?: LocalDate.now(), { pickedDate = it; pickingDate = false }, { pickingDate = false })
-    pickedDate?.let { day ->
-        TimePickDialog(at.drop(11).take(5).ifEmpty { "09:00" }, { t -> times[key] = "$day $t"; pickedDate = null }, { pickedDate = null })
+    val neutral = toneColors(Tone.Grey)
+    var words by remember { mutableStateOf(text.orEmpty()) }
+    var here by remember { mutableStateOf(place) }
+    var date by remember { mutableStateOf(at.take(10)) }
+    var time by remember { mutableStateOf(at.drop(11).take(5).ifEmpty { "09:00" }) }
+    var searching by remember { mutableStateOf(false) }
+    var pickingDate by remember { mutableStateOf(false) }
+    val today = LocalDate.now()
+    val picked = date.takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val dayChoice = if (picked == null) "No date" else DUE_CHOICES.drop(1).firstOrNull { dueDateOf(it, today) == picked }
+    BarSheet(onDismissRequest = onCancel, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("Edit step", style = MaterialTheme.typography.titleLarge)
+            if (text != null) {
+                Text("Step", style = MaterialTheme.typography.labelLarge)
+                WashField(words, { words = it }, "Step", tone)
+            } else {
+                Text(shown, style = MaterialTheme.typography.bodyLarge)
+            }
+            Text("Place (optional)", style = MaterialTheme.typography.labelLarge)
+            AppDropdown(
+                value = here?.name ?: "No place", options = listOf("No place") + zones.map { it.name },
+                onPick = { n -> here = zones.firstOrNull { it.name == n }; searching = false },
+                tone = tone, extra = "Other: search Google Maps", onExtra = { searching = true }, label = "Choose a place",
+            )
+            if (searching) PlaceSearch(send, tone, neutral.onContainer, listOfNotNull(here)) { p -> here = p; searching = false }
+            Text("Day and time (optional)", style = MaterialTheme.typography.labelLarge)
+            OptionRow(DUE_CHOICES, dayChoice, tone) { c -> date = dueDateOf(c, today)?.toString().orEmpty() }
+            if (picked != null) Text(dateWords(picked, today), style = MaterialTheme.typography.bodySmall)
+            TileRow(listOf(TileItem("mdi:calendar-edit", "Pick a date", picked != null && dayChoice == null) { pickingDate = true }), tone, neutral.onContainer, perRow = 1)
+            if (pickingDate) DatePickDialog(picked ?: today, { date = it.toString(); pickingDate = false }, { pickingDate = false })
+            if (date.isNotEmpty()) TimeTile("Time", time, tone) { time = it }
+            TileRow(
+                listOfNotNull(
+                    onRemove?.let { TileItem("mdi:delete-outline", "Remove", false) { it() } },
+                    TileItem("mdi:close", "Cancel", false) { onCancel() },
+                    TileItem("mdi:check", "Save", true) {
+                        onSave(if (text != null) words.trim() else null, here, if (date.isEmpty()) "" else "$date $time")
+                    },
+                ),
+                tone, neutral.onContainer, perRow = 3,
+            )
+            Spacer(Modifier.height(8.dp))
+        }
     }
 }
 
