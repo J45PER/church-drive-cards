@@ -42,6 +42,39 @@ class UiStandardsTest {
         assertEquals(emptyList<Int>(), tileRowSizes(0, 4))
     }
 
+    // ---- Pop-ups scroll once
+
+    /** The text of each `AppDialog(...) { ... }` call, arguments and content. */
+    private fun dialogBodies(source: String): List<String> {
+        val out = mutableListOf<String>()
+        var from = 0
+        while (true) {
+            val at = source.indexOf("AppDialog(", from)
+            if (at < 0) return out
+            from = at + 10
+            if (source.substring(maxOf(0, at - 4), at) == "fun ") continue
+            var i = at + 9
+            var depth = 0
+            do { when (source[i]) { '(' -> depth++; ')' -> depth-- }; i++ } while (depth > 0 && i < source.length)
+            while (i < source.length && source[i].isWhitespace()) i++
+            if (i < source.length && source[i] == '{') {
+                var braces = 0
+                do { when (source[i]) { '{' -> braces++; '}' -> braces-- }; i++ } while (braces > 0 && i < source.length)
+            }
+            out += source.substring(at, i)
+        }
+    }
+
+    @Test
+    fun aPopUpsContentDoesNotScrollOnItsOwnBecauseThePopUpAlreadyDoes() {
+        // AppDialog scrolls its own column; a second unbounded verticalScroll inside it is measured with infinite height and crashes the app when the pop-up opens.
+        // A scrolling list with its own height limit (heightIn(max = ...)) is fine.
+        val bad = allFiles().flatMap { f ->
+            dialogBodies(f.readText()).flatMap { body -> body.lines().filter { "verticalScroll(" in it && "heightIn(" !in it }.map { "${f.name}: ${it.trim()}" } }
+        }
+        assertTrue("a pop-up scrolls inside a pop-up (it already scrolls): $bad", bad.isEmpty())
+    }
+
     // ---- Forms and pickers
 
     @Test
