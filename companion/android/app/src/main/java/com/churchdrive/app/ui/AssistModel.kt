@@ -22,7 +22,7 @@ import org.json.JSONObject
  * The voice assistant's brain, drawn by AssistScreen. Two ways to talk to it:
  *  - tap the microphone: the phone's own recogniser turns the speech into text (shown as it is heard, inside the app, no pop-up),
  *    which goes to the house's Assist;
- *  - say the wake word (the one on the house's Assist pipeline, such as "Hey Jarvis"): the microphone is streamed to Home Assistant,
+ *  - say the wake word (the one on the house's Assist pipeline, such as "Hey Clive"): the microphone is streamed to Home Assistant,
  *    which hears the wake word and then does the speech-to-text itself, exactly as a Voice Assistant satellite does.
  * Either way anything Home Assistant can do by voice works (lights, heating, the alarm, lists, your own automations) and the answer
  * is shown and spoken in the voice of the house's pipeline. Must be made, used and released on the main thread.
@@ -63,7 +63,7 @@ class AssistModel(private val context: Context, private val api: HaApi, private 
     var notUnderstood by mutableStateOf<String?>(null)
         private set
 
-    /** The wake word id on the house's preferred pipeline (such as `hey_jarvis`), or null if it has none (or isn't known yet). */
+    /** The wake word id on the house's preferred pipeline (such as `hey_clive`), or null if it has none (or isn't known yet). */
     var wakeWord by mutableStateOf<String?>(null)
         private set
 

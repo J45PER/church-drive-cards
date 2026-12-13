@@ -344,7 +344,7 @@ private val RAW_ASSIST_FEATURES = listOf(
     AssistFeature("mdi:table", "Score tables", "What were the Champions League scores last night?", id = "score-tables", detail = "Asked for several scores at once, {name} now shows them as a table with the club badges, and keeps his words short.", kind = AssistantChange.Change),
     AssistFeature("mdi:card-text-outline", "Cards on screen", "What's the weather?", id = "watch-cards", detail = "On your watch, and in this app, {name} can answer with a card: the weather, a score with the club badges, the next game, a picture or what is playing, and his background takes on the colours of the answer."),
     AssistFeature("mdi:image-text", "Pictures and links", "Show me what a Nottingham Forest shirt looks like", id = "pictures-and-links", detail = "{name} can now show a picture or a link under his answer on this screen, when it helps.", kind = AssistantChange.Change),
-    AssistFeature("mdi:account-voice", "A new name: Clive", "", id = "renamed-clive", detail = "Jarvis is now Clive, with a new logo. You can still wake him with \"Hey Jarvis\" for now.", kind = AssistantChange.Change),
+    AssistFeature("mdi:account-voice", "A new name: Clive", "", id = "renamed-clive", detail = "He has a new name, Clive, and a new logo.", kind = AssistantChange.Change),
     AssistFeature("mdi:watch-variant", "{name} on your watch", "", id = "jarvis-on-watch", detail = "The Church Drive app on a Pixel Watch has {name}: speak or tap a sentence and he answers on the watch, aloud too if you like.", kind = AssistantChange.Change),
     AssistFeature("mdi:timer-outline", "How long he took", "", id = "response-timing", detail = "Settings shows how long his last answer took, step by step, so a slow part can be found.", kind = AssistantChange.Change),
     AssistFeature("mdi:timer-sand", "Quicker, and stays with you", "", id = "quicker-follow-up", detail = "{name} answers sooner, and when he asks \"anything else?\" he keeps listening instead of closing.", kind = AssistantChange.Fix),
@@ -399,7 +399,7 @@ fun assistantName(wakeWordId: String?): String {
     return name
 }
 
-/** What to say to wake it: "hey_jarvis" is "Hey Jarvis". */
+/** What to say to wake it: "hey_clive" is "Hey Clive". */
 fun wakePhrase(wakeWordId: String?): String =
     wakeWordId.orEmpty().split('_', '-', ' ').filter { it.isNotBlank() }.joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
 

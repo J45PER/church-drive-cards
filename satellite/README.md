@@ -17,7 +17,7 @@ A voice satellite for **Clive** on the Waveshare ESP32-P4-WIFI6-Touch-LCD-3.4C (
 
 | Part | How |
 |---|---|
-| Wake word | `micro_wake_word` on the device. `hey_jarvis` for now, because the apps already ignore "Jarvis" at the start of a sentence. A custom "Clive" model can replace it. |
+| Wake word | `micro_wake_word` on the device. the published `hey_jarvis` model for now; a trained "Hey Clive" model (a model file) is needed to replace it. |
 | Speech | ESPHome `voice_assistant` sends it to Home Assistant's Assist pipeline, which is the Claude conversation agent with Clive's prompt (`ha/clive-prompt.md`). Nothing about Clive changes. |
 | Resting | Black ground and no glow, in one of four designs (Glance, Clock, Weather, Ring), with Clive's mark small in a dock at the bottom. |
 | Listening, thinking, speaking | The Clive glow is the background, the resting layout stays on top, and only the mark in the dock changes pose. Nothing he says is written on the screen. |
