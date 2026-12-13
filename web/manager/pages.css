@@ -479,9 +479,12 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 .ms .rl-group{margin:14px 0 2px;font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 
 /* Manager 2.0.0 Alpha 1: the side menu (nav.js), the page beside it, and the Home page's needs-you cards */
-.body { display: grid; grid-template-columns: 268px minmax(0, 1fr); align-items: start; min-height: calc(100dvh - 60px); }
-.content { min-width: 0; }
-.side { position: sticky; top: 60px; height: calc(100dvh - 60px); overflow: auto; padding: 16px 14px 60px; background: var(--bar); display: flex; flex-direction: column; gap: 14px; }
+.body { display: block; padding-left: 268px; min-height: calc(100dvh - var(--hh, 60px)); }
+.content { min-width: 0; min-height: calc(100dvh - var(--hh, 60px)); display: flex; flex-direction: column; }
+.content > main { flex: 1; }
+/* the menu stays where it is while the page scrolls, and the footer stays at the bottom of the window */
+.side { position: fixed; left: 0; top: var(--hh, 60px); bottom: 0; width: 268px; overflow: auto; box-sizing: border-box; padding: 16px 14px 60px; background: var(--bar); display: flex; flex-direction: column; gap: 14px; z-index: 15; }
+.content > .foot { position: sticky; bottom: 0; z-index: 12; max-width: none; margin: 0; padding: 10px 24px calc(10px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--bar) 92%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: .85rem; color: var(--soft); }
 .side .search { position: relative; }
 .side .search input { width: 100%; height: 42px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 0 14px 0 40px; font: inherit; box-sizing: border-box; }
 .side .search .si { position: absolute; left: 13px; top: 11px; color: var(--soft); display: grid; }
@@ -502,7 +505,7 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 .menu-btn { display: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: none; color: var(--ink); cursor: pointer; }
 .scrim { display: none; }
 @media (max-width: 900px) {
-  .body { grid-template-columns: minmax(0, 1fr); }
+  .body { padding-left: 0; }
   .menu-btn { display: grid; }
   .side { position: fixed; inset: 0 auto 0 0; top: 0; height: 100dvh; width: min(300px, 86vw); z-index: 45; transform: translateX(-102%); transition: transform .2s; padding-top: 70px; }
   .menu-open .side { transform: none; }
@@ -536,3 +539,5 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 .ms .phu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px}
 .ms .phu-ic{border:0;border-radius:14px;padding:10px;background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}.ms .phu-ic:hover{background:color-mix(in srgb,var(--primary) 14%,var(--card))}.ms .phu-ic.on{background:var(--primary);color:var(--on-primary)}
 .ms .phu-assign:not(:empty){background:var(--card);border-radius:var(--radius);padding:16px;display:grid;gap:10px}.ms .phu-big{display:grid;place-items:center}
+.ms .lk .now{margin:0;font-weight:500}.ms .lk .strip{display:flex;flex-wrap:wrap;gap:6px}.ms .lk .sw{display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,.28);border-radius:999px;padding:3px 10px 3px 4px;font-size:.78rem}.ms .lk .sw i{width:16px;height:16px;border-radius:50%;display:block}
+.ms .lk .grad{height:10px;border-radius:999px}.ms .lk .warnl{margin:0;font-size:.78rem;opacity:.75}.ms .lk.chg{outline:2px solid var(--ac)}

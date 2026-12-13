@@ -101,6 +101,8 @@ function showShell(user) {
   document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) toggle(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
   document.getElementById('signout').addEventListener('click', () => { ctx?.ha.close(); ctx = null; status.hide(); signOut(); showSignIn(); });
+  const setHeight = () => { const hd = root.querySelector('header.site'); if (hd) document.documentElement.style.setProperty('--hh', `${hd.offsetHeight}px`); };
+  setHeight(); addEventListener('resize', setHeight);
   fillIcons(root);
   return show();
 }
