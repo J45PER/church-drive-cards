@@ -57,16 +57,29 @@ export async function renderCards(el, ctx) {
     const badgeText = chosen ? 'Changed' : { fixed: 'Fixed colour', status: 'Changes with status', multi: 'Two colours', own: 'Own colours' }[info.mode];
     const toned = pal && (chosen || info.mode !== 'own');
     const chips = !chosen && (info.mode === 'status' || info.mode === 'multi') ? (info.mode === 'multi' ? info.palettes.map((k) => ({ key: k, label: pals[k]?.name || k })) : stateChips(c, pals)) : [];
-    // The Admin app's card: a title, a summary head (the card's colour as a ring), plain rows of one height, then the choice.
-    const stops = (chips.length ? chips : [{ key: shown }]).map((x) => pals[x.key]?.colours?.[0]).filter((x) => HEX.test(x || ''));
-    const fill = stops.length > 1 ? `conic-gradient(${[...stops, stops[0]].join(',')})` : stops.length ? stops[0] : '';
-    const head = `<div class="hhd"><span class="lksw${fill ? '' : ' none'}"${fill ? ` style="background:${fill}"` : ''}></span><div><b>${esc(chosen ? `Will use ${pals[chosen]?.name || chosen}` : badgeText)}</b><span>${esc(c.pages)}${c.status === 'available' ? ' · Available' : ''}</span></div></div>`;
-    const row = (dotKey, label, value) => `<div class="hr">${dotKey && pals[dotKey]?.colours ? `<span class="hi"><i class="lkdot" style="background:${pals[dotKey].colours[0]}"></i></span>` : '<span class="hi"></span>'}<span class="hn">${esc(label)}</span><b>${esc(value || '')}</b></div>`;
-    const rows = [row(shown, 'Colour theme', chosen ? pals[chosen]?.name : (pal?.name || (info.mode === 'own' ? 'Own colours' : 'Not set'))), ...chips.map((x) => row(x.key, x.label, ''))].join('');
-    const art = h('article', { class: `hcard flat lkc${chosen ? ' chg' : ''}` });
-    art.innerHTML = `<h3>${esc(c.name)}</h3>${head}${rows}`;
-    const foot = h('div', { class: 'lkf' }, sel, addNote);
-    art.append(foot, ...(info.mode === 'status' ? [h('p', { class: 'warnl' }, 'Choosing a palette here replaces the status colours for this card.')] : []), inp);
+    // The Admin app's card, in the card's own colours: title and summary head, rows naming each colour by its palette, the states as buttons on the right with a live example, then the choice.
+    const states = chips.length ? chips : [{ key: shown, label: info.mode === 'own' ? 'Own colours' : 'Always' }];
+    const palName = (k) => pals[k]?.name || (k ? k : 'None');
+    const colOf = (k) => { const c0 = pals[k]?.colours; return c0 && HEX.test(c0[0]) ? readableOn(c0[0], c0[3], c0[1]) : '#9AA4B2'; };
+    const row = (k, label, value) => `<div class="hr"><span class="hi">${k && pals[k]?.colours ? `<i class="lkdot" style="background:${colOf(k)}"></i>` : ''}</span><span class="hn">${esc(label)}</span><b>${esc(value || '')}</b></div>`;
+    const rows = (chosen || states.length < 2 ? [row(chosen || shown, info.mode === 'own' && !chosen ? 'Own colours' : 'Colour', chosen ? palName(chosen) : (info.mode === 'own' ? '' : palName(shown)))] : states.map((x) => row(x.key, x.label, palName(x.key) === x.label ? '' : palName(x.key)))).join('');
+    const art = h('article', { class: `hcard glow lkc${chosen ? ' chg' : ''}`, style: toneVars(ctx, toned ? shown : 'neutral') });
+    const sw = h('span', { class: 'lktile' }), bar = h('span', { class: 'use-bar' }, h('i')), pick = h('b', {}), pickSub = h('span', {});
+    const buttons = states.length > 1 ? states.map((x, i) => h('button', { type: 'button', class: 'lkst', onclick: () => paint(i) }, h('i', { style: `background:${colOf(x.key)}` }), x.label)) : [];
+    const paint = (i) => {
+      const x = states[i], col = colOf(x.key), pl = pals[x.key];
+      if (pl) art.setAttribute('style', toneVars(ctx, x.key));
+      sw.style.cssText = `background:${col}2e;color:${col}`; sw.innerHTML = ic('palette', 22);
+      bar.firstChild.style.background = col; use1.style.cssText = `background:${col};color:${pl ? pl.colours[1] : '#14181F'}`;
+      pick.textContent = states.length > 1 ? `${x.label} · ${palName(x.key)}` : (chosen ? `Will use ${palName(chosen)}` : badgeText); pickSub.textContent = `${c.pages}${c.status === 'available' ? ' · Available' : ''}`;
+      buttons.forEach((bt, j) => bt.classList.toggle('on', j === i));
+    };
+    const use1 = h('span', { class: 'use-btn' }, 'Selected');
+    art.append(h('h3', {}, c.name), h('div', { class: 'hhd lkh' }, sw, h('div', {}, pick, pickSub)));
+    const left = h('div', { class: 'lkl' }); left.innerHTML = rows;
+    const right = h('div', { class: 'lkr' }, h('div', { class: 'use' }, use1, h('span', { class: 'use-btn off' }, 'Not selected'), bar), buttons.length ? h('div', { class: 'lks', 'aria-label': 'Preview a state' }, buttons) : null);
+    art.append(h('div', { class: 'lkm' }, left, right), h('div', { class: 'lkf' }, sel, addNote), ...(info.mode === 'status' ? [h('p', { class: 'warnl' }, 'Choosing a palette here replaces the status colours for this card.')] : []), inp);
+    paint(0);
     return art;
   };
   const list = h('div', { class: 'stack' });
