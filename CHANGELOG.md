@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.16.2** (2026-12-13): **An update no longer waits for an airer run you skipped.** `church_drive.update_now` only counted a run as skipped when the question went unanswered, not when "Skip" was pressed in the app (an answer of 0 minutes), so it said the airer was due when it was not.
 - **HA 1.16.1** (2026-12-13): **Clive's devices answers even when GitHub is slow.** The newest-app-version lookup it needs for the out-of-date colours is given three seconds and never holds up or fails the answer.
 - **Clive Android 1.17.2** (2026-12-13): **Hugo's icon everywhere, Clive's mark still, Clive's devices asks again.** A light whose device is a Hue Go lamp shows the Hue Go icon wherever lights are listed (the room's light pills, a group's lights, the light's own bar), not only in Device health. The Clive section on Admin's Home wears his still mark, not the moving one. A card that could not get its answer from the house (Clive's devices) asks again every half minute instead of staying on "Data not available".
 - **HA 1.16.0** (2026-12-12): **What Clive Admin's devices card needs.** `church_drive/clive/devices` also answers `latest` (the newest app version, to tell which devices are out of date), `panels` (the wall panels: name, paired, answering) and, on each phone, `device` (phone, tablet or watch, from its name and model). Only added; older apps ignore them.

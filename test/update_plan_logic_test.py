@@ -50,6 +50,16 @@ class UpdatePlanTest(unittest.TestCase):
         self.assertEqual(m.clean_held(["1.9.0", "<b>", 5]), ["1.9.0"])
         self.assertEqual(m.clean_held(None), [])
 
+    def test_a_run_skipped_in_the_app_does_not_hold_an_update(self):
+        due = {"state": "off", "next": {"skipped": False, "answered": None}}
+        self.assertTrue(m.airer_busy(due))
+        self.assertTrue(m.airer_busy({"state": "on", "next": None}))
+        self.assertTrue(m.airer_busy({"state": "off", "next": {"skipped": False, "answered": 120}}))
+        # "Skip" in the app is an answer of 0 minutes; no answer to the question is `skipped`.
+        self.assertFalse(m.airer_busy({"state": "off", "next": {"skipped": False, "answered": 0}}))
+        self.assertFalse(m.airer_busy({"state": "off", "next": {"skipped": True, "answered": None}}))
+        self.assertFalse(m.airer_busy({"state": "off", "next": None}))
+
     def test_update_now_waits_only_when_it_should(self):
         self.assertEqual(m.update_blocked(12, 0, True), "")
         self.assertEqual(m.update_blocked(23, 45, False), "")

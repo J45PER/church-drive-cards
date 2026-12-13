@@ -79,6 +79,14 @@ def clean_held(held: Any) -> list[str]:
     return [h for h in held if isinstance(h, str) and (h == "" or _VERSION.match(h))][:10]
 
 
+def airer_busy(status: dict[str, Any]) -> bool:
+    """Whether the heated airer is on, or tonight's run is still going to happen. A run answered "Skip" in the app (`answered` 0), or left unanswered (`skipped`), is not."""
+    if status.get("state") == "on":
+        return True
+    nxt = status.get("next")
+    return bool(nxt) and not (nxt.get("skipped") or nxt.get("answered") == 0)
+
+
 def update_blocked(hour: int, minute: int, airer_busy: bool, force: bool = False, not_before: Any = None) -> str:
     """Why `church_drive.update_now` should wait ("" = go ahead). `not_before` is "HH:MM" local; the airer only matters in quiet hours."""
     if force:
