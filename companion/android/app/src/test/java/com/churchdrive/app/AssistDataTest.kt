@@ -232,7 +232,7 @@ class AssistDataTest {
         try {
             brand.useForTest("Jeeves", "Hey Jeeves")
             assertEquals("Jeeves can show it. Say Hey Jeeves.", com.churchdrive.app.ui.branded("{name} can show it. Say {wake}."))
-            assertTrue(com.churchdrive.app.ui.ASSIST_FEATURES.any { it.title == "Jeeves on your watch" })
+            assertTrue(com.churchdrive.app.ui.ASSIST_FEATURES.any { "Jeeves" in it.title + it.detail })
             assertTrue(com.churchdrive.app.ui.ASSIST_FEATURES.none { "{" in it.title + it.detail + it.example })
             assertTrue(isDismissal("That's all Jeeves"))
             assertTrue(isDismissal("Clive, no thanks"))

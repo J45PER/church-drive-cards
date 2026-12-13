@@ -4,7 +4,7 @@ Clive is the preferred Assist pipeline ("Home Assistant Cloud"): wake word `hey_
 
 What Clive can reach is decided by **voice assistant exposure** (Settings > Voice assistants > Expose), which is global, not per person. Everything below changes only `conversation`; Alexa and Google exposure were left alone.
 
-Naming: scripts and code are named `clive_*` (the live scripts were renamed from `jarvis_*` on 2026-10-21; same configs, checked by config hash). The old name survives only in old log ids that must never change and in the satellites' on-device wake model (see satellite/README.md). The house's wake word is `hey_clive`. Nothing in code should hard-code the assistant's name: use `assistantName` / the house's name in the app, and generic names (`Assistant*`) for code identifiers.
+Naming: scripts and code are named `clive_*` (the live scripts were renamed from `jarvis_*` on 2026-10-21; same configs, checked by config hash). The old name survives only in the satellites' on-device wake model (see satellite/README.md) and in the history lines of the changelogs. The house's wake word is `hey_clive`. Nothing in code should hard-code the assistant's name: use `assistantName` / the house's name in the app, and generic names (`Assistant*`) for code identifiers.
 
 The `clive-*.yaml` files here are copies of the live scripts. Edit them in Home Assistant and re-export, or paste a file back to restore it.
 
