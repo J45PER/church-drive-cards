@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.0.2
+
+- The status pill says **Refreshing** instead of Updating when the page or screen you are on is reloading, so it is not mistaken for a Home Assistant update. Nothing else changes.
+
 ## 2.0.1
 
 - Nothing you will see changes here (the shared code behind Clive Admin's devices card was fixed).
