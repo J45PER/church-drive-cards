@@ -1,6 +1,6 @@
 """The design manifest (`church_drive/design`, docs/RELEASE-TRACKS.md "Shared designs from Home Assistant"): pure, no files, no network.
 
-The design files themselves are already served at /church_drive/clive/ (icons.json, cards.json, built from design/clive by
+The design files themselves are already served at /church_drive/clive/ (icons.json, cards.json, rules.json, built from design/clive by
 tools/export-clive-assets.mjs, which CI checks). The manifest adds a `revision` so an app can tell whether its kept copy is still current
 without downloading everything: it changes only when a file's bytes change, and not with a release that leaves the design alone.
 """
@@ -12,7 +12,7 @@ from typing import Any
 
 FORMAT = 1
 BASE = "/church_drive/clive"
-FILES = ("icons.json", "cards.json")
+FILES = ("icons.json", "cards.json", "rules.json")
 
 
 def manifest(contents: dict[str, bytes | None]) -> dict[str, Any]:

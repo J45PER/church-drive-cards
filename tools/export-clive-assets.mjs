@@ -1,8 +1,10 @@
 // Writes the two files Home Assistant serves for Clive's icons and cards:
 //   custom_components/church_drive/frontend/clive/icons.json   (from design/clive/house-icons.json)
 //   custom_components/church_drive/frontend/clive/cards.json   (from design/clive/cards.json)
+//   custom_components/church_drive/frontend/clive/rules.json   (from design/clive/rules.json: device-icon and Device health rules)
 // and the apps' built-in copy of the assistant's data (done-card motions, misheard names):
 //   companion/android/core/src/main/assets/clive-assistant.json
+//   companion/android/core/src/main/assets/clive-rules.json  (the same rules, the apps' fallback)
 // Served at /church_drive/clive/icons.json and /church_drive/clive/cards.json (the integration already serves that folder).
 // `node tools/export-clive-assets.mjs --check` fails if the served files are out of date (CI), without writing.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -28,11 +30,14 @@ for (const code of Object.keys(icons)) {
 
 const iconsOut = { version: 1, app: version, grid: house.grid, source: house.source, namespaces, count: Object.keys(icons).length, pending, icons };
 const cardsOut = { version: 1, app: version, ...cards };
+// The rules carry no app version, so a release that leaves the rules alone leaves the file (and the design revision) alone.
+const rulesText = JSON.stringify(JSON.parse(readFileSync('design/clive/rules.json', 'utf8')), null, 1);
 
 // The apps' built-in copy of what the house serves for the assistant (used until the house has answered, and with a house that has no answer).
 const APP_ASSET = 'companion/android/core/src/main/assets/clive-assistant.json';
 const assistantOut = { motions: cards.done_motions.rules, heard: cards.heard.corrections };
-const files = { 'icons.json': JSON.stringify(iconsOut), 'cards.json': JSON.stringify(cardsOut, null, 1), [APP_ASSET]: JSON.stringify(assistantOut, null, 1) };
+const RULES_ASSET = 'companion/android/core/src/main/assets/clive-rules.json';
+const files = { 'icons.json': JSON.stringify(iconsOut), 'cards.json': JSON.stringify(cardsOut, null, 1), 'rules.json': rulesText, [RULES_ASSET]: rulesText, [APP_ASSET]: JSON.stringify(assistantOut, null, 1) };
 let stale = false;
 for (const [name, text] of Object.entries(files)) {
   const path = name.includes('/') ? name : `${OUT}/${name}`;

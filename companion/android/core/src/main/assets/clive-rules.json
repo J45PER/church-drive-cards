@@ -1,0 +1,141 @@
+{
+ "format": 1,
+ "about": "Rules the apps follow, served by Home Assistant (docs/DATA-DRIVEN-APPS.md, phase 2). Only ever gains fields. The apps keep a built-in copy as the fallback.",
+ "device_icons": {
+  "about": "Which icon a device gets in Device health and in light lists. Tried in this order; the first that matches wins; null (no match) leaves the card's usual icon.",
+  "models": [
+   {
+    "model_has": "hue go",
+    "icon": "phu:go"
+   }
+  ],
+  "own_brand_icon_prefix": "phu:",
+  "filter_icon": "cd:air-purifier",
+  "kinds": [
+   {
+    "domain": "binary_sensor",
+    "classes": [
+     "smoke"
+    ],
+    "icon": "cd:smoke-detector"
+   },
+   {
+    "domain": "binary_sensor",
+    "classes": [
+     "carbon_monoxide"
+    ],
+    "icon": "cd:co"
+   },
+   {
+    "domain": "binary_sensor",
+    "classes": [
+     "door",
+     "garage_door",
+     "opening"
+    ],
+    "icon": "cd:door"
+   },
+   {
+    "domain": "binary_sensor",
+    "classes": [
+     "window"
+    ],
+    "icon": "cd:window"
+   },
+   {
+    "domain": "binary_sensor",
+    "classes": [
+     "motion",
+     "occupancy",
+     "presence"
+    ],
+    "icon": "cd:motion-sensor"
+   },
+   {
+    "domain": "binary_sensor",
+    "classes": [
+     "moisture"
+    ],
+    "icon": "cd:water-medium"
+   },
+   {
+    "domain": "camera",
+    "icon": "mdi:cctv"
+   },
+   {
+    "domain": "lock",
+    "icon": "cd:lock"
+   },
+   {
+    "domain": "cover",
+    "icon": "cd:blind-open"
+   },
+   {
+    "domain": "fan",
+    "icon": "cd:fan"
+   },
+   {
+    "domain": "switch",
+    "icon": "cd:plug",
+    "and_has": {
+     "domain": "sensor",
+     "classes": [
+      "power",
+      "energy"
+     ]
+    },
+    "unless_entity_id_has": {
+     "domain": "sensor",
+     "contains": "battery"
+    }
+   },
+   {
+    "domain": "sensor",
+    "classes": [
+     "temperature"
+    ],
+    "icon": "cd:thermometer"
+   },
+   {
+    "domain": "sensor",
+    "classes": [
+     "humidity"
+    ],
+    "icon": "cd:humidity"
+   }
+  ],
+  "plain_light_icon": "cd:bulb",
+  "battery_icon": "cd:battery-100"
+ },
+ "device_health": {
+  "about": "Thresholds and labels for the Device health list. A percent at or under `critical` is red, at or under `low` is amber.",
+  "battery": {
+   "low": 40,
+   "critical": 20
+  },
+  "filter": {
+   "low": 30,
+   "critical": 10
+  },
+  "hide_label": "hide_from_device_health",
+  "confirmed_off_label": "ignore_in_to_dos",
+  "left_out_platforms": [
+   "mobile_app"
+  ],
+  "car_platforms": [
+   "stellantis_vehicles",
+   "vag_connect",
+   "volkswagencarnet",
+   "volkswagen_we_connect_id",
+   "octopus_energy"
+  ],
+  "ramp": {
+   "red_at_share": 0.5,
+   "fine_from_percent": 80,
+   "worst_at_percent": 15,
+   "warn_severity": 0.45,
+   "saturation": 0.7,
+   "lightness": 0.62
+  }
+ }
+}

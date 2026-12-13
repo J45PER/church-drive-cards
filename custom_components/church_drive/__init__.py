@@ -3087,7 +3087,7 @@ async def ws_tracks(hass: HomeAssistant, connection: websocket_api.ActiveConnect
 def _read_design() -> dict[str, bytes | None]:
     base = Path(__file__).parent / "frontend" / "clive"
     out: dict[str, bytes | None] = {}
-    for name in ("icons.json", "cards.json"):
+    for name in ("icons.json", "cards.json", "rules.json"):
         try:
             out[name] = (base / name).read_bytes()
         except OSError:
