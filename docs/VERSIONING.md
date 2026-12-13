@@ -22,6 +22,14 @@ Then add a line to `CHANGELOG.md` (say which track and app) and a `## 1.1.0` sec
 
 `tracks.json` is the newest version of each app the house knows. The integration reads it (and each app's newest GitHub release) for the "update your app" nudges, so a phone is nudged when its app is older than that app's version, not older than the integration or the other apps. It moves with each integration release (phase 4 of the plan has Home Assistant read the apps' releases itself).
 
+## When an app needs a new version (decided 2026-12-13)
+
+An app is released for a change in the app: new screens or behaviour. A change that is only data (the design files, the device-icon and Device health rules, the entities the apps look for, the integration) is a **Home Assistant release** and the apps need no update, because they read that data from Home Assistant, keep the last copy on the phone and carry a built-in copy as the fallback (`docs/DATA-DRIVEN-APPS.md`). `tools/release-rules.mjs` holds the rule and CI enforces it on every pull request (`node tools/versions.mjs --base origin/main`):
+
+- a change in an app's own folder is a change in that app (the watch ships with the phone app); a change in `core`, `link`, `cd-ui-kit` or the build files is a change in all four;
+- tests, notes, version files and the generated built-in copies of the served data (`core/src/main/assets/clive-*.json`) are not changes in an app;
+- a changed app must have a new version, and an app with a new version must have a change.
+
 ## Compatibility minimums
 
 `custom_components/church_drive/compat.json` holds `min_apps`, the oldest apps version the house still talks to (1.0.0 from 2026-12-11). Each app's `version.properties` holds `min_integration`, the oldest Home Assistant release it works with. `node tools/versions.mjs` (and CI) checks that every minimum is a real x.y.z and not above the version it constrains. Raise a minimum only when something really needs the newer side; it is never raised just because a new version came out. The integration answers `apps: {newest, min}` in `church_drive/people`, and the Manager marks a phone below `min` "Update needed". Anything unreadable fails open.

@@ -15,14 +15,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm test
-      - name: Every version agrees
-        run: node tools/versions.mjs
+      - name: Every version agrees, and the apps are released only for a change in the app
+        run: node tools/versions.mjs ${{ github.base_ref && format('--base origin/{0}', github.base_ref) || '' }}
       - run: npm run build
       - name: Committed bundle matches fresh build
         run: |

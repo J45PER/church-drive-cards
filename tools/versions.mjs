@@ -8,6 +8,7 @@
 //         them), and its own release: `clive-v<version>`, `tasks-v<version>`, `satellites-v<version>`, `admin-v<version>`.
 //
 //   node tools/versions.mjs                  check that each track agrees with itself (CI runs this); exits 1 if not
+//   node tools/versions.mjs --base origin/main   also check a pull request against its base: an app needs a new version when something in the app changed, and only then (tools/release-rules.mjs)
 //   node tools/versions.mjs set ha 1.2.0     set the Home Assistant track, then rebuild the bundles (npm run build) so the manifest and bundles follow
 //   node tools/versions.mjs set tasks 1.14.0 set one app (clive | tasks | satellites | admin), and tracks.json (the newest of each app the house knows)
 //   node tools/versions.mjs set apps 1.14.0   set every app to the same version (for a change in the shared `core`)
@@ -16,6 +17,7 @@
 // what Android and Play compare (versionCode), so a version does not have to be bumped for a new build.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
+import { releaseProblems } from './release-rules.mjs';
 
 const PROPS = [
   ['phone and watch app', 'companion/android/version.properties', 'clive'],
@@ -64,6 +66,8 @@ function compatProblems() {
   return out;
 }
 
+const baseAt = process.argv.indexOf('--base');
+const base = baseAt > -1 ? process.argv[baseAt + 1] : null;
 const [cmd, track, arg] = process.argv.slice(2);
 if (cmd === 'set') {
   if (!['ha', 'apps', ...PROPS.map((p) => p[2])].includes(track) || !SEMVER.test(arg || '')) {
@@ -110,5 +114,15 @@ if (cmd === 'set') {
   console.log('');
   const problems = compatProblems();
   if (problems.length) { console.error(`Compatibility:\n  ${problems.join('\n  ')}`); bad = true; } else console.log('Compatibility: min_apps and every min_integration are valid and not above what they constrain.');
+  if (base) {
+    // The pull request against its base: which files changed, and which apps have a new version.
+    const git = (c) => execSync(c, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    try {
+      const files = git(`git diff --name-only ${base}...HEAD`).split('\n').filter(Boolean);
+      const bumped = PROPS.filter(([, file]) => { let was = null; try { was = (git(`git show ${base}:${file}`).match(/^version=(.*)$/m) || [])[1]?.trim(); } catch { return false; } return was !== propVersion(file); }).map((p) => p[2]);
+      const problems = releaseProblems(files, bumped);
+      if (problems.length) { console.error(`Releases against ${base}:\n  ${problems.join('\n  ')}`); bad = true; } else console.log(`Releases against ${base}: the apps' versions match what changed (${bumped.length ? bumped.join(', ') + ' bumped' : 'no app bumped'}).`);
+    } catch { console.log(`Releases: no base ${base} to compare with, skipped.`); }
+  }
   if (bad) process.exit(1);
 }
