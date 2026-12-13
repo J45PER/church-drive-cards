@@ -15,7 +15,10 @@ Jamie's aim: icons, colours, entity rules and the Device health rules are data H
 | Card kinds, tones, animations (`cards.json`) | Served as a file; only partly read by the apps (to be checked in the next step) | Partly |
 | Entity names, areas, models | Registry read live from Home Assistant | No |
 
-Not yet checked: which of the 25 files decide an icon from entity data (rules, move to data) and which are a fixed icon on a fixed button (stay in code); how much of `cards.json` the apps use.
+### Second check (2026-12-13)
+
+* **Icon rules in code** (a `when` mapping a device class, domain, state or kind to an icon name; these are the ones to serve as data): `AssistData.kt` (34 lines), `ClimateData.kt` (11), `GreggIcon.kt` (11), `UpcomingData.kt` (10), `AdminHomeData.kt` (5), `BlindScheduleCard.kt` (3), `DevicesKit.kt` (3), `ManagerKit.kt` (3), `HybridData.kt` (1), plus `DeviceIcons.kt`. The other ~15 files with `cd:` names use a fixed icon on a fixed button or row and stay in code.
+* **`cards.json`** has `palettes`, `tones`, `morph`, `kinds`, `icons` (animations), `gregg`, `icon_sources`, `entity_colours`, `kind_palettes`, `done_motions` and `heard`. The apps read the palettes (live), `done_motions` and `heard` (via `assist/info`); `entity_colours` is compiled into `CliveColours.kt` by a generator. The card kinds, icon animations, Gregg's states and the morph are not read by the apps from the served file.
 
 ## Phases
 
