@@ -255,3 +255,7 @@ Tick these off as they are done.
 - **Customise** (Card colours, Section icons, Section order) and **Edits** (what is waiting, what went live, put something back) are described in plain words.
 - **Settings:** sections grouped (People; Alerts and cameras; Places and devices; Tasks; Looks), one at a time; Device Health is its own page. Notifications are a who-gets-what table.
 - **Reference** replaces the idea boards. Kept: the status pill, icon morphs, splash screens, satellite flows and device codes (copied into the site when it is published). The other boards stay in the repository only.
+
+## Rules and entities (Settings, 2026-12-13)
+
+A read-only Settings section (`web/manager/pages/rules-logic.js`, the `church:rules` and `church:entities` cards in `pages/manager.js`). It reads `church_drive/design` (`inline.rules`, `inline.entities`) and the house's states: which icon each kind of device gets, the Device health levels, labels and colour scale, and every entity role the apps look for with whether it exists now. A secret (the house PIN's stored hash) shows found or missing and never its value. Placement and read-only chosen by Jamie. Not editable on purpose: a change is a Home Assistant release (`docs/DATA-DRIVEN-APPS.md`).

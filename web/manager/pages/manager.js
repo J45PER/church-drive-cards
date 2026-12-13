@@ -10,6 +10,8 @@ import { iconNames, iconLibrary, loadIcons } from '../icons.js';
 import { OWN_LOGOS } from './own-logos.js';
 import { OWN_BADGES, OWN_BASES, noticeIconSvg, parseSpec, specText } from './notice-icon.js';
 import { DEFAULT_SLOTS, SLOT_CATALOG, getSlots, resetSlots, setSlots } from './home-slots.js';
+import { entityGroups, entitySummary, iconRows, scaleColours } from './rules-logic.js';
+import { icon as drawIcon } from '../icons.js';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export { chips, h };
 
@@ -57,7 +59,9 @@ export async function renderManager(el, ctx, helpers, title) {
   el.replaceChildren(h('p', { class: 'note' }, 'Reading the settings from the house…'));
   let sections;
   try { sections = await loadSections(ctx); } catch (e) { el.replaceChildren(h('p', { class: 'err', role: 'alert' }, `Could not read the settings: ${e.message}`)); return; }
-  const groups = [...groupSections(sections), { name: 'This website', sections: [{ title: 'Home page', icon: 'cd:home', cards: [{ type: 'church:home-page' }] }] }];
+  const groups = [...groupSections(sections), { name: 'This website', sections: [{ title: 'Home page', icon: 'cd:home', cards: [{ type: 'church:home-page' }] }] },
+    // What the apps follow, as Home Assistant serves it (read only): which icon a device gets, Device health, and the entities the apps look for.
+    { name: 'Rules and entities', sections: [{ title: 'Rules and entities', icon: 'cd:sliders', cards: [{ type: 'church:rules' }, { type: 'church:entities' }] }] }];
   // Who can use each TV and speaker sits with Locations and Watch.
   const places = groups.find((g) => g.name === 'Places and devices'); const devs = { title: 'Devices', icon: 'cd:television-play', cards: [{ type: 'church:device-access' }] };
   if (places) places.sections.unshift(devs); else groups.splice(groups.length - 1, 0, { name: 'Places and devices', sections: [devs] });
@@ -127,6 +131,44 @@ function noticeIconsGroup(kinds, send) {
 }
 
 const CARDS = {
+  // What the apps follow, read only: the device-icon rules and the Device health levels, as Home Assistant serves them (a change is a Home Assistant release, and the apps need no update).
+  'church:rules': async (slot, ctx) => {
+    await loadIcons();
+    let design;
+    try { design = await ctx.ha.call('church_drive/design'); } catch (e) { slot.replaceChildren(group('Rules the apps follow', h('p', { class: 'err', role: 'alert' }, `Could not read them from the house: ${e.message}`))); return; }
+    const rules = design?.inline?.rules;
+    if (!rules) { slot.replaceChildren(group('Rules the apps follow', soft('This house does not serve the rules yet (it needs Clive for Home Assistant 1.17.0 or newer). The apps use the rules built into them.'))); return; }
+    const mark = (name) => { const span = h('span', { class: 'rl-ico' }); if (/^cd:[a-z0-9-]+$/.test(name)) span.innerHTML = drawIcon(name, 22); else span.append(name.split(':')[0]); return span; };
+    const health = rules.device_health || {}, ramp = health.ramp || {};
+    const level = (label, d) => d ? h('div', { class: 'rl-level' }, h('div', { class: 'rl-lh' }, h('span', { class: 'row-title' }, label), h('span', { class: 'rl-pills' },
+      h('span', { class: 'rl-pill warn' }, `Check soon at ${d.low}% or less`), h('span', { class: 'rl-pill bad' }, `Needs you at ${d.critical}% or less`))),
+      ramp.fine_from_percent ? h('div', { class: 'rl-scale', 'aria-hidden': 'true' }, scaleColours(ramp).map((c) => h('span', { style: `background:${c}` }))) : null) : null;
+    const line = (title, note, tag) => h('div', { class: 'rl-row' }, h('div', { class: 'rl-what' }, h('span', { class: 'row-title' }, title), note ? h('span', { class: 'sub' }, note) : null), tag ? h('span', { class: 'rl-tag' }, tag) : null);
+    slot.replaceChildren(
+      group('Which icon a device gets', soft('Tried in this order, and the first that matches wins. The same rules choose the icon in Device health and in the light lists.'),
+        iconRows(rules.device_icons).map((r) => h('div', { class: 'rl-row' }, mark(r.icon), h('div', { class: 'rl-what' }, h('span', { class: 'row-title' }, r.words), r.note ? h('span', { class: 'sub' }, r.note) : null), h('span', { class: 'rl-tag' }, r.icon)))),
+      group('Device health', soft('When a battery or a filter reads as fine, check soon or needs you.'), level('Battery', health.battery), level('Filter', health.filter),
+        health.hide_label ? line('Kept out of the list', 'A phone, a car, or a device with this label on any of its entities', health.hide_label) : null,
+        health.confirmed_off_label ? line('Said to be off', 'Put on a device by its not-responding house job, until it has been back a couple of minutes', health.confirmed_off_label) : null,
+        ramp.red_at_share ? line('The ring turns fully red', 'When this share of devices need attention', `${Math.round(ramp.red_at_share * 100)}%`) : null,
+        (health.car_platforms || []).length ? line('Cars are not devices to keep healthy', 'Their charge is how far they can go, not a battery to replace', health.car_platforms.join(', ')) : null),
+      soft('Read only. These are changed in Home Assistant, and the apps keep a built-in copy for when they cannot reach the house.'));
+  },
+
+  // The Home Assistant entities the apps look for by role, and whether each exists in the house now.
+  'church:entities': async (slot, ctx) => {
+    let design, st;
+    try { [design, st] = await Promise.all([ctx.ha.call('church_drive/design'), states(ctx)]); } catch (e) { slot.replaceChildren(group('Entities the apps look for', h('p', { class: 'err', role: 'alert' }, `Could not read them from the house: ${e.message}`))); return; }
+    const ids = design?.inline?.entities?.ids;
+    if (!ids) { slot.replaceChildren(group('Entities the apps look for', soft('This house does not serve the entities yet (it needs Clive for Home Assistant 1.19.0 or newer). The apps use the ones built into them.'))); return; }
+    const groups = entityGroups(ids, st);
+    const word = { found: 'Found', missing: 'Missing', 'not answering': 'Not answering' };
+    slot.replaceChildren(group('Entities the apps look for', soft(`Each is a role the apps use, the entity it points to, and whether it exists in your house right now. ${entitySummary(groups)}.`),
+      groups.map((g) => [h('h4', { class: 'rl-group' }, g.title), g.rows.map((r) => h('div', { class: 'rl-row' }, h('div', { class: 'rl-what' }, h('span', { class: 'row-title' }, r.label), h('span', { class: 'sub rl-mono' }, r.id)),
+        r.value ? h('span', { class: 'rl-val' }, r.value) : null, h('span', { class: `rl-pill ${r.status === 'found' ? 'ok' : r.status === 'missing' ? 'bad' : 'warn'}` }, word[r.status])))]),
+    ), soft('If an entity is missing or renamed, the apps show "Data not available" for it and never break a screen.'));
+  },
+
   // Who sees the Off button on a thermostat Clive looks after (administrators always do), and why people changed it by hand.
   'church:heating-off': async (slot, ctx) => {
     const draw = async () => {
