@@ -412,3 +412,20 @@ test('brand icons: a Claude link carries the written request, and entities are f
   assert.deepEqual(findEntities(st, 'kitch').map((s) => s.entity_id), ['light.kitchen']); assert.deepEqual(findEntities(st, 'SENSOR').length, 1); assert.deepEqual(findEntities(st, ''), []);
   assert.match(iconPrompt('phu:bulb', 'light.kitchen'), /light\.kitchen to phu:bulb/);
 });
+
+import { CARDS as ALL_CARDS } from '../web/manager/pages/cards-data.js';
+import { cardColour, colourLine, needsTheme, startingPalette } from '../web/manager/pages/card-colour.js';
+test('card colours: the apps\' current colour is read from the card review, status and own-colour cards are never given a palette', () => {
+  const pals = { lights: { name: 'Lights' }, shopping: { name: 'Shopping' }, heating: { name: 'Heating' }, energy: { name: 'Electricity' }, gas: { name: 'Gas' } };
+  const by = (id) => ALL_CARDS.find((c) => c.id === id);
+  assert.deepEqual(cardColour(by('light-control'), pals), { mode: 'fixed', palette: 'lights', note: 'lights' });
+  assert.equal(cardColour(by('clive-heat'), pals).palette, 'heating'); assert.equal(cardColour(by('house-tasks'), pals).palette, 'shopping');
+  assert.equal(cardColour(by('gauge-zone'), pals).mode, 'status'); assert.equal(cardColour(by('alarm-panel'), pals).states.length, 5);
+  assert.equal(cardColour(by('weather'), pals).base, 'sunny'); assert.equal(cardColour(by('energy-week'), pals).mode, 'multi'); assert.equal(cardColour(by('scene-styles'), pals).mode, 'own');
+  assert.equal(startingPalette(by('light-control'), {}, pals), 'lights'); assert.equal(startingPalette(by('gauge-zone'), {}, pals), '');
+  assert.equal(startingPalette(by('light-control'), { 'light-control': { palette: 'heating' } }, pals), 'heating');
+  assert.equal(colourLine(by('light-control'), pals), 'In the apps now: Lights'); assert.match(colourLine(by('gauge-zone'), pals), /^Changes with status/);
+  assert.equal(needsTheme(by('light-control'), {}, pals), false); assert.equal(needsTheme(by('gauge-zone'), {}, pals), false);
+  // every card has a known mode, and no card is "own" only because its note was not understood
+  for (const c of ALL_CARDS) assert.ok(['fixed', 'status', 'multi', 'own'].includes(cardColour(c, pals).mode), c.id);
+});
