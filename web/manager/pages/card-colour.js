@@ -29,8 +29,23 @@ const SPECIAL = {
   'by kind (general tones)': { mode: 'own', label: 'The general tones, by kind' },
 };
 
+// Cards whose colours are known from the card's own code, by id. A state is {key, label, soft}: the palette it takes, what it is called, and whether it is the softer (idle) tint.
+const BY_ID = {
+  climate: { mode: 'status', base: 'heating', gradient: false, why: 'Off, Eco and Heat; Eco and Heat are softer when the thermostat is idle',
+    states: [{ key: 'neutral', label: 'Off' }, { key: 'eco', label: 'Eco' }, { key: 'eco', label: 'Eco idle', soft: true }, { key: 'heating', label: 'Heat' }, { key: 'heating', label: 'Heat idle', soft: true }] },
+  'air-purifier': { mode: 'status', base: 'quality_good', gradient: true, why: 'Blends from green through yellow, amber and orange to red with the PM2.5 air quality; grey when off',
+    states: [{ key: 'quality_good', label: 'Good' }, { key: 'quality_fair', label: 'Fair' }, { key: 'quality_poor', label: 'Poor' }, { key: 'bad', label: 'Very poor' }, { key: 'neutral', label: 'Off' }] },
+};
+
+/** The colour states a status card moves through, as {key, label, soft} (a plain list of palette keys becomes labels from [palettes]). */
+export function stateChips(card, palettes = {}) {
+  const c = cardColour(card, palettes);
+  return (c.states || []).map((s) => (typeof s === 'string' ? { key: s, label: palettes[s]?.name || s } : s));
+}
+
 /** The colour setup of a card ([card] is an entry of CARDS, [palettes] the house's palettes by key). */
 export function cardColour(card, palettes = {}) {
+  if (BY_ID[card.id]) return { ...BY_ID[card.id], note: String(card.current || '') };
   const note = String(card.current || '').trim();
   if (SPECIAL[note]) return { ...SPECIAL[note], note };
   const key = note.replace(/ \(glow\)$/, '');

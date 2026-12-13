@@ -414,7 +414,7 @@ test('brand icons: a Claude link carries the written request, and entities are f
 });
 
 import { CARDS as ALL_CARDS } from '../web/manager/pages/cards-data.js';
-import { cardColour, colourLine, needsTheme, startingPalette } from '../web/manager/pages/card-colour.js';
+import { cardColour, colourLine, needsTheme, startingPalette, stateChips } from '../web/manager/pages/card-colour.js';
 test('card colours: the apps\' current colour is read from the card review, status and own-colour cards are never given a palette', () => {
   const pals = { lights: { name: 'Lights' }, shopping: { name: 'Shopping' }, heating: { name: 'Heating' }, energy: { name: 'Electricity' }, gas: { name: 'Gas' } };
   const by = (id) => ALL_CARDS.find((c) => c.id === id);
@@ -426,6 +426,9 @@ test('card colours: the apps\' current colour is read from the card review, stat
   assert.equal(startingPalette(by('light-control'), { 'light-control': { palette: 'heating' } }, pals), 'heating');
   assert.equal(colourLine(by('light-control'), pals), 'In the apps now: Lights'); assert.match(colourLine(by('gauge-zone'), pals), /^Changes with status/);
   assert.equal(needsTheme(by('light-control'), {}, pals), false); assert.equal(needsTheme(by('gauge-zone'), {}, pals), false);
+  // the thermostat has five colours (off, eco and heat, with the idle tint of each); the air purifier blends good to very poor by air quality
+  assert.deepEqual(stateChips(by('climate'), pals).map((x) => x.label), ['Off', 'Eco', 'Eco idle', 'Heat', 'Heat idle']); assert.equal(cardColour(by('air-purifier'), pals).gradient, true);
+  assert.equal(stateChips(by('gauge-zone'), { ok: { name: 'OK' }, warn: { name: 'Needs attention' }, bad: { name: 'Wrong' } })[1].label, 'Needs attention');
   // every card has a known mode, and no card is "own" only because its note was not understood
   for (const c of ALL_CARDS) assert.ok(['fixed', 'status', 'multi', 'own'].includes(cardColour(c, pals).mode), c.id);
 });
