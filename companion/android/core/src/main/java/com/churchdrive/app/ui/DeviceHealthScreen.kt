@@ -42,6 +42,7 @@ private fun HealthLevel.tone(): Tone = when (this) {
 }
 
 private fun DeviceHealthItem.icon(): String = when {
+    off -> "cd:power"
     offline -> "mdi:wifi-off"
     batteryLevel == HealthLevel.Bad || batteryLevel == HealthLevel.Warn -> "mdi:battery-alert"
     staleReason != null -> "cd:alert-circle-off"

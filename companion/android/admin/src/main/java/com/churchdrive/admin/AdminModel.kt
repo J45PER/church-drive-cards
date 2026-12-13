@@ -231,6 +231,8 @@ class AdminModel(app: Application) : AndroidViewModel(app) {
             val url = session.url ?: return@launch
             val token = session.freshToken() ?: return@launch
             withContext(Dispatchers.Main) { client.connect(url, token) }
+            // The Custom brand icons (a Hue Go lamp, the dashboards' own icons) are fetched from the house, as in the phone app; without this they never drew in Admin.
+            com.churchdrive.app.ha.IconPack.load(viewModelScope, getApplication<Application>().filesDir, url, token)
         }
     }
 

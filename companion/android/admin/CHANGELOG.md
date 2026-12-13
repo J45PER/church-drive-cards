@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 1.17.3
+
+- Device health: a device is drawn as what it is (door, smoke alarm, motion, window, camera...) instead of a tick; a device you said is off reads Off and does not need attention; Clive Admin now shows the brand icons (Hue Go).
+
 ## 1.17.2
 
 - Hue Go lamps show their own icon in every list of lights; Clive's mark on Admin's Home is still; a card whose answer from the house failed asks again every half minute.
