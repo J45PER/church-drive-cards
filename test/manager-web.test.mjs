@@ -463,3 +463,17 @@ test('Home version tiles: each app on its own number, and Clive is Beta with a v
   const html = versionBoxes(rows, { version: '0.1.0', stage: 'beta' }, { wake: 'hey clive', devices: '5 of 6' });
   assert.match(html, /2\.0\.0 Alpha 1/); assert.match(html, /0\.1\.0/); assert.match(html, /0\.1\.0/); assert.match(html, /vtag t-beta">Beta/); assert.doesNotMatch(html, /hhd/); assert.match(html, /vtag t-warn">Behind/); assert.equal((html.match(/class="hcard flat vbox"/g) || []).length, 3); assert.match(html, /Wake word/);
 });
+
+import { brandOf, groupNames, brandMatch, matchCount } from '../web/manager/pages/icon-groups.js';
+test('Icon groups: brand icons by the brand they start with, small ones in Other', () => {
+  assert.equal(brandOf('phu:hue-classic-bulb'), 'hue'); assert.equal(brandOf('phu:sonos_play1'), 'sonos');
+  const g = groupNames(['phu:hue-a', 'phu:hue-b', 'phu:hue-c', 'phu:sonos-x', 'phu:ikea-y', 'phu:vac-a', 'phu:vac-b', 'phu:vac-c']);
+  assert.deepEqual(g.map((x) => [x.key, x.names.length]), [['hue', 3], ['vac', 3], ['other', 2]]);
+});
+test('Icon groups: a still-to-draw Hue icon finds its brand icon', () => {
+  const names = ['phu:hue-classic-bulb', 'phu:hue-spot-bulb', 'phu:sonos-play1', 'phu:vintage-bulb'];
+  assert.equal(brandMatch('hue:classic_bulb', names), 'phu:hue-classic-bulb');
+  assert.equal(brandMatch('hue:vintage_bulb', names), 'phu:vintage-bulb');
+  assert.equal(brandMatch('hue:edison_bulb', names), null); assert.equal(brandMatch('nonsense', names), null);
+  assert.equal(matchCount(['hue:classic_bulb', 'hue:edison_bulb', 'hue:spot_bulb'], names), 2);
+});

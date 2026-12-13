@@ -75,3 +75,10 @@ def page(manifest: dict[str, int], read_chunk, query: str = "", offset: int = 0,
         if d:
             icons.append({"name": f"phu:{name}", "box": [d[0], d[1], d[2], d[3]], "path": d[4]})
     return {"total": len(names), "offset": offset, "icons": icons}
+
+
+def names(manifest: dict[str, int], query: str = "") -> dict:
+    """Every icon name matching [query] (all when empty), sorted, without the drawings, so the Manager can group and count the pack cheaply."""
+    q = str(query or "").strip().lower()
+    found = sorted(f"phu:{n}" for n in manifest if q in n.lower())
+    return {"total": len(found), "names": found}

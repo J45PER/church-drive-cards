@@ -636,3 +636,11 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 .ms .lkc.chg { box-shadow: inset 0 0 0 2px var(--ac); }
 .ms .lkc .warnl { margin: 0; font-size: .8rem; color: rgba(255,255,255,.7); }
 .ms .lkg > summary h2.sh { font-size: 1.35rem; font-weight: 700; color: var(--ink); }
+
+/* Icons and Brand icons: category cards, one open at a time */
+.ms .icats { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); align-items: stretch; }
+.ms button.icat { text-align: left; color: inherit; font: inherit; border: 0; cursor: pointer; transition: background .15s; }
+.ms button.icat:hover { background: color-mix(in srgb, var(--primary) 10%, var(--card)); }
+.ms button.icat.on { box-shadow: inset 0 0 0 2px var(--primary); }
+.ms .icat .isamp { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; color: var(--ink); }
+.ms .icat .hhd { margin-bottom: 0; }

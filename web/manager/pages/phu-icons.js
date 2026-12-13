@@ -3,6 +3,8 @@
 // icons live from the registry, so no app update is needed.
 import { h } from './dom.js';
 import { askChange } from './confirm.js';
+import { cardHtml } from './home.js';
+import { groupNames } from './icon-groups.js';
 
 const svg = (i, size = 28) => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="${i.box.join(' ')}" width="${size}" height="${size}" fill="currentColor" aria-hidden="true"><path d="${i.path.replace(/"/g, '')}"/></svg>`; return t.content.firstChild; };
 
@@ -17,18 +19,22 @@ export function findEntities(states, query, max = 8) {
 export const iconPrompt = (icon, entityId) => `In the Church Drive house, set the icon of ${entityId} to ${icon} (the Home Assistant entity registry icon). Check the entity exists first and tell me what you changed.`;
 
 export async function renderPhuIcons(el, ctx) {
-  const state = { q: '', offset: 0, picked: null };
-  const grid = h('div', { class: 'phu-grid' }), more = h('div', { class: 'act' }), panel = h('div', { class: 'phu-assign' }), note = h('p', { class: 'note', role: 'status' });
-  let total = 0, shown = 0, states = null;
+  const state = { q: '', open: null, picked: null, offset: 0 };
+  let states = null, groups = [], total = 0, names = null;
+  const sum = h('div', { class: 'hcols' }), cards = h('div', { class: 'hcols icats' }), grid = h('div', { class: 'phu-grid' }), more = h('div', { class: 'act' }), panel = h('div', { class: 'phu-assign' }), note = h('p', { class: 'note', role: 'status' });
+  const results = h('article', { class: 'hcard flat' }, h('h3', {}, 'Icons'), note, grid, more);
   const load = async (append) => {
+    // A brand opens with its icons; a search lists what matches. Both read a page of drawings at a time.
+    const g = groups.find((x) => x.key === state.open), q = state.q || (g && g.key !== 'other' ? g.key : '');
     note.textContent = 'Loading…';
-    let r; try { r = await ctx.ha.call('church_drive/brand_icons', { query: state.q, offset: state.offset, limit: 60 }); } catch (e) { note.textContent = /unknown/i.test(e.message || '') ? 'This house needs a newer Clive for Home Assistant to list the brand icons.' : `Could not read the brand icons: ${e.message}`; return; }
+    let r; try { r = await ctx.ha.call('church_drive/brand_icons', { query: q, offset: state.offset, limit: 60 }); } catch (e) { note.textContent = /unknown/i.test(e.message || '') ? 'This house needs a newer Clive for Home Assistant to list the brand icons.' : e.message; return; }
     if (!r.available) { note.textContent = 'The Custom Brand Icons pack is not installed in Home Assistant (HACS), so there is nothing to list.'; return; }
-    if (!append) { grid.replaceChildren(); shown = 0; }
-    total = r.total; shown += r.icons.length;
-    for (const i of r.icons) grid.append(h('button', { type: 'button', class: `phu-ic${state.picked?.name === i.name ? ' on' : ''}`, title: i.name, 'aria-label': i.name, onclick: () => pick(i) }, svg(i)));
-    note.textContent = total ? `${total} icon${total === 1 ? '' : 's'}${state.q ? ` match "${state.q}"` : ''}.` : 'No icon matches.';
-    more.replaceChildren(shown < total ? h('button', { type: 'button', class: 'btn', onclick: () => { state.offset = shown; load(true); } }, 'Show more') : null);
+    if (!append) { grid.replaceChildren(); }
+    const keep = (i) => !g || state.q || g.key === 'other' ? true : g.names.includes(i.name);
+    for (const i of r.icons.filter(keep)) grid.append(h('button', { type: 'button', class: `phu-ic${state.picked?.name === i.name ? ' on' : ''}`, title: i.name, 'aria-label': i.name, onclick: () => pick(i) }, svg(i)));
+    total = r.total; state.offset += r.icons.length;
+    note.textContent = total ? `${g && !state.q ? `${g.label}: ` : ''}${total} icon${total === 1 ? '' : 's'}${state.q ? ` match "${state.q}"` : ''}.` : 'No icon matches.';
+    more.replaceChildren(state.offset < total ? h('button', { type: 'button', class: 'btn', onclick: () => load(true) }, 'Show more') : null);
   };
   const pick = (i) => {
     state.picked = i; grid.querySelectorAll('.phu-ic').forEach((b) => b.classList.toggle('on', b.title === i.name));
@@ -36,13 +42,28 @@ export async function renderPhuIcons(el, ctx) {
     box.addEventListener('input', async () => {
       states ||= await ctx.ha.call('get_states').catch(() => []);
       out.replaceChildren(...findEntities(states, box.value).map((s) => h('div', { class: 'nrow' }, h('div', { class: 'w' }, s.attributes?.friendly_name || s.entity_id, h('br'), h('span', { class: 'tag' }, s.entity_id)),
-        h('button', { type: 'button', class: 'btn', onclick: () => askChange({ title: `Give ${s.attributes?.friendly_name || s.entity_id} the ${i.name} icon`, what: `${s.entity_id} will use ${i.name}. Dashboards change at once and the apps show it the next time they connect; no app update.`,
+        h('button', { type: 'button', class: 'btn', onclick: () => askChange({ title: `Give ${s.attributes?.friendly_name || s.entity_id} the ${i.name} icon`, what: `${s.entity_id} will use ${i.name}. Dashboards change at once and the apps show it the next time they read the entity.`,
           apply: () => ctx.ha.call('config/entity_registry/update', { entity_id: s.entity_id, icon: i.name }), prompt: iconPrompt(i.name, s.entity_id) }) }, 'Use this icon'))));
     });
-    panel.replaceChildren(h('div', { class: 'nh' }, h('span', { class: 'phu-big' }, svg(i, 40)), h('h3', {}, i.name)), box, out);
+    panel.replaceChildren(h('article', { class: 'hcard flat' }, h('div', { class: 'nh' }, h('span', { class: 'phu-big' }, svg(i, 40)), h('h3', {}, i.name)), box, out));
+  };
+  const open = (key) => { state.open = state.open === key ? null : key; state.offset = 0; drawCards(); if (state.open) load(false); else { grid.replaceChildren(); note.textContent = ''; more.replaceChildren(); } };
+  const drawCards = () => {
+    sum.innerHTML = cardHtml({ title: 'Brand icons', stat: { n: names ? total || names.length : '–', label: 'icons' }, line1: names ? `${groups.length} brands` : 'Reading the pack', line2: 'Custom Brand Icons (phu:) from HACS', rows: [] }, true);
+    cards.innerHTML = groups.map((g) => `<button type="button" class="hcard flat icat${state.open === g.key ? ' on' : ''}" data-k="${g.key}"><h3>${g.label}</h3><div class="hhd"><span class="stat"><b>${g.names.length}</b><i>icons</i></span><div><b>Open to see them</b></div></div></button>`).join('');
+    cards.hidden = !!state.q; results.hidden = !state.q && !state.open;
+    cards.querySelectorAll('.icat').forEach((b) => b.addEventListener('click', () => open(b.dataset.k)));
   };
   const search = h('input', { class: 'field', type: 'search', placeholder: 'Search the brand icons', 'aria-label': 'Search the brand icons' });
-  let t; search.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { state.q = search.value.trim(); state.offset = 0; load(false); }, 250); });
-  el.replaceChildren(h('div', { class: 'stack' }, h('p', { class: 'sub' }, 'The Custom Brand Icons (phu:) installed in Home Assistant. Pick one, then the entity that should use it.'), search, note, panel, grid, more));
-  load(false);
+  let t; search.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { state.q = search.value.trim(); state.offset = 0; if (state.q) { drawCards(); load(false); } else { state.open = null; drawCards(); grid.replaceChildren(); note.textContent = ''; more.replaceChildren(); } }, 250); });
+  results.hidden = true;
+  el.replaceChildren(h('div', { class: 'stack' }, sum, search, cards, panel, results));
+  try { const first = sessionStorage.getItem('brandQuery'); if (first) { sessionStorage.removeItem('brandQuery'); search.value = first; state.q = first; } } catch { /* fine */ }
+  try {
+    const r = await ctx.ha.call('church_drive/brand_icons', { names: true });
+    if (!r.available) { note.textContent = 'The Custom Brand Icons pack is not installed in Home Assistant (HACS), so there is nothing to list.'; return; }
+    if (r.names) { names = r.names; groups = groupNames(names); total = r.total; }
+  } catch (e) { note.textContent = /unknown/i.test(e.message || '') ? 'This house needs a newer Clive for Home Assistant to list the brand icons.' : e.message; return; }
+  drawCards();
+  if (state.q) load(false); else if (!names) load(false);
 }
