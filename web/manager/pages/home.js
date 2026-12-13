@@ -30,7 +30,7 @@ export function homeFacts(states, versions, extra = {}) {
 
 
 const vrow = (kind, name, version, tag, tone, sub = '') => `<div class="vrow${kind ? '' : ' plain'}">${kind ? logo(kind) : ''}<span class="vname"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><code>${esc(version || '–')}</code>${tag ? `<span class="vtag t-${tone}">${esc(tag)}</span>` : ''}</div>`;
-const vbox = (head, title, ...rows) => `<article class="hcard flat vbox"><h3>${title}</h3>${headHtml(head)}${rows.join('')}</article>`;
+const vbox = (title, ...rows) => `<article class="hcard flat vbox"><h3>${title}</h3>${rows.join('')}</article>`;
 
 /** The three version boxes: the apps (each on its own number), the website and Home Assistant, and Clive (Beta, with a version of his own). [rows] come from readVersions, [clive] from `church_drive/tracks`, [facts] is what the house says about him. */
 export function versionBoxes(rows, clive, facts = {}) {
@@ -38,9 +38,9 @@ export function versionBoxes(rows, clive, facts = {}) {
   const ha = (rows || []).find((x) => x.track === 'ha' && /Home Assistant/.test(x.name)), site = (rows || []).find((x) => x.track === 'manager');
   const apps = (rows || []).filter((x) => x.track === 'apps'), behind = apps.filter((x) => x.status === 'behind').length;
   const haOk = !ha || ha.status === 'same' || ha.status === 'unknown';
-  return [vbox({ stat: { n: 4, label: 'apps' }, line1: behind ? `${behind} behind` : 'All on their newest', line2: 'Each has its own version' }, 'Apps', app('clive', 'phone', 'Clive phone'), app('tasks', 'tasks', 'Tasks'), app('satellites', 'satellites', 'Satellites'), app('admin', 'admin', 'Admin')),
-    vbox({ ring: { level: haOk ? 'ok' : 'warn', icon: 'update', fraction: 1 }, line1: haOk ? 'Up to date' : 'Update waiting', line2: ha?.version ? `Home Assistant ${ha.version}` : '' }, 'Site and Home Assistant', vrow('manager', 'Manager site', site ? prettyVersion(site.version) : '', site ? 'Alpha' : '', 'info'), vrow('ha', 'Home Assistant', ha?.version, ha ? 'Installed' : '', 'ok')),
-    vbox({ mark: 'clive', line1: 'Clive', line2: `${clive?.version || '–'}${(clive?.stage || 'beta') === 'beta' ? ' · Beta' : ''}` }, 'Clive', vrow('', 'Wake word', facts.wake || '', '', ''), vrow('', 'Devices answering', facts.devices != null ? facts.devices : '', '', ''))].join('');
+  return [vbox('Apps', app('clive', 'phone', 'Clive phone'), app('tasks', 'tasks', 'Tasks'), app('satellites', 'satellites', 'Satellites'), app('admin', 'admin', 'Admin')),
+    vbox('Site and Home Assistant', vrow('manager', 'Manager site', site ? prettyVersion(site.version) : '', site ? 'Alpha' : '', 'info'), vrow('ha', 'Home Assistant', ha?.version, ha ? 'Installed' : '', 'ok')),
+    vbox('Clive', vrow('clive', 'Clive', clive?.version, 'Beta', 'beta'), facts.wake ? vrow('', 'Wake word', facts.wake, '', '') : '', facts.devices != null ? vrow('', 'Devices answering', facts.devices, '', '') : '')].join('');
 }
 
 const ring = (r) => `<span class="ring lv-${r.level}"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" class="rt"/><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" class="rf" stroke-dasharray="${(163.4 * Math.max(0, Math.min(1, r.fraction ?? 1))).toFixed(1)} 163.4" transform="rotate(-90 32 32)"/></svg><span class="rc">${ic(r.icon, 28)}</span></span>`;
