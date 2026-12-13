@@ -307,7 +307,7 @@ from .colours import ColourSettings
 from .mirror import Mirror
 from .proposals import Proposals
 from .update_plan import UpdatePlan
-from .update_plan_logic import update_blocked
+from .update_plan_logic import airer_busy, update_blocked
 from .watch import WatchSettings
 from .inbox import Inbox
 from .shopping import Shopping
@@ -3914,7 +3914,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         busy = False
         if airer is not None:
             st = airer.status()
-            busy = st.get("state") == "on" or bool(st.get("next") and not st["next"].get("skipped"))
+            busy = airer_busy(st)
         why = update_blocked(local.hour, local.minute, busy, call.data.get("force", False), call.data.get("not_before"))
         if why:
             raise ServiceValidationError(why)
