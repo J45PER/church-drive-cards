@@ -40,11 +40,11 @@ data class DeviceHealthItem(
 ) {
     val batteryLevel: HealthLevel?
         get() = when {
-            battery != null -> percentLevel(battery, BATTERY_LOW, BATTERY_CRITICAL).let { if (batteryLow && it == HealthLevel.Ok) HealthLevel.Warn else it }
+            battery != null -> percentLevel(battery, LiveRules.batteryLow, LiveRules.batteryCritical).let { if (batteryLow && it == HealthLevel.Ok) HealthLevel.Warn else it }
             batteryLow -> HealthLevel.Bad
             else -> null
         }
-    val filterLevel: HealthLevel? get() = filter?.let { percentLevel(it, FILTER_LOW, FILTER_CRITICAL) }
+    val filterLevel: HealthLevel? get() = filter?.let { percentLevel(it, LiveRules.filterLow, LiveRules.filterCritical) }
 
     /** Whether it is worth showing at all in the Device Health list: it has a battery or filter, or it isn't answering. */
     val tracked: Boolean get() = battery != null || batteryLow || filter != null || offline || staleReason != null || off
@@ -91,7 +91,7 @@ fun healthOfDevice(deviceId: String, entities: Map<String, EntityState>, registr
     // A device that is only a media player (a PC, a TV, a speaker) is unavailable whenever it is switched off, which is not a fault.
     val comesAndGoes = present.isNotEmpty() && present.all { it.entityId.startsWith("media_player.") }
     val notAnswering = present.isNotEmpty() && present.all { it.state == "unavailable" } && !comesAndGoes
-    val confirmedOff = CONFIRMED_OFF_LABEL in registry.labelsOfDevice(deviceId) || ids.any { CONFIRMED_OFF_LABEL in registry.labelsOf(it) }
+    val confirmedOff = LiveRules.confirmedOffLabel in registry.labelsOfDevice(deviceId) || ids.any { LiveRules.confirmedOffLabel in registry.labelsOf(it) }
     return DeviceHealthItem(
         deviceId = deviceId,
         name = registry.deviceNameById(deviceId) ?: present.firstOrNull()?.friendlyName ?: deviceId,
@@ -124,13 +124,13 @@ const val CONFIRMED_OFF_LABEL = "ignore_in_to_dos"
  */
 fun isCarDevice(deviceId: String, entities: Map<String, EntityState>, registry: Registry): Boolean {
     val ids = registry.entitiesOfDevice(deviceId)
-    return ids.any { registry.platformOf(it) in CAR_PLATFORMS } && carEntities(ids, entities).battery.isNotEmpty()
+    return ids.any { registry.platformOf(it) in LiveRules.carPlatforms } && carEntities(ids, entities).battery.isNotEmpty()
 }
 
 /** Whether a device is left out of the Device health list: a phone, a car, or one labelled [HIDE_FROM_HEALTH_LABEL]. */
 fun leftOutOfHealth(deviceId: String, entities: Map<String, EntityState>, registry: Registry): Boolean {
     val ids = registry.entitiesOfDevice(deviceId)
-    return ids.any { registry.platformOf(it) == "mobile_app" || HIDE_FROM_HEALTH_LABEL in registry.labelsOf(it) } || isCarDevice(deviceId, entities, registry)
+    return ids.any { registry.platformOf(it) in LiveRules.leftOutPlatforms || LiveRules.hideLabel in registry.labelsOf(it) } || isCarDevice(deviceId, entities, registry)
 }
 
 /** The devices worth listing (a battery, a filter, or not answering), those needing attention first and then by name. Phones, cars and hidden devices are left out. */

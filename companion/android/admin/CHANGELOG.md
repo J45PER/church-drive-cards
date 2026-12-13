@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 1.18.0
+
+- Nothing you will see changes: the rules for which icon a device gets and Device health's levels and labels now come from Home Assistant (1.17.0 and newer), kept on the phone so they are there offline and while the house restarts. Against an older house the built-in rules are used.
+
 ## 1.17.4
 
 - Nothing you will see changes: the connection to Home Assistant is now its own module inside the app.
