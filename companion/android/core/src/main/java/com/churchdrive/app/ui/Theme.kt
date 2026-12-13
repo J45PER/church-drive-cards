@@ -22,7 +22,7 @@ import com.churchdrive.uikit.ProvideCdTheme
 fun ChurchDriveTheme(content: @Composable () -> Unit) {
     // The palettes Home Assistant last sent, ready before the first screen is drawn.
     val context = androidx.compose.ui.platform.LocalContext.current
-    androidx.compose.runtime.remember { LiveColours.load(context) }
+    androidx.compose.runtime.remember { LiveColours.load(context); LiveRules.load(context) }
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) cliveDarkScheme else cliveLightScheme, typography = BrandTypography) {
         // The shared kit (cd-ui-kit: BarSlider, PresenceBar) draws with these tokens, never with Material itself.
         ProvideCdTheme(materialCdTheme(), content)

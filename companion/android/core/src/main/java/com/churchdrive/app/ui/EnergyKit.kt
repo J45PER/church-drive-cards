@@ -179,7 +179,7 @@ fun BrandOrIcon(brand: String?, icon: String, tint: Color, size: androidx.compos
  * The integrations that make cars (Vauxhall and Peugeot through Stellantis, the VW group), and Octopus: its Intelligent device is a car it
  * controls (the ID.5). That gives the battery % and its charging plan but not the plug, range or place; see [octopusCarState].
  */
-val CAR_PLATFORMS = setOf("stellantis_vehicles", "vag_connect", "volkswagencarnet", "volkswagen_we_connect_id", "octopus_energy")
+val CAR_PLATFORMS: Set<String> get() = LiveRules.carPlatforms
 
 /** Figures this old, while plugged in, get "Car last reported HH:MM · 25m ago" and Refresh. */
 const val CAR_STALE_MS = 20 * 60_000L

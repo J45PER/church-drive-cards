@@ -502,6 +502,7 @@ class HaClient(private val scope: CoroutineScope) {
                             lastSyncAt = System.currentTimeMillis()
                             startSettle()
                             noteColours(_entities.value[COLOURS_ENTITY]?.state)
+                            noteDesign()
                         }
                         configId -> {
                             val config = msg.optJSONObject("result")
@@ -554,6 +555,14 @@ class HaClient(private val scope: CoroutineScope) {
         request("church_drive/colours") { result ->
             (result as? JSONObject)?.optJSONObject("palettes")?.let { PalettesHook.onPalettes?.invoke(it) }
         }
+    }
+
+    /**
+     * On each connection, ask what the shared design is (`church_drive/design`, from Home Assistant 1.17.0; an older house answers an error and nothing changes).
+     * The apps compare its revision with the copy kept on the phone, so a file is used only when it changed.
+     */
+    private fun noteDesign() {
+        request("church_drive/design") { result -> (result as? JSONObject)?.let { DesignHook.onDesign?.invoke(it) } }
     }
 
     private fun applyEvent(event: JSONObject) {
