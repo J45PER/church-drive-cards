@@ -17,6 +17,10 @@ class Pack(unittest.TestCase):
         self.assertEqual(m.parse_chunk_files(LOADER), ["cbi-0.js", "cbi-1.js"])
         self.assertEqual(m.parse_manifest("var icons = {}"), {})
 
+    def test_chunk_with_the_trailing_comma_the_real_files_have(self):
+        text = 'export default {\n  "a":[0,0,24,24,"M1 1"],\n  "b":[0,0,24,24,"M2 2"],\n};\n'
+        self.assertEqual(sorted(m.parse_chunk(text)), ["a", "b"])
+
     def test_chunk(self):
         self.assertEqual(m.parse_chunk(CHUNKS[1])["vac-dock"], [0, 0, 32, 32, "M3 3"])
         self.assertEqual(m.parse_chunk("nonsense"), {})

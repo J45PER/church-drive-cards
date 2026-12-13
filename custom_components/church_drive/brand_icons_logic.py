@@ -4,6 +4,7 @@ sends no CORS header for it), so the integration reads the files and answers a p
 from __future__ import annotations
 
 import json
+import re
 
 MAX_PAGE = 120
 
@@ -38,7 +39,16 @@ def parse_chunk_files(loader: str) -> list[str]:
 
 def parse_chunk(text: str) -> dict[str, list]:
     """The icons in a chunk: name to [x, y, width, height, path]."""
-    found = _json_after(text, "export default", "{")
+    # The chunks are JavaScript object literals, which may end with a trailing comma (`"x":[...],\n};`); JSON does not allow it. Icon paths never contain braces or
+    # brackets, so a comma before a closing one is always a trailing comma.
+    start = text.find("{", max(text.find("export default"), 0))
+    end = text.rfind("}")
+    found = None
+    if start >= 0 and end > start:
+        try:
+            found = json.loads(re.sub(r",(\s*[}\]])", r"\1", text[start:end + 1]))
+        except ValueError:
+            found = None
     out: dict[str, list] = {}
     if isinstance(found, dict):
         for name, d in found.items():
