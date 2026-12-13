@@ -1,6 +1,7 @@
 // The Home page (Manager 2.0.0 Alpha 1): a mark and version for each part, then the Clive Admin app's own Home cards (entities, updates and backups, Clive's chats, security,
 // who's home, edits, devices, satellites and panels, key details) and the way into each place. The cards are neutral; only rings, figures and icons wear a status colour. `homeFacts` is the old status-tile text, kept for the Home page slots setting (hidden for now).
 import { esc, ic } from '../ui.js';
+import { PLACES, hashOf } from './places.js';
 import { logo } from '../logos.js';
 import { fillIcons } from '../icons.js';
 import { describe } from './changes.js';
@@ -57,9 +58,10 @@ export function cardHtml(c, flat = false) {
   return `<article class="hcard${flat ? ' flat' : ''}${c.pills ? ' pills' : ''}${c.ring ? ` lv-${c.ring.level}` : c.tone ? ` lv-${c.tone}` : ''}"><h3>${esc(c.title)}</h3>${head}${(c.rows || []).map(hrow).join('')}${c.link ? `<div class="vd"><a class="vp" href="${c.link.href}">${esc(c.link.label)}</a></div>` : ''}</article>`;
 }
 
-const PLACES = [['look', 'palette', 'Look', ['Colours|design/look', 'Icons|design/icons', 'Brand icons|design/brand', 'Layouts|design/layout']], ['clive', 'mic', 'Clive', ['Chats|clive/chats', 'Activity log|clive/activity', 'His devices|clive/devices', 'Animations|clive/animations']],
-  ['house', 'locations', 'House', ['People|manager/People', 'Notifications|manager/Notifications', 'Camera links|manager/Camera%20links', 'Heating|manager/Heating', 'Rules and entities|manager/Rules%20and%20entities']], ['review', 'checklist', 'Review', ['Edits and history|changes', 'Modules and impact|modules', 'Versions|versions']]];
-const launcher = () => PLACES.map(([, icon, name, pages]) => `<article class="hcard lt"><div class="lh"><span class="lc">${ic(icon, 24)}</span><h3>${name}</h3></div><div class="pg">${pages.map((p) => { const [label, hash] = p.split('|'); return `<a href="#${hash}">${label}</a>`; }).join('')}</div></article>`).join('');
+const PAGE_ICON = { 'design/look': 'palette', 'design/icons': 'image-text', 'design/brand': 'link', 'design/layout': 'view-dashboard', reference: 'checklist', 'clive/chats': 'chat', 'clive/activity': 'history', 'clive/devices': 'smart-speaker', 'clive/animations': 'animation-play', 'clive/snap': 'cart-check', 'clive/aisles': 'cart',
+  'manager/People': 'pin-person', 'manager/Notifications': 'doorbell', 'manager/Approvals': 'shield-check', 'manager/Camera links': 'cctv', 'manager/Alarm lights': 'alarm-light', 'manager/Locations': 'locations', 'manager/Devices': 'television', 'manager/Watch': 'watch', 'manager/To-do settings': 'todo', 'manager/Heating': 'thermostat', 'manager/Rules and entities': 'key',
+  changes: 'history', modules: 'view-dashboard', versions: 'update' };
+const launcher = () => PLACES.filter((pl) => pl.pages.length).map((pl) => `<article class="hcard lt"><div class="lh"><span class="lc">${ic(pl.icon, 24)}</span><h3>${pl.label}</h3></div><div class="pg">${pl.pages.map((p) => `<a class="gobtn" href="#${hashOf(pl, p)}"><span class="gi">${ic(`cd:${PAGE_ICON[p.hash] || 'arrow-right'}`, 20)}</span><span class="gl">${p.label}</span><span class="ga">${ic('cd:arrow-right', 18)}</span></a>`).join('')}</div></article>`).join('');
 
 export function renderHome(el, ctx) {
   const hour = new Date().getHours(), first = (ctx.user?.name || '').split(' ')[0] || 'there';
