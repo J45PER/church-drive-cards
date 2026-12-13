@@ -127,7 +127,7 @@ jobs:
               companion/android/satellites/*) sat=true ;;
               companion/android/admin/*) adm=true ;;
               companion/android/reference/*) ;; # review-only: nothing is published for it
-              companion/android/*) main=true; case "$f" in companion/android/core/*|companion/android/*.kts|companion/android/gradle*|companion/android/gradle/*) todo=true; sat=true; adm=true ;; esac ;;
+              companion/android/*) main=true; case "$f" in companion/android/core/*|companion/android/link/*|companion/android/*.kts|companion/android/gradle*|companion/android/gradle/*) todo=true; sat=true; adm=true ;; esac ;;
               .github/workflows/companion-android.yml) main=true; todo=true; sat=true; adm=true ;;
             esac
           done <<< "$files"

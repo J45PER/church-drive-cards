@@ -63,6 +63,7 @@ object LiveColours {
 
     /** Loads the last palettes Home Assistant sent (once), so the app starts with them. */
     fun load(context: Context) {
+        com.churchdrive.app.ha.PalettesHook.onPalettes = { apply(it) }
         if (appContext != null) return
         appContext = context.applicationContext
         val text = appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.getString(KEY, null) ?: return

@@ -13,6 +13,7 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "church-drive"
+include(":link")
 include(":core")
 include(":cd-ui-kit")
 include(":app")

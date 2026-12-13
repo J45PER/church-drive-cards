@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 1.17.4
+
+- Nothing you will see changes: the connection to Home Assistant is now its own module inside the app.
+
 ## 1.17.3
 
 - Device health: a device is drawn as what it is (door, smoke alarm, motion, window, camera...) instead of a tick; a device you said is off reads Off and does not need attention; Clive Admin now shows the brand icons (Hue Go).

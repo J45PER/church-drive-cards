@@ -552,7 +552,7 @@ class HaClient(private val scope: CoroutineScope) {
         if (revision.isNullOrBlank() || revision == "unknown" || revision == "unavailable" || revision == colourRevision) return
         colourRevision = revision
         request("church_drive/colours") { result ->
-            (result as? JSONObject)?.optJSONObject("palettes")?.let { com.churchdrive.app.ui.LiveColours.apply(it) }
+            (result as? JSONObject)?.optJSONObject("palettes")?.let { PalettesHook.onPalettes?.invoke(it) }
         }
     }
 

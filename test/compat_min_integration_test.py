@@ -9,7 +9,7 @@ ANDROID = ROOT / "companion" / "android"
 
 class CompatMinIntegration(unittest.TestCase):
     def test_the_apps_constant_matches_every_version_file(self):
-        const = re.search(r'MIN_INTEGRATION\s*=\s*"([^"]+)"', (ANDROID / "core/src/main/java/com/churchdrive/app/Compat.kt").read_text()).group(1)
+        const = re.search(r'MIN_INTEGRATION\s*=\s*"([^"]+)"', (ANDROID / "link/src/main/java/com/churchdrive/app/Compat.kt").read_text()).group(1)
         files = [ANDROID / "version.properties", *(ANDROID / a / "version.properties" for a in ("todo", "satellites", "admin"))]
         for f in files:
             found = re.search(r"^min_integration=(.*)$", f.read_text(), re.M).group(1).strip()
