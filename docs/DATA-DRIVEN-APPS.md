@@ -1,0 +1,28 @@
+# Data-driven apps (plan, started 2026-12-13)
+
+Jamie's aim: icons, colours, entity rules and the Device health rules are data Home Assistant serves, so changing them is an integration release and the apps need no update. The apps then move to **2.0.0** (a significant change). Order: the integration serves a file first, then the apps that read it. Served files only ever gain fields; each app keeps a built-in copy as the fallback and declares the oldest integration it works with (`docs/RELEASE-TRACKS.md`).
+
+## Phase 1 audit: what is served and what is compiled in (2026-12-13)
+
+| Thing | Today | Compiled in? |
+|---|---|---|
+| Colour palettes | `church_drive/colours`, applied by `LiveColours` (keeps the last answer) | Built-in palette in `CliveColours.kt` (generated from `design/clive/cards.json`) is the fallback |
+| Clive's wording, done-card motions, misheard names | `church_drive/assist/info`, kept on the phone | `clive-assistant.json` in the app assets is the fallback |
+| `phu:` brand icons | HACS pack served by Home Assistant, read by `IconPack` | No |
+| `cd:` icon drawings | **The apps do not read the served `icons.json`.** They draw from `CdIcons.kt` and `CdVectors.kt` (path data in code) | Yes, all of them |
+| Which icon a device or entity gets | Code: `DeviceIcons.kt` (model, `phu:`, filter, kind by device class), `AdminHomeData.kt`, and `cd:` names written in about 25 other files (`CdCommon.kt` 240, `SensorActionsCard.kt` 29, `LayoutUi.kt` 25, `Approvals.kt` 17, `HybridUi.kt` 17, ...) | Yes |
+| Device health rules (off, stale, fault, labels) | Code: `DeviceHealthData.kt`, `HealthRamp.kt`, `confirmed_off` label | Yes |
+| Card kinds, tones, animations (`cards.json`) | Served as a file; only partly read by the apps (to be checked in the next step) | Partly |
+| Entity names, areas, models | Registry read live from Home Assistant | No |
+
+Not yet checked: which of the 25 files decide an icon from entity data (rules, move to data) and which are a fixed icon on a fixed button (stay in code); how much of `cards.json` the apps use.
+
+## Phases
+
+1. **Audit** (this file, then the two checks above).
+2. **Rules file:** device-icon rules and Device health rules as one served file, built-in copy as fallback, a test that the two agree. Needs one app release to read it.
+3. **Icon drawings:** `cd:` icons read from the served `icons.json`, the compiled set as fallback. Needs one app release.
+4. **Entities:** look for hard-coded entity or device names; move what changes into served data.
+5. **Versions:** apps 2.0.0 after phases 2 and 3; afterwards an app release only for new screens or behaviour, and `tools/versions.mjs` checks it.
+
+No phase changes how a screen looks, so none needs a mock-up. Anything that does (a new look for an icon, a new card) still gets one first.
