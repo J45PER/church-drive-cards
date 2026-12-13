@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.0.3
+
+- "Jarvis" is gone from the app: the assistant answers to Clive (and the house's own name), and the what's-new note about his rename no longer says he can still be woken with "Hey Jarvis". The two old what's-new entries that still carried his old name (on your watch, and the bottom bar) are gone. Nothing else changes.
+
 ## 2.0.2
 
 - The status pill says **Refreshing** instead of Updating when the page or screen you are on is reloading, so it is not mistaken for a Home Assistant update. Nothing else changes.

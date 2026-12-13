@@ -19,15 +19,15 @@ object AssistantBrand {
     var name by mutableStateOf("")
         private set
 
-    /** What to say to wake it ("Hey Jarvis"): from the house's wake word, or empty. */
+    /** What to say to wake it ("Hey Clive"): from the house's wake word, or empty. */
     var wake by mutableStateOf("")
         private set
 
     /** The name to write on screen: the house's, or a plain word until it is known. */
     val shown: String get() = name.ifBlank { "Assistant" }
 
-    /** Names it has answered to, which people still say: the wake word's name and earlier names. Kept lower case. */
-    private val EARLIER_NAMES = setOf("jarvis", "clive")
+    /** Names it answers to when spoken: its own name and the house's. Kept lower case. */
+    private val EARLIER_NAMES = setOf("clive")
 
     /** Every name a sentence may start or end with ("Clive, add milk"), lower case. */
     fun spokenNames(): Set<String> = (EARLIER_NAMES + name.lowercase()).filter { it.isNotBlank() }.toSet()

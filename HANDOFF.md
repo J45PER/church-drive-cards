@@ -537,7 +537,7 @@ Older release notes (v0.10 to v0.38 detail) are archived in [docs/HISTORY.md](do
 ## Clive: Home Assistant side
 
 Full notes in `ha/clive.md` (read it first), live prompt copy in `ha/clive-prompt.md`, script copies in `ha/clive-*.yaml`. Short version (as of 2026-10-23):
-- Clive = the preferred Assist pipeline: openWakeWord `hey_jarvis` (local), HA Cloud speech, Claude Sonnet 5.5 via the Anthropic integration since 2026-10-23 (was Haiku 4.5; `thinking_budget` 0, `max_tokens` 1000), `prefer_local_intents` on. The assistant's name is one setting (Church Drive > Configure > Assistant name, `sensor.church_drive_assistant`).
+- Clive = the preferred Assist pipeline: openWakeWord `hey_clive` (local), HA Cloud speech, Claude Sonnet 5.5 via the Anthropic integration since 2026-10-23 (was Haiku 4.5; `thinking_budget` 0, `max_tokens` 1000), `prefer_local_intents` on. The assistant's name is one setting (Church Drive > Configure > Assistant name, `sensor.church_drive_assistant`).
 - Exposure is global, so what must not be done by voice is simply not exposed: sirens, the alarm panel (arm-only script instead), camera motion switches, energy data, TVs and PCs (until a room-aware tool exists), the car's buttons.
 - Scenes go through `script.clive_apply_scene` (library scenes, applied by `church_drive.apply_scene`); the 133 Hue scenes are unexposed. The scene list in that script is typed in by hand.
 - Fast charging at a non-cheap rate needs a spoken confirmation, enforced in `clive_zappi_charge` with a 5 to 300 second window.
