@@ -108,13 +108,3 @@ export function cliveDevicesCard(title, devices, latest = null, now = Date.now()
   });
   return { title, pills: true, rows, link: null, empty: !rows.length };
 }
-
-/** Key details: versions, last restart and the house. [facts] has ha, restart (ms), uptime, manager, clive and house. */
-export function keyCard(f, now = Date.now()) {
-  const span = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return m >= 1440 ? `${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
-  const rows = [row('update', 'Home Assistant', f.ha || '–')];
-  if (Number.isFinite(f.restart)) rows.push(row('clock', 'Last restart', new Date(f.restart).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })), row('clock', 'Up for', span(now - f.restart)));
-  rows.push(row('update', 'Manager site', f.manager || '–'), row('mic', 'Clive', f.clive || '–'));
-  if (f.house) rows.push(row('locations', 'House', f.house));
-  return { title: 'Key details', rows };
-}

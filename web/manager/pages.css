@@ -583,7 +583,7 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 
 /* Versions and Summary: the rows are plain lines inside the card, not pills of their own */
 .ms .hcard.flat { gap: 0; } .ms .hcard.flat > h3 { margin-bottom: 8px; } .ms .hcard.flat .hhd { margin-bottom: 4px; }
-.ms .hcard.flat .hr, .ms .hcard.flat .vrow { background: none; border-radius: 0; padding: 9px 0; border-top: 1px solid var(--line); }
+.ms .hcard.flat .hr, .ms .hcard.flat .vrow { background: none; border-radius: 0; padding: 8px 0; }
 .ms .hcard.flat .hr .hi { background: none; width: 26px; height: 26px; }
 .ms .hcard.flat .vrow { padding-left: 0; } .ms .hcard.flat .vd { margin-top: 10px; }
 .ms .hcard.flat .hr .hn { flex: 0 0 auto; max-width: 55%; } .ms .hcard.flat .hr b { flex: 1; min-width: 0; text-align: right; white-space: normal; font-weight: 500; }

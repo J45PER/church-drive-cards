@@ -434,7 +434,7 @@ test('card colours: the apps\' current colour is read from the card review, stat
   for (const c of ALL_CARDS) assert.ok(['fixed', 'status', 'multi', 'own'].includes(cardColour(c, pals).mode), c.id);
 });
 
-import { entitiesCard, systemCard, chatsCard, securityCard, peopleCard, editsCard, cliveDevicesCard, deviceName, keyCard } from '../web/manager/pages/home-cards.js';
+import { entitiesCard, systemCard, chatsCard, securityCard, peopleCard, editsCard, cliveDevicesCard, deviceName } from '../web/manager/pages/home-cards.js';
 import { versionBoxes } from '../web/manager/pages/home.js';
 test('Home cards: each says what the house reports, the status colour sits on the ring and rows only, and nothing is invented', () => {
   const st = { 'alarm_control_panel.church_drive_alarm': { entity_id: 'alarm_control_panel.church_drive_alarm', state: 'armed_home', attributes: {}, last_changed: '2026-12-13T20:01:00Z' },
@@ -457,7 +457,6 @@ test('Home cards: each says what the house reports, the status colour sits on th
   assert.equal(deviceName({ kind: 'phone', who: 'Diane', name: "Diane's S25-CDA" }), "Diane's S25"); assert.equal(deviceName({ kind: 'phone', who: 'Hayley', name: 'Pixel 9-CDA' }), "Hayley's Pixel 9");
   const dv = cliveDevicesCard('Clive devices', [{ kind: 'phone', who: 'Diane', name: "Diane's S25-CDA", answering: true, version: '1.17.2 (1514)' }, { kind: 'phone', who: 'Hayley', name: 'Pixel 9-CDA', answering: true, version: '2.0.3 (1539)' }, { kind: 'phone', who: 'Ian', name: "Ian's S22-CDA", answering: false, seen: new Date(Date.now() - 60000).toISOString() }], '2.0.3');
   assert.deepEqual(dv.rows.map((r) => r.level), ['warn', 'neutral', 'bad']); assert.equal(dv.rows[0].value, 'v1.17.2 (1514)'); assert.match(dv.rows[2].value, /^Not heard since /); assert.equal(dv.pills, true);
-  const key = keyCard({ ha: '1.21.1', manager: '2.0.0 Alpha 1', clive: '0.1.0 Beta', restart: 0 }, 3600000 * 2 + 60000); assert.ok(key.rows.some((r) => r.label === 'Up for' && r.value === '2 h 1 min'));
 });
 test('Home version tiles: each app on its own number, and Clive is Beta with a version of his own', () => {
   const rows = [{ track: 'manager', version: '2.0.0-alpha.1', status: 'same' }, { track: 'ha', name: 'Clive in Home Assistant', version: '1.21.1', status: 'same' }, { track: 'apps', key: 'clive', version: '2.0.2', status: 'same' }, { track: 'apps', key: 'tasks', version: '2.0.2', status: 'behind' }];
