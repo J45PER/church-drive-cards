@@ -13,9 +13,9 @@ from typing import Any
 
 FORMAT = 1
 BASE = "/church_drive/clive"
-FILES = ("icons.json", "cards.json", "rules.json")
+FILES = ("icons.json", "cards.json", "rules.json", "entities.json")
 # Small files the answer also carries inline (parsed), so an app needs no second request (and no sign-in for a file) to have them.
-INLINE = ("rules.json",)
+INLINE = ("rules.json", "entities.json")
 
 
 def manifest(contents: dict[str, bytes | None]) -> dict[str, Any]:

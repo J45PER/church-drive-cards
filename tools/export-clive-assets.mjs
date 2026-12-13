@@ -2,6 +2,7 @@
 //   custom_components/church_drive/frontend/clive/icons.json   (from design/clive/house-icons.json)
 //   custom_components/church_drive/frontend/clive/cards.json   (from design/clive/cards.json)
 //   custom_components/church_drive/frontend/clive/rules.json   (from design/clive/rules.json: device-icon and Device health rules)
+//   custom_components/church_drive/frontend/clive/entities.json (from design/clive/entities.json: the entities the apps look for, by role)
 // and the apps' built-in copy of the assistant's data (done-card motions, misheard names):
 //   companion/android/core/src/main/assets/clive-assistant.json
 //   companion/android/core/src/main/assets/clive-rules.json  (the same rules, the apps' fallback)
@@ -36,8 +37,9 @@ const rulesText = JSON.stringify(JSON.parse(readFileSync('design/clive/rules.jso
 // The apps' built-in copy of what the house serves for the assistant (used until the house has answered, and with a house that has no answer).
 const APP_ASSET = 'companion/android/core/src/main/assets/clive-assistant.json';
 const assistantOut = { motions: cards.done_motions.rules, heard: cards.heard.corrections };
+const entitiesText = JSON.stringify(JSON.parse(readFileSync('design/clive/entities.json', 'utf8')), null, 1);
 const RULES_ASSET = 'companion/android/core/src/main/assets/clive-rules.json';
-const files = { 'icons.json': JSON.stringify(iconsOut), 'cards.json': JSON.stringify(cardsOut, null, 1), 'rules.json': rulesText, [RULES_ASSET]: rulesText, [APP_ASSET]: JSON.stringify(assistantOut, null, 1) };
+const files = { 'icons.json': JSON.stringify(iconsOut), 'cards.json': JSON.stringify(cardsOut, null, 1), 'rules.json': rulesText, 'entities.json': entitiesText, [RULES_ASSET]: rulesText, [APP_ASSET]: JSON.stringify(assistantOut, null, 1) };
 let stale = false;
 for (const [name, text] of Object.entries(files)) {
   const path = name.includes('/') ? name : `${OUT}/${name}`;
