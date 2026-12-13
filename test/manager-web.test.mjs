@@ -418,17 +418,18 @@ import { cardColour, colourLine, needsTheme, startingPalette, stateChips } from 
 test('card colours: the apps\' current colour is read from the card review, status and own-colour cards are never given a palette', () => {
   const pals = { lights: { name: 'Lights' }, shopping: { name: 'Shopping' }, heating: { name: 'Heating' }, energy: { name: 'Electricity' }, gas: { name: 'Gas' } };
   const by = (id) => ALL_CARDS.find((c) => c.id === id);
-  assert.deepEqual(cardColour(by('light-control'), pals), { mode: 'fixed', palette: 'lights', note: 'lights' });
-  assert.equal(cardColour(by('clive-heat'), pals).palette, 'heating'); assert.equal(cardColour(by('house-tasks'), pals).palette, 'shopping');
+  assert.equal(cardColour(by('cover'), pals).palette, 'blinds'); assert.equal(cardColour(by('light-control'), pals).mode, 'status');
+  assert.equal(cardColour(by('clive-heat'), pals).palette, 'heating');
   assert.equal(cardColour(by('gauge-zone'), pals).mode, 'status'); assert.equal(cardColour(by('alarm-panel'), pals).states.length, 5);
   assert.equal(cardColour(by('weather'), pals).base, 'sunny'); assert.equal(cardColour(by('energy-week'), pals).mode, 'multi'); assert.equal(cardColour(by('scene-styles'), pals).mode, 'own');
-  assert.equal(startingPalette(by('light-control'), {}, pals), 'lights'); assert.equal(startingPalette(by('gauge-zone'), {}, pals), '');
+  assert.equal(startingPalette(by('light-control'), {}, pals), ''); assert.equal(startingPalette(by('gauge-zone'), {}, pals), '');
   assert.equal(startingPalette(by('light-control'), { 'light-control': { palette: 'heating' } }, pals), 'heating');
-  assert.equal(colourLine(by('light-control'), pals), 'In the apps now: Lights'); assert.match(colourLine(by('gauge-zone'), pals), /^Changes with status/);
-  assert.equal(needsTheme(by('light-control'), {}, pals), false); assert.equal(needsTheme(by('gauge-zone'), {}, pals), false);
+  assert.equal(colourLine(by('cover'), pals), 'In the apps now: blinds'); assert.match(colourLine(by('gauge-zone'), pals), /^Changes with status/);
+  assert.equal(needsTheme(by('cover'), {}, pals), true); assert.equal(needsTheme(by('light-control'), {}, pals), false); assert.equal(needsTheme(by('gauge-zone'), {}, pals), false);
   // the thermostat has five colours (off, eco and heat, with the idle tint of each); the air purifier blends good to very poor by air quality
   assert.deepEqual(stateChips(by('climate'), pals).map((x) => x.label), ['Off', 'Eco', 'Eco idle', 'Heat', 'Heat idle']); assert.equal(cardColour(by('air-purifier'), pals).gradient, true);
   assert.equal(stateChips(by('gauge-zone'), { ok: { name: 'OK' }, warn: { name: 'Needs attention' }, bad: { name: 'Wrong' } })[1].label, 'Needs attention');
+  assert.equal(cardColour(by('fan'), pals).mode, 'status'); assert.equal(cardColour(by('house-tasks'), pals).base, 'todo_house'); assert.equal(cardColour(by('purifier-schedule'), pals).mode, 'multi');
   // every card has a known mode, and no card is "own" only because its note was not understood
   for (const c of ALL_CARDS) assert.ok(['fixed', 'status', 'multi', 'own'].includes(cardColour(c, pals).mode), c.id);
 });

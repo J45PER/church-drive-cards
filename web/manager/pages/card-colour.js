@@ -33,8 +33,19 @@ const SPECIAL = {
 const BY_ID = {
   climate: { mode: 'status', base: 'heating', gradient: false, why: 'Off, Eco and Heat; Eco and Heat are softer when the thermostat is idle',
     states: [{ key: 'neutral', label: 'Off' }, { key: 'eco', label: 'Eco' }, { key: 'eco', label: 'Eco idle', soft: true }, { key: 'heating', label: 'Heat' }, { key: 'heating', label: 'Heat idle', soft: true }] },
-  'air-purifier': { mode: 'status', base: 'quality_good', gradient: true, why: 'Blends from green through yellow, amber and orange to red with the PM2.5 air quality; grey when off',
-    states: [{ key: 'quality_good', label: 'Good' }, { key: 'quality_fair', label: 'Fair' }, { key: 'quality_poor', label: 'Poor' }, { key: 'bad', label: 'Very poor' }, { key: 'neutral', label: 'Off' }] },
+  'air-purifier': { mode: 'status', base: 'quality_good', gradient: true, why: 'Blends from green through yellow, amber and orange to red with the PM2.5 air quality; Sleep is purple; grey when off',
+    states: [{ key: 'quality_good', label: 'Good' }, { key: 'quality_fair', label: 'Fair' }, { key: 'quality_poor', label: 'Poor' }, { key: 'bad', label: 'Very poor' }, { key: 'alarm', label: 'Sleep' }, { key: 'neutral', label: 'Off' }] },
+  fan: { mode: 'status', base: 'air', why: 'Air blue when running, purple in Sleep, grey when off',
+    states: [{ key: 'air', label: 'Running' }, { key: 'alarm', label: 'Sleep' }, { key: 'neutral', label: 'Off' }] },
+  'purifier-schedule': { mode: 'multi', palettes: ['alarm', 'quality_good'], why: 'A purple header (Sleep) with green day and save buttons' },
+  'climate-zone': { mode: 'status', base: 'humidity', gradient: true, why: 'Each room\'s colour follows its humidity: pale lilac when dry, the Humidity colour when comfortable, deep violet when damp; grey when off',
+    states: [{ key: 'humidity', label: 'Dry', soft: true }, { key: 'humidity', label: 'Comfortable' }, { key: 'humidity', label: 'Damp' }, { key: 'neutral', label: 'Off' }] },
+  'house-tasks': { mode: 'status', base: 'todo_house', why: 'To-do from the house colour while tasks wait, green when all are sorted',
+    states: [{ key: 'todo_house', label: 'To sort' }, { key: 'ok', label: 'All sorted' }] },
+  'light-control': { mode: 'status', base: 'lights', why: 'Lights colour when on, and each light shows its own colour; grey when off',
+    states: [{ key: 'lights', label: 'On' }, { key: 'neutral', label: 'Off' }] },
+  'security-zone': { mode: 'status', base: 'alarm', why: 'The zone\'s own colour, amber when a door is open, red on tamper, green when a door is closed, grey when off',
+    states: [{ key: 'alarm', label: 'Quiet' }, { key: 'warn', label: 'Door open' }, { key: 'bad', label: 'Tamper' }, { key: 'ok', label: 'Door closed' }, { key: 'neutral', label: 'Off' }] },
 };
 
 /** The colour states a status card moves through, as {key, label, soft} (a plain list of palette keys becomes labels from [palettes]). */
