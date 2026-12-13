@@ -116,26 +116,12 @@ jobs:
         run: |
           before="${{ github.event.before }}"
           if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$before" 2>/dev/null; then
-            files=$(git ls-files companion/android .github/workflows/companion-android.yml)
-          else
-            files=$(git diff --name-only "$before" "$GITHUB_SHA")
+            before=""
           fi
-          main=false; todo=false; sat=false; adm=false
-          while read -r f; do
-            case "$f" in
-              companion/android/todo/*) todo=true ;;
-              companion/android/satellites/*) sat=true ;;
-              companion/android/admin/*) adm=true ;;
-              companion/android/reference/*) ;; # review-only: nothing is published for it
-              companion/android/*) main=true; case "$f" in companion/android/core/*|companion/android/link/*|companion/android/*.kts|companion/android/gradle*|companion/android/gradle/*) todo=true; sat=true; adm=true ;; esac ;;
-              .github/workflows/companion-android.yml) main=true; todo=true; sat=true; adm=true ;;
-            esac
-          done <<< "$files"
-          echo "main=$main" >> "$GITHUB_OUTPUT"
-          echo "todo=$todo" >> "$GITHUB_OUTPUT"
-          echo "sat=$sat" >> "$GITHUB_OUTPUT"
-          echo "adm=$adm" >> "$GITHUB_OUTPUT"
-          echo "Phone and watch apps changed: $main. To-Do app changed: $todo. Satellites app changed: $sat. Clive Admin changed: $adm."
+          # The rule is in tools/release-rules.mjs (docs/VERSIONING.md): an app's own folder, and the shared code that app uses (not every app for every shared change).
+          if [ -n "$before" ] && git diff --name-only "$before" "$GITHUB_SHA" | grep -qx '.github/workflows/companion-android.yml'; then before=""; fi
+          if [ -n "$before" ]; then node tools/changed-apps.mjs "$before" "$GITHUB_SHA" --github; else node tools/changed-apps.mjs --all --github; fi
+          echo "Phone and watch apps changed: $(grep '^main=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2). To-Do app: $(grep '^todo=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2). Satellites app: $(grep '^sat=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2). Clive Admin: $(grep '^adm=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)."
       - name: Publish the phone and watch apps
         id: publish_main
         if: github.event_name == 'push' && steps.changed.outputs.main == 'true'

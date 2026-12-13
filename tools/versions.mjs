@@ -18,6 +18,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { releaseProblems } from './release-rules.mjs';
+import { changesBetween } from './changed-apps.mjs';
 
 const PROPS = [
   ['phone and watch app', 'companion/android/version.properties', 'clive'],
@@ -118,9 +119,9 @@ if (cmd === 'set') {
     // The pull request against its base: which files changed, and which apps have a new version.
     const git = (c) => execSync(c, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     try {
-      const files = git(`git diff --name-only ${base}...HEAD`).split('\n').filter(Boolean);
+      const { files, tree } = changesBetween(git(`git merge-base ${base} HEAD`).trim(), 'HEAD');
       const bumped = PROPS.filter(([, file]) => { let was = null; try { was = (git(`git show ${base}:${file}`).match(/^version=(.*)$/m) || [])[1]?.trim(); } catch { return false; } return was !== propVersion(file); }).map((p) => p[2]);
-      const problems = releaseProblems(files, bumped);
+      const problems = releaseProblems(files, bumped, tree);
       if (problems.length) { console.error(`Releases against ${base}:\n  ${problems.join('\n  ')}`); bad = true; } else console.log(`Releases against ${base}: the apps' versions match what changed (${bumped.length ? bumped.join(', ') + ' bumped' : 'no app bumped'}).`);
     } catch { console.log(`Releases: no base ${base} to compare with, skipped.`); }
   }
