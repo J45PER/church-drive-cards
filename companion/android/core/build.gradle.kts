@@ -27,6 +27,7 @@ android {
 
 dependencies {
     // The shared bar slider, presence bar and presence logic (also used by the Entrance wall panel); api, so every app that has core has the kit.
+    api(project(":link"))
     api(project(":cd-ui-kit"))
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     api(composeBom)

@@ -6,7 +6,7 @@ folder and follow its checklist: look at the dashboard card first, use the kit (
 keep a row's tiles filling its width. `UiStandardsTest` enforces the mechanical rules; if it fails, fix the change,
 don't weaken the test.
 
-The project has four modules: `core` (Home Assistant connection, sign-in storage, to-do/Clive data: package names are still `com.churchdrive.app.*`), `app` (the phone app), `wear` (the Wear OS app: same application id as `app`, so it is the same Play listing) and `todo` (the to-do-only phone app). Code the watch or to-do app needs goes in `core`.
+The project has these modules: `link` (the Home Assistant connection, sign-in storage, icon pack, registry, sessions: no screens) and `core` (screens, design, to-do/Clive data; depends on `link`; package names in both are still `com.churchdrive.app.*`), `app` (the phone app), `wear` (the Wear OS app: same application id as `app`, so it is the same Play listing) and `todo` (the to-do-only phone app). Code the watch or to-do app needs goes in `core`.
 
 Build and test happen in CI (there is no Android SDK in the sandbox): push to `companion-apps`, wait for the
 "Companion Android" run, and only report an APK once it is green. Keep commits to `companion/` only; never run

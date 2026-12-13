@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- Clive Android 1.17.4 (2026-12-13): inside the apps only, the Home Assistant connection code now lives in its own module (`link`) apart from the screens (`core`). Nothing you will see changes.
 - **Clive Android 1.17.3** (2026-12-13): **Device health: own icons, and a device you said is off.** Clive Admin never loaded the Custom brand icons, so Hugo's Hue Go icon showed "!" there; it does now. A fine device is drawn as what it is (a door contact as a door, a smoke or CO alarm, a motion sensor, a window, a camera, a lock, a thermometer) instead of a tick; a battery device with nothing else known gets the battery. A device with the "It's off" label (from its not-responding house job) reads Off, stays out of the needs-attention count and ring, and goes back to needing attention once the house takes the label off.
 - **HA 1.16.2** (2026-12-13): **An update no longer waits for an airer run you skipped.** `church_drive.update_now` only counted a run as skipped when the question went unanswered, not when "Skip" was pressed in the app (an answer of 0 minutes), so it said the airer was due when it was not.
 - **HA 1.16.1** (2026-12-13): **Clive's devices answers even when GitHub is slow.** The newest-app-version lookup it needs for the out-of-date colours is given three seconds and never holds up or fails the answer.
