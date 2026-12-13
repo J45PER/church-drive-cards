@@ -37,8 +37,8 @@ const vbox = (title, ...rows) => `<article class="hcard vbox"><h3>${title}</h3>$
 export function versionBoxes(rows, clive, facts = {}) {
   const app = (key, kind, name) => { const r = (rows || []).find((x) => x.key === key); return vrow(kind, name, r?.version, r ? (r.status === 'behind' ? 'Behind' : r.status === 'unknown' ? '' : 'Newest') : '', r?.status === 'behind' ? 'warn' : 'ok'); };
   const ha = (rows || []).find((x) => x.track === 'ha' && /Home Assistant/.test(x.name)), site = (rows || []).find((x) => x.track === 'manager');
-  return [vbox('Apps', app('clive', 'phone', 'Clive phone and watch'), app('tasks', 'tasks', 'Tasks'), app('satellites', 'satellites', 'Satellites'), app('admin', 'admin', 'Admin')),
-    vbox('Site and Home Assistant', vrow('manager', 'Manager site', site ? prettyVersion(site.version) : '', site ? 'Alpha' : '', 'info'), vrow('ha', 'Home Assistant integration', ha?.version, ha ? 'Installed' : '', 'ok')),
+  return [vbox('Apps', app('clive', 'phone', 'Clive phone'), app('tasks', 'tasks', 'Tasks'), app('satellites', 'satellites', 'Satellites'), app('admin', 'admin', 'Admin')),
+    vbox('Site and Home Assistant', vrow('manager', 'Manager site', site ? prettyVersion(site.version) : '', site ? 'Alpha' : '', 'info'), vrow('ha', 'Home Assistant', ha?.version, ha ? 'Installed' : '', 'ok')),
     vbox('Clive', vrow('clive', 'Clive', clive?.version, 'Beta', 'beta'), facts.wake ? vrow('', 'Wake word', facts.wake, '', '') : '', facts.devices != null ? vrow('', 'Devices answering', facts.devices, '', '') : '')].join('');
 }
 const ring = (r) => `<span class="ring lv-${r.level}"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" class="rt"/><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" class="rf" stroke-dasharray="${(163.4 * Math.max(0, Math.min(1, r.fraction ?? 1))).toFixed(1)} 163.4" transform="rotate(-90 32 32)"/></svg><span class="rc">${ic(r.icon, 28)}</span></span>`;

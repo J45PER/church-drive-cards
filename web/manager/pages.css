@@ -552,7 +552,7 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 .ms .vt { background: color-mix(in srgb, var(--card) calc(var(--opq, 1) * 100%), transparent); -webkit-backdrop-filter: blur(var(--blur, 12px)); backdrop-filter: blur(var(--blur, 12px)); border-radius: var(--radius); padding: 14px; display: grid; gap: 6px; justify-items: start; position: relative; }
 .ms .vt .vtag { position: absolute; top: 14px; right: 14px; }
 .ms .vt .vn { font-weight: 600; } .ms .vt code { font-size: .85rem; color: var(--soft); }
-.ms .lg { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); flex: none; }
+.ms .lg { display: grid; place-items: center; width: 40px; height: 40px; color: var(--ink); flex: none; }
 .ms .vrow { display: flex; align-items: center; gap: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 16px; padding: 8px 12px 8px 8px; min-width: 0; }
 .ms .vrow .vname { flex: 1; min-width: 0; display: grid; } .ms .vrow .vname small { color: var(--soft); } .ms .vrow code { font-size: .85rem; white-space: nowrap; }
 .ms .vbox .vtag { position: static; }
