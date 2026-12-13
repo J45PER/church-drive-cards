@@ -26,3 +26,9 @@ Not yet checked: which of the 25 files decide an icon from entity data (rules, m
 5. **Versions:** apps 2.0.0 after phases 2 and 3; afterwards an app release only for new screens or behaviour, and `tools/versions.mjs` checks it.
 
 No phase changes how a screen looks, so none needs a mock-up. Anything that does (a new look for an icon, a new card) still gets one first.
+
+## Decisions (Jamie, 2026-12-13)
+
+- **Rules file shape:** one plain-data file, `design/clive/rules.json` (ordered icon rules, Device health numbers and labels), served with the other design files at `/church_drive/clive/rules.json` and listed in `church_drive/design` as `rules` (so it has a revision; no new websocket command). Built-in copy in the apps: `clive-rules.json`. `test/rules_agree_test.py` fails if the Kotlin and the file disagree. Shipped in HA 1.17.0.
+- **Offline cache:** the apps keep icons (`icons.json`), colours and rules on the phone and draw from that copy first, so nothing goes missing offline or while Home Assistant restarts. On connecting, an app compares the design `revision` and downloads only a file whose bytes changed. The built-in copy stays as the fallback before anything has ever been downloaded. To build in phases 2 (rules) and 3 (icons); colours already keep their last answer.
+- **Tooling:** the Android SDK (35, 36), JDK 21 and Gradle are installed in the session; app builds can run here.
