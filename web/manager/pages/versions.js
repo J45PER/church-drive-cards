@@ -55,15 +55,24 @@ export function newestAppsRelease(releases) {
   return best;
 }
 
-/** Rows to show. The Home Assistant side (this website, the integration, the release HACS offers) is checked against the website's version.
+/** "2.0.0-alpha.1" is shown as "2.0.0 Alpha 1"; a plain version stays as it is. */
+export function prettyVersion(v) {
+  const m = /^(\d+\.\d+\.\d+)-([a-z]+)\.(\d+)$/i.exec(v || '');
+  return m ? `${m[1]} ${m[2][0].toUpperCase()}${m[2].slice(1).toLowerCase()} ${m[3]}` : v;
+}
+
+/** Rows to show. This website has its own version (its own track, decided 2026-12-13): it is not compared with anything.
+ *  The Home Assistant side (the integration and the release HACS offers) is compared with the newest release.
  *  Each app has its own version: its row shows its newest release, and is "behind" when its latest test build is older than that.
  *  If an app has no release found yet, its latest test build stands in. */
 export function versionRows({ site, integration, release, builds, appReleases = {} }) {
   const rows = [
-    { track: 'ha', name: 'This website', version: site, note: 'built from the repository' },
-    { track: 'ha', name: 'Clive in Home Assistant', version: integration, note: 'installed through the Marketplace' },
-    { track: 'ha', name: 'Latest release on GitHub', version: release, note: 'what the Marketplace offers' },
-  ].map((r) => { const c = compareVersions(r.version, site); return { ...r, status: r.version == null || c == null ? 'unknown' : c === 0 ? 'same' : c < 0 ? 'behind' : 'ahead' }; });
+    { track: 'manager', name: 'This website', version: site, note: 'its own version, built from the repository', status: site ? 'same' : 'unknown' },
+    ...[
+      { track: 'ha', name: 'Clive in Home Assistant', version: integration, note: 'installed through the Marketplace' },
+      { track: 'ha', name: 'Latest release on GitHub', version: release, note: 'what the Marketplace offers' },
+    ].map((r) => { const c = compareVersions(r.version, release ?? integration); return { ...r, status: r.version == null || c == null ? 'unknown' : c === 0 ? 'same' : c < 0 ? 'behind' : 'ahead' }; }),
+  ];
   for (const b of builds) {
     const rel = appReleases[b.key] || null, version = rel || b.version;
     const c = b.version && rel ? compareVersions(b.version, rel) : 0;
