@@ -587,3 +587,14 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 .ms .hcard.flat .hr .hi { background: none; width: 26px; height: 26px; }
 .ms .hcard.flat .vrow { padding-left: 0; } .ms .hcard.flat .vd { margin-top: 10px; }
 .ms .hcard.flat .hr .hn { flex: 0 0 auto; max-width: 55%; } .ms .hcard.flat .hr b { flex: 1; min-width: 0; text-align: right; white-space: normal; font-weight: 500; }
+
+/* Clive's devices and the satellites: a pill for each, as in the Admin app (grey, amber when behind, red when not heard) */
+.ms .hcard.pills { gap: 8px; }
+.ms .hcard.pills .hr { border-radius: 999px; padding: 10px 16px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ms .hcard.pills .hr.lv-warn { background: color-mix(in srgb, var(--rc) 20%, transparent); } .ms .hcard.pills .hr.lv-bad { background: color-mix(in srgb, var(--rc) 20%, transparent); }
+.ms .hcard.pills .hr .hi { background: none; width: 24px; height: 24px; color: var(--rc, var(--soft)); }
+.ms .hcard.pills .hr b { font-weight: 500; font-size: .86rem; }
+.ms .hcard.pills .hr .hn { white-space: normal; overflow: visible; text-overflow: clip; flex: 1 1 auto; } .ms .hcard.pills .hr b { flex: 0 0 auto; white-space: nowrap; }
+
+.ms .hcols.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.ms .hsec.hclive { display: flex; align-items: center; gap: 10px; } .ms .hsec.hclive .hlogo .lg { width: 30px; height: 30px; background: none; }

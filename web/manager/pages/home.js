@@ -4,8 +4,7 @@ import { esc, ic } from '../ui.js';
 import { logo } from '../logos.js';
 import { fillIcons } from '../icons.js';
 import { describe } from './changes.js';
-import { deviceRow } from './clive-devices.js';
-import { entitiesCard, systemCard, chatsCard, securityCard, peopleCard, editsCard, devicesCard, keyCard } from './home-cards.js';
+import { entitiesCard, systemCard, chatsCard, securityCard, peopleCard, editsCard, cliveDevicesCard, keyCard } from './home-cards.js';
 import { prettyVersion, readVersions, trackVersions } from './versions.js';
 import { ago } from './logic.js';
 import { SLOT_CATALOG } from './home-slots.js';
@@ -47,7 +46,7 @@ const hrow = (r) => `<div class="hr${r.level && r.level !== 'neutral' ? ` lv-${r
 /** A card as HTML (text from the house goes through esc). */
 export function cardHtml(c, flat = false) {
   const head = c.ring || c.stat ? `<div class="hhd">${c.ring ? ring(c.ring) : stat(c.stat)}<div><b>${esc(c.line1 || '')}</b>${c.line2 ? `<span>${esc(c.line2)}</span>` : ''}</div></div>` : '';
-  return `<article class="hcard${flat ? ' flat' : ''}${c.ring ? ` lv-${c.ring.level}` : c.tone ? ` lv-${c.tone}` : ''}"><h3>${esc(c.title)}</h3>${head}${(c.rows || []).map(hrow).join('')}${c.link ? `<div class="vd"><a class="vp" href="${c.link.href}">${esc(c.link.label)}</a></div>` : ''}</article>`;
+  return `<article class="hcard${flat ? ' flat' : ''}${c.pills ? ' pills' : ''}${c.ring ? ` lv-${c.ring.level}` : c.tone ? ` lv-${c.tone}` : ''}"><h3>${esc(c.title)}</h3>${head}${(c.rows || []).map(hrow).join('')}${c.link ? `<div class="vd"><a class="vp" href="${c.link.href}">${esc(c.link.label)}</a></div>` : ''}</article>`;
 }
 
 const PLACES = [['look', 'palette', 'Look', ['Colours|design/look', 'Icons|design/icons', 'Brand icons|design/brand', 'Layouts|design/layout']], ['clive', 'mic', 'Clive', ['Chats|clive/chats', 'Activity log|clive/activity', 'His devices|clive/devices', 'Animations|clive/animations']],
@@ -57,10 +56,11 @@ const launcher = () => PLACES.map(([, icon, name, pages]) => `<article class="hc
 export function renderHome(el, ctx) {
   const hour = new Date().getHours(), first = (ctx.user?.name || '').split(' ')[0] || 'there';
   const hello = `${hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}, ${esc(first)}`;
-  const slots = ['entities', 'system', 'chats', 'security', 'people', 'edits', 'devices', 'sats', 'key'];
+  const col = (s) => `<div id="h-${s}"></div>`;
   el.innerHTML = `<div class="stack"><p class="hm-hello">${hello}</p><section><h2 class="hsec">Versions</h2><div class="hcols" id="hv">${versionBoxes(null, null)}</div></section>
-    <section><h2 class="hsec">Summary</h2><div class="hcols">${slots.slice(0, 3).map((s) => `<div id="h-${s}"></div>`).join('')}</div></section>
-    <section><h2 class="hsec">Right now</h2><div class="hcols">${slots.slice(3).map((s) => `<div id="h-${s}"></div>`).join('')}</div></section>
+    <section><h2 class="hsec">Summary</h2><div class="hcols">${['entities', 'system', 'chats'].map(col).join('')}</div></section>
+    <section><h2 class="hsec">Right now</h2><div class="hcols">${['security', 'people', 'edits', 'key'].map(col).join('')}</div></section>
+    <section><h2 class="hsec hclive"><span class="hlogo">${logo('clive', 22)}</span>Clive</h2><div class="hcols wide">${['devices', 'sats'].map(col).join('')}</div></section>
     <section><h2 class="hsec">Go to</h2><div class="hcols">${launcher()}</div></section></div>`;
   fillIcons(el);
   const put = (slot, card) => { const box = el.querySelector(`#h-${slot}`); if (box && el.isConnected) { box.innerHTML = cardHtml(card, ['entities', 'system', 'chats', 'security', 'people'].includes(slot)); fillIcons(box); } };
@@ -71,11 +71,9 @@ export function renderHome(el, ctx) {
     const states = st ? Object.fromEntries(st.map((e) => [e.entity_id, e])) : {};
     put('entities', entitiesCard(design?.inline?.entities?.ids, states)); put('system', systemCard(states)); put('chats', chatsCard(chats)); put('security', securityCard(states)); put('people', peopleCard(states));
     put('edits', editsCard(proposals, (i) => describe(i.change, i.kind)));
-    const short = (r) => ({ ...r, detail: (r.detail || '').split(' · ').filter((x) => !/^Version/.test(x)).join(' · ') || r.tag });
-    const rows = (devices?.phones || []).map((d) => short(deviceRow(d)));
-    put('devices', devicesCard('Devices', 'Phones and watches', rows));
-    const sats = (devices?.satellites || []).map((d) => short(deviceRow(d))), wall = (Array.isArray(panels) ? panels : panels?.panels || []).map((p) => ({ title: p.name || p.id || 'Panel', answering: p.online !== false, icon: 'device-screen', detail: p.online === false ? 'Offline' : 'Online' }));
-    put('sats', devicesCard('Satellites and panels', 'Voice and wall', [...sats.map((r) => ({ ...r, icon: 'smart-speaker' })), ...wall]));
+    put('devices', cliveDevicesCard("Clive's devices", devices?.phones, devices?.latest));
+    const wall = (Array.isArray(panels) ? panels : panels?.panels || []).map((p) => ({ kind: 'panel', name: p.name || p.id || 'Panel', answering: p.online !== false, seen: p.seen, state: p.online === false ? 'Offline' : 'Online' }));
+    put('sats', cliveDevicesCard('Satellites and panels', [...(devices?.satellites || []), ...wall], devices?.latest));
     const site = await guard(fetch('version.json', { cache: 'no-store' }).then((r) => r.json()));
     put('key', keyCard({ ha: cfg?.version, manager: site?.version ? prettyVersion(site.version) : '', clive: tracks?.clive ? `${tracks.clive.version}${tracks.clive.stage === 'beta' ? ' Beta' : ''}` : '', house: ctx.house ? ctx.house.replace(/^https?:\/\//, '') : '', restart: states['sensor.uptime']?.state ? Date.parse(states['sensor.uptime'].state) : null }));
     const rowsV = await guard(readVersions(ctx));

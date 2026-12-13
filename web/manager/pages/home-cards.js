@@ -2,6 +2,7 @@
 // with a headline and a line under it, then rows. A card is {title, ring: {level, icon, fraction}, stat: {n, label}, line1, line2, rows: [{icon, label, value, level}], link: {label, href}}.
 // A level is ok, warn, bad, info or neutral; only rings, figures and icons wear it, the card itself stays neutral.
 import { entityGroups, entitySummary } from './rules-logic.js';
+import { compareVersions } from './versions.js';
 
 const row = (icon, label, value, level = 'neutral') => ({ icon, label, value, level });
 const names = (list) => (list.length > 2 ? `${list.slice(0, 2).join(', ')} and ${list.length - 2} more` : list.join(' and '));
@@ -90,10 +91,22 @@ export function editsCard(items, describe = (i) => i.kind) {
   return { title: 'Edits', stat: { n: waiting, label: 'waiting' }, line1: 'Latest', rows: list.slice(0, 4).map((i) => row('checklist', describe(i), (word[i.status] || [i.status, 'neutral'])[0], (word[i.status] || [0, 'neutral'])[1])), link: { label: 'Open edits', href: '#changes' } };
 }
 
-/** A group of Clive's devices (phones and watches, or satellites and panels): how many answer, and each one. [rows] are {title, answering, detail}. */
-export function devicesCard(title, line1, rows) {
-  const off = rows.filter((r) => !r.answering).length;
-  return { title, stat: { n: rows.length - off, label: 'answering' }, line1, rows: rows.slice(0, 7).map((r) => row(r.icon || 'device-phone', r.title, r.detail || (r.answering ? 'Answering' : 'Not answering'), r.answering ? 'ok' : 'warn')), link: { label: 'View details', href: '#clive/devices' } };
+const DEVICE_ICON = { phone: 'device-phone', tablet: 'device-tablet', watch: 'watch', satellite: 'smart-speaker', panel: 'device-screen' };
+/** A device's name as the apps show it: the app's "-CDA" left off, and the owner's name in front when the name does not start with it ("Diane's S25"). */
+export function deviceName(d) {
+  const base = String(d.name || d.entity_id || 'Device').replace(/-CDA$/, '').trim(), who = String(d.who || '').trim();
+  return who && !base.toLowerCase().startsWith(`${who.toLowerCase()}'s`) && d.kind === 'phone' ? `${who}'s ${base}` : base;
+}
+/** Clive's devices as in the Admin app: a pill for each, grey when fine, amber when its app is behind, red when it has not been heard, with its version or when it was last heard.
+ *  [devices] are the house's device records ({kind, who, name, answering, seen, version, state}), [latest] the newest app version. */
+export function cliveDevicesCard(title, devices, latest = null, now = Date.now()) {
+  const rows = (devices || []).map((d) => {
+    const seen = Date.parse(d.seen || d.changed || ''), ver = String(d.version || '').trim(), num = /^\d+\.\d+\.\d+/.exec(ver)?.[0];
+    if (d.answering === false) return row(DEVICE_ICON[d.kind === 'phone' && d.device === 'tablet' ? 'tablet' : d.kind] || 'device-network', deviceName(d), `Not heard${Number.isFinite(seen) ? ` since ${dayWord(seen, now)}` : ''}`, 'bad');
+    const behind = latest && num && compareVersions(num, latest) < 0;
+    return row(DEVICE_ICON[d.kind === 'phone' && d.device === 'tablet' ? 'tablet' : d.kind] || 'device-network', deviceName(d), d.kind === 'satellite' ? (d.state || 'Waiting') : ver ? `v${ver}` : 'Answering', behind ? 'warn' : 'neutral');
+  });
+  return { title, pills: true, rows, link: null, empty: !rows.length };
 }
 
 /** Key details: versions, last restart and the house. [facts] has ha, restart (ms), uptime, manager, clive and house. */
