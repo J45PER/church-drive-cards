@@ -8,5 +8,5 @@ import org.json.JSONObject
  */
 object DesignHook {
     @Volatile
-    var onDesign: ((JSONObject) -> Unit)? = null
+    var onDesign: ((design: JSONObject, baseUrl: String, token: String) -> Unit)? = null
 }

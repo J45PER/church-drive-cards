@@ -562,7 +562,7 @@ class HaClient(private val scope: CoroutineScope) {
      * The apps compare its revision with the copy kept on the phone, so a file is used only when it changed.
      */
     private fun noteDesign() {
-        request("church_drive/design") { result -> (result as? JSONObject)?.let { DesignHook.onDesign?.invoke(it) } }
+        request("church_drive/design") { result -> (result as? JSONObject)?.let { DesignHook.onDesign?.invoke(it, url, token) } }
     }
 
     private fun applyEvent(event: JSONObject) {

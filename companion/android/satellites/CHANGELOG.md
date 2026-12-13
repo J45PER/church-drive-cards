@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 1.19.0
+
+- The house's own icons (`cd:`) are now read from Home Assistant, kept on the phone and refreshed only when they change there, so an icon can change without an app update. The built-in drawings stay for any icon Home Assistant does not have. Two icons look slightly different, as agreed: the fan that is off shows a power symbol, and the charging battery has a new bolt.
+
 ## 1.18.0
 
 - Nothing you will see changes: the rules for which icon a device gets and Device health's levels and labels now come from Home Assistant (1.17.0 and newer), kept on the phone so they are there offline and while the house restarts. Against an older house the built-in rules are used.
