@@ -383,3 +383,16 @@ test('home: the four status tiles are chosen from what the house can say, and fa
   assert.equal(homeFacts({}, null, { chats: { available: false } }).chats.title, 'Not recording');
   assert.equal(homeFacts({}, null, { devices: { satellites: [] } }).clive, undefined);
 });
+
+import { PLACES, hashOf, placeOf, searchPages } from '../web/manager/pages/places.js';
+
+test('the five places list their pages, find where an address belongs, and search by name or word', () => {
+  assert.deepEqual(PLACES.map((p) => p.label), ['Home', 'Look', 'Clive', 'House', 'Review']);
+  assert.equal(placeOf('').place.id, 'home');
+  assert.equal(placeOf('#design/icons').page.label, 'Icons'); assert.equal(placeOf('#design/icons').place.id, 'look');
+  assert.equal(placeOf('#manager/Camera%20links').place.id, 'house'); assert.equal(placeOf('#manager/Camera%20links').page.label, 'Camera links');
+  assert.equal(placeOf('#changes').place.id, 'review'); assert.equal(placeOf('#nonsense').place.id, 'home');
+  assert.equal(hashOf(PLACES[3], PLACES[3].pages[3]), 'manager/Camera%20links'); assert.equal(hashOf(PLACES[0]), ''); assert.equal(hashOf(PLACES[1]), 'design/look');
+  assert.equal(searchPages('chat')[0].label, 'Chats'); assert.equal(searchPages('thermostat')[0].label, 'Heating'); assert.deepEqual(searchPages(''), []);
+  assert.equal(searchPages('house')[0].label, 'House');
+});
