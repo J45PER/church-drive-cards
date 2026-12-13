@@ -28,7 +28,7 @@ import java.util.TimeZone
 // The same question comes as a notification with a Resume button; this is its copy on the Home page, like the car confirmation's.
 // (The helpers' ids carry the old name: they are Home Assistant's, set up there, and never change here.)
 
-const val PAUSE_CONTROL_SCRIPT = "script.clive_climate_control"
+val PAUSE_CONTROL_SCRIPT: String get() = com.churchdrive.app.ha.LiveEntities.id("climate_pause_script", "script.clive_climate_control")
 private val PAUSE_ENTITY = Regex("^input_datetime\\.clive_climate_(.+)_resume$")
 
 /** One zone the assistant has stepped back from, until [resumeAtMs] (epoch milliseconds). */

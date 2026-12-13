@@ -33,9 +33,9 @@ import java.util.Calendar
 // is done by the assistant's zone script. This mirrors the dashboard's `custom:overnight-heating-card` (src/overnight-heating-card.js, wording and
 // sums in src/overnight-logic.js), which an administrator also sees on the web.
 
-const val OVERNIGHT_MODE_ENTITY = "input_select.clive_overnight_mode"
-const val OVERNIGHT_START_ENTITY = "input_datetime.clive_overnight_start"
-const val OVERNIGHT_END_ENTITY = "input_datetime.clive_overnight_end"
+val OVERNIGHT_MODE_ENTITY: String get() = com.churchdrive.app.ha.LiveEntities.id("overnight_mode", "input_select.clive_overnight_mode")
+val OVERNIGHT_START_ENTITY: String get() = com.churchdrive.app.ha.LiveEntities.id("overnight_start", "input_datetime.clive_overnight_start")
+val OVERNIGHT_END_ENTITY: String get() = com.churchdrive.app.ha.LiveEntities.id("overnight_end", "input_datetime.clive_overnight_end")
 
 /** The three modes, in the order shown, with what each does. */
 val OVERNIGHT_MODES = listOf("Off", "Eco", "Smart")

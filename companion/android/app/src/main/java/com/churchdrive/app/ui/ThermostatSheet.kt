@@ -82,7 +82,7 @@ fun zoneControl(entities: Map<String, EntityState>, climateId: String): ZoneCont
 }
 
 /** The number holding how long (in minutes) the assistant leaves a thermostat alone after somebody changes it. */
-const val PAUSE_MINUTES_ENTITY = "input_number.clive_climate_pause_minutes"
+val PAUSE_MINUTES_ENTITY: String get() = com.churchdrive.app.ha.LiveEntities.id("climate_pause_minutes", "input_number.clive_climate_pause_minutes")
 
 /** 30 as "30 min", 60 as "1 h", 90 as "1 h 30 min". */
 fun pauseText(minutes: Double?): String {

@@ -339,7 +339,7 @@ private fun ModeTile(
 
 // ---- Climate ----
 
-const val CLIMATE_ENTITY = "climate.downstairs"
+val CLIMATE_ENTITY: String get() = com.churchdrive.app.ha.LiveEntities.id("climate_main", "climate.downstairs")
 
 /** Off grey, Eco green, cooling blue, otherwise heating orange: the same as the dashboard's thermostat. */
 fun climateTone(c: EntityState?): Tone = when {
@@ -624,8 +624,8 @@ fun StepBar(icon: ImageVector, description: String, tone: ToneColors, enabled: B
 
 // ---- Vacuum ----
 
-const val VACUUM_ENTITY = "vacuum.gregg"
-const val VACUUM_BATTERY = "sensor.gregg_battery"
+val VACUUM_ENTITY: String get() = com.churchdrive.app.ha.LiveEntities.id("vacuum", "vacuum.gregg")
+val VACUUM_BATTERY: String get() = com.churchdrive.app.ha.LiveEntities.id("vacuum_battery", "sensor.gregg_battery")
 
 fun vacuumTone(v: EntityState?): Tone = when (v?.state) {
     "error" -> Tone.Red

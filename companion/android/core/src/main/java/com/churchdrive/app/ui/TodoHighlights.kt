@@ -36,9 +36,9 @@ import java.time.ZoneId
 // The to-do highlights at the top of the Home page, as the dashboard's Home header has them: up to three of what is waiting
 // for the signed-in person (their own list, the shared one, the chores for them and the house's jobs for them), overdue first.
 
-const val SHARED_LIST = "todo.priorities_everyone"
-const val HOUSE_LIST = "todo.priorities_automatic"
-const val CLEANING_LIST = "todo.cleaning"
+val SHARED_LIST: String get() = com.churchdrive.app.ha.LiveEntities.id("list_shared", "todo.priorities_everyone")
+val HOUSE_LIST: String get() = com.churchdrive.app.ha.LiveEntities.id("list_house", "todo.priorities_automatic")
+val CLEANING_LIST: String get() = com.churchdrive.app.ha.LiveEntities.id("list_cleaning", "todo.cleaning")
 
 /** One row of the highlights. */
 data class Highlight(val uid: String, val list: String, val text: String, val overdue: Boolean, val auto: Boolean, val icon: String, val shopping: Boolean = false, val steps: Boolean = false, val house: Boolean = false, val kind: String = "")

@@ -269,7 +269,7 @@ fun shortDayOf(iso: String?): String? {
 }
 
 /** The sensor holding the home's climate quality score (0 to 100), made in Home Assistant from the rooms' temperatures, humidity and air. */
-const val CLIMATE_QUALITY_ENTITY = "sensor.home_climate_quality"
+val CLIMATE_QUALITY_ENTITY: String get() = com.churchdrive.app.ha.LiveEntities.id("climate_quality", "sensor.home_climate_quality")
 
 /** The score in a word, with the same bands as the dashboard: Excellent from 85, Good 70, Fair 50, Poor 30, else Bad. */
 fun qualityWord(score: Int): String = when {

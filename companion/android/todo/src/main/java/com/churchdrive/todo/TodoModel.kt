@@ -61,10 +61,10 @@ enum class TodoTab(val label: String, val title: String, val tone: Tone, val sec
     Projects("Projects", "Projects", Tone.Lights, emptyList()),
 }
 
-const val SHARED_LIST = "todo.priorities_everyone"
-const val CLEANING_LIST = "todo.cleaning"
-const val HOUSE_LIST = "todo.priorities_automatic"
-const val SHOPPING_LIST = "todo.shopping_list"
+val SHARED_LIST: String get() = com.churchdrive.app.ha.LiveEntities.id("list_shared", "todo.priorities_everyone")
+val CLEANING_LIST: String get() = com.churchdrive.app.ha.LiveEntities.id("list_cleaning", "todo.cleaning")
+val HOUSE_LIST: String get() = com.churchdrive.app.ha.LiveEntities.id("list_house", "todo.priorities_automatic")
+val SHOPPING_LIST: String get() = com.churchdrive.app.ha.LiveEntities.id("list_shopping", "todo.shopping_list")
 
 /** Sign-in, the line to Home Assistant, the to-do lists and the tasks in the open one. */
 class TodoModel(app: Application) : AndroidViewModel(app) {

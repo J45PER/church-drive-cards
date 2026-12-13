@@ -9,20 +9,20 @@ import org.json.JSONObject
 // The house entities the watch reads and controls. The same ones as the phone app's cards (ALARM_ENTITY, VACUUM_ENTITY and ZAPPI_* in ui/Cards.kt).
 const val ALARM = "alarm_control_panel.church_drive_alarm"
 const val ALARM_ACTOR = "sensor.church_drive_alarm_actor"
-const val VACUUM = "vacuum.gregg"
-const val VACUUM_BATTERY = "sensor.gregg_battery"
-const val VACUUM_SUCTION = "select.gregg_suction_level"
-const val VACUUM_INTENSITY = "select.gregg_cleaning_intensity"
-const val VACUUM_MOP = "select.gregg_mop_intensity"
-const val ZAPPI_MODE = "select.zappi_charge_mode"
-const val ZAPPI_POWER = "sensor.zappi_charging_power"
-const val ZAPPI_STATUS = "sensor.zappi_status"
-const val ZAPPI_PLUG = "sensor.zappi_plug_status"
-const val ZAPPI_SESSION = "sensor.zappi_charge_added_session"
-const val ZAPPI_LOCKED = "binary_sensor.zappi_locked"
-const val SMART_ENABLED = "input_boolean.zappi_smart_charge"
-const val SMART_STATE = "input_select.zappi_smart_charge_state"
-const val CHARGE_LATER_SCRIPT = "script.zappi_charge_later"
+val VACUUM: String get() = com.churchdrive.app.ha.LiveEntities.id("vacuum", "vacuum.gregg")
+val VACUUM_BATTERY: String get() = com.churchdrive.app.ha.LiveEntities.id("vacuum_battery", "sensor.gregg_battery")
+val VACUUM_SUCTION: String get() = com.churchdrive.app.ha.LiveEntities.id("vacuum_suction", "select.gregg_suction_level")
+val VACUUM_INTENSITY: String get() = com.churchdrive.app.ha.LiveEntities.id("vacuum_intensity", "select.gregg_cleaning_intensity")
+val VACUUM_MOP: String get() = com.churchdrive.app.ha.LiveEntities.id("vacuum_mop", "select.gregg_mop_intensity")
+val ZAPPI_MODE: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_mode", "select.zappi_charge_mode")
+val ZAPPI_POWER: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_power", "sensor.zappi_charging_power")
+val ZAPPI_STATUS: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_status", "sensor.zappi_status")
+val ZAPPI_PLUG: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_plug", "sensor.zappi_plug_status")
+val ZAPPI_SESSION: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_session", "sensor.zappi_charge_added_session")
+val ZAPPI_LOCKED: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_locked", "binary_sensor.zappi_locked")
+val SMART_ENABLED: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_smart_enabled", "input_boolean.zappi_smart_charge")
+val SMART_STATE: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_smart_state", "input_select.zappi_smart_charge_state")
+val CHARGE_LATER_SCRIPT: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_charge_later_script", "script.zappi_charge_later")
 
 /**
  * What the watch knows about the house, kept up to date by one Home Assistant template that lists every entity the watch needs (all the

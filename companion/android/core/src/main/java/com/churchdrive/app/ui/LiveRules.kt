@@ -115,11 +115,12 @@ object LiveRules {
 
     /** The built-in copy from the assets, then the last one the house sent over it. Called once at start-up. */
     fun load(context: Context) {
-        com.churchdrive.app.ha.DesignHook.onDesign = { design, baseUrl, token ->
+        com.churchdrive.app.ha.DesignHook.listen("rules") { design, baseUrl, token ->
             update(context.applicationContext, design)
             LiveIcons.update(context.applicationContext, design, baseUrl, token)
         }
         LiveIcons.load(context)
+        com.churchdrive.app.ha.LiveEntities.load(context)
         if (loaded) return
         loaded = true
         runCatching { use(JSONObject(context.assets.open(ASSET).bufferedReader().use { it.readText() })) }
