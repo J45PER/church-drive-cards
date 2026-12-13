@@ -86,7 +86,7 @@ import org.json.JSONObject
 /** The cheap window is nearer than this, or it isn't worth waiting for. */
 const val ASK_WITHIN_MS = 18 * 3_600_000L
 
-const val CHARGE_LATER_SCRIPT = "script.zappi_charge_later"
+val CHARGE_LATER_SCRIPT: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_charge_later_script", "script.zappi_charge_later")
 
 /** The normal rate now and the cheap rate that's coming: [startMs] is when it starts (epoch ms). */
 data class ChargeAsk(val nowPence: Double, val cheapPence: Double, val startMs: Long)
@@ -104,9 +104,9 @@ fun ChargeAskDialog(ask: ChargeAsk, onLater: () -> Unit, onNow: () -> Unit, onCa
     )
 }
 
-const val SMART_ENABLED = "input_boolean.zappi_smart_charge"
+val SMART_ENABLED: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_smart_enabled", "input_boolean.zappi_smart_charge")
 
-const val SMART_STATE = "input_select.zappi_smart_charge_state"
+val SMART_STATE: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_smart_state", "input_select.zappi_smart_charge_state")
 
 /** Smart charge as the house reports it: whether it's on, what it's doing, and whether the "charge later" script exists. */
 data class SmartCharge(val on: Boolean, val phase: String?, val later: Boolean)
@@ -442,14 +442,14 @@ const val CAR_ROLE_ADDITIONAL = "Additional"
 
 const val CAR_ROLE_PRIMARY = "Primary"
 
-const val CAR_YES_SCRIPT = "script.zappi_car_yes"
+val CAR_YES_SCRIPT: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_car_yes_script", "script.zappi_car_yes")
 
 /** Which car is on the charger: its role (Primary, Additional or Unknown) and whether somebody has confirmed it. */
 data class CarRoleChoice(val role: String, val confirmed: Boolean)
 
-const val ZAPPI_CAR_ROLE = "input_select.zappi_car_role"
+val ZAPPI_CAR_ROLE: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_car_role", "input_select.zappi_car_role")
 
-const val ZAPPI_CONFIRMED = "input_boolean.zappi_car_confirmed"
+val ZAPPI_CONFIRMED: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_car_confirmed", "input_boolean.zappi_car_confirmed")
 
 /** The charger card's "Car plugged in" choice: only while a car is plugged in, and only when the house has the role helper. */
 fun carRoleChoice(entities: Map<String, EntityState>): CarRoleChoice? {
@@ -689,17 +689,17 @@ fun ToneIcon(icon: ImageVector, tone: ToneColors, size: Int = 40) {
     }
 }
 
-const val ZAPPI_LOCKED = "binary_sensor.zappi_locked"
+val ZAPPI_LOCKED: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_locked", "binary_sensor.zappi_locked")
 
-const val ZAPPI_MODE = "select.zappi_charge_mode"
+val ZAPPI_MODE: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_mode", "select.zappi_charge_mode")
 
-const val ZAPPI_PLUG = "sensor.zappi_plug_status"
+val ZAPPI_PLUG: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_plug", "sensor.zappi_plug_status")
 
-const val ZAPPI_POWER = "sensor.zappi_charging_power"
+val ZAPPI_POWER: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_power", "sensor.zappi_charging_power")
 
-const val ZAPPI_SESSION = "sensor.zappi_charge_added_session"
+val ZAPPI_SESSION: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_session", "sensor.zappi_charge_added_session")
 
-const val ZAPPI_STATUS = "sensor.zappi_status"
+val ZAPPI_STATUS: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_status", "sensor.zappi_status")
 
 fun chargerOverrides(entities: Map<String, EntityState>): ChargerOverrides {
     val power = entities[ZAPPI_POWER]?.state?.toDoubleOrNull() ?: 0.0

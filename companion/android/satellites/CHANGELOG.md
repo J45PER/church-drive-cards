@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.0.0
+
+- The apps now follow Home Assistant for the things that change: the icon drawings, the rules for which icon a device gets, Device health's levels and labels, and which Home Assistant entities they look for (Gregg, the car charger, the to-do lists, the thermostat and overnight heating controls). Each is kept on the phone and refreshed only when it changes, so nothing is lost offline or while Home Assistant restarts, and the built-in copy is used before the first download and against an older Home Assistant (1.17.0 and newer serve the rules and icons, 1.19.0 the entities). Nothing you see changes.
+
 ## 1.19.0
 
 - The house's own icons (`cd:`) are now read from Home Assistant, kept on the phone and refreshed only when they change there, so an icon can change without an app update. The built-in drawings stay for any icon Home Assistant does not have. Two icons look slightly different, as agreed: the fan that is off shows a power symbol, and the charging battery has a new bolt.

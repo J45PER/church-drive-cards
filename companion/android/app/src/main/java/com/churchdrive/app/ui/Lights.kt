@@ -282,7 +282,7 @@ internal fun majorityColourLights(lights: List<EntityState>): List<String> =
         .groupBy({ it.second }, { it.first })
         .values.maxByOrNull { it.size }?.map { it.entityId }.orEmpty()
 
-private const val SECURITY_ACTIVE = "input_boolean.clive_away_lights_active"
+private val SECURITY_ACTIVE: String get() = com.churchdrive.app.ha.LiveEntities.id("away_lights_active", "input_boolean.clive_away_lights_active")
 private val SECURITY_LABELS = setOf("away_security_light", "away_tv_simulation")
 private fun securityLabelled(registry: com.churchdrive.app.ha.Registry, id: String) = registry.labelsOf(id).any { it in SECURITY_LABELS }
 

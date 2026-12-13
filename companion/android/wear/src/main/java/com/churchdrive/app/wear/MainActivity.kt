@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WatchData.restore(this)
+        com.churchdrive.app.ha.LiveEntities.load(this)
         setContent { MaterialTheme { CompanionRoot(onExit = { finish() }) } }
     }
 }

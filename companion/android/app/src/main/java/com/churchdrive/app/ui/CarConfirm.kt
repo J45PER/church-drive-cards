@@ -22,7 +22,7 @@ import org.json.JSONObject
 // Octopus schedules it. Additional (shown as Astra GSe) is any other car: it charges in the cheap window only. The same question comes as a notification
 // with VW ID5, Astra GSe and No buttons; this is the Home page's copy of it, and the charger card has the same choice to change it.
 
-const val CAR_NO_SCRIPT = "script.zappi_car_no"
+val CAR_NO_SCRIPT: String get() = com.churchdrive.app.ha.LiveEntities.id("zappi_car_no_script", "script.zappi_car_no")
 /**
  * Whether to ask: a car is plugged in, nobody has answered for it, and smart charge is waiting on it. Never while it is already
  * charging (a car someone started on purpose carries on), and not after No (smart charge then says Manual).

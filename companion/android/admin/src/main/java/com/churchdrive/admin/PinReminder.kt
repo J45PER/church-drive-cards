@@ -13,7 +13,7 @@ import javax.crypto.spec.SecretKeySpec
  * and logbook only ever hold the encrypted text.
  */
 object PinReminder {
-    const val ENTITY = "input_text.house_pin_reminder"
+    val ENTITY: String get() = com.churchdrive.app.ha.LiveEntities.id("house_pin_reminder", "input_text.house_pin_reminder")
     const val KEY_COMMAND = "church_drive/pin/key"
     const val SHOW_SECONDS = 15
     private const val PREFIX = "aesgcm"
