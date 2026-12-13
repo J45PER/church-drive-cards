@@ -259,3 +259,8 @@ Tick these off as they are done.
 ## Rules and entities (Settings, 2026-12-13)
 
 A read-only Settings section (`web/manager/pages/rules-logic.js`, the `church:rules` and `church:entities` cards in `pages/manager.js`). It reads `church_drive/design` (`inline.rules`, `inline.entities`) and the house's states: which icon each kind of device gets, the Device health levels, labels and colour scale, and every entity role the apps look for with whether it exists now. A secret (the house PIN's stored hash) shows found or missing and never its value. Placement and read-only chosen by Jamie. Not editable on purpose: a change is a Home Assistant release (`docs/DATA-DRIVEN-APPS.md`).
+
+
+## Brand icons and the change confirm (Manager 2.0.0 Alpha 1)
+
+Look > Brand icons (`pages/phu-icons.js`) lists the Custom Brand Icons through the administrator-only `church_drive/brand_icons` command (`query`, `offset`, `limit` up to 120; answers `{available, total, offset, icons: [{name: "phu:x", box, path}]}`), because Home Assistant sends no CORS header for `/hacsfiles`. Giving an entity an icon calls `config/entity_registry/update`. Every change from the site should go through `pages/confirm.js` `askChange`: Apply now, or Send to Claude (a `claude://code/new?q=...&repo=...` link: the prompt is filled in and the person presses send), each with an "are you sure" step.

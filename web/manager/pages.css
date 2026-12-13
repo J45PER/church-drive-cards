@@ -530,3 +530,9 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 .ms .card.mod { background: var(--card); border-radius: var(--radius); padding: var(--card-pad, 16px); display: grid; gap: 4px; }
 .ms .pill.info { background: color-mix(in srgb, var(--primary) 20%, transparent); color: var(--ink); } .ms .pill.ok { background: #4FD08A; color: #05230f; }
 .ms .mrow b { font-weight: 500; }
+.cfm-back{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px}
+.cfm{background:var(--card);color:var(--ink);border-radius:24px;padding:22px;max-width:440px;width:100%;display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.cfm h3{margin:0;font-weight:500}.cfm .act{display:flex;gap:8px;flex-wrap:wrap}.cfm .btn.quiet{background:none;color:var(--ink)}
+.ms .phu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px}
+.ms .phu-ic{border:0;border-radius:14px;padding:10px;background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}.ms .phu-ic:hover{background:color-mix(in srgb,var(--primary) 14%,var(--card))}.ms .phu-ic.on{background:var(--primary);color:var(--on-primary)}
+.ms .phu-assign:not(:empty){background:var(--card);border-radius:var(--radius);padding:16px;display:grid;gap:10px}.ms .phu-big{display:grid;place-items:center}

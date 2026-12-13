@@ -403,3 +403,12 @@ test('modules and impact: every change has a known kind, and the versioned parts
   assert.deepEqual(MODULES.filter((m) => m.key).map((m) => m.key), ['ha', 'manager', 'clive', 'tasks', 'satellites', 'admin']);
   assert.ok(IMPACT.some((r) => r[3] === 'live') && IMPACT.some((r) => r[3] === 'app'));
 });
+
+import { claudeLink } from '../web/manager/pages/confirm.js';
+import { findEntities, iconPrompt } from '../web/manager/pages/phu-icons.js';
+test('brand icons: a Claude link carries the written request, and entities are found by id or name', () => {
+  assert.match(claudeLink('set the icon of light.x'), /^claude:\/\/code\/new\?q=set%20the%20icon%20of%20light\.x&repo=j45per%2Fchurch-drive-cards$/);
+  const st = [{ entity_id: 'light.kitchen', attributes: { friendly_name: 'Kitchen' } }, { entity_id: 'sensor.x', attributes: {} }];
+  assert.deepEqual(findEntities(st, 'kitch').map((s) => s.entity_id), ['light.kitchen']); assert.deepEqual(findEntities(st, 'SENSOR').length, 1); assert.deepEqual(findEntities(st, ''), []);
+  assert.match(iconPrompt('phu:bulb', 'light.kitchen'), /light\.kitchen to phu:bulb/);
+});
