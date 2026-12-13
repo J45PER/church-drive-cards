@@ -21,7 +21,7 @@ export const iconPrompt = (icon, entityId) => `In the Church Drive house, set th
 export async function renderPhuIcons(el, ctx) {
   const state = { q: '', open: null, picked: null, offset: 0 };
   let states = null, groups = [], total = 0, names = null;
-  const sum = h('div', { class: 'hcols' }), cards = h('div', { class: 'hcols icats' }), grid = h('div', { class: 'phu-grid' }), more = h('div', { class: 'act' }), panel = h('div', { class: 'phu-assign' }), note = h('p', { class: 'note', role: 'status' });
+  const cat = h('select', { class: 'sel2', 'aria-label': 'Brand', onchange: (e) => { state.open = e.target.value || null; state.offset = 0; if (state.open) load(false); else { grid.replaceChildren(); note.textContent = ''; more.replaceChildren(); } results.hidden = !state.q && !state.open; } }), sum = h('div', { class: 'hcols' }), grid = h('div', { class: 'phu-grid' }), more = h('div', { class: 'act' }), panel = h('div', { class: 'phu-assign' }), note = h('p', { class: 'note', role: 'status' });
   const results = h('article', { class: 'hcard flat' }, h('h3', {}, 'Icons'), note, grid, more);
   const load = async (append) => {
     // A brand opens with its icons; a search lists what matches. Both read a page of drawings at a time.
@@ -47,17 +47,15 @@ export async function renderPhuIcons(el, ctx) {
     });
     panel.replaceChildren(h('article', { class: 'hcard flat' }, h('div', { class: 'nh' }, h('span', { class: 'phu-big' }, svg(i, 40)), h('h3', {}, i.name)), box, out));
   };
-  const open = (key) => { state.open = state.open === key ? null : key; state.offset = 0; drawCards(); if (state.open) load(false); else { grid.replaceChildren(); note.textContent = ''; more.replaceChildren(); } };
-  const drawCards = () => {
+    const drawCards = () => {
     sum.innerHTML = cardHtml({ title: 'Brand icons', stat: { n: names ? total || names.length : '–', label: 'icons' }, line1: names ? `${groups.length} brands` : 'Reading the pack', line2: 'Custom Brand Icons (phu:) from HACS', rows: [] }, true);
-    cards.innerHTML = groups.map((g) => `<button type="button" class="hcard flat icat${state.open === g.key ? ' on' : ''}" data-k="${g.key}"><h3>${g.label}</h3><div class="hhd"><span class="stat"><b>${g.names.length}</b><i>icons</i></span><div><b>Open to see them</b></div></div></button>`).join('');
-    cards.hidden = !!state.q; results.hidden = !state.q && !state.open;
-    cards.querySelectorAll('.icat').forEach((b) => b.addEventListener('click', () => open(b.dataset.k)));
+    cat.replaceChildren(h('option', { value: '' }, 'Choose a brand'), ...groups.map((g) => h('option', { value: g.key, selected: g.key === state.open }, `${g.label} (${g.names.length})`)));
+    cat.disabled = !!state.q; results.hidden = !state.q && !state.open;
   };
   const search = h('input', { class: 'field', type: 'search', placeholder: 'Search the brand icons', 'aria-label': 'Search the brand icons' });
   let t; search.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { state.q = search.value.trim(); state.offset = 0; if (state.q) { drawCards(); load(false); } else { state.open = null; drawCards(); grid.replaceChildren(); note.textContent = ''; more.replaceChildren(); } }, 250); });
   results.hidden = true;
-  el.replaceChildren(h('div', { class: 'stack' }, sum, search, cards, panel, results));
+  el.replaceChildren(h('div', { class: 'stack' }, sum, h('div', { class: 'row', style: 'gap:12px;flex-wrap:wrap;align-items:center' }, h('div', { style: 'flex:1;min-width:220px' }, search), cat), panel, results));
   try { const first = sessionStorage.getItem('brandQuery'); if (first) { sessionStorage.removeItem('brandQuery'); search.value = first; state.q = first; } } catch { /* fine */ }
   try {
     const r = await ctx.ha.call('church_drive/brand_icons', { names: true });
@@ -65,5 +63,6 @@ export async function renderPhuIcons(el, ctx) {
     if (r.names) { names = r.names; groups = groupNames(names); total = r.total; }
   } catch (e) { note.textContent = /unknown/i.test(e.message || '') ? 'This house needs a newer Clive for Home Assistant to list the brand icons.' : e.message; return; }
   drawCards();
-  if (state.q) load(false); else if (!names) load(false);
+  if (!state.q && groups.length) { state.open = groups[0].key; drawCards(); }
+  if (state.q || state.open || !names) load(false);
 }

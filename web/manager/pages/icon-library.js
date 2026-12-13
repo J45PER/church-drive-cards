@@ -19,8 +19,8 @@ export async function renderIconLibrary(el, ctx) {
   const cats = new Map();
   for (const c of codes) { const k = icons[c].s || cap(namespaces[family(c)] || family(c)); if (!cats.has(k)) cats.set(k, []); cats.get(k).push(c); }
   const keys = [...cats.keys()].sort((a, b) => cats.get(b).length - cats.get(a).length || a.localeCompare(b));
-  const state = { q: '', open: null, size: 40, pick: null };
-  const sum = h('div', { class: 'hcols' }), grid = h('div', { class: 'hcols icats' }), panel = h('div'), detail = h('article', { class: 'hcard flat icon-detail', hidden: true });
+  const state = { q: '', open: keys[0], size: 40, pick: null };
+  const cat = h('select', { class: 'sel2', 'aria-label': 'Category', onchange: (e) => { state.open = e.target.value; drawPanel(); } }), sum = h('div', { class: 'hcols' }), panel = h('div'), detail = h('article', { class: 'hcard flat icon-detail', hidden: true });
   const search = h('input', { class: 'field', type: 'search', placeholder: 'Search icons by code or name', 'aria-label': 'Search icons', oninput: (e) => { state.q = e.target.value.trim().toLowerCase(); draw(); } });
   const size = h('input', { type: 'range', min: 24, max: 96, step: 8, value: state.size, 'aria-label': 'Icon size', oninput: (e) => { state.size = Number(e.target.value); drawPanel(); } });
   const copy = async (code) => { try { await navigator.clipboard.writeText(code); } catch { /* no clipboard here */ } };
@@ -50,13 +50,11 @@ export async function renderIconLibrary(el, ctx) {
     const matches = matchCount(pending, brandNames);
     sum.innerHTML = [cardHtml({ title: 'Drawn', stat: { n: count || codes.length, label: 'icons' }, line1: `${keys.length} categories`, line2: 'The cd: set, Clive, Gregg and the satellites', rows: [] }, true),
       cardHtml({ title: 'Still to draw', ring: { level: pending.length ? 'warn' : 'ok', icon: pending.length ? 'exclamation' : 'check', fraction: 1 }, line1: `${pending.length} icons`, line2: brandNames.length ? `${matches} found in the brand set` : 'Brand set not read', rows: [] }, true)].join('');
-    const card = (key, label, n, sample, level) => `<button type="button" class="hcard flat icat${state.open === key ? ' on' : ''}" data-k="${key.replace(/"/g, '')}"><h3>${label}</h3><div class="hhd"><span class="stat"><b>${n}</b><i>icons</i></span><div class="isamp">${sample}</div></div></button>`;
-    grid.innerHTML = (pending.length ? card('__todo', 'Still to draw', pending.length, `<span class="sub">${brandNames.length ? `${matches} are in the brand set` : 'Not drawn yet'}</span>`) : '') + keys.map((k) => card(k, k, cats.get(k).length, cats.get(k).slice(0, 4).map((c) => icon(c, 26)).join(''))).join('');
-    grid.querySelectorAll('.icat').forEach((b) => b.addEventListener('click', () => { state.open = state.open === b.dataset.k ? null : b.dataset.k; draw(); panel.scrollIntoView?.({ block: 'nearest' }); }));
-    grid.hidden = !!state.q;
+    cat.replaceChildren(...[...(pending.length ? [['__todo', `Still to draw (${pending.length})`]] : []), ...keys.map((k) => [k, `${k} (${cats.get(k).length})`])].map(([k, label]) => h('option', { value: k, selected: k === state.open }, label)));
+    cat.disabled = !!state.q;
     drawPanel();
   }
-  el.replaceChildren(h('div', { class: 'stack' }, sum, h('div', { class: 'row', style: 'gap:12px;flex-wrap:wrap' }, h('div', { style: 'flex:1;min-width:220px' }, search), h('label', { class: 'row', style: 'gap:8px' }, h('span', { class: 'sub' }, 'Size'), size)), grid, panel, detail));
+  el.replaceChildren(h('div', { class: 'stack' }, sum, h('div', { class: 'row', style: 'gap:12px;flex-wrap:wrap;align-items:center' }, h('div', { style: 'flex:1;min-width:220px' }, search), cat, h('label', { class: 'row', style: 'gap:8px' }, h('span', { class: 'sub' }, 'Size'), size)), panel, detail));
   draw();
   try { const r = await ctx.ha.call('church_drive/brand_icons', { names: true }); if (r?.names) { brandNames = r.names; draw(); } } catch { /* an older Clive for Home Assistant: no match shown */ }
 }
