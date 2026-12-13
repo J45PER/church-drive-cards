@@ -97,7 +97,7 @@ function showShell(user) {
   return show();
 }
 
-/** Draws the current page; gives back the page's own promise when it has one (so the status banner can say Updating until it is in). */
+/** Draws the current page; gives back the page's own promise when it has one (so the status banner can say Refreshing until it is in). */
 function show() {
   const page = currentPage();
   loadedAt = Date.now();
@@ -145,7 +145,7 @@ function showRetry(message) {
   document.getElementById('out').addEventListener('click', () => { signOut(); showSignIn(); });
 }
 
-// ---- The status capsule (status.js, capsule.js): Connecting, Updating, No connection, Home Assistant restarting, and press the Manager icon to refresh ----
+// ---- The status capsule (status.js, capsule.js): Connecting, Refreshing, No connection, Home Assistant restarting, and press the Manager icon to refresh ----
 
 let wakeUp = null;
 /** Waits [ms], or less when the person presses the Manager icon while it is offline. */
@@ -169,7 +169,7 @@ async function reloadPage() {
 
 let loadedAt = Date.now(), hiddenAt = 0, lastTouched = Date.now(), busy = false;
 
-/** Reload the current page (with the Updating capsule), or hurry the reconnect when the line is down. */
+/** Reload the current page (with the Refreshing capsule), or hurry the reconnect when the line is down. */
 async function refreshNow() {
   if (!ctx) return;
   if (!online) { retryNow(); return; }
@@ -181,7 +181,7 @@ async function refreshNow() {
   busy = false;
 }
 
-/** Reads a page that only shows things again, with the Updating pill, keeping the scroll place; never under someone typing or with a dialog open. */
+/** Reads a page that only shows things again, with the Refreshing pill, keeping the scroll place; never under someone typing or with a dialog open. */
 async function autoRefresh() {
   if (!ctx || !online || busy || document.hidden || !currentPage().live || editing()) return;
   const y = scrollY;
@@ -213,6 +213,15 @@ async function settle(facts) {
   await reloadPage();
 }
 
+/** Watches the integration's update sensor so the capsule can say "Home Assistant updating" the moment an update is planned (as the apps do). */
+const UPDATE_SENSOR = 'sensor.church_drive_update';
+function watchUpdate(ha) {
+  ha.subscribe('subscribe_entities', { entity_ids: [UPDATE_SENSOR] }, (ev) => {
+    const state = ev?.a?.[UPDATE_SENSOR]?.s ?? ev?.c?.[UPDATE_SENSOR]?.['+']?.s;
+    if (state !== undefined) status.updatePlanned(state === 'planned');
+  }).catch(() => { /* the capsule just never says it */ });
+}
+
 /** The line dropped (the screen slept, the network changed, Home Assistant restarted): keep the page, say so, and reconnect quietly, trying again until it works. */
 function keepConnected() {
   ctx.ha.onClose = async (code) => {
@@ -224,7 +233,7 @@ function keepConnected() {
       if (!signedIn()) { status.hide(); return; }
       status.connecting(attempt);
       try {
-        const next = await connect(); ctx = { ...ctx, ha: next.ha }; keepConnected();
+        const next = await connect(); ctx = { ...ctx, ha: next.ha }; keepConnected(); watchUpdate(next.ha);
         await settle(next.facts); return;
       } catch (e) { if (e.fatal) { ctx = null; status.hide(); return showSignIn(e.message); } }
     }
@@ -252,6 +261,7 @@ async function start() {
   ctx = { ha, user, house: houseAddress() };
   try { await loadStyle(ctx); setTones(ctx.style.colours); } catch { /* the pages fall back to the neutral palette */ }
   keepConnected();
+  watchUpdate(ha);
   online = true;
   status.connected(link.facts);
   status.loading();

@@ -1,7 +1,7 @@
 // The Home page, as signed off on the example site: a greeting, a row of status tiles (each opens its page), the versions folded under them, then the pages in
 // three groups as small tone cards (a number badge where something waits). The four status tiles are Versions, Device health, Energy now and Edits.
 import { esc, NA, ic, circ, toneVars } from '../ui.js';
-import { readVersions, summary as versionSummary, readPeopleVersions, trackVersions } from './versions.js';
+import { readVersions, summary as versionSummary, readPeopleVersions, trackVersions, prettyVersion } from './versions.js';
 import { ago, activityQuery, parseActivity } from './logic.js';
 import { SLOT_CATALOG, getSlots } from './home-slots.js';
 
@@ -60,7 +60,7 @@ export function renderHome(el, ctx) {
     try { rows = await readVersions(ctx); } catch (e) { versions = { text: `Could not read the versions: ${e.message}`, tone: 'warn', rows: [], html: '' }; }
     if (rows) {
       const sum = versionSummary(rows);
-      versions = { text: sum.text, tone: sum.tone, rows, html: `<p class="label">Home Assistant side</p><div class="hm-vgrid">${rows.filter((r) => r.track === 'ha').map((r) => verRow(r.name, r.note, r.version, r.status)).join('')}</div><p class="label" style="margin-top:12px">Apps: each has its own version</p><div class="hm-vgrid">${rows.filter((r) => r.track === 'apps').map((r) => verRow(r.name, r.note, r.version, r.status, r.status === 'same')).join('')}</div><p class="label" style="margin-top:12px">On each phone</p><div class="hm-vgrid" id="who-versions"><p class="sub">Reading the phones…</p></div>` };
+      versions = { text: sum.text, tone: sum.tone, rows, html: `<p class="label">This website</p><div class="hm-vgrid">${rows.filter((r) => r.track === 'manager').map((r) => verRow(r.name, r.note, prettyVersion(r.version), r.status)).join('')}</div><p class="label" style="margin-top:12px">Home Assistant side</p><div class="hm-vgrid">${rows.filter((r) => r.track === 'ha').map((r) => verRow(r.name, r.note, r.version, r.status)).join('')}</div><p class="label" style="margin-top:12px">Apps: each has its own version</p><div class="hm-vgrid">${rows.filter((r) => r.track === 'apps').map((r) => verRow(r.name, r.note, r.version, r.status, r.status === 'same')).join('')}</div><p class="label" style="margin-top:12px">On each phone</p><div class="hm-vgrid" id="who-versions"><p class="sub">Reading the phones…</p></div>` };
     }
     facts = homeFacts(states, versions, extra); if (!el.isConnected) return; draw();
     if (!rows) return;

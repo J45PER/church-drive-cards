@@ -176,9 +176,9 @@ test('a change is described in a line', () => {
   assert.match(describe({ mode: 'reset', keys: ['a'] }), /Put back a/);
 });
 
-import { compareVersions, newestAppReleases, newestAppsRelease, parseVersion, summary as versionSummary, testBuilds, trackVersions, versionRows } from '../web/manager/pages/versions.js';
+import { compareVersions, newestAppReleases, newestAppsRelease, parseVersion, summary as versionSummary, prettyVersion, testBuilds, trackVersions, versionRows } from '../web/manager/pages/versions.js';
 
-test('versions compare as numbers; the website side is checked against the website, each app against its own newest release', () => {
+test('versions compare as numbers; the Home Assistant side is checked against the newest release, each app against its own newest release', () => {
   assert.deepEqual(parseVersion('v0.133.0'), [0, 133, 0]); assert.equal(parseVersion('nothing'), null);
   assert.equal(compareVersions('0.99.0', '0.133.0'), -1); assert.equal(compareVersions('0.133.0', '0.133.0'), 0); assert.equal(compareVersions('1.0.0', '0.133.9'), 1);
   assert.equal(newestAppsRelease([{ tag_name: 'v1.0.0' }, { tag_name: 'apps-v1.0.0' }, { tag_name: 'apps-v1.10.0' }, { tag_name: 'apps-v1.2.0' }, { tag_name: 'todo-latest' }]), '1.10.0');
@@ -197,8 +197,9 @@ test('versions compare as numbers; the website side is checked against the websi
   const same = versionRows({ site: '1.0.0', integration: '1.0.0', release: '1.0.0', builds: builds.map((b) => ({ ...b, version: '1.1.0' })), appReleases: { clive: '1.1.0', tasks: '1.1.0', satellites: '1.1.0', admin: '1.1.0' } });
   assert.deepEqual(versionSummary(same), { tone: 'ok', text: 'Home Assistant is on 1.0.0; every app is on its newest version.' });
   // no release yet: the app's own latest test build stands in, and an integration older than the website is still behind
-  const noRelease = versionRows({ site: '1.0.0', integration: '0.226.0', release: '1.0.0', builds });
-  assert.equal(noRelease[4].version, '1.1.0'); assert.equal(noRelease[1].status, 'behind');
+  const noRelease = versionRows({ site: '2.0.0-alpha.1', integration: '0.226.0', release: '1.0.0', builds });
+  assert.equal(noRelease[4].version, '1.1.0'); assert.equal(noRelease[1].status, 'behind'); assert.equal(noRelease[0].status, 'same');
+  assert.equal(prettyVersion('2.0.0-alpha.1'), '2.0.0 Alpha 1'); assert.equal(prettyVersion('1.20.0'), '1.20.0');
 });
 
 import { CARDS, CARD_GROUPS } from '../web/manager/pages/cards-data.js';
