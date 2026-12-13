@@ -13,7 +13,7 @@ import javax.crypto.spec.PBEKeySpec
  * (`hash_pin`, `verify_pin`), and both are tested against the same strings.
  */
 object HousePin {
-    const val ENTITY = "input_text.house_pin_hash"
+    val ENTITY: String get() = com.churchdrive.app.ha.LiveEntities.id("house_pin_hash", "input_text.house_pin_hash")
     const val DIGITS = 6
     const val ITERATIONS = 250_000
     private const val PREFIX = "pbkdf2-sha256"
