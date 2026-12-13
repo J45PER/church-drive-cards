@@ -45,26 +45,42 @@ export function chatsCard(chats) {
     rows: (chats.entries || []).slice(0, 5).map((c) => row('mic-message', String(c.asked || '').slice(0, 60), (marks[c.rating] || ['Unmarked'])[0], (marks[c.rating] || [null, 'neutral'])[1])), link: { label: 'Open chats', href: '#clive/chats' } };
 }
 
-/** The alarm, the doors, the smoke and CO alarms and any tamper. */
-export function securityCard(states) {
-  const alarm = states['alarm_control_panel.church_drive_alarm'], state = alarm?.state || 'unavailable', all = Object.values(states).filter((s) => s.entity_id.startsWith('binary_sensor.') && s.state !== 'unavailable');
-  const doors = all.filter((s) => DOORS.has(s.attributes?.device_class)), open = doors.filter((s) => s.state === 'on');
-  const alarms = all.filter((s) => ALARMS.has(s.attributes?.device_class)), sounding = alarms.filter((s) => s.state === 'on'), tamper = all.filter((s) => s.attributes?.device_class === 'tamper' && s.state === 'on');
-  const level = state === 'triggered' || sounding.length ? 'bad' : state === 'unavailable' ? 'neutral' : 'info';
-  const rows = [];
-  if (doors.length) rows.push(open.length ? open.map((d) => row('door-open', d.attributes?.friendly_name || d.entity_id, 'Open', 'warn')) : row('door', names(doors.map((d) => d.attributes?.friendly_name || d.entity_id)), 'Closed'));
-  if (alarms.length) rows.push(sounding.length ? row('smoke-detector-alert', 'Smoke and CO alarms', `${sounding.length} sounding`, 'bad') : row('smoke-detector', 'Smoke and CO alarms', `${alarms.length} clear`));
-  if (tamper.length) rows.push(row('alert-circle', 'Tamper', `${tamper.length} open`, 'bad'));
-  return { title: 'Security', ring: { level, icon: state === 'disarmed' ? 'shield-off' : state === 'armed_away' ? 'shield-lock' : state === 'triggered' ? 'shield-alert' : 'shield-home', fraction: 1 },
-    line1: ALARM_WORDS[state] || 'Alarm not available', line2: sounding.length ? `${names(sounding.map((s) => s.attributes?.friendly_name))} sounding` : open.length ? `${names(open.map((d) => d.attributes?.friendly_name || d.entity_id))} open` : doors.length ? 'Doors closed' : '', rows: rows.flat() };
+const hhmm = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+/** A moment as the apps say it: the time today, "Yesterday", or the date. */
+export function dayWord(ms, now = Date.now()) {
+  const d = new Date(ms), n = new Date(now), start = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((start(n) - start(d)) / 86400000);
+  return days <= 0 ? hhmm(ms) : days === 1 ? 'Yesterday' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
-/** Who is home: each person and where they are. */
-export function peopleCard(states) {
-  const people = Object.values(states).filter((s) => s.entity_id.startsWith('person.')).map((s) => ({ name: s.attributes?.friendly_name || s.entity_id.slice(7), state: s.state }));
-  const home = people.filter((p) => p.state === 'home');
-  return { title: "Who's home", ring: { level: 'people', icon: 'group', fraction: people.length ? home.length / people.length : 0 }, line1: `${home.length} of ${people.length} home`, line2: home.length ? names(home.map((p) => p.name.split(' ')[0])) : 'Nobody home',
-    rows: people.map((p) => row('group', p.name.split(' ')[0], p.state === 'home' ? 'Home' : p.state === 'not_home' ? 'Away' : p.state)) };
+/** Security, as in the Admin app: the alarm with its ring, then the doors, the smoke and CO alarms, any tamper, the base station and the last movement and doorbell. */
+export function securityCard(states, now = Date.now()) {
+  const alarm = states['alarm_control_panel.church_drive_alarm'], state = alarm?.state || 'unavailable', all = Object.values(states).filter((s) => s.entity_id.startsWith('binary_sensor.') && s.state !== 'unavailable');
+  const name = (s) => s.attributes?.friendly_name || s.entity_id;
+  const doors = all.filter((s) => DOORS.has(s.attributes?.device_class)), open = doors.filter((s) => s.state === 'on');
+  const alarms = all.filter((s) => ALARMS.has(s.attributes?.device_class)), sounding = alarms.filter((s) => s.state === 'on'), tamper = all.filter((s) => s.attributes?.device_class === 'tamper' && s.state === 'on');
+  const base = states['sensor.church_drive_base_station_info']?.attributes || null;
+  const level = state === 'triggered' || sounding.length ? 'bad' : state === 'disarmed' ? 'ok' : state === 'armed_away' ? 'away' : state === 'arming' || state === 'pending' ? 'warn' : state === 'unavailable' ? 'neutral' : 'info';
+  const since = alarm?.last_changed ? Date.parse(alarm.last_changed) : NaN;
+  const rows = [];
+  if (doors.length) rows.push(...(open.length ? open.map((d) => row('door-open', name(d), 'Open', 'warn')) : [row('door', doors.map(name).join(', '), 'Closed')]));
+  if (alarms.length) rows.push(sounding.length ? row('smoke-detector-alert', 'Smoke and CO alarms', `${sounding.length} sounding`, 'bad') : row('smoke-detector', 'Smoke and CO alarms', `${alarms.length} clear`));
+  if (tamper.length) rows.push(row('alert-circle', 'Tamper', `${tamper.length} open`, 'bad'));
+  if (base) { const ok = (base.commStatus ?? 'ok') === 'ok', mains = (base.acStatus ?? 'ok') === 'ok';
+    rows.push(row('plug', 'Base station', ok ? `${mains ? 'Mains' : 'Battery power'}${base.batteryStatus ? ` · battery ${base.batteryStatus}` : ''}` : 'Not answering', ok && mains ? 'neutral' : 'warn')); }
+  const latest = (cls) => Object.values(states).filter((s) => s.entity_id.startsWith('event.') && s.attributes?.device_class === cls).map((s) => ({ s, ms: Date.parse(s.state) })).filter((x) => Number.isFinite(x.ms)).sort((a, b) => b.ms - a.ms)[0];
+  const mv = latest('motion'), bell = latest('doorbell');
+  if (mv) rows.push(row('cctv', 'Last movement', `${name(mv.s).replace(/ Motion$/, '')} · ${dayWord(mv.ms, now)}`));
+  if (bell) rows.push(row('doorbell', 'Last doorbell', `${name(bell.s).replace(/ Doorbell$/, '')} · ${dayWord(bell.ms, now)}`));
+  const line2 = sounding.length ? `${names(sounding.map(name))} sounding` : open.length ? `${names(open.map(name))} open` : tamper.length ? `Tamper: ${names(tamper.map(name))}` : `${Number.isFinite(since) ? `Since ${hhmm(since)} · ` : ''}${doors.length ? 'doors closed' : 'no door sensors'}`;
+  return { title: 'Security', ring: { level, icon: level === 'bad' ? 'shield-alert' : state === 'disarmed' ? 'shield-off' : state === 'armed_away' ? 'shield-lock' : state === 'unavailable' ? 'shield-outline' : 'shield-home', fraction: 1 }, line1: ALARM_WORDS[state] || 'Alarm not available', line2, rows };
+}
+
+/** Who's home, as in the Admin app: no ring, a row for each person with where they are and since when. */
+export function peopleCard(states, now = Date.now()) {
+  const people = Object.values(states).filter((s) => s.entity_id.startsWith('person.')).map((s) => ({ name: (s.attributes?.friendly_name || s.entity_id.slice(7)).split(' ')[0], state: s.state, since: Date.parse(s.last_changed) }));
+  return { title: "Who's home", tone: 'people', rows: people.map((p) => row(p.state === 'home' ? 'home-solid' : 'home', p.name,
+    `${p.state === 'home' ? 'Home' : p.state === 'not_home' ? 'Away' : p.state}${Number.isFinite(p.since) ? ` since ${dayWord(p.since, now)}` : ''}`)) };
 }
 
 /** The latest edits (proposals from the site) and how many wait. [items] is `church_drive/manager/proposals` newest first. */

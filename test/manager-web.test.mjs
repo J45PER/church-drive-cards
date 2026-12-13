@@ -437,12 +437,16 @@ test('card colours: the apps\' current colour is read from the card review, stat
 import { entitiesCard, systemCard, chatsCard, securityCard, peopleCard, editsCard, devicesCard, keyCard } from '../web/manager/pages/home-cards.js';
 import { versionBoxes } from '../web/manager/pages/home.js';
 test('Home cards: each says what the house reports, the status colour sits on the ring and rows only, and nothing is invented', () => {
-  const st = { 'alarm_control_panel.church_drive_alarm': { entity_id: 'alarm_control_panel.church_drive_alarm', state: 'armed_home', attributes: {} },
+  const st = { 'alarm_control_panel.church_drive_alarm': { entity_id: 'alarm_control_panel.church_drive_alarm', state: 'armed_home', attributes: {}, last_changed: '2026-12-13T20:01:00Z' },
     'binary_sensor.front': { entity_id: 'binary_sensor.front', state: 'off', attributes: { device_class: 'door', friendly_name: 'Front door' } },
-    'person.ian': { entity_id: 'person.ian', state: 'home', attributes: { friendly_name: 'Ian' } }, 'person.jamie': { entity_id: 'person.jamie', state: "Jamie's", attributes: { friendly_name: 'Jamie' } },
+    'person.ian': { entity_id: 'person.ian', state: 'home', attributes: { friendly_name: 'Ian' }, last_changed: '2026-12-13T19:59:00Z' }, 'person.jamie': { entity_id: 'person.jamie', state: "Jamie's", attributes: { friendly_name: 'Jamie' }, last_changed: '2026-12-13T20:50:00Z' },
     'update.core': { entity_id: 'update.core', state: 'on', attributes: { title: 'Home Assistant Core' } } };
   const sec = securityCard(st); assert.equal(sec.line1, 'Armed home'); assert.equal(sec.ring.level, 'info'); assert.equal(sec.rows[0].value, 'Closed');
-  const peo = peopleCard(st); assert.equal(peo.line1, '1 of 2 home'); assert.equal(peo.ring.fraction, 0.5); assert.deepEqual(peo.rows.map((r) => r.value), ['Home', "Jamie's"]);
+  const peo = peopleCard(st); assert.equal(peo.ring, undefined); assert.deepEqual(peo.rows.map((r) => r.label), ['Ian', 'Jamie']); assert.match(peo.rows[0].value, /^Home since /); assert.match(peo.rows[1].value, /^Jamie's since /); assert.equal(peo.rows[0].icon, 'home-solid'); assert.equal(peo.rows[1].icon, 'home');
+  const mv = { entity_id: 'event.front_motion', state: new Date(Date.now() - 2 * 86400000).toISOString(), attributes: { device_class: 'motion', friendly_name: 'Front Motion' } };
+  const sec2 = securityCard({ ...st, 'event.front_motion': mv, 'sensor.church_drive_base_station_info': { entity_id: 'sensor.church_drive_base_station_info', state: 'x', attributes: { acStatus: 'ok', commStatus: 'ok', batteryStatus: 'charged' } } });
+  assert.deepEqual(sec2.rows.map((r) => r.label), ['Front door', 'Base station', 'Last movement']); assert.equal(sec2.rows[1].value, 'Mains · battery charged'); assert.match(sec2.rows[2].value, /^Front · /);
+  assert.equal(securityCard({ 'alarm_control_panel.church_drive_alarm': { entity_id: 'alarm_control_panel.church_drive_alarm', state: 'disarmed', attributes: {} } }).ring.level, 'ok');
   const sys = systemCard(st); assert.equal(sys.ring.level, 'warn'); assert.equal(sys.line1, '1 update waiting');
   assert.equal(systemCard({}).line1, 'All fine');
   const ent = entitiesCard({ vacuum: 'vacuum.gregg', vacuum_battery: 'sensor.gregg_battery' }, { 'vacuum.gregg': { state: 'docked' } });
