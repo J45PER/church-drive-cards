@@ -1,8 +1,12 @@
-// The Home page (Manager 2.0.0 Alpha 1): what needs you today (entities missing or not answering, chats marked bad, edits waiting), with a calm card when there is
-// nothing, then quick links. `homeFacts` is the old status-tile text, kept for the Home page slots setting (hidden for now).
+// The Home page (Manager 2.0.0 Alpha 1): a mark and version for each part, then the Clive Admin app's own Home cards (entities, updates and backups, Clive's chats, security,
+// who's home, edits, devices, satellites and panels, key details) and the way into each place. The cards are neutral; only rings, figures and icons wear a status colour. `homeFacts` is the old status-tile text, kept for the Home page slots setting (hidden for now).
 import { esc, ic } from '../ui.js';
-import { entityGroups } from './rules-logic.js';
-import { trackVersions } from './versions.js';
+import { logo } from '../logos.js';
+import { fillIcons } from '../icons.js';
+import { describe } from './changes.js';
+import { deviceRow } from './clive-devices.js';
+import { entitiesCard, systemCard, chatsCard, securityCard, peopleCard, editsCard, devicesCard, keyCard } from './home-cards.js';
+import { prettyVersion, readVersions, trackVersions } from './versions.js';
 import { ago } from './logic.js';
 import { SLOT_CATALOG } from './home-slots.js';
 
@@ -25,48 +29,57 @@ export function homeFacts(states, versions, extra = {}) {
 }
 
 
-/** What needs you: the entity rows that are missing or not answering, the chats marked bad, and the edits waiting. Each is null when there is nothing. */
-export function needsYou({ entities = null, chats = null, edits = 0 } = {}) {
-  const rows = entities ? entities.flatMap((g) => g.rows).filter((r) => r.status !== 'found') : [];
-  const total = entities ? entities.flatMap((g) => g.rows).length : 0;
-  const bad = (chats?.entries || []).filter((c) => c.rating === 'bad' && !c.sent);
-  return { entities: rows.length ? rows : null, entityTotal: total, chats: bad.length ? bad : null, edits: edits > 0 ? edits : null,
-    count: (rows.length ? 1 : 0) + (bad.length ? 1 : 0) + (edits > 0 ? 1 : 0) };
+
+const LEVEL_LABEL = { ok: 'Newest', same: 'Newest', behind: 'Behind', tooold: 'Update needed', ahead: 'Ahead', unknown: '' };
+const tile = (kind, name, version, tag, tone) => `<article class="vt">${logo(kind)}<b class="vn">${esc(name)}</b><code>${esc(version || '–')}</code>${tag ? `<span class="vtag t-${tone}">${esc(tag)}</span>` : ''}</article>`;
+
+/** The version tiles: each app on its own number, Home Assistant, this website and Clive. [rows] come from readVersions, [clive] from `church_drive/tracks`. */
+export function versionTiles(rows, clive) {
+  const app = (key, kind, name) => { const r = (rows || []).find((x) => x.key === key); return tile(kind, name, r?.version, r ? (r.status === 'behind' ? 'Behind' : r.status === 'unknown' ? '' : 'Newest') : '', r?.status === 'behind' ? 'warn' : 'ok'); };
+  const ha = (rows || []).find((x) => x.track === 'ha' && /Home Assistant/.test(x.name)), site = (rows || []).find((x) => x.track === 'manager');
+  return [app('clive', 'phone', 'Clive'), app('tasks', 'tasks', 'Tasks'), app('satellites', 'satellites', 'Satellites'), app('admin', 'admin', 'Admin'),
+    tile('ha', 'Home Assistant', ha?.version, ha ? 'Installed' : '', 'ok'), tile('manager', 'Manager site', site ? prettyVersion(site.version) : '', site ? 'Alpha' : '', 'info'),
+    tile('clive', 'Clive voice', clive?.version, clive ? (clive.stage === 'beta' ? 'Beta' : '') : 'Beta', 'beta')].join('');
 }
 
-const QUICK = [['look', 'design/look', 'Colours', 'palette'], ['house', 'manager/Rules%20and%20entities', 'Rules and entities', 'sliders'], ['clive', 'clive/chats', 'Chats', 'mic-message'], ['review', 'changes', 'Edits and history', 'checklist']];
-const PLACE_LABEL = { look: 'Look', house: 'House', clive: 'Clive', review: 'Review' };
-const pill = (cls, t) => `<span class="pill ${cls}">${esc(t)}</span>`;
+const ring = (r) => `<span class="ring lv-${r.level}"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" class="rt"/><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" class="rf" stroke-dasharray="${(163.4 * Math.max(0, Math.min(1, r.fraction ?? 1))).toFixed(1)} 163.4" transform="rotate(-90 32 32)"/></svg><span class="rc">${ic(r.icon, 28)}</span></span>`;
+const stat = (s) => `<span class="stat"><b>${s.n}</b><i>${esc(s.label)}</i></span>`;
+const hrow = (r) => `<div class="hr lv-${r.level}"><span class="hi">${ic(r.icon, 18)}</span><span class="hn">${esc(r.label)}</span><b>${esc(r.value)}</b></div>`;
+/** A card as HTML (text from the house goes through esc). */
+export function cardHtml(c) {
+  const head = c.ring || c.stat ? `<div class="hhd">${c.ring ? ring(c.ring) : stat(c.stat)}<div><b>${esc(c.line1 || '')}</b>${c.line2 ? `<span>${esc(c.line2)}</span>` : ''}</div></div>` : '';
+  return `<article class="hcard"><h3>${esc(c.title)}</h3>${head}${(c.rows || []).map(hrow).join('')}${c.link ? `<div class="vd"><a class="vp" href="${c.link.href}">${esc(c.link.label)}</a></div>` : ''}</article>`;
+}
+
+const PLACES = [['look', 'palette', 'Look', ['Colours|design/look', 'Icons|design/icons', 'Brand icons|design/brand', 'Layouts|design/layout']], ['clive', 'mic', 'Clive', ['Chats|clive/chats', 'Activity log|clive/activity', 'His devices|clive/devices', 'Animations|clive/animations']],
+  ['house', 'locations', 'House', ['People|manager/People', 'Notifications|manager/Notifications', 'Camera links|manager/Camera%20links', 'Heating|manager/Heating', 'Rules and entities|manager/Rules%20and%20entities']], ['review', 'checklist', 'Review', ['Edits and history|changes', 'Modules and impact|modules', 'Versions|versions']]];
+const launcher = () => PLACES.map(([, icon, name, pages]) => `<article class="hcard lt"><div class="lh"><span class="lc">${ic(icon, 24)}</span><h3>${name}</h3></div><div class="pg">${pages.map((p) => { const [label, hash] = p.split('|'); return `<a href="#${hash}">${label}</a>`; }).join('')}</div></article>`).join('');
 
 export function renderHome(el, ctx) {
   const hour = new Date().getHours(), first = (ctx.user?.name || '').split(' ')[0] || 'there';
   const hello = `${hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}, ${esc(first)}`;
-  let need = null;
-  const calm = (icon, title, sub) => `<article class="card calm"><span class="ico big">${ic(icon, 26)}</span><div><h3>${esc(title)}</h3><span class="sub">${esc(sub)}</span></div></article>`;
-  const cards = () => {
-    if (!need) return `<p class="note">Checking the house…</p>`;
-    const n = need, out = [];
-    out.push(n.entities ? `<article class="card need"><div class="nh">${pill('warn', 'Needs you')}<h3>${n.entities.length} ${n.entities.length === 1 ? 'entity is' : 'entities are'} not answering</h3></div><p class="sub">Screens that use ${n.entities.length === 1 ? 'it' : 'them'} show "Data not available" until ${n.entities.length === 1 ? 'it is' : 'they are'} back.</p>
-      ${n.entities.slice(0, 6).map((r) => `<div class="nrow"><div class="w">${esc(r.label)}<br><span class="tag">${esc(r.id)}</span></div>${pill(r.status === 'missing' ? 'bad' : 'warn', r.status === 'missing' ? 'Missing' : 'Not answering')}</div>`).join('')}
-      <div class="act"><a class="btn" href="#manager/Rules%20and%20entities">See all entities</a></div></article>`
-      : n.entityTotal ? calm('check', `All ${n.entityTotal} entities are answering`, 'The ones the apps look for. Checked just now.') : '');
-    out.push(n.chats ? `<article class="card need"><div class="nh">${pill('warn', 'Needs you')}<h3>${n.chats.length} ${n.chats.length === 1 ? 'chat' : 'chats'} marked bad</h3></div>
-      ${n.chats.slice(0, 2).map((c) => `<div class="chat"><p><b>Asked:</b> ${esc(c.asked)}</p><p><b>Clive:</b> ${esc(c.answer || 'No answer recorded')}</p></div>`).join('')}
-      <div class="act"><a class="btn" href="#clive/chats">Review the chats</a></div></article>` : calm('mic-message', 'No chats are marked bad', 'Anything someone marks as bad will wait here for you.'));
-    if (n.edits) out.push(`<article class="card need"><div class="nh">${pill('warn', 'Needs you')}<h3>${n.edits} ${n.edits === 1 ? 'edit is' : 'edits are'} waiting</h3></div><p class="sub">A change waits for Clive to check it before it goes live.</p><div class="act"><a class="btn" href="#changes">Open Edits</a></div></article>`);
-    return out.join('');
-  };
-  const draw = () => {
-    el.innerHTML = `<div class="stack"><p class="hm-hello">${hello}</p><p class="lead">${need ? (need.count ? `${need.count === 1 ? 'One thing needs' : `${need.count} things need`} you.` : 'Nothing needs you right now.') : ''}</p>
-      <div class="needgrid">${cards()}</div><h3 class="sec">Jump back in</h3><div class="quick">${QUICK.map(([pl, hash, label, icon]) => `<a class="card quicklink" href="#${hash}"><span class="ico">${ic(icon, 24)}</span><span><b>${esc(label)}</b><br><span class="sub">${PLACE_LABEL[pl]}</span></span></a>`).join('')}</div></div>`;
-    import('../icons.js').then((m) => m.fillIcons(el));
-  };
-  draw();
+  const slots = ['entities', 'system', 'chats', 'security', 'people', 'edits', 'devices', 'sats', 'key'];
+  el.innerHTML = `<div class="stack"><p class="hm-hello">${hello}</p><section><h2 class="hsec">Versions</h2><div class="vgrid" id="hv">${versionTiles(null, null)}</div></section>
+    <section><div class="hcols">${slots.slice(0, 3).map((s) => `<div id="h-${s}"></div>`).join('')}</div></section>
+    <section><h2 class="hsec">Right now</h2><div class="hcols">${slots.slice(3).map((s) => `<div id="h-${s}"></div>`).join('')}</div></section>
+    <section><h2 class="hsec">Go to</h2><div class="hcols">${launcher()}</div></section></div>`;
+  fillIcons(el);
+  const put = (slot, card) => { const box = el.querySelector(`#h-${slot}`); if (box && el.isConnected) { box.innerHTML = cardHtml(card); fillIcons(box); } };
+  const guard = (p) => p.catch(() => null);
   (async () => {
-    const [design, st, chats] = await Promise.all([ctx.ha.call('church_drive/design').catch(() => null), ctx.ha.call('get_states').catch(() => null), ctx.ha.call('church_drive/chats', { mark: 'bad', limit: 5 }).catch(() => null)]);
-    const states = st ? Object.fromEntries(st.map((e) => [e.entity_id, e])) : null, ids = design?.inline?.entities?.ids;
-    const edits = Number(states?.['sensor.church_drive_proposals']?.state) || 0;
-    need = needsYou({ entities: ids && states ? entityGroups(ids, states) : null, chats, edits });
-    if (el.isConnected) draw();
+    const [design, st, chats, proposals, devices, panels, cfg, tracks] = await Promise.all([guard(ctx.ha.call('church_drive/design')), guard(ctx.ha.call('get_states')), guard(ctx.ha.call('church_drive/chats', { limit: 5 })),
+      guard(ctx.ha.call('church_drive/manager/proposals', { status: 'all' })), guard(ctx.ha.call('church_drive/clive/devices')), guard(ctx.ha.call('church_drive/panel/list')), guard(ctx.ha.call('get_config')), guard(ctx.ha.call('church_drive/tracks'))]);
+    const states = st ? Object.fromEntries(st.map((e) => [e.entity_id, e])) : {};
+    put('entities', entitiesCard(design?.inline?.entities?.ids, states)); put('system', systemCard(states)); put('chats', chatsCard(chats)); put('security', securityCard(states)); put('people', peopleCard(states));
+    put('edits', editsCard(proposals, (i) => describe(i.change, i.kind)));
+    const short = (r) => ({ ...r, detail: (r.detail || '').split(' · ').filter((x) => !/^Version/.test(x)).join(' · ') || r.tag });
+    const rows = (devices?.phones || []).map((d) => short(deviceRow(d)));
+    put('devices', devicesCard('Devices', 'Phones and watches', rows));
+    const sats = (devices?.satellites || []).map((d) => short(deviceRow(d))), wall = (Array.isArray(panels) ? panels : panels?.panels || []).map((p) => ({ title: p.name || p.id || 'Panel', answering: p.online !== false, icon: 'device-screen', detail: p.online === false ? 'Offline' : 'Online' }));
+    put('sats', devicesCard('Satellites and panels', 'Voice and wall', [...sats.map((r) => ({ ...r, icon: 'smart-speaker' })), ...wall]));
+    const site = await guard(fetch('version.json', { cache: 'no-store' }).then((r) => r.json()));
+    put('key', keyCard({ ha: cfg?.version, manager: site?.version ? prettyVersion(site.version) : '', clive: tracks?.clive ? `${tracks.clive.version}${tracks.clive.stage === 'beta' ? ' Beta' : ''}` : '', house: ctx.house ? ctx.house.replace(/^https?:\/\//, '') : '', restart: states['sensor.uptime']?.state ? Date.parse(states['sensor.uptime'].state) : null }));
+    const rowsV = await guard(readVersions(ctx));
+    const hv = el.querySelector('#hv'); if (hv && el.isConnected) { hv.innerHTML = versionTiles(rowsV, tracks?.clive); fillIcons(hv); }
   })();
 }

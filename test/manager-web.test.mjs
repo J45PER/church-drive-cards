@@ -433,3 +433,28 @@ test('card colours: the apps\' current colour is read from the card review, stat
   // every card has a known mode, and no card is "own" only because its note was not understood
   for (const c of ALL_CARDS) assert.ok(['fixed', 'status', 'multi', 'own'].includes(cardColour(c, pals).mode), c.id);
 });
+
+import { entitiesCard, systemCard, chatsCard, securityCard, peopleCard, editsCard, devicesCard, keyCard } from '../web/manager/pages/home-cards.js';
+import { versionTiles } from '../web/manager/pages/home.js';
+test('Home cards: each says what the house reports, the status colour sits on the ring and rows only, and nothing is invented', () => {
+  const st = { 'alarm_control_panel.church_drive_alarm': { entity_id: 'alarm_control_panel.church_drive_alarm', state: 'armed_home', attributes: {} },
+    'binary_sensor.front': { entity_id: 'binary_sensor.front', state: 'off', attributes: { device_class: 'door', friendly_name: 'Front door' } },
+    'person.ian': { entity_id: 'person.ian', state: 'home', attributes: { friendly_name: 'Ian' } }, 'person.jamie': { entity_id: 'person.jamie', state: "Jamie's", attributes: { friendly_name: 'Jamie' } },
+    'update.core': { entity_id: 'update.core', state: 'on', attributes: { title: 'Home Assistant Core' } } };
+  const sec = securityCard(st); assert.equal(sec.line1, 'Armed home'); assert.equal(sec.ring.level, 'info'); assert.equal(sec.rows[0].value, 'Closed');
+  const peo = peopleCard(st); assert.equal(peo.line1, '1 of 2 home'); assert.equal(peo.ring.fraction, 0.5); assert.deepEqual(peo.rows.map((r) => r.value), ['Home', "Jamie's"]);
+  const sys = systemCard(st); assert.equal(sys.ring.level, 'warn'); assert.equal(sys.line1, '1 update waiting');
+  assert.equal(systemCard({}).line1, 'All fine');
+  const ent = entitiesCard({ vacuum: 'vacuum.gregg', vacuum_battery: 'sensor.gregg_battery' }, { 'vacuum.gregg': { state: 'docked' } });
+  assert.equal(ent.ring.level, 'bad'); assert.equal(ent.line1, '1 need you'); assert.equal(entitiesCard(null, {}).line1, 'Data not available');
+  const ch = chatsCard({ counts: { unmarked: 4 }, entries: [{ asked: 'Turn off the light', rating: 'bad' }, { asked: 'Hi' }] }); assert.deepEqual(ch.stat, { n: 4, label: 'to review' }); assert.deepEqual(ch.rows.map((r) => r.value), ['Bad', 'Unmarked']);
+  assert.equal(chatsCard({ available: false }).line1, 'Not recording');
+  const ed = editsCard([{ at: 1, status: 'applied', kind: 'cards', change: {} }, { at: 2, status: 'pending', kind: 'cards', change: {} }]); assert.equal(ed.stat.n, 1); assert.equal(ed.rows[0].value, 'Waiting');
+  const dv = devicesCard('Devices', 'x', [{ title: 'A', answering: true }, { title: 'B', answering: false }]); assert.deepEqual(dv.stat, { n: 1, label: 'answering' }); assert.equal(dv.rows[1].level, 'warn');
+  const key = keyCard({ ha: '1.21.1', manager: '2.0.0 Alpha 1', clive: '0.1.0 Beta', restart: 0 }, 3600000 * 2 + 60000); assert.ok(key.rows.some((r) => r.label === 'Up for' && r.value === '2 h 1 min'));
+});
+test('Home version tiles: each app on its own number, and Clive is Beta with a version of his own', () => {
+  const rows = [{ track: 'manager', version: '2.0.0-alpha.1', status: 'same' }, { track: 'ha', name: 'Clive in Home Assistant', version: '1.21.1', status: 'same' }, { track: 'apps', key: 'clive', version: '2.0.2', status: 'same' }, { track: 'apps', key: 'tasks', version: '2.0.2', status: 'behind' }];
+  const html = versionTiles(rows, { version: '0.1.0', stage: 'beta' });
+  assert.match(html, /2\.0\.0 Alpha 1/); assert.match(html, /0\.1\.0/); assert.match(html, /vtag t-beta">Beta/); assert.match(html, /vtag t-warn">Behind/);
+});
