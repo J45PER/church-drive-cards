@@ -318,7 +318,7 @@ fun modeLabel(mode: String): String = when (mode) {
 }
 
 @Composable
-fun rememberWs(type: String, rev: Any? = null): WsView {
+fun rememberWs(type: String, rev: Any? = null, every: Long = 0L): WsView {
     val api = LocalHaApi.current
     var answer by remember(type) { mutableStateOf<JSONObject?>(null) }
     var failed by remember(type) { mutableStateOf(false) }
@@ -334,7 +334,11 @@ fun rememberWs(type: String, rev: Any? = null): WsView {
         return false
     }
     // A house that did not answer (just restarted, a weak signal) is asked again every half minute while the screen is open, not once.
-    LaunchedEffect(type, rev) { while (!load()) { failed = true; kotlinx.coroutines.delay(30_000L) } }
+    LaunchedEffect(type, rev) {
+        while (!load()) { failed = true; kotlinx.coroutines.delay(30_000L) }
+        // A card that shows live state (who is answering) is asked again every [every] ms while the screen is open; a failed refresh keeps the last answer.
+        while (every > 0) { kotlinx.coroutines.delay(every); load() }
+    }
     return WsView(answer, failed) { t, p ->
         scope.launch {
             api?.ask(t, p)

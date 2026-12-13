@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.0.1
+
+- Nothing you will see changes here (the shared code behind Clive Admin's devices card was fixed).
+
 ## 2.0.0
 
 - The apps now follow Home Assistant for the things that change: the icon drawings, the rules for which icon a device gets, Device health's levels and labels, and which Home Assistant entities they look for (Gregg, the car charger, the to-do lists, the thermostat and overnight heating controls). Each is kept on the phone and refreshed only when it changes, so nothing is lost offline or while Home Assistant restarts, and the built-in copy is used before the first download and against an older Home Assistant (1.17.0 and newer serve the rules and icons, 1.19.0 the entities). Nothing you see changes.

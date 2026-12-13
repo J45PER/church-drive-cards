@@ -62,7 +62,7 @@ fun AdminHome(
     val now = remember(entities) { System.currentTimeMillis() }
     val health = remember(entities, registry, areaNames) { deviceHealthList(entities, registry, areaNames) }
     val week = rememberEnergyWeek(entities)
-    val clive = rememberWs("church_drive/clive/devices")
+    val clive = rememberWs("church_drive/clive/devices", every = 60_000L)
     // Each group is the phone app's section: its icon, the title in the section's colour, then its cards.
     Column(verticalArrangement = Arrangement.spacedBy(28.dp)) {
         HomeTasks(entities, openTodo ?: { _, _ -> openManager() })
