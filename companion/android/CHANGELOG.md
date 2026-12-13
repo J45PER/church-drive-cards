@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 1.17.3
+
+- Device health: a device is drawn as what it is (door, smoke alarm, motion, window, camera...) instead of a tick; a device you said is off reads Off and does not need attention; Clive Admin now shows the brand icons (Hue Go).
+
 ## 1.17.2
 
 - Hue Go lamps show their own icon in every list of lights; Clive's mark on Admin's Home is still; a card whose answer from the house failed asks again every half minute.

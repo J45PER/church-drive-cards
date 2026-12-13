@@ -35,6 +35,8 @@ data class DeviceHealthItem(
     val staleReason: String?,
     /** The most recent change among its entities (ISO 8601), if known. */
     val heard: String?,
+    /** Somebody said it is off ("It's off" on its not-responding house job): not a fault, so it does not need attention until it is back. */
+    val off: Boolean = false,
 ) {
     val batteryLevel: HealthLevel?
         get() = when {
@@ -45,7 +47,7 @@ data class DeviceHealthItem(
     val filterLevel: HealthLevel? get() = filter?.let { percentLevel(it, FILTER_LOW, FILTER_CRITICAL) }
 
     /** Whether it is worth showing at all in the Device Health list: it has a battery or filter, or it isn't answering. */
-    val tracked: Boolean get() = battery != null || batteryLow || filter != null || offline || staleReason != null
+    val tracked: Boolean get() = battery != null || batteryLow || filter != null || offline || staleReason != null || off
 
     val level: HealthLevel
         get() = when {
@@ -59,7 +61,7 @@ data class DeviceHealthItem(
     /** One line: the things to know about it. */
     val summary: String
         get() = listOfNotNull(
-            if (offline) "Not responding" else staleReason,
+            if (off) "Off" else if (offline) "Not responding" else staleReason,
             battery?.let { "Battery $it%" } ?: if (batteryLow) "Battery low" else null,
             filter?.let { "Filter $it%" },
         ).distinct().joinToString(" · ").ifBlank { "All fine" }
@@ -88,15 +90,18 @@ fun healthOfDevice(deviceId: String, entities: Map<String, EntityState>, registr
     }
     // A device that is only a media player (a PC, a TV, a speaker) is unavailable whenever it is switched off, which is not a fault.
     val comesAndGoes = present.isNotEmpty() && present.all { it.entityId.startsWith("media_player.") }
+    val notAnswering = present.isNotEmpty() && present.all { it.state == "unavailable" } && !comesAndGoes
+    val confirmedOff = CONFIRMED_OFF_LABEL in registry.labelsOfDevice(deviceId) || ids.any { CONFIRMED_OFF_LABEL in registry.labelsOf(it) }
     return DeviceHealthItem(
         deviceId = deviceId,
         name = registry.deviceNameById(deviceId) ?: present.firstOrNull()?.friendlyName ?: deviceId,
         area = registry.areaOf(ids.first())?.let { areaNames[it] ?: it },
         entityIds = ids,
         battery = battery, batteryLow = low, filter = filter,
-        offline = present.isNotEmpty() && present.all { it.state == "unavailable" } && !comesAndGoes,
-        staleReason = stale[deviceId],
+        offline = notAnswering && !confirmedOff,
+        staleReason = if (confirmedOff) null else stale[deviceId],
         heard = heardIso,
+        off = confirmedOff && (notAnswering || stale[deviceId] != null),
     )
 }
 
@@ -109,6 +114,9 @@ fun staleDevices(entities: Map<String, EntityState>, registry: Registry): Map<St
  * shows twice (Ring comes through both its own integration and the Ring-MQTT add-on) or anything else not worth watching.
  */
 const val HIDE_FROM_HEALTH_LABEL = "hide_from_device_health"
+
+/** The label the house puts on a device somebody said is off ("It's off" on its not-responding house job), until it has been back for a couple of minutes. */
+const val CONFIRMED_OFF_LABEL = "ignore_in_to_dos"
 
 /**
  * A car: a device of a car integration that gives a charge level (the same rule as the Cars card). Its charge is how far it can go, not a battery to

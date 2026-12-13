@@ -172,4 +172,29 @@ class DeviceHealthDataTest {
         assertEquals(setOf("Front Doorbell", "Smart meter", "Hall sensor"), names.toSet())
         assertEquals(3, names.size)
     }
+
+    @Test fun aDeviceSaidToBeOffIsNotAFaultAndKeepsItsOwnIcon() {
+        val reg = Registry(
+            entityDevice = mapOf("light.hugo" to "hugo", "binary_sensor.back_door" to "back", "sensor.back_battery" to "back"),
+            deviceNames = mapOf("hugo" to "My Boy Hugo", "back" to "Back Door"),
+            deviceModel = mapOf("hugo" to "Hue Go"),
+            deviceLabels = mapOf("hugo" to setOf(com.churchdrive.app.ui.CONFIRMED_OFF_LABEL)),
+        )
+        val ents = listOf(
+            entity("light.hugo", "unavailable"),
+            entity("binary_sensor.back_door", "off", "device_class" to "door"), entity("sensor.back_battery", "100", "device_class" to "battery"),
+        ).associateBy { it.entityId }
+        val hugo = healthOfDevice("hugo", ents, reg, emptyMap())!!
+        assertTrue(hugo.off)
+        assertFalse(hugo.offline)
+        assertFalse(hugo.needsAttention)
+        assertEquals("Off", hugo.summary)
+        assertTrue(hugo.tracked)
+        assertEquals("phu:go", com.churchdrive.app.ui.deviceIcon(hugo, ents, reg))
+        // Without the label he is not responding and needs attention.
+        val plain = Registry(entityDevice = mapOf("light.hugo" to "hugo"), deviceNames = mapOf("hugo" to "My Boy Hugo"))
+        assertTrue(healthOfDevice("hugo", ents, plain, emptyMap())!!.needsAttention)
+        // A door contact is drawn as a door, not a tick.
+        assertEquals("cd:door", com.churchdrive.app.ui.deviceIcon(healthOfDevice("back", ents, reg, emptyMap())!!, ents, reg))
+    }
 }

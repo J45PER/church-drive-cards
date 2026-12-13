@@ -34,6 +34,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         CrashNote.install(this)
+        com.churchdrive.app.ha.IconPack.prepare()
         super.onCreate(savedInstanceState)
         // If the app crashed last time, say what happened on a plain screen before starting anything that could crash again.
         val crash = CrashNote.take(this)

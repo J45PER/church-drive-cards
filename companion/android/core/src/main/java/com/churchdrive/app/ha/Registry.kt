@@ -17,7 +17,11 @@ class Registry(
     private val labels: Map<String, Set<String>> = emptyMap(),
     private val deviceModel: Map<String, String> = emptyMap(),
     private val entityIcon: Map<String, String> = emptyMap(),
+    private val deviceLabels: Map<String, Set<String>> = emptyMap(),
 ) {
+    /** The labels set on a device in Home Assistant (their ids). */
+    fun labelsOfDevice(deviceId: String): Set<String> = deviceLabels[deviceId].orEmpty()
+
     /** The model a device reports ("Hue go"), or null. */
     fun modelOf(deviceId: String): String? = deviceModel[deviceId]
 
@@ -92,6 +96,7 @@ class Registry(
             val names = mutableMapOf<String, String>()
             val deviceArea = mutableMapOf<String, String>()
             val models = mutableMapOf<String, String>()
+            val deviceLabelMap = mutableMapOf<String, Set<String>>()
             val d = devices as? JSONArray
             for (i in 0 until (d?.length() ?: 0)) {
                 val o = d?.optJSONObject(i) ?: continue
@@ -101,8 +106,10 @@ class Registry(
                 val area = o.text("area_id")
                 if (area != null && id != null) deviceArea[id] = area
                 o.text("model")?.let { if (id != null) models[id] = it }
+                val dl = o.optJSONArray("labels")
+                if (id != null && dl != null && dl.length() > 0) deviceLabelMap[id] = (0 until dl.length()).mapNotNull { dl.optString(it).takeIf { l -> l.isNotBlank() } }.toSet()
             }
-            return Registry(entityDevice, names, entityArea, deviceArea, platform, hiddenIds, labelMap, models, icons)
+            return Registry(entityDevice, names, entityArea, deviceArea, platform, hiddenIds, labelMap, models, icons, deviceLabelMap)
         }
     }
 }
