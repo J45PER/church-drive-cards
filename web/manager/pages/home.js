@@ -30,18 +30,17 @@ export function homeFacts(states, versions, extra = {}) {
 
 
 
-const LEVEL_LABEL = { ok: 'Newest', same: 'Newest', behind: 'Behind', tooold: 'Update needed', ahead: 'Ahead', unknown: '' };
-const tile = (kind, name, version, tag, tone) => `<article class="vt">${logo(kind)}<b class="vn">${esc(name)}</b><code>${esc(version || '–')}</code>${tag ? `<span class="vtag t-${tone}">${esc(tag)}</span>` : ''}</article>`;
+const vrow = (kind, name, version, tag, tone, sub = '') => `<div class="vrow${kind ? '' : ' plain'}">${kind ? logo(kind) : ''}<span class="vname"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><code>${esc(version || '–')}</code>${tag ? `<span class="vtag t-${tone}">${esc(tag)}</span>` : ''}</div>`;
+const vbox = (title, ...rows) => `<article class="hcard vbox"><h3>${title}</h3>${rows.join('')}</article>`;
 
-/** The version tiles: each app on its own number, Home Assistant, this website and Clive. [rows] come from readVersions, [clive] from `church_drive/tracks`. */
-export function versionTiles(rows, clive) {
-  const app = (key, kind, name) => { const r = (rows || []).find((x) => x.key === key); return tile(kind, name, r?.version, r ? (r.status === 'behind' ? 'Behind' : r.status === 'unknown' ? '' : 'Newest') : '', r?.status === 'behind' ? 'warn' : 'ok'); };
+/** The three version boxes: the apps (each on its own number), the website and Home Assistant, and Clive (Beta, with a version of his own). [rows] come from readVersions, [clive] from `church_drive/tracks`, [facts] is what the house says about him. */
+export function versionBoxes(rows, clive, facts = {}) {
+  const app = (key, kind, name) => { const r = (rows || []).find((x) => x.key === key); return vrow(kind, name, r?.version, r ? (r.status === 'behind' ? 'Behind' : r.status === 'unknown' ? '' : 'Newest') : '', r?.status === 'behind' ? 'warn' : 'ok'); };
   const ha = (rows || []).find((x) => x.track === 'ha' && /Home Assistant/.test(x.name)), site = (rows || []).find((x) => x.track === 'manager');
-  return [app('clive', 'phone', 'Clive'), app('tasks', 'tasks', 'Tasks'), app('satellites', 'satellites', 'Satellites'), app('admin', 'admin', 'Admin'),
-    tile('ha', 'Home Assistant', ha?.version, ha ? 'Installed' : '', 'ok'), tile('manager', 'Manager site', site ? prettyVersion(site.version) : '', site ? 'Alpha' : '', 'info'),
-    tile('clive', 'Clive voice', clive?.version, clive ? (clive.stage === 'beta' ? 'Beta' : '') : 'Beta', 'beta')].join('');
+  return [vbox('Apps', app('clive', 'phone', 'Clive phone and watch'), app('tasks', 'tasks', 'Tasks'), app('satellites', 'satellites', 'Satellites'), app('admin', 'admin', 'Admin')),
+    vbox('Site and Home Assistant', vrow('manager', 'Manager site', site ? prettyVersion(site.version) : '', site ? 'Alpha' : '', 'info'), vrow('ha', 'Home Assistant integration', ha?.version, ha ? 'Installed' : '', 'ok')),
+    vbox('Clive', vrow('clive', 'Clive', clive?.version, 'Beta', 'beta'), facts.wake ? vrow('', 'Wake word', facts.wake, '', '') : '', facts.devices != null ? vrow('', 'Devices answering', facts.devices, '', '') : '')].join('');
 }
-
 const ring = (r) => `<span class="ring lv-${r.level}"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" class="rt"/><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" class="rf" stroke-dasharray="${(163.4 * Math.max(0, Math.min(1, r.fraction ?? 1))).toFixed(1)} 163.4" transform="rotate(-90 32 32)"/></svg><span class="rc">${ic(r.icon, 28)}</span></span>`;
 const stat = (s) => `<span class="stat"><b>${s.n}</b><i>${esc(s.label)}</i></span>`;
 const hrow = (r) => `<div class="hr lv-${r.level}"><span class="hi">${ic(r.icon, 18)}</span><span class="hn">${esc(r.label)}</span><b>${esc(r.value)}</b></div>`;
@@ -59,8 +58,8 @@ export function renderHome(el, ctx) {
   const hour = new Date().getHours(), first = (ctx.user?.name || '').split(' ')[0] || 'there';
   const hello = `${hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}, ${esc(first)}`;
   const slots = ['entities', 'system', 'chats', 'security', 'people', 'edits', 'devices', 'sats', 'key'];
-  el.innerHTML = `<div class="stack"><p class="hm-hello">${hello}</p><section><h2 class="hsec">Versions</h2><div class="vgrid" id="hv">${versionTiles(null, null)}</div></section>
-    <section><div class="hcols">${slots.slice(0, 3).map((s) => `<div id="h-${s}"></div>`).join('')}</div></section>
+  el.innerHTML = `<div class="stack"><p class="hm-hello">${hello}</p><section><h2 class="hsec">Versions</h2><div class="hcols" id="hv">${versionBoxes(null, null)}</div></section>
+    <section><h2 class="hsec">Summary</h2><div class="hcols">${slots.slice(0, 3).map((s) => `<div id="h-${s}"></div>`).join('')}</div></section>
     <section><h2 class="hsec">Right now</h2><div class="hcols">${slots.slice(3).map((s) => `<div id="h-${s}"></div>`).join('')}</div></section>
     <section><h2 class="hsec">Go to</h2><div class="hcols">${launcher()}</div></section></div>`;
   fillIcons(el);
@@ -80,6 +79,6 @@ export function renderHome(el, ctx) {
     const site = await guard(fetch('version.json', { cache: 'no-store' }).then((r) => r.json()));
     put('key', keyCard({ ha: cfg?.version, manager: site?.version ? prettyVersion(site.version) : '', clive: tracks?.clive ? `${tracks.clive.version}${tracks.clive.stage === 'beta' ? ' Beta' : ''}` : '', house: ctx.house ? ctx.house.replace(/^https?:\/\//, '') : '', restart: states['sensor.uptime']?.state ? Date.parse(states['sensor.uptime'].state) : null }));
     const rowsV = await guard(readVersions(ctx));
-    const hv = el.querySelector('#hv'); if (hv && el.isConnected) { hv.innerHTML = versionTiles(rowsV, tracks?.clive); fillIcons(hv); }
+    const hv = el.querySelector('#hv'); if (hv && el.isConnected) { hv.innerHTML = versionBoxes(rowsV, tracks?.clive, { wake: devices?.wake_word ? String(devices.wake_word).replace(/_/g, ' ') : '', devices: devices ? `${[...(devices.phones || []), ...(devices.satellites || [])].filter((d) => d.answering).length} of ${[...(devices.phones || []), ...(devices.satellites || [])].length}` : null }); fillIcons(hv); }
   })();
 }

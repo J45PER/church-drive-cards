@@ -435,7 +435,7 @@ test('card colours: the apps\' current colour is read from the card review, stat
 });
 
 import { entitiesCard, systemCard, chatsCard, securityCard, peopleCard, editsCard, devicesCard, keyCard } from '../web/manager/pages/home-cards.js';
-import { versionTiles } from '../web/manager/pages/home.js';
+import { versionBoxes } from '../web/manager/pages/home.js';
 test('Home cards: each says what the house reports, the status colour sits on the ring and rows only, and nothing is invented', () => {
   const st = { 'alarm_control_panel.church_drive_alarm': { entity_id: 'alarm_control_panel.church_drive_alarm', state: 'armed_home', attributes: {} },
     'binary_sensor.front': { entity_id: 'binary_sensor.front', state: 'off', attributes: { device_class: 'door', friendly_name: 'Front door' } },
@@ -455,6 +455,6 @@ test('Home cards: each says what the house reports, the status colour sits on th
 });
 test('Home version tiles: each app on its own number, and Clive is Beta with a version of his own', () => {
   const rows = [{ track: 'manager', version: '2.0.0-alpha.1', status: 'same' }, { track: 'ha', name: 'Clive in Home Assistant', version: '1.21.1', status: 'same' }, { track: 'apps', key: 'clive', version: '2.0.2', status: 'same' }, { track: 'apps', key: 'tasks', version: '2.0.2', status: 'behind' }];
-  const html = versionTiles(rows, { version: '0.1.0', stage: 'beta' });
-  assert.match(html, /2\.0\.0 Alpha 1/); assert.match(html, /0\.1\.0/); assert.match(html, /vtag t-beta">Beta/); assert.match(html, /vtag t-warn">Behind/);
+  const html = versionBoxes(rows, { version: '0.1.0', stage: 'beta' }, { wake: 'hey jarvis', devices: '5 of 6' });
+  assert.match(html, /2\.0\.0 Alpha 1/); assert.match(html, /0\.1\.0/); assert.match(html, /vtag t-beta">Beta/); assert.match(html, /vtag t-warn">Behind/); assert.equal((html.match(/class="hcard vbox"/g) || []).length, 3); assert.match(html, /Wake word/);
 });

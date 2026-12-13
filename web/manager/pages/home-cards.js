@@ -11,13 +11,16 @@ export const ALARM_WORDS = { disarmed: 'Disarmed', armed_home: 'Armed home', arm
 
 /** The Entities card (the Device health card's place): the entities the apps look for, and how many answer. */
 export function entitiesCard(ids, states) {
-  if (!ids) return { title: 'Entities', ring: { level: 'neutral', icon: 'device-health', fraction: 1 }, line1: 'Data not available', rows: [], link: { label: 'View details', href: '#manager/Rules%20and%20entities' } };
-  const groups = entityGroups(ids, states), rows = groups.flatMap((g) => g.rows), bad = rows.filter((r) => r.status !== 'found');
-  return { title: 'Entities', ring: { level: bad.some((r) => r.status === 'missing') ? 'bad' : bad.length ? 'warn' : 'ok', icon: 'device-health', fraction: rows.length ? (rows.length - bad.length) / rows.length : 1 },
-    line1: bad.length ? `${bad.length} need you` : `All ${rows.length} answering`, line2: bad.length ? names(bad.map((r) => r.label)) : '',
-    rows: bad.slice(0, 5).map((r) => row('network-off', r.label, r.status === 'missing' ? 'Missing' : 'Not answering', r.status === 'missing' ? 'bad' : 'warn')),
-    link: { label: 'View details', href: '#manager/Rules%20and%20entities' }, summary: entitySummary(groups) };
+  const link = { label: 'View details', href: '#manager/Rules%20and%20entities' };
+  if (!ids) return { title: 'Entities', ring: { level: 'neutral', icon: 'device-health', fraction: 1 }, line1: 'Data not available', rows: [], link };
+  const groups = entityGroups(ids, states), all = groups.flatMap((g) => g.rows), bad = all.filter((r) => r.status !== 'found');
+  // One row for each group the apps look for (Gregg, the charger, the to-do lists...): how many of its entities answer.
+  const rows = groups.map((g) => { const off = g.rows.filter((r) => r.status !== 'found'), missing = off.some((r) => r.status === 'missing');
+    return row(GROUP_ICON[g.title] || 'device-health', g.title, off.length ? `${off.length} of ${g.rows.length} ${missing ? 'missing' : 'not answering'}` : `${g.rows.length} answering`, off.length ? (missing ? 'bad' : 'warn') : 'neutral'); });
+  return { title: 'Entities', ring: { level: bad.some((r) => r.status === 'missing') ? 'bad' : bad.length ? 'warn' : 'ok', icon: 'device-health', fraction: all.length ? (all.length - bad.length) / all.length : 1 },
+    line1: bad.length ? `${bad.length} need you` : `All ${all.length} answering`, line2: bad.length ? names(bad.map((r) => r.label)) : `${groups.length} groups the apps use`, rows, link, summary: entitySummary(groups) };
 }
+const GROUP_ICON = { 'Gregg, the vacuum': 'gregg', 'Car charger (Zappi)': 'car', 'To-do lists': 'checklist', Climate: 'thermostat', 'Overnight heating': 'moon', 'The house': 'home', Other: 'device-health' };
 
 /** Updates and backups: internet, remote access, the last backup and what updates wait (the Admin app's System card). */
 export function systemCard(states, now = Date.now()) {
