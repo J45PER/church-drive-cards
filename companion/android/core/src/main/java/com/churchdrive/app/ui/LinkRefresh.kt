@@ -71,7 +71,7 @@ import kotlinx.coroutines.delay
 enum class PillFace(val label: String) {
     Hidden(""),
     Connecting("Connecting"),
-    Updating("Updating"),
+    Updating("Refreshing"),
     NoConnection("No connection"),
     Restarting("Home Assistant restarting"),
     HaUpdating("Home Assistant updating"),
@@ -95,7 +95,7 @@ private const val PULL_FULL = 1f
 
 /**
  * Wraps a page's scrolling content with pull-down-to-refresh and the status pill that every Church Drive app shows at its top:
- * Connecting, Updating, No connection and Home Assistant restarting. Pulling shows the same pill ("Pull to refresh", "Release to
+ * Connecting, Refreshing, No connection and Home Assistant restarting. Pulling shows the same pill ("Pull to refresh", "Release to
  * refresh"), which turns into "Updating" while [onRefresh] runs and "Up to date" when it is done, so the pull and the line's own
  * states are one thing to look at. Tapping No connection or Restarting tries again. [palette] is Clive's three colours (the phone app passes
  * its own; the other apps use the original indigo, purple and green). Put it OUTSIDE the Scaffold, never inside it: the page's collapsing title bar

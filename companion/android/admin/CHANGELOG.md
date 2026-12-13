@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.0.2
+
+- The status pill says **Refreshing** instead of Updating when the page or screen you are on is reloading, so it is not mistaken for a Home Assistant update. Nothing else changes.
+
 ## 2.0.1
 
 - Clive's devices on the Admin Home now refreshes every minute, so phones heard since the screen opened no longer show red "Not heard".
