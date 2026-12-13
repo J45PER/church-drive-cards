@@ -396,3 +396,10 @@ test('the five places list their pages, find where an address belongs, and searc
   assert.equal(searchPages('chat')[0].label, 'Chats'); assert.equal(searchPages('thermostat')[0].label, 'Heating'); assert.deepEqual(searchPages(''), []);
   assert.equal(searchPages('house')[0].label, 'House');
 });
+
+import { MODULES, IMPACT, IMPACT_WORDS } from '../web/manager/pages/modules-logic.js';
+test('modules and impact: every change has a known kind, and the versioned parts match the versions page keys', () => {
+  assert.ok(IMPACT.every((r) => r.length === 4 && IMPACT_WORDS[r[3]]));
+  assert.deepEqual(MODULES.filter((m) => m.key).map((m) => m.key), ['ha', 'manager', 'clive', 'tasks', 'satellites', 'admin']);
+  assert.ok(IMPACT.some((r) => r[3] === 'live') && IMPACT.some((r) => r[3] === 'app'));
+});

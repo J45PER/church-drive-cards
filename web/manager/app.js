@@ -23,6 +23,7 @@ import { renderDesignArea, DESIGN_SUBS } from './pages/design-area.js';
 import { dockAlerts } from './dock.js';
 import { navHtml, bindNav } from './nav.js';
 import { renderVersionsPage } from './pages/versions-page.js';
+import { renderModules } from './pages/modules.js';
 import { renderReference } from './pages/reference.js';
 import { PALETTE_PARTS, paletteWarnings, slugOk, ACTIONS, BAD, DAYS, OK, TIMES, WARN, activityNote, activityProblem, activityQuery, activityWho, actionLabel, ago, buildRegistry, clock, dayLabel, deviceHealthList, healthSummary, parseActivity } from './pages/logic.js';
 
@@ -62,6 +63,7 @@ const PAGES = [
   { id: 'clive', title: (arg) => subOf(CLIVE_SUBS, arg)[1], label: 'Clive', icon: 'cd:mic', group: 'Clive', render: (el, c, arg) => renderClive(el, c, arg), ms: true },
   { id: 'manager', title: (arg) => (arg ? decodeURIComponent(arg) : 'Settings'), label: 'Settings', icon: 'cd:sliders', group: 'Manage', render: (el, c, arg) => renderManager(el, c, { glowStyle, go }, arg ? decodeURIComponent(arg) : ''), ms: true },
   { id: 'versions', title: 'Versions', label: 'Versions', icon: 'cd:update', group: 'Manage', render: (el, c) => renderVersionsPage(el, c), ms: true },
+  { id: 'modules', title: 'Modules and impact', label: 'Modules', icon: 'cd:view-dashboard', group: 'Manage', render: (el, c) => renderModules(el, c), ms: true },
   { id: 'changes', title: 'Edits and history', label: 'Edits', icon: 'cd:checklist', group: 'Manage', render: (el, c) => renderChanges(el, c), ms: true },
 ];
 const titleOf = (page, arg = '') => (typeof page.title === 'function' ? page.title(arg) : page.title);

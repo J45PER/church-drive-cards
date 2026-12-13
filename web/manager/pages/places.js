@@ -18,7 +18,7 @@ export const PLACES = [
     { label: 'To-dos', hash: 'manager/To-do settings', words: 'tasks automatic' }, { label: 'Heating', hash: 'manager/Heating', words: 'thermostat' },
     { label: 'Rules and entities', hash: 'manager/Rules and entities', words: 'icons device health apps follow' }] },
   { id: 'review', label: 'Review', icon: 'cd:checklist', blurb: 'Check a change before it goes live', pages: [
-    { label: 'Edits and history', hash: 'changes', words: 'approve restore' }, { label: 'Versions', hash: 'versions', words: 'releases apps phones' }] },
+    { label: 'Edits and history', hash: 'changes', words: 'approve restore' }, { label: 'Modules and impact', hash: 'modules', words: 'parts independent app update' }, { label: 'Versions', hash: 'versions', words: 'releases apps phones' }] },
 ];
 
 const enc = (hash) => hash.split('/').map((p, i) => (i ? encodeURIComponent(p) : p)).join('/');
