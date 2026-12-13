@@ -17,9 +17,12 @@ import { LOGO_PATH, LOGO_VIEWBOX } from './logo.js';
 import { cleanup } from './kit.js';
 import { h } from './pages/dom.js';
 import { renderHome as renderHomePage } from './pages/home.js';
+import { prettyVersion } from './pages/versions.js';
 import { renderClive, CLIVE_SUBS, subOf } from './pages/clive.js';
 import { renderDesignArea, DESIGN_SUBS } from './pages/design-area.js';
-import { dockHtml, dockAlerts, bindDock } from './dock.js';
+import { dockAlerts } from './dock.js';
+import { navHtml, bindNav } from './nav.js';
+import { renderVersionsPage } from './pages/versions-page.js';
 import { renderReference } from './pages/reference.js';
 import { PALETTE_PARTS, paletteWarnings, slugOk, ACTIONS, BAD, DAYS, OK, TIMES, WARN, activityNote, activityProblem, activityQuery, activityWho, actionLabel, ago, buildRegistry, clock, dayLabel, deviceHealthList, healthSummary, parseActivity } from './pages/logic.js';
 
@@ -58,6 +61,7 @@ const PAGES = [
   { id: 'reference', title: 'Reference', label: 'Reference', icon: 'cd:image-text', group: 'Design', render: (el, c, arg) => renderReference(el, c, arg), ms: true },
   { id: 'clive', title: (arg) => subOf(CLIVE_SUBS, arg)[1], label: 'Clive', icon: 'cd:mic', group: 'Clive', render: (el, c, arg) => renderClive(el, c, arg), ms: true },
   { id: 'manager', title: (arg) => (arg ? decodeURIComponent(arg) : 'Settings'), label: 'Settings', icon: 'cd:sliders', group: 'Manage', render: (el, c, arg) => renderManager(el, c, { glowStyle, go }, arg ? decodeURIComponent(arg) : ''), ms: true },
+  { id: 'versions', title: 'Versions', label: 'Versions', icon: 'cd:update', group: 'Manage', render: (el, c) => renderVersionsPage(el, c), ms: true },
   { id: 'changes', title: 'Edits and history', label: 'Edits', icon: 'cd:checklist', group: 'Manage', render: (el, c) => renderChanges(el, c), ms: true },
 ];
 const titleOf = (page, arg = '') => (typeof page.title === 'function' ? page.title(arg) : page.title);
@@ -81,13 +85,15 @@ function showShell(user) {
         <path class="mark-base" fill-rule="evenodd" d="${LOGO_PATH}"/><path class="mark-glow" fill="url(#bk-p)" fill-rule="evenodd" d="${LOGO_PATH}"/><path class="mark-glow" fill="url(#bk-g)" fill-rule="evenodd" d="${LOGO_PATH}"/><path class="mark-glow" fill="url(#bk-i)" fill-rule="evenodd" d="${LOGO_PATH}"/></svg><span class="brand-text"><b>Clive</b> Manager</span></a>
       ${capsuleHtml(user.name)}
       <button class="theme-btn" type="button" id="theme"></button>
+      <button class="menu-btn" type="button" id="menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></button>
     </div></header>
-    <main><h1 id="title" class="page-title"></h1><div id="page" tabindex="-1"></div></main>
-    <footer class="foot"><span>Clive Manager</span><span>Church Drive</span></footer><div id="dock-host"></div></div>`;
+    <div class="body"><div id="nav-host"></div><div class="content"><main><h1 id="title" class="page-title"></h1><div id="page" tabindex="-1"></div></main>
+    <footer class="foot"><span>Clive Manager ${esc(prettyVersion(siteVersion))}</span><span>Church Drive</span></footer></div></div></div>`;
   const who = document.getElementById('who'), menu = document.getElementById('menu');
   status.mount(new CapsuleView(root.querySelector('.cap'), pressManager));
   mountThemeButton(document.getElementById('theme'));
   document.getElementById('theme').addEventListener('click', () => setTimeout(() => drawDock(), 0));
+  drawDock();
   const toggle = (open) => { menu.hidden = !open; who.setAttribute('aria-expanded', String(open)); };
   who.addEventListener('click', (e) => { e.stopPropagation(); toggle(menu.hidden); });
   document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) toggle(false); });
@@ -106,7 +112,7 @@ function show() {
   document.title = page.id === 'home' ? 'Clive Manager' : `${pageTitle} · Clive Manager`;
   document.getElementById('page').classList.toggle('ms', !!page.ms);
   document.getElementById('title').hidden = page.id === 'home';
-  drawDock(page);
+  drawDock();
   document.body.classList.toggle('on-home', page.id === 'home');
   const arg = location.hash.slice(1).split('/').slice(1).join('/');
   cleanup(ctx);
@@ -114,13 +120,15 @@ function show() {
   return page.render(document.getElementById('page'), ctx, arg);
 }
 let dockDots = {};
-function drawDock(page = currentPage()) {
-  const host = document.getElementById('dock-host'); if (!host || !ctx) return;
-  const sub = document.getElementById('subdock')?.innerHTML || '';
-  host.innerHTML = dockHtml(ctx, PAGES, page.id, dockDots); const el = document.getElementById('subdock'); if (el) el.innerHTML = sub;
-  fillIcons(host); bindDock(host, () => drawDock());
+/** The side menu (nav.js): the five places, the current one opened out. A dot on Review while edits wait. */
+function drawDock() {
+  const host = document.getElementById('nav-host'); if (!host || !ctx) return;
+  host.innerHTML = navHtml(location.hash, { review: !!dockDots.changes });
+  fillIcons(host); bindNav(root, (hash) => { location.hash = hash; });
 }
 const refreshDots = () => dockAlerts(ctx).then((d) => { dockDots = d; drawDock(); });
+let siteVersion = '';
+fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => { siteVersion = v.version || ''; const f = document.querySelector('.foot span'); if (f) f.textContent = `Clive Manager ${prettyVersion(siteVersion)}`; }).catch(() => {});
 window.addEventListener('hashchange', () => { if (!ctx) return; const sub = document.getElementById('subdock'); if (sub) sub.innerHTML = ''; show(); window.scrollTo(0, 0); refreshDots(); });
 
 // ---- Start ----

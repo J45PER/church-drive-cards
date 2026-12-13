@@ -387,7 +387,7 @@ html { overflow-y: scroll; scrollbar-width: thin; scrollbar-color: color-mix(in 
 .site { background: color-mix(in srgb, var(--bar) calc(var(--opq) * 100%), transparent); -webkit-backdrop-filter: blur(var(--blur)) saturate(1.4); backdrop-filter: blur(var(--blur)) saturate(1.4); border-bottom: 0; }
 .site-in { max-width: 1180px; }
 .brand-text { font-weight: 400; } .brand-text b { font-weight: 700; }
-main { padding-bottom: 150px; }
+main { padding-bottom: 40px; }
 .page-title { font-size: var(--t-page); }
 .ms { display: grid; gap: 18px; }
 .drawer, .burger, .topnav { display: none !important; }
@@ -477,3 +477,52 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 .ms .rl-level{padding:10px 0;border-top:1px solid var(--line)}.ms .rl-level:first-of-type{border-top:0}.ms .rl-lh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.ms .rl-pills{display:flex;gap:6px;flex-wrap:wrap}
 .ms .rl-scale{display:flex;height:8px;border-radius:999px;overflow:hidden}.ms .rl-scale span{flex:1}
 .ms .rl-group{margin:14px 0 2px;font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+
+/* Manager 2.0.0 Alpha 1: the side menu (nav.js), the page beside it, and the Home page's needs-you cards */
+.body { display: grid; grid-template-columns: 268px minmax(0, 1fr); align-items: start; min-height: calc(100dvh - 60px); }
+.content { min-width: 0; }
+.side { position: sticky; top: 60px; height: calc(100dvh - 60px); overflow: auto; padding: 16px 14px 60px; background: var(--bar); display: flex; flex-direction: column; gap: 14px; }
+.side .search { position: relative; }
+.side .search input { width: 100%; height: 42px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 0 14px 0 40px; font: inherit; box-sizing: border-box; }
+.side .search .si { position: absolute; left: 13px; top: 11px; color: var(--soft); display: grid; }
+.side .results { position: absolute; left: 0; right: 0; top: 48px; z-index: 40; background: var(--card); border-radius: 20px; padding: 6px; box-shadow: 0 10px 34px rgba(0,0,0,.3); display: grid; gap: 2px; max-height: 340px; overflow: auto; }
+.side .results[hidden] { display: none; }
+.side .results button { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: none; padding: 9px 12px; border-radius: 14px; color: var(--ink); font: inherit; cursor: pointer; }
+.side .results button:hover { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+.side .results small { color: var(--soft); margin-left: auto; }
+.side .grp { display: grid; gap: 2px; }
+.side .place { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; color: var(--ink); text-decoration: none; font-weight: 500; position: relative; }
+.side .place svg { color: var(--soft); flex: none; }
+.side .place.on { background: color-mix(in srgb, var(--primary) 24%, transparent); }
+.side .place.on svg { color: var(--primary); }
+.side .place .dot { margin-left: auto; width: 9px; height: 9px; border-radius: 50%; background: #FFB74D; }
+.side .pages { display: grid; gap: 1px; margin: 2px 0 6px 34px; padding-left: 10px; border-left: 2px solid var(--line); }
+.side .pages a { text-decoration: none; padding: 7px 10px; border-radius: 12px; color: var(--soft); font-size: .92rem; }
+.side .pages a:hover { color: var(--ink); } .side .pages a.on { color: var(--ink); font-weight: 600; background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.menu-btn { display: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.scrim { display: none; }
+@media (max-width: 900px) {
+  .body { grid-template-columns: minmax(0, 1fr); }
+  .menu-btn { display: grid; }
+  .side { position: fixed; inset: 0 auto 0 0; top: 0; height: 100dvh; width: min(300px, 86vw); z-index: 45; transform: translateX(-102%); transition: transform .2s; padding-top: 70px; }
+  .menu-open .side { transform: none; }
+  .menu-open .scrim { display: block; position: fixed; inset: 0; z-index: 44; background: rgba(0,0,0,.45); }
+}
+@media (prefers-reduced-motion: reduce) { .side { transition: none; } }
+.ms .lead { margin: 0; color: var(--soft); }
+.ms .needgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--gap); align-items: start; }
+.ms .card.need, .ms .card.calm { background: var(--card); border-radius: var(--radius); padding: var(--card-pad, 16px); display: grid; gap: 10px; }
+.ms .card.calm { grid-auto-flow: column; justify-content: start; align-items: center; gap: 14px; }
+.ms .card.calm .ico { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--okc, #1B7F4B) 18%, transparent); color: var(--okc, #1B7F4B); }
+.ms .card h3 { margin: 0; font-size: var(--t-title); font-weight: 500; }
+.ms .nh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ms .nrow { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.ms .nrow .w { flex: 1; min-width: 0; } .ms .nrow .tag { font-family: ui-monospace, monospace; font-size: .78rem; color: var(--soft); }
+.ms .pill { font-size: .74rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.ms .pill.warn { background: #FFB74D; color: #2b1a00; } .ms .pill.bad { background: #EF6168; color: #2d0507; }
+.ms .act { display: flex; gap: 8px; flex-wrap: wrap; } .ms .act .btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; }
+.ms .need .chat { background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 14px; padding: 8px 12px; } .ms .need .chat p { margin: 2px 0; }
+.ms .sec { margin: 8px 0 0; font-weight: 500; }
+.ms .quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--gap); }
+.ms .quicklink { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--card); border-radius: var(--radius); text-decoration: none; color: var(--ink); }
+.ms .quicklink .ico { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); flex: none; }
