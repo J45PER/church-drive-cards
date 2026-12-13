@@ -4,7 +4,7 @@ Clive is the preferred Assist pipeline ("Home Assistant Cloud"): wake word `hey_
 
 What Clive can reach is decided by **voice assistant exposure** (Settings > Voice assistants > Expose), which is global, not per person. Everything below changes only `conversation`; Alexa and Google exposure were left alone.
 
-Naming: scripts and code are named `clive_*` (the live scripts were renamed from `jarvis_*` on 2026-10-21; same configs, checked by config hash). The old name survives only in old log ids that must never change, in the spoken-name list that still strips "Jarvis" from a sentence, and in the satellites' on-device wake model (see satellite/README.md). The house's wake word is `hey_clive`. Nothing in code should hard-code the assistant's name: use `assistantName` / the house's name in the app, and generic names (`Assistant*`) for code identifiers.
+Naming: scripts and code are named `clive_*` (the live scripts were renamed from `jarvis_*` on 2026-10-21; same configs, checked by config hash). The old name survives only in the satellites' on-device wake model (see satellite/README.md) and in the history lines of the changelogs. The house's wake word is `hey_clive`. Nothing in code should hard-code the assistant's name: use `assistantName` / the house's name in the app, and generic names (`Assistant*`) for code identifiers.
 
 The `clive-*.yaml` files here are copies of the live scripts. Edit them in Home Assistant and re-export, or paste a file back to restore it.
 
@@ -192,7 +192,7 @@ Screens are decided case by case: the Church Drive Android app listens for `chur
 Set it in Home Assistant: Settings > Devices & services > Church Drive > Configure > Assistant name (default Clive). It reaches:
 - the apps, the watch and Church Drive To-Do, through `church_drive/assist/info` (remembered on each device);
 - Clive's own prompt, through `sensor.church_drive_assistant`. Start the Claude conversation prompt with `You are {{ states('sensor.church_drive_assistant') }}, the voice assistant of the Church Drive household` instead of typing the name;
-- spoken phrases: the apps still strip "Jarvis" and "Clive" as well as the current name from sentences.
+- spoken phrases: the apps strip "Clive" and the current name from sentences.
 
 Not covered, because they are not in this repo: the wake word model itself (an openWakeWord model, `hey_clive`; the apps show whatever the Assist pipeline's wake word is), the watch launcher label (a fixed Android label) and the Assist pipeline's name in Home Assistant.
 - **2026-10-23 (night), more answers as cards.** A league question ("who plays next in the Premier League") was answered in words alone with no card, because the prompt said a team's next game and left a league to the model, and the prompt also told him to give a simple fact he already knew without a script. Now a league's or competition's next game calls `clive_fixture` once with the first game, and every answer to a question goes through `clive_answer` so it shows a card; only greetings, thanks, chat and the confirmation after a command stay as words. `clive-prompt.md` matches the live prompt (checked by reading it back: three sentences changed, nothing else). If answers get slower or odd, the baseline sentences are in git.

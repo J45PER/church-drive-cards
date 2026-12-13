@@ -31,7 +31,7 @@ export function homeFacts(states, versions, extra = {}) {
 
 
 const vrow = (kind, name, version, tag, tone, sub = '') => `<div class="vrow${kind ? '' : ' plain'}">${kind ? logo(kind) : ''}<span class="vname"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><code>${esc(version || '–')}</code>${tag ? `<span class="vtag t-${tone}">${esc(tag)}</span>` : ''}</div>`;
-const vbox = (title, ...rows) => `<article class="hcard vbox"><h3>${title}</h3>${rows.join('')}</article>`;
+const vbox = (title, ...rows) => `<article class="hcard flat vbox"><h3>${title}</h3>${rows.join('')}</article>`;
 
 /** The three version boxes: the apps (each on its own number), the website and Home Assistant, and Clive (Beta, with a version of his own). [rows] come from readVersions, [clive] from `church_drive/tracks`, [facts] is what the house says about him. */
 export function versionBoxes(rows, clive, facts = {}) {
@@ -45,9 +45,9 @@ const ring = (r) => `<span class="ring lv-${r.level}"><svg viewBox="0 0 64 64" w
 const stat = (s) => `<span class="stat"><b>${s.n}</b><i>${esc(s.label)}</i></span>`;
 const hrow = (r) => `<div class="hr lv-${r.level}"><span class="hi">${ic(r.icon, 18)}</span><span class="hn">${esc(r.label)}</span><b>${esc(r.value)}</b></div>`;
 /** A card as HTML (text from the house goes through esc). */
-export function cardHtml(c) {
+export function cardHtml(c, flat = false) {
   const head = c.ring || c.stat ? `<div class="hhd">${c.ring ? ring(c.ring) : stat(c.stat)}<div><b>${esc(c.line1 || '')}</b>${c.line2 ? `<span>${esc(c.line2)}</span>` : ''}</div></div>` : '';
-  return `<article class="hcard"><h3>${esc(c.title)}</h3>${head}${(c.rows || []).map(hrow).join('')}${c.link ? `<div class="vd"><a class="vp" href="${c.link.href}">${esc(c.link.label)}</a></div>` : ''}</article>`;
+  return `<article class="hcard${flat ? ' flat' : ''}"><h3>${esc(c.title)}</h3>${head}${(c.rows || []).map(hrow).join('')}${c.link ? `<div class="vd"><a class="vp" href="${c.link.href}">${esc(c.link.label)}</a></div>` : ''}</article>`;
 }
 
 const PLACES = [['look', 'palette', 'Look', ['Colours|design/look', 'Icons|design/icons', 'Brand icons|design/brand', 'Layouts|design/layout']], ['clive', 'mic', 'Clive', ['Chats|clive/chats', 'Activity log|clive/activity', 'His devices|clive/devices', 'Animations|clive/animations']],
@@ -63,7 +63,7 @@ export function renderHome(el, ctx) {
     <section><h2 class="hsec">Right now</h2><div class="hcols">${slots.slice(3).map((s) => `<div id="h-${s}"></div>`).join('')}</div></section>
     <section><h2 class="hsec">Go to</h2><div class="hcols">${launcher()}</div></section></div>`;
   fillIcons(el);
-  const put = (slot, card) => { const box = el.querySelector(`#h-${slot}`); if (box && el.isConnected) { box.innerHTML = cardHtml(card); fillIcons(box); } };
+  const put = (slot, card) => { const box = el.querySelector(`#h-${slot}`); if (box && el.isConnected) { box.innerHTML = cardHtml(card, ['entities', 'system', 'chats'].includes(slot)); fillIcons(box); } };
   const guard = (p) => p.catch(() => null);
   (async () => {
     const [design, st, chats, proposals, devices, panels, cfg, tracks] = await Promise.all([guard(ctx.ha.call('church_drive/design')), guard(ctx.ha.call('get_states')), guard(ctx.ha.call('church_drive/chats', { limit: 5 })),
