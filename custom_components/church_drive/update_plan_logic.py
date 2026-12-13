@@ -80,11 +80,12 @@ def clean_held(held: Any) -> list[str]:
 
 
 def airer_busy(status: dict[str, Any]) -> bool:
-    """Whether the heated airer is on, or tonight's run is still going to happen. A run answered "Skip" in the app (`answered` 0), or left unanswered (`skipped`), is not."""
-    if status.get("state") == "on":
+    """Whether the heated airer is on, or a run is really going to happen: one already waiting to start, or the next one answered with minutes in the app.
+    The evening question says "No answer skips it", so a next run that is unanswered (not asked yet, or asked and left) or answered "Skip" (0) is not due."""
+    if status.get("state") == "on" or status.get("waiting"):
         return True
     nxt = status.get("next")
-    return bool(nxt) and not (nxt.get("skipped") or nxt.get("answered") == 0)
+    return bool(nxt) and bool(nxt.get("answered"))
 
 
 def update_blocked(hour: int, minute: int, airer_busy: bool, force: bool = False, not_before: Any = None) -> str:

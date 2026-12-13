@@ -51,8 +51,10 @@ class UpdatePlanTest(unittest.TestCase):
         self.assertEqual(m.clean_held(None), [])
 
     def test_a_run_skipped_in_the_app_does_not_hold_an_update(self):
-        due = {"state": "off", "next": {"skipped": False, "answered": None}}
-        self.assertTrue(m.airer_busy(due))
+        # No answer skips it (the question may not even have been asked yet), so an unanswered next run is not due.
+        self.assertFalse(m.airer_busy({"state": "off", "next": {"skipped": False, "answered": None}, "waiting": None}))
+        # A run already waiting for its start time is due.
+        self.assertTrue(m.airer_busy({"state": "off", "next": {"skipped": False, "answered": None}, "waiting": {"minutes": 120}}))
         self.assertTrue(m.airer_busy({"state": "on", "next": None}))
         self.assertTrue(m.airer_busy({"state": "off", "next": {"skipped": False, "answered": 120}}))
         # "Skip" in the app is an answer of 0 minutes; no answer to the question is `skipped`.
