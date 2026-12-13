@@ -8,11 +8,14 @@ without downloading everything: it changes only when a file's bytes change, and 
 from __future__ import annotations
 
 import hashlib
+import json
 from typing import Any
 
 FORMAT = 1
 BASE = "/church_drive/clive"
 FILES = ("icons.json", "cards.json", "rules.json")
+# Small files the answer also carries inline (parsed), so an app needs no second request (and no sign-in for a file) to have them.
+INLINE = ("rules.json",)
 
 
 def manifest(contents: dict[str, bytes | None]) -> dict[str, Any]:
@@ -27,4 +30,10 @@ def manifest(contents: dict[str, bytes | None]) -> dict[str, Any]:
         digest.update(name.encode() + b"\0" + hashlib.sha256(data).digest())
         files[name.removesuffix(".json")] = {"url": f"{BASE}/{name}", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
     complete = len(files) == len(FILES)
-    return {"format": FORMAT, "revision": digest.hexdigest()[:12] if complete else None, "files": files}
+    inline: dict[str, Any] = {}
+    for name in INLINE:
+        try:
+            inline[name.removesuffix(".json")] = json.loads(contents[name]) if contents.get(name) is not None else None
+        except ValueError:
+            inline[name.removesuffix(".json")] = None
+    return {"format": FORMAT, "revision": digest.hexdigest()[:12] if complete else None, "files": files, "inline": {k: v for k, v in inline.items() if v is not None}}

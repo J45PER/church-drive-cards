@@ -25,11 +25,16 @@ class Manifest(unittest.TestCase):
         self.assertNotEqual(one, m.manifest({"icons.json": self.A + b" ", "cards.json": self.B, "rules.json": self.A})["revision"])
         self.assertNotEqual(one, m.manifest({"icons.json": self.B, "cards.json": self.A, "rules.json": self.A})["revision"])
 
+    def test_rules_ride_along_inline_when_readable(self):
+        out = m.manifest({"rules.json": b'{"format": 1}'})
+        self.assertEqual(out["inline"], {"rules": {"format": 1}})
+        self.assertEqual(m.manifest({"rules.json": b"not json"})["inline"], {})
+
     def test_a_half_readable_design_has_no_revision(self):
         out = m.manifest({"icons.json": self.A, "cards.json": None, "rules.json": self.A})
         self.assertIsNone(out["revision"])
         self.assertEqual(list(out["files"]), ["icons", "rules"])
-        self.assertEqual(m.manifest({}), {"format": 1, "revision": None, "files": {}})
+        self.assertEqual(m.manifest({}), {"format": 1, "revision": None, "files": {}, "inline": {}})
 
     def test_the_shipped_files_make_a_complete_manifest(self):
         clive = base / "frontend" / "clive"
