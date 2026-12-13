@@ -30,22 +30,30 @@ export function homeFacts(states, versions, extra = {}) {
 
 
 const vrow = (kind, name, version, tag, tone, sub = '') => `<div class="vrow${kind ? '' : ' plain'}">${kind ? logo(kind) : ''}<span class="vname"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><code>${esc(version || '–')}</code>${tag ? `<span class="vtag t-${tone}">${esc(tag)}</span>` : ''}</div>`;
-const vbox = (title, ...rows) => `<article class="hcard flat vbox"><h3>${title}</h3>${rows.join('')}</article>`;
+const vbox = (head, title, ...rows) => `<article class="hcard flat vbox"><h3>${title}</h3>${headHtml(head)}${rows.join('')}</article>`;
 
 /** The three version boxes: the apps (each on its own number), the website and Home Assistant, and Clive (Beta, with a version of his own). [rows] come from readVersions, [clive] from `church_drive/tracks`, [facts] is what the house says about him. */
 export function versionBoxes(rows, clive, facts = {}) {
   const app = (key, kind, name) => { const r = (rows || []).find((x) => x.key === key); return vrow(kind, name, r?.version, r ? (r.status === 'behind' ? 'Behind' : r.status === 'unknown' ? '' : 'Newest') : '', r?.status === 'behind' ? 'warn' : 'ok'); };
   const ha = (rows || []).find((x) => x.track === 'ha' && /Home Assistant/.test(x.name)), site = (rows || []).find((x) => x.track === 'manager');
-  return [vbox('Apps', app('clive', 'phone', 'Clive phone'), app('tasks', 'tasks', 'Tasks'), app('satellites', 'satellites', 'Satellites'), app('admin', 'admin', 'Admin')),
-    vbox('Site and Home Assistant', vrow('manager', 'Manager site', site ? prettyVersion(site.version) : '', site ? 'Alpha' : '', 'info'), vrow('ha', 'Home Assistant', ha?.version, ha ? 'Installed' : '', 'ok')),
-    vbox('Clive', vrow('clive', 'Clive', clive?.version, 'Beta', 'beta'), facts.wake ? vrow('', 'Wake word', facts.wake, '', '') : '', facts.devices != null ? vrow('', 'Devices answering', facts.devices, '', '') : '')].join('');
+  const apps = (rows || []).filter((x) => x.track === 'apps'), behind = apps.filter((x) => x.status === 'behind').length;
+  const haOk = !ha || ha.status === 'same' || ha.status === 'unknown';
+  return [vbox({ stat: { n: 4, label: 'apps' }, line1: behind ? `${behind} behind` : 'All on their newest', line2: 'Each has its own version' }, 'Apps', app('clive', 'phone', 'Clive phone'), app('tasks', 'tasks', 'Tasks'), app('satellites', 'satellites', 'Satellites'), app('admin', 'admin', 'Admin')),
+    vbox({ ring: { level: haOk ? 'ok' : 'warn', icon: 'update', fraction: 1 }, line1: haOk ? 'Up to date' : 'Update waiting', line2: ha?.version ? `Home Assistant ${ha.version}` : '' }, 'Site and Home Assistant', vrow('manager', 'Manager site', site ? prettyVersion(site.version) : '', site ? 'Alpha' : '', 'info'), vrow('ha', 'Home Assistant', ha?.version, ha ? 'Installed' : '', 'ok')),
+    vbox({ mark: 'clive', line1: 'Clive', line2: `${clive?.version || '–'}${(clive?.stage || 'beta') === 'beta' ? ' · Beta' : ''}` }, 'Clive', vrow('', 'Wake word', facts.wake || '', '', ''), vrow('', 'Devices answering', facts.devices != null ? facts.devices : '', '', ''))].join('');
 }
+
 const ring = (r) => `<span class="ring lv-${r.level}"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" class="rt"/><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" class="rf" stroke-dasharray="${(163.4 * Math.max(0, Math.min(1, r.fraction ?? 1))).toFixed(1)} 163.4" transform="rotate(-90 32 32)"/></svg><span class="rc">${ic(r.icon, 28)}</span></span>`;
 const stat = (s) => `<span class="stat"><b>${s.n}</b><i>${esc(s.label)}</i></span>`;
 const hrow = (r) => `<div class="hr${r.level && r.level !== 'neutral' ? ` lv-${r.level}` : ''}"><span class="hi">${ic(r.icon, 18)}</span><span class="hn">${esc(r.label)}</span><b>${esc(r.value)}</b></div>`;
+/** The summary at the top of a card: a ring or a count (or a mark) with a headline and a line under it. */
+export function headHtml(c) {
+  const lead = c.ring ? ring(c.ring) : c.stat ? stat(c.stat) : c.mark ? `<span class="mark">${logo(c.mark, 40)}</span>` : '';
+  return lead || c.line1 ? `<div class="hhd">${lead}<div><b>${esc(c.line1 || '')}</b>${c.line2 ? `<span>${esc(c.line2)}</span>` : ''}</div></div>` : '';
+}
 /** A card as HTML (text from the house goes through esc). */
 export function cardHtml(c, flat = false) {
-  const head = c.ring || c.stat ? `<div class="hhd">${c.ring ? ring(c.ring) : stat(c.stat)}<div><b>${esc(c.line1 || '')}</b>${c.line2 ? `<span>${esc(c.line2)}</span>` : ''}</div></div>` : '';
+  const head = headHtml(c);
   return `<article class="hcard${flat ? ' flat' : ''}${c.pills ? ' pills' : ''}${c.ring ? ` lv-${c.ring.level}` : c.tone ? ` lv-${c.tone}` : ''}"><h3>${esc(c.title)}</h3>${head}${(c.rows || []).map(hrow).join('')}${c.link ? `<div class="vd"><a class="vp" href="${c.link.href}">${esc(c.link.label)}</a></div>` : ''}</article>`;
 }
 
@@ -71,9 +79,9 @@ export function renderHome(el, ctx) {
     const states = st ? Object.fromEntries(st.map((e) => [e.entity_id, e])) : {};
     put('entities', entitiesCard(design?.inline?.entities?.ids, states)); put('system', systemCard(states)); put('chats', chatsCard(chats)); put('security', securityCard(states)); put('people', peopleCard(states));
     put('edits', editsCard(proposals, (i) => describe(i.change, i.kind)));
-    put('devices', cliveDevicesCard("Clive's devices", devices?.phones, devices?.latest));
+    put('devices', cliveDevicesCard("Clive's devices", devices?.phones, devices?.latest, Date.now(), 'Phones and tablets'));
     const wall = (Array.isArray(panels) ? panels : panels?.panels || []).map((p) => ({ kind: 'panel', name: p.name || p.id || 'Panel', answering: p.online !== false, seen: p.seen, state: p.online === false ? 'Offline' : 'Online' }));
-    put('sats', cliveDevicesCard('Satellites and panels', [...(devices?.satellites || []), ...wall], devices?.latest));
+    put('sats', cliveDevicesCard('Satellites and panels', [...(devices?.satellites || []), ...wall], devices?.latest, Date.now(), 'Voice and wall'));
     const rowsV = await guard(readVersions(ctx));
     const hv = el.querySelector('#hv'); if (hv && el.isConnected) { hv.innerHTML = versionBoxes(rowsV, tracks?.clive, { wake: devices?.wake_word ? String(devices.wake_word).replace(/_/g, ' ') : '', devices: devices ? `${[...(devices.phones || []), ...(devices.satellites || [])].filter((d) => d.answering).length} of ${[...(devices.phones || []), ...(devices.satellites || [])].length}` : null }); fillIcons(hv); }
   })();

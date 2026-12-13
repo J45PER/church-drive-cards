@@ -77,11 +77,11 @@ export function securityCard(states, now = Date.now()) {
   return { title: 'Security', ring: { level, icon: level === 'bad' ? 'shield-alert' : state === 'disarmed' ? 'shield-off' : state === 'armed_away' ? 'shield-lock' : state === 'unavailable' ? 'shield-outline' : 'shield-home', fraction: 1 }, line1: ALARM_WORDS[state] || 'Alarm not available', line2, rows };
 }
 
-/** Who's home, as in the Admin app: no ring, a row for each person with where they are and since when. */
+/** Who's home: a ring with how many are home and who, then a row for each person with where they are and since when. */
 export function peopleCard(states, now = Date.now()) {
-  const people = Object.values(states).filter((s) => s.entity_id.startsWith('person.')).map((s) => ({ name: (s.attributes?.friendly_name || s.entity_id.slice(7)).split(' ')[0], state: s.state, since: Date.parse(s.last_changed) }));
-  return { title: "Who's home", tone: 'people', rows: people.map((p) => row(p.state === 'home' ? 'home-solid' : 'home', p.name,
-    `${p.state === 'home' ? 'Home' : p.state === 'not_home' ? 'Away' : p.state}${Number.isFinite(p.since) ? ` since ${dayWord(p.since, now)}` : ''}`)) };
+  const people = Object.values(states).filter((s) => s.entity_id.startsWith('person.')).map((s) => ({ name: (s.attributes?.friendly_name || s.entity_id.slice(7)).split(' ')[0], state: s.state, since: Date.parse(s.last_changed) })), home = people.filter((p) => p.state === 'home');
+  return { title: "Who's home", ring: { level: 'people', icon: 'group', fraction: people.length ? home.length / people.length : 0 }, line1: `${home.length} of ${people.length} home`, line2: home.length ? names(home.map((p) => p.name)) : 'Nobody home',
+    rows: people.map((p) => row(p.state === 'home' ? 'home-solid' : 'home', p.name, `${p.state === 'home' ? 'Home' : p.state === 'not_home' ? 'Away' : p.state}${Number.isFinite(p.since) ? ` since ${dayWord(p.since, now)}` : ''}`)) };
 }
 
 /** The latest edits (proposals from the site) and how many wait. [items] is `church_drive/manager/proposals` newest first. */
@@ -99,12 +99,13 @@ export function deviceName(d) {
 }
 /** Clive's devices as in the Admin app: a pill for each, grey when fine, amber when its app is behind, red when it has not been heard, with its version or when it was last heard.
  *  [devices] are the house's device records ({kind, who, name, answering, seen, version, state}), [latest] the newest app version. */
-export function cliveDevicesCard(title, devices, latest = null, now = Date.now()) {
+export function cliveDevicesCard(title, devices, latest = null, now = Date.now(), line1 = '') {
   const rows = (devices || []).map((d) => {
     const seen = Date.parse(d.seen || d.changed || ''), ver = String(d.version || '').trim(), num = /^\d+\.\d+\.\d+/.exec(ver)?.[0];
     if (d.answering === false) return row(DEVICE_ICON[d.kind === 'phone' && d.device === 'tablet' ? 'tablet' : d.kind] || 'device-network', deviceName(d), `Not heard${Number.isFinite(seen) ? ` since ${dayWord(seen, now)}` : ''}`, 'bad');
     const behind = latest && num && compareVersions(num, latest) < 0;
     return row(DEVICE_ICON[d.kind === 'phone' && d.device === 'tablet' ? 'tablet' : d.kind] || 'device-network', deviceName(d), d.kind === 'satellite' ? (d.state || 'Waiting') : ver ? `v${ver}` : 'Answering', behind ? 'warn' : 'neutral');
   });
-  return { title, pills: true, rows, link: null, empty: !rows.length };
+  const off = rows.filter((r) => r.level === 'bad').length, behind = rows.filter((r) => r.level === 'warn').length;
+  return { title, pills: true, rows, link: null, stat: { n: rows.length - off, label: 'answering' }, line1: line1 || title, line2: off ? `${off} not heard` : behind ? `${behind} app${behind === 1 ? '' : 's'} behind` : 'All fine' };
 }

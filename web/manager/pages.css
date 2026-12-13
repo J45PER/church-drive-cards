@@ -598,3 +598,11 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 
 .ms .hcols.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 .ms .hsec.hclive { display: flex; align-items: center; gap: 10px; } .ms .hsec.hclive .hlogo .lg { width: 30px; height: 30px; background: none; }
+
+/* Titles, and the same rhythm on every card: a summary of one height, then rows of one height */
+.ms .hcard h3 { font-size: 1.1rem; font-weight: 600; color: var(--ink); }
+.ms .hsec { font-size: 1.35rem; font-weight: 700; color: var(--ink); margin: 6px 0 10px 4px; letter-spacing: -.01em; }
+.ms .hhd { min-height: 64px; } .ms .hhd .mark { display: grid; place-items: center; width: 64px; height: 64px; color: var(--ink); flex: none; }
+.ms .hcard .hr, .ms .hcard .vrow { min-height: 46px; box-sizing: border-box; }
+.ms .hcard.flat .hr, .ms .hcard.flat .vrow { padding-top: 0; padding-bottom: 0; }
+.ms .hcard { gap: 6px; } .ms .hcard.pills { gap: 8px; }
