@@ -81,5 +81,5 @@ export function colourLine(card, palettes = {}) {
   return c.label;
 }
 
-/** Cards the page counts as "without a colour theme": a fixed or multi card whose palette the house does not have (rare), and none of the status or own-colour cards. */
-export const needsTheme = (card, picks = {}, palettes = {}) => !startingPalette(card, picks, palettes) && ['fixed', 'multi'].includes(cardColour(card, palettes).mode);
+/** Cards the page counts as "without a colour theme": a fixed card whose palette the house does not have (rare), and none of the status or own-colour cards. */
+export const needsTheme = (card, picks = {}, palettes = {}) => !startingPalette(card, picks, palettes) && cardColour(card, palettes).mode === 'fixed';
