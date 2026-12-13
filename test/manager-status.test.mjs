@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Anim, FOSE, NO_CONNECTION_AFTER_MS, capsuleText, chooseFace, duration, faceOf, isRestartClose, pillKind, wallClock } from '../web/manager/status.js';
+import { Anim, FLASH_FACES, FOSE, NO_CONNECTION_AFTER_MS, capsuleText, chooseFace, duration, faceOf, isRestartClose, pillKind, wallClock } from '../web/manager/status.js';
 
 const up = { connection: 'Connected', statesLoaded: true, refreshing: false, restarting: false };
 
@@ -53,7 +53,7 @@ const info = { now: 1_000_000, host: 'home.example', page: 'Device health', atte
 
 test('each face says a title and a line of detail, only with what the site knows', () => {
   assert.deepEqual(capsuleText('connecting', info), ['Connecting', 'Attempt 3 · next try in 4 s']);
-  assert.deepEqual(capsuleText('updating', info), ['Updating', 'Reloading Device health']);
+  assert.deepEqual(capsuleText('updating', info), ['Refreshing', 'Reloading Device health']);
   assert.deepEqual(capsuleText('done', info), ['Up to date', 'Device health updated 12:04:11']);
   assert.deepEqual(capsuleText('noconn', info), ['No connection', 'Last up 12:01:40 · retry in 4 s']);
 });
@@ -109,4 +109,18 @@ test('a field with focus or an open dialog is never redrawn under someone', () =
   assert.equal(editing(doc('BODY')), false);
   assert.equal(editing(doc(null, true)), true);
   assert.equal(editing(doc(null, false)), false);
+});
+
+test('an update announced by the house is blue Home Assistant updating, then restarting once the line drops', () => {
+  assert.equal(pillKind({ ...up, updatePlanned: true }, 0), 'haupdating');
+  assert.equal(pillKind({ ...up, updatePlanned: true, updateDropped: true, connection: 'Disconnected' }, 0), 'restarting');
+  assert.equal(capsuleText('haupdating', { ...info, plannedAt: 0 })[0].length > 0, true);
+});
+
+test('a feature message says its own title and detail, and each has a time', () => {
+  for (const f of ['applying', 'applied', 'needs', 'issue', 'avail']) {
+    assert.ok(f in FLASH_FACES);
+    const [t, d] = capsuleText(f, { ...info, title: 'T', detail: 'D' });
+    assert.ok(t && typeof d === 'string');
+  }
 });

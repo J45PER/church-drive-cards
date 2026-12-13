@@ -2,7 +2,9 @@
 // Versions, one per release track (docs/RELEASE-TRACKS.md, docs/VERSIONING.md):
 //
 //   ha    Clive for Home Assistant: the integration and its cards bundle (package.json, copied into the manifest and both bundles by
-//         build.mjs) and the Clive Manager website (web/manager/version.json). Released as `v<version>`.
+//         build.mjs). Released as `v<version>`.
+//   manager  The Clive Manager website (web/manager/version.json): its OWN version since 2026-12-13, which may be a pre-release such as
+//         2.0.0-alpha.1 (shown as "2.0.0 Alpha 1"). It deploys on merge; there is no release, and no rebuild.
 //   apps  Clive Android phone apps: the phone app (and the watch app that ships with it), Clive Tasks, Clive Satellites and Clive Admin.
 //         Each has its OWN version (decided 2026-12-12), bumped only when that app changed (a change in the shared `core` is a change in all of
 //         them), and its own release: `clive-v<version>`, `tasks-v<version>`, `satellites-v<version>`, `admin-v<version>`.
@@ -10,6 +12,7 @@
 //   node tools/versions.mjs                  check that each track agrees with itself (CI runs this); exits 1 if not
 //   node tools/versions.mjs --base origin/main   also check a pull request against its base: an app needs a new version when something in the app changed, and only then (tools/release-rules.mjs)
 //   node tools/versions.mjs set ha 1.2.0     set the Home Assistant track, then rebuild the bundles (npm run build) so the manifest and bundles follow
+//   node tools/versions.mjs set manager 2.0.0-alpha.2   set the Manager website's own version (x.y.z or x.y.z-alpha.n)
 //   node tools/versions.mjs set tasks 1.14.0 set one app (clive | tasks | satellites | admin), and tracks.json (the newest of each app the house knows)
 //   node tools/versions.mjs set apps 1.14.0   set every app to the same version (for a change in the shared `core`)
 //
@@ -29,18 +32,18 @@ const PROPS = [
 const MANIFEST = 'custom_components/church_drive/manifest.json';
 // The newest apps version the house knows about (the "update your app" nudges compare each phone with it). Shipped with the integration.
 const TRACKS = 'custom_components/church_drive/tracks.json';
-// The Clive Manager website shows its own version on its Home page (it is part of the Home Assistant track).
+// The Clive Manager website has its own version (its own track), shown on its Home page.
 const SITE = 'web/manager/version.json';
 // The oldest apps version the integration still talks to (min_apps); each app's version.properties says the oldest integration it works with (min_integration).
 const COMPAT = 'custom_components/church_drive/compat.json';
 const SEMVER = /^\d+\.\d+\.\d+$/;
+const SITE_SEMVER = /^\d+\.\d+\.\d+(-[a-z]+\.\d+)?$/;
 
 const propVersion = (file) => (readFileSync(file, 'utf8').match(/^version=(.*)$/m) || [])[1]?.trim();
 const readTracks = () => { try { return JSON.parse(readFileSync(TRACKS, 'utf8')); } catch { return {}; } };
 const ha = () => [
   ['Home Assistant integration (package.json)', JSON.parse(readFileSync('package.json', 'utf8')).version],
   ['Integration manifest', JSON.parse(readFileSync(MANIFEST, 'utf8')).version],
-  ['Clive Manager website (version.json)', JSON.parse(readFileSync(SITE, 'utf8')).version],
 ];
 // Each app agrees with what tracks.json says about it (`apps` is the phone app's, kept for the integration's older readers; `by_app` has all four).
 const appRows = () => {
@@ -71,17 +74,19 @@ const baseAt = process.argv.indexOf('--base');
 const base = baseAt > -1 ? process.argv[baseAt + 1] : null;
 const [cmd, track, arg] = process.argv.slice(2);
 if (cmd === 'set') {
-  if (!['ha', 'apps', ...PROPS.map((p) => p[2])].includes(track) || !SEMVER.test(arg || '')) {
-    console.error('Usage: node tools/versions.mjs set <ha|apps|clive|tasks|satellites|admin> <x.y.z>');
+  if (!['ha', 'manager', 'apps', ...PROPS.map((p) => p[2])].includes(track) || !(track === 'manager' ? SITE_SEMVER : SEMVER).test(arg || '')) {
+    console.error('Usage: node tools/versions.mjs set <ha|apps|clive|tasks|satellites|admin> <x.y.z>, or set manager <x.y.z[-alpha.n]>');
     process.exit(2);
   }
   if (track === 'ha') {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
     pkg.version = arg;
     writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
-    writeFileSync(SITE, JSON.stringify({ version: arg }) + '\n');
     execSync('npm run build', { stdio: 'inherit' });
     console.log(`\nHome Assistant track set to ${arg}. Add a line to CHANGELOG.md.`);
+  } else if (track === 'manager') {
+    writeFileSync(SITE, JSON.stringify({ version: arg }) + '\n');
+    console.log(`\nManager website set to ${arg}. Add a line to CHANGELOG.md.`);
   } else {
     const chosen = track === 'apps' ? PROPS : PROPS.filter((p) => p[2] === track);
     const tracks = readTracks();
@@ -112,6 +117,9 @@ if (cmd === 'set') {
     else if (tracked !== v) { console.error(`  tracks.json says ${key} is ${tracked || '(missing)'}, the app is ${v}. Run: node tools/versions.mjs set ${key} ${v}`); bad = true; }
     if (legacy !== undefined && legacy !== v) { console.error(`  tracks.json "apps" (${legacy || 'missing'}) must be the phone app's version ${v}`); bad = true; }
   }
+  let site = null; try { site = JSON.parse(readFileSync(SITE, 'utf8')).version; } catch { /* reported below */ }
+  console.log(`${(site || '(missing)').padEnd(10)} Clive Manager website (version.json, its own track)`);
+  if (!SITE_SEMVER.test(site || '')) { console.error('  Manager website: version is missing or not x.y.z (or x.y.z-alpha.n)'); bad = true; }
   console.log('');
   const problems = compatProblems();
   if (problems.length) { console.error(`Compatibility:\n  ${problems.join('\n  ')}`); bad = true; } else console.log('Compatibility: min_apps and every min_integration are valid and not above what they constrain.');

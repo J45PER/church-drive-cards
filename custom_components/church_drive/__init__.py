@@ -213,6 +213,7 @@ from .const import (
     WS_PIN_KEY,
     WS_COMPAT,
     WS_TRACKS,
+    WS_BRAND_ICONS,
     WS_DESIGN,
     WS_SATELLITE_ADD,
     WS_SATELLITE_ROOM,
@@ -3143,6 +3144,40 @@ async def ws_design(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     connection.send_result(msg["id"], manifest(await hass.async_add_executor_job(_read_design)))
 
 
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_BRAND_ICONS,
+    vol.Optional("query", default=""): vol.All(str, vol.Length(max=60)),
+    vol.Optional("offset", default=0): vol.All(int, vol.Range(min=0)),
+    vol.Optional("limit", default=60): vol.All(int, vol.Range(min=1, max=120)),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_brand_icons(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """A page of the Custom Brand Icons (`phu:`) with their drawings, for the Manager's icon library (the website cannot read the pack itself). Administrators only."""
+    from . import brand_icons_logic as pack  # noqa: PLC0415
+
+    folder = Path(hass.config.path("www", "community", "custom-brand-icons"))
+
+    def work() -> dict[str, Any]:
+        try:
+            loader = (folder / "custom-brand-icons.js").read_text(encoding="utf-8")
+        except OSError:
+            return {"available": False, "total": 0, "offset": 0, "icons": []}
+        manifest, files = pack.parse_manifest(loader), pack.parse_chunk_files(loader)
+        if not manifest or not files:
+            return {"available": False, "total": 0, "offset": 0, "icons": []}
+
+        def read(n: int) -> str | None:
+            try:
+                return (folder / files[n]).read_text(encoding="utf-8")
+            except (OSError, IndexError):
+                return None
+
+        return {"available": True, **pack.page(manifest, read, msg["query"], msg["offset"], msg["limit"])}
+
+    connection.send_result(msg["id"], await hass.async_add_executor_job(work))
+
+
 @websocket_api.websocket_command({vol.Required("type"): WS_COMPAT})
 @websocket_api.async_response
 async def ws_compat(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -3308,7 +3343,7 @@ async def ws_clive_devices(hass: HomeAssistant, connection: websocket_api.Active
 async def ws_assist_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """The preferred Assist pipeline's wake word, for anyone signed in (Home Assistant's own pipeline list is administrators only).
 
-    The app names the assistant after it ("hey_jarvis" is Clive) and listens for it."""
+    The app names the assistant after it ("hey_clive" is Clive) and listens for it."""
     wake_word = None
     try:
         from homeassistant.components import assist_pipeline
@@ -3380,7 +3415,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_shopping_split, ws_shopping_found, ws_shopping_substitute, ws_shopping_use_substitute, ws_shopping_step_reminder, ws_shopping_overdue_ok, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_aisles, ws_shopping_forget_aisle, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_lookup, ws_snap_apply, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
-            ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design, ws_satellite_add, ws_satellite_room, ws_satellite_place,
+            ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design, ws_brand_icons, ws_satellite_add, ws_satellite_room, ws_satellite_place,
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_clock, ws_clock_cancel, ws_clock_armed, ws_clock_add, ws_alarm_tests, ws_alarm_tests_set,
         ):
             websocket_api.async_register_command(hass, command)

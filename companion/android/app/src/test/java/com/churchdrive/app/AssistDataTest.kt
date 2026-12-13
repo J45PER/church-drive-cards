@@ -57,20 +57,19 @@ class AssistDataTest {
 
     @Test
     fun theAssistantIsNamedAfterItsWakeWord() {
-        assertEquals("Jarvis", com.churchdrive.app.ui.assistantName("hey_jarvis"))
         assertEquals("Clive", com.churchdrive.app.ui.assistantName("hey_clive"))
         assertEquals("Nabu", com.churchdrive.app.ui.assistantName("okay_nabu"))
         assertEquals("Alexa", com.churchdrive.app.ui.assistantName("alexa"))
         assertEquals("", com.churchdrive.app.ui.assistantName(null))
-        assertEquals("Hey Jarvis", com.churchdrive.app.ui.wakePhrase("hey_jarvis"))
+        assertEquals("Hey Clive", com.churchdrive.app.ui.wakePhrase("hey_clive"))
     }
 
     @Test
     fun theWakeWordIsThePreferredPipelinesOwn() {
         val r = JSONObject(
-            """{"preferred_pipeline":"b","pipelines":[{"id":"a","wake_word_id":"alexa"},{"id":"b","wake_word_id":"hey_jarvis"}]}""",
+            """{"preferred_pipeline":"b","pipelines":[{"id":"a","wake_word_id":"alexa"},{"id":"b","wake_word_id":"hey_clive"}]}""",
         )
-        assertEquals("hey_jarvis", com.churchdrive.app.ui.preferredWakeWord(r))
+        assertEquals("hey_clive", com.churchdrive.app.ui.preferredWakeWord(r))
         assertNull(com.churchdrive.app.ui.preferredWakeWord(JSONObject("""{"preferred_pipeline":"a","pipelines":[{"id":"a","wake_word_id":null}]}""")))
         assertNull(com.churchdrive.app.ui.preferredWakeWord(null))
     }
@@ -80,8 +79,8 @@ class AssistDataTest {
         val start = parseAssistEvent(JSONObject("""{"type":"run-start","data":{"runner_data":{"stt_binary_handler_id":1,"timeout":300}}}""")) as AssistEvent.Started
         assertEquals(1, start.handlerId)
         assertNull((parseAssistEvent(JSONObject("""{"type":"run-start","data":{}}""")) as AssistEvent.Started).handlerId)
-        val woke = parseAssistEvent(JSONObject("""{"type":"wake_word-end","data":{"wake_word_output":{"wake_word_id":"hey_jarvis"}}}""")) as AssistEvent.Woke
-        assertEquals("hey_jarvis", woke.word)
+        val woke = parseAssistEvent(JSONObject("""{"type":"wake_word-end","data":{"wake_word_output":{"wake_word_id":"hey_clive"}}}""")) as AssistEvent.Woke
+        assertEquals("hey_clive", woke.word)
         assertEquals(AssistEvent.SpeechEnded, parseAssistEvent(JSONObject("""{"type":"stt-vad-end","data":{}}""")))
         val heard = parseAssistEvent(JSONObject("""{"type":"stt-end","data":{"stt_output":{"text":"turn the lights off"}}}""")) as AssistEvent.Heard
         assertEquals("turn the lights off", heard.text)
@@ -134,12 +133,12 @@ class AssistDataTest {
             com.churchdrive.app.ui.AssistFeature("mdi:x", "Hands-free with the wake word", "a"),
             com.churchdrive.app.ui.AssistFeature("mdi:y", "Natural conversation", "b"),
         )
-        val first = com.churchdrive.app.ui.introSpeech(com.churchdrive.app.ui.IntroKind.First, "Jamie Power", "Jarvis", feats)
-        assertTrue(first.startsWith("Hello Jamie. I'm Jarvis."))
+        val first = com.churchdrive.app.ui.introSpeech(com.churchdrive.app.ui.IntroKind.First, "Jamie Power", "Clive", feats)
+        assertTrue(first.startsWith("Hello Jamie. I'm Clive."))
         assertTrue("hands-free with the wake word and natural conversation" in first)
-        val update = com.churchdrive.app.ui.introSpeech(com.churchdrive.app.ui.IntroKind.Update, "Jamie", "Jarvis", feats)
+        val update = com.churchdrive.app.ui.introSpeech(com.churchdrive.app.ui.IntroKind.Update, "Jamie", "Clive", feats)
         assertTrue(update.startsWith("Welcome back Jamie. Here's what's new:"))
-        assertFalse("I'm Jarvis" in update)
+        assertFalse("I'm Clive" in update)
         assertEquals("a, b and c", com.churchdrive.app.ui.spokenList(listOf("a", "b", "c")))
     }
 
@@ -185,7 +184,7 @@ class AssistDataTest {
 
     @Test
     fun sayingThatsItEndsTheConversation() {
-        listOf("That's it", "that\u2019s it, thanks", "No thanks", "nope", "That's all Jarvis", "Okay thanks", "Nothing else", "bye", "Never mind", "Thank you").forEach {
+        listOf("That's it", "that\u2019s it, thanks", "No thanks", "nope", "That's all Clive", "Okay thanks", "Nothing else", "bye", "Never mind", "Thank you").forEach {
             assertTrue(it, isDismissal(it))
         }
     }
@@ -233,11 +232,11 @@ class AssistDataTest {
         try {
             brand.useForTest("Jeeves", "Hey Jeeves")
             assertEquals("Jeeves can show it. Say Hey Jeeves.", com.churchdrive.app.ui.branded("{name} can show it. Say {wake}."))
-            assertTrue(com.churchdrive.app.ui.ASSIST_FEATURES.any { it.title == "Jeeves on your watch" })
+            assertTrue(com.churchdrive.app.ui.ASSIST_FEATURES.any { "Jeeves" in it.title + it.detail })
             assertTrue(com.churchdrive.app.ui.ASSIST_FEATURES.none { "{" in it.title + it.detail + it.example })
             assertTrue(isDismissal("That's all Jeeves"))
-            assertTrue(isDismissal("Jarvis, no thanks"))
-            assertEquals(setOf("jarvis", "clive", "jeeves"), brand.spokenNames())
+            assertTrue(isDismissal("Clive, no thanks"))
+            assertEquals(setOf("clive", "jeeves"), brand.spokenNames())
             brand.useForTest("")
             assertEquals("Assistant can show it. Say Hey Assistant.", com.churchdrive.app.ui.branded("{name} can show it. Say {wake}."))
         } finally {

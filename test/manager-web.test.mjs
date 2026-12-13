@@ -176,9 +176,9 @@ test('a change is described in a line', () => {
   assert.match(describe({ mode: 'reset', keys: ['a'] }), /Put back a/);
 });
 
-import { compareVersions, newestAppReleases, newestAppsRelease, parseVersion, summary as versionSummary, testBuilds, trackVersions, versionRows } from '../web/manager/pages/versions.js';
+import { compareVersions, newestAppReleases, newestAppsRelease, parseVersion, summary as versionSummary, prettyVersion, testBuilds, trackVersions, versionRows } from '../web/manager/pages/versions.js';
 
-test('versions compare as numbers; the website side is checked against the website, each app against its own newest release', () => {
+test('versions compare as numbers; the Home Assistant side is checked against the newest release, each app against its own newest release', () => {
   assert.deepEqual(parseVersion('v0.133.0'), [0, 133, 0]); assert.equal(parseVersion('nothing'), null);
   assert.equal(compareVersions('0.99.0', '0.133.0'), -1); assert.equal(compareVersions('0.133.0', '0.133.0'), 0); assert.equal(compareVersions('1.0.0', '0.133.9'), 1);
   assert.equal(newestAppsRelease([{ tag_name: 'v1.0.0' }, { tag_name: 'apps-v1.0.0' }, { tag_name: 'apps-v1.10.0' }, { tag_name: 'apps-v1.2.0' }, { tag_name: 'todo-latest' }]), '1.10.0');
@@ -197,8 +197,9 @@ test('versions compare as numbers; the website side is checked against the websi
   const same = versionRows({ site: '1.0.0', integration: '1.0.0', release: '1.0.0', builds: builds.map((b) => ({ ...b, version: '1.1.0' })), appReleases: { clive: '1.1.0', tasks: '1.1.0', satellites: '1.1.0', admin: '1.1.0' } });
   assert.deepEqual(versionSummary(same), { tone: 'ok', text: 'Home Assistant is on 1.0.0; every app is on its newest version.' });
   // no release yet: the app's own latest test build stands in, and an integration older than the website is still behind
-  const noRelease = versionRows({ site: '1.0.0', integration: '0.226.0', release: '1.0.0', builds });
-  assert.equal(noRelease[4].version, '1.1.0'); assert.equal(noRelease[1].status, 'behind');
+  const noRelease = versionRows({ site: '2.0.0-alpha.1', integration: '0.226.0', release: '1.0.0', builds });
+  assert.equal(noRelease[4].version, '1.1.0'); assert.equal(noRelease[1].status, 'behind'); assert.equal(noRelease[0].status, 'same');
+  assert.equal(prettyVersion('2.0.0-alpha.1'), '2.0.0 Alpha 1'); assert.equal(prettyVersion('1.20.0'), '1.20.0');
 });
 
 import { CARDS, CARD_GROUPS } from '../web/manager/pages/cards-data.js';
@@ -381,4 +382,54 @@ test('home: the four status tiles are chosen from what the house can say, and fa
   assert.equal(homeFacts({}, null, { devices: { satellites: [{ name: 'Hall', answering: false, state: 'Not answering' }] } }).clive.tone, 'warn');
   assert.equal(homeFacts({}, null, { chats: { available: false } }).chats.title, 'Not recording');
   assert.equal(homeFacts({}, null, { devices: { satellites: [] } }).clive, undefined);
+});
+
+import { PLACES, hashOf, placeOf, searchPages } from '../web/manager/pages/places.js';
+
+test('the five places list their pages, find where an address belongs, and search by name or word', () => {
+  assert.deepEqual(PLACES.map((p) => p.label), ['Home', 'Look', 'Clive', 'House', 'Review']);
+  assert.equal(placeOf('').place.id, 'home');
+  assert.equal(placeOf('#design/icons').page.label, 'Icons'); assert.equal(placeOf('#design/icons').place.id, 'look');
+  assert.equal(placeOf('#manager/Camera%20links').place.id, 'house'); assert.equal(placeOf('#manager/Camera%20links').page.label, 'Camera links');
+  assert.equal(placeOf('#changes').place.id, 'review'); assert.equal(placeOf('#nonsense').place.id, 'home');
+  assert.equal(hashOf(PLACES[3], PLACES[3].pages[3]), 'manager/Camera%20links'); assert.equal(hashOf(PLACES[0]), ''); assert.equal(hashOf(PLACES[1]), 'design/look');
+  assert.equal(searchPages('chat')[0].label, 'Chats'); assert.equal(searchPages('thermostat')[0].label, 'Heating'); assert.deepEqual(searchPages(''), []);
+  assert.equal(searchPages('house')[0].label, 'House');
+});
+
+import { MODULES, IMPACT, IMPACT_WORDS } from '../web/manager/pages/modules-logic.js';
+test('modules and impact: every change has a known kind, and the versioned parts match the versions page keys', () => {
+  assert.ok(IMPACT.every((r) => r.length === 4 && IMPACT_WORDS[r[3]]));
+  assert.deepEqual(MODULES.filter((m) => m.key).map((m) => m.key), ['ha', 'manager', 'clive', 'tasks', 'satellites', 'admin']);
+  assert.ok(IMPACT.some((r) => r[3] === 'live') && IMPACT.some((r) => r[3] === 'app'));
+});
+
+import { claudeLink } from '../web/manager/pages/confirm.js';
+import { findEntities, iconPrompt } from '../web/manager/pages/phu-icons.js';
+test('brand icons: a Claude link carries the written request, and entities are found by id or name', () => {
+  assert.match(claudeLink('set the icon of light.x'), /^claude:\/\/code\/new\?q=set%20the%20icon%20of%20light\.x&repo=j45per%2Fchurch-drive-cards$/);
+  const st = [{ entity_id: 'light.kitchen', attributes: { friendly_name: 'Kitchen' } }, { entity_id: 'sensor.x', attributes: {} }];
+  assert.deepEqual(findEntities(st, 'kitch').map((s) => s.entity_id), ['light.kitchen']); assert.deepEqual(findEntities(st, 'SENSOR').length, 1); assert.deepEqual(findEntities(st, ''), []);
+  assert.match(iconPrompt('phu:bulb', 'light.kitchen'), /light\.kitchen to phu:bulb/);
+});
+
+import { CARDS as ALL_CARDS } from '../web/manager/pages/cards-data.js';
+import { cardColour, colourLine, needsTheme, startingPalette, stateChips } from '../web/manager/pages/card-colour.js';
+test('card colours: the apps\' current colour is read from the card review, status and own-colour cards are never given a palette', () => {
+  const pals = { lights: { name: 'Lights' }, shopping: { name: 'Shopping' }, heating: { name: 'Heating' }, energy: { name: 'Electricity' }, gas: { name: 'Gas' } };
+  const by = (id) => ALL_CARDS.find((c) => c.id === id);
+  assert.equal(cardColour(by('cover'), pals).palette, 'blinds'); assert.equal(cardColour(by('light-control'), pals).mode, 'status');
+  assert.equal(cardColour(by('clive-heat'), pals).palette, 'heating');
+  assert.equal(cardColour(by('gauge-zone'), pals).mode, 'status'); assert.equal(cardColour(by('alarm-panel'), pals).states.length, 5);
+  assert.equal(cardColour(by('weather'), pals).base, 'sunny'); assert.equal(cardColour(by('energy-week'), pals).mode, 'multi'); assert.equal(cardColour(by('scene-styles'), pals).mode, 'own');
+  assert.equal(startingPalette(by('light-control'), {}, pals), ''); assert.equal(startingPalette(by('gauge-zone'), {}, pals), '');
+  assert.equal(startingPalette(by('light-control'), { 'light-control': { palette: 'heating' } }, pals), 'heating');
+  assert.equal(colourLine(by('cover'), pals), 'In the apps now: blinds'); assert.match(colourLine(by('gauge-zone'), pals), /^Changes with status/);
+  assert.equal(needsTheme(by('cover'), {}, pals), true); assert.equal(needsTheme(by('light-control'), {}, pals), false); assert.equal(needsTheme(by('gauge-zone'), {}, pals), false);
+  // the thermostat has five colours (off, eco and heat, with the idle tint of each); the air purifier blends good to very poor by air quality
+  assert.deepEqual(stateChips(by('climate'), pals).map((x) => x.label), ['Off', 'Eco', 'Eco idle', 'Heat', 'Heat idle']); assert.equal(cardColour(by('air-purifier'), pals).gradient, true);
+  assert.equal(stateChips(by('gauge-zone'), { ok: { name: 'OK' }, warn: { name: 'Needs attention' }, bad: { name: 'Wrong' } })[1].label, 'Needs attention');
+  assert.equal(cardColour(by('fan'), pals).mode, 'status'); assert.equal(cardColour(by('house-tasks'), pals).base, 'todo_house'); assert.equal(cardColour(by('purifier-schedule'), pals).mode, 'multi');
+  // every card has a known mode, and no card is "own" only because its note was not understood
+  for (const c of ALL_CARDS) assert.ok(['fixed', 'status', 'multi', 'own'].includes(cardColour(c, pals).mode), c.id);
 });

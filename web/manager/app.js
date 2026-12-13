@@ -17,9 +17,13 @@ import { LOGO_PATH, LOGO_VIEWBOX } from './logo.js';
 import { cleanup } from './kit.js';
 import { h } from './pages/dom.js';
 import { renderHome as renderHomePage } from './pages/home.js';
+import { prettyVersion } from './pages/versions.js';
 import { renderClive, CLIVE_SUBS, subOf } from './pages/clive.js';
 import { renderDesignArea, DESIGN_SUBS } from './pages/design-area.js';
-import { dockHtml, dockAlerts, bindDock } from './dock.js';
+import { dockAlerts } from './dock.js';
+import { navHtml, bindNav } from './nav.js';
+import { renderVersionsPage } from './pages/versions-page.js';
+import { renderModules } from './pages/modules.js';
 import { renderReference } from './pages/reference.js';
 import { PALETTE_PARTS, paletteWarnings, slugOk, ACTIONS, BAD, DAYS, OK, TIMES, WARN, activityNote, activityProblem, activityQuery, activityWho, actionLabel, ago, buildRegistry, clock, dayLabel, deviceHealthList, healthSummary, parseActivity } from './pages/logic.js';
 
@@ -58,6 +62,8 @@ const PAGES = [
   { id: 'reference', title: 'Reference', label: 'Reference', icon: 'cd:image-text', group: 'Design', render: (el, c, arg) => renderReference(el, c, arg), ms: true },
   { id: 'clive', title: (arg) => subOf(CLIVE_SUBS, arg)[1], label: 'Clive', icon: 'cd:mic', group: 'Clive', render: (el, c, arg) => renderClive(el, c, arg), ms: true },
   { id: 'manager', title: (arg) => (arg ? decodeURIComponent(arg) : 'Settings'), label: 'Settings', icon: 'cd:sliders', group: 'Manage', render: (el, c, arg) => renderManager(el, c, { glowStyle, go }, arg ? decodeURIComponent(arg) : ''), ms: true },
+  { id: 'versions', title: 'Versions', label: 'Versions', icon: 'cd:update', group: 'Manage', render: (el, c) => renderVersionsPage(el, c), ms: true },
+  { id: 'modules', title: 'Modules and impact', label: 'Modules', icon: 'cd:view-dashboard', group: 'Manage', render: (el, c) => renderModules(el, c), ms: true },
   { id: 'changes', title: 'Edits and history', label: 'Edits', icon: 'cd:checklist', group: 'Manage', render: (el, c) => renderChanges(el, c), ms: true },
 ];
 const titleOf = (page, arg = '') => (typeof page.title === 'function' ? page.title(arg) : page.title);
@@ -81,23 +87,27 @@ function showShell(user) {
         <path class="mark-base" fill-rule="evenodd" d="${LOGO_PATH}"/><path class="mark-glow" fill="url(#bk-p)" fill-rule="evenodd" d="${LOGO_PATH}"/><path class="mark-glow" fill="url(#bk-g)" fill-rule="evenodd" d="${LOGO_PATH}"/><path class="mark-glow" fill="url(#bk-i)" fill-rule="evenodd" d="${LOGO_PATH}"/></svg><span class="brand-text"><b>Clive</b> Manager</span></a>
       ${capsuleHtml(user.name)}
       <button class="theme-btn" type="button" id="theme"></button>
+      <button class="menu-btn" type="button" id="menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></button>
     </div></header>
-    <main><h1 id="title" class="page-title"></h1><div id="page" tabindex="-1"></div></main>
-    <footer class="foot"><span>Clive Manager</span><span>Church Drive</span></footer><div id="dock-host"></div></div>`;
+    <div class="body"><div id="nav-host"></div><div class="content"><main><h1 id="title" class="page-title"></h1><div id="page" tabindex="-1"></div></main>
+    <footer class="foot"><span>Clive Manager ${esc(prettyVersion(siteVersion))}</span><span>Church Drive</span></footer></div></div></div>`;
   const who = document.getElementById('who'), menu = document.getElementById('menu');
   status.mount(new CapsuleView(root.querySelector('.cap'), pressManager));
   mountThemeButton(document.getElementById('theme'));
   document.getElementById('theme').addEventListener('click', () => setTimeout(() => drawDock(), 0));
+  drawDock();
   const toggle = (open) => { menu.hidden = !open; who.setAttribute('aria-expanded', String(open)); };
   who.addEventListener('click', (e) => { e.stopPropagation(); toggle(menu.hidden); });
   document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) toggle(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
   document.getElementById('signout').addEventListener('click', () => { ctx?.ha.close(); ctx = null; status.hide(); signOut(); showSignIn(); });
+  const setHeight = () => { const hd = root.querySelector('header.site'); if (hd) document.documentElement.style.setProperty('--hh', `${hd.offsetHeight}px`); };
+  setHeight(); addEventListener('resize', setHeight);
   fillIcons(root);
   return show();
 }
 
-/** Draws the current page; gives back the page's own promise when it has one (so the status banner can say Updating until it is in). */
+/** Draws the current page; gives back the page's own promise when it has one (so the status banner can say Refreshing until it is in). */
 function show() {
   const page = currentPage();
   loadedAt = Date.now();
@@ -106,7 +116,7 @@ function show() {
   document.title = page.id === 'home' ? 'Clive Manager' : `${pageTitle} · Clive Manager`;
   document.getElementById('page').classList.toggle('ms', !!page.ms);
   document.getElementById('title').hidden = page.id === 'home';
-  drawDock(page);
+  drawDock();
   document.body.classList.toggle('on-home', page.id === 'home');
   const arg = location.hash.slice(1).split('/').slice(1).join('/');
   cleanup(ctx);
@@ -114,13 +124,15 @@ function show() {
   return page.render(document.getElementById('page'), ctx, arg);
 }
 let dockDots = {};
-function drawDock(page = currentPage()) {
-  const host = document.getElementById('dock-host'); if (!host || !ctx) return;
-  const sub = document.getElementById('subdock')?.innerHTML || '';
-  host.innerHTML = dockHtml(ctx, PAGES, page.id, dockDots); const el = document.getElementById('subdock'); if (el) el.innerHTML = sub;
-  fillIcons(host); bindDock(host, () => drawDock());
+/** The side menu (nav.js): the five places, the current one opened out. A dot on Review while edits wait. */
+function drawDock() {
+  const host = document.getElementById('nav-host'); if (!host || !ctx) return;
+  host.innerHTML = navHtml(location.hash, { review: !!dockDots.changes });
+  fillIcons(host); bindNav(root, (hash) => { location.hash = hash; });
 }
 const refreshDots = () => dockAlerts(ctx).then((d) => { dockDots = d; drawDock(); });
+let siteVersion = '';
+fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => { siteVersion = v.version || ''; const f = document.querySelector('.foot span'); if (f) f.textContent = `Clive Manager ${prettyVersion(siteVersion)}`; }).catch(() => {});
 window.addEventListener('hashchange', () => { if (!ctx) return; const sub = document.getElementById('subdock'); if (sub) sub.innerHTML = ''; show(); window.scrollTo(0, 0); refreshDots(); });
 
 // ---- Start ----
@@ -145,7 +157,7 @@ function showRetry(message) {
   document.getElementById('out').addEventListener('click', () => { signOut(); showSignIn(); });
 }
 
-// ---- The status capsule (status.js, capsule.js): Connecting, Updating, No connection, Home Assistant restarting, and press the Manager icon to refresh ----
+// ---- The status capsule (status.js, capsule.js): Connecting, Refreshing, No connection, Home Assistant restarting, and press the Manager icon to refresh ----
 
 let wakeUp = null;
 /** Waits [ms], or less when the person presses the Manager icon while it is offline. */
@@ -169,7 +181,7 @@ async function reloadPage() {
 
 let loadedAt = Date.now(), hiddenAt = 0, lastTouched = Date.now(), busy = false;
 
-/** Reload the current page (with the Updating capsule), or hurry the reconnect when the line is down. */
+/** Reload the current page (with the Refreshing capsule), or hurry the reconnect when the line is down. */
 async function refreshNow() {
   if (!ctx) return;
   if (!online) { retryNow(); return; }
@@ -181,7 +193,7 @@ async function refreshNow() {
   busy = false;
 }
 
-/** Reads a page that only shows things again, with the Updating pill, keeping the scroll place; never under someone typing or with a dialog open. */
+/** Reads a page that only shows things again, with the Refreshing pill, keeping the scroll place; never under someone typing or with a dialog open. */
 async function autoRefresh() {
   if (!ctx || !online || busy || document.hidden || !currentPage().live || editing()) return;
   const y = scrollY;
@@ -213,6 +225,15 @@ async function settle(facts) {
   await reloadPage();
 }
 
+/** Watches the integration's update sensor so the capsule can say "Home Assistant updating" the moment an update is planned (as the apps do). */
+const UPDATE_SENSOR = 'sensor.church_drive_update';
+function watchUpdate(ha) {
+  ha.subscribe('subscribe_entities', { entity_ids: [UPDATE_SENSOR] }, (ev) => {
+    const state = ev?.a?.[UPDATE_SENSOR]?.s ?? ev?.c?.[UPDATE_SENSOR]?.['+']?.s;
+    if (state !== undefined) status.updatePlanned(state === 'planned');
+  }).catch(() => { /* the capsule just never says it */ });
+}
+
 /** The line dropped (the screen slept, the network changed, Home Assistant restarted): keep the page, say so, and reconnect quietly, trying again until it works. */
 function keepConnected() {
   ctx.ha.onClose = async (code) => {
@@ -224,7 +245,7 @@ function keepConnected() {
       if (!signedIn()) { status.hide(); return; }
       status.connecting(attempt);
       try {
-        const next = await connect(); ctx = { ...ctx, ha: next.ha }; keepConnected();
+        const next = await connect(); ctx = { ...ctx, ha: next.ha }; keepConnected(); watchUpdate(next.ha);
         await settle(next.facts); return;
       } catch (e) { if (e.fatal) { ctx = null; status.hide(); return showSignIn(e.message); } }
     }
@@ -252,6 +273,7 @@ async function start() {
   ctx = { ha, user, house: houseAddress() };
   try { await loadStyle(ctx); setTones(ctx.style.colours); } catch { /* the pages fall back to the neutral palette */ }
   keepConnected();
+  watchUpdate(ha);
   online = true;
   status.connected(link.facts);
   status.loading();

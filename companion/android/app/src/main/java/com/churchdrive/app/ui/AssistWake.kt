@@ -155,7 +155,7 @@ class AssistantController {
 val LocalAssistant = androidx.compose.runtime.compositionLocalOf<AssistantController?> { null }
 
 /**
- * While the app is open (and the setting is on), listens for the house's wake word ("Hey Jarvis") by streaming the microphone to
+ * While the app is open (and the setting is on), listens for the house's wake word ("Hey Clive") by streaming the microphone to
  * Home Assistant, which does the listening, exactly as a Voice Assistant satellite does. When the wake word is heard, the assistant
  * opens over the app (see [AssistantOverlay]) and the rest of the sentence is its command.
  * It listens only while the app is on screen, and stops the moment the app is left.

@@ -1,6 +1,7 @@
 // The editors for cards, icons and layouts. Each sends a proposal (nothing changes until Clive has checked it): a card's palette, a dashboard
 // panel's icon, or the order of a dashboard view's panels. Each proposal carries what it replaces, so it can be put back from the Edits page.
 import { CARDS, CARD_GROUPS } from './cards-data.js';
+import { cardColour, colourLine, needsTheme, stateChips, startingPalette } from './card-colour.js';
 import { chips, h } from './manager.js';
 import { icon, iconNames, loadIcons } from '../icons.js';
 import { circ, ic, palette, pill, readableOn, toneVars } from '../ui.js';
@@ -27,24 +28,39 @@ export async function renderCards(el, ctx) {
   const pals = palettes.palettes || {}, keys = Object.entries(pals).sort((a, b) => a[1].name.localeCompare(b[1].name));
   const picks = design.cards || {}; const edits = {}; let filter = ''; const openGroups = new Set([CARD_GROUPS[0]]);
   const msg = h('p', { class: 'note', role: 'status' }), send = h('button', { class: 'btn', type: 'button' }, 'Send changes'), hls = h('div', { class: 'hls' });
-  const paletteOf = (c) => edits[c.id]?.palette ?? picks[c.id]?.palette ?? '';
+  // What a card shows is what the apps use now (card-colour.js), not only what has been picked on the site; nothing is sent for a card until a different palette is chosen.
+  const byId = Object.fromEntries(CARDS.map((c) => [c.id, c]));
+  const startOf = (c) => startingPalette(c, picks, pals);
+  const paletteOf = (c) => edits[c.id]?.palette ?? startOf(c);
+  const modeCount = (m) => CARDS.filter((c) => cardColour(c, pals).mode === m).length;
   const count = () => {
-    const n = Object.keys(edits).length, unset = CARDS.filter((c) => !pals[paletteOf(c)]).length;
+    const n = Object.keys(edits).length, unset = CARDS.filter((c) => !edits[c.id]?.palette && needsTheme(c, picks, pals)).length;
     send.disabled = !n; send.textContent = n ? `Send ${n} change${n === 1 ? '' : 's'}` : 'Send changes';
-    hls.innerHTML = pillsFor(ctx, [['palette', `<b>${CARDS.length}</b> cards in ${CARD_GROUPS.length} groups`, 'tasks'], ['exclamation', unset ? `<b>${unset}</b> without a colour theme` : 'Every card has a theme', unset ? 'warn' : 'ok'], ['pencil', n ? `<b>${n}</b> change${n === 1 ? '' : 's'} to send` : 'Nothing to send', n ? 'warn' : 'ok']]);
+    const kinds = `<b>${modeCount('fixed')}</b> fixed colours, <b>${modeCount('status')}</b> change with status, <b>${modeCount('own')}</b> keep their own colours${modeCount('multi') ? `, <b>${modeCount('multi')}</b> use two` : ''}`;
+    hls.innerHTML = pillsFor(ctx, [['palette', `<b>${CARDS.length}</b> cards in ${CARD_GROUPS.length} groups`, 'tasks'], unset ? ['exclamation', `<b>${unset}</b> without a colour theme`, 'warn'] : ['check', kinds, 'ok'], ['pencil', n ? `<b>${n}</b> change${n === 1 ? '' : 's'} to send` : 'Nothing to send', n ? 'warn' : 'ok']]);
   };
+  const dot = (key, soft) => { const col = pals[key]?.colours?.[0]; return h('i', { style: `background:${HEX.test(col || '') ? col : '#9AA4B2'};${soft ? 'opacity:.5' : ''}` }); };
   const build = (c) => {
-    const have = picks[c.id] || {}, now = edits[c.id] || {}, palette = paletteOf(c), comment = now.comment ?? have.comment ?? '', pal = pals[palette];
+    const have = picks[c.id] || {}, now = edits[c.id] || {}, info = cardColour(c, pals), chosen = now.palette || '', comment = now.comment ?? have.comment ?? '';
+    const shown = chosen || (info.mode === 'fixed' ? startOf(c) : info.mode === 'status' ? info.base || '' : info.mode === 'multi' ? info.palettes[0] : '');
+    const pal = pals[shown];
     const ac = pal && HEX.test(pal.colours[0]) ? readableOn(pal.colours[0], pal.colours[3], pal.colours[1]) : '#9AA4B2';
+    const keep = { status: 'Keep as it is (changes with status)', own: 'Keep as it is (own colours)', multi: `Keep as it is (${info.palettes?.map((k) => pals[k]?.name || k).join(' and ')})` }[info.mode];
     const sel = h('select', { class: 'sel2', 'aria-label': `Palette for ${c.name}`, onchange: (e) => { setEdit(c.id, 'palette', e.target.value); art.replaceWith(build(c)); count(); } },
-      h('option', { value: '' }, `Not set${c.suggested ? ` (suggested: ${c.suggested})` : ''}`), keys.map(([k, p]) => h('option', { value: k, selected: k === palette }, `${p.name}${k === c.suggested ? ' · suggested' : ''}`)));
+      h('option', { value: '' }, keep || `Not set${c.suggested ? ` (suggested: ${c.suggested})` : ''}`), keys.map(([k, p]) => h('option', { value: k, selected: k === (chosen || (info.mode === 'fixed' ? startOf(c) : '')) }, `${p.name}${k === c.suggested ? ' · suggested' : ''}`)));
     const inp = h('input', { class: 'field', value: comment, placeholder: 'A note for Clive (optional)', 'aria-label': `Note on ${c.name}`, hidden: !comment, oninput: (e) => { setEdit(c.id, 'comment', e.target.value); count(); } });
     const addNote = comment ? null : h('button', { class: 'btn s q on-tone', type: 'button', onclick: (e) => { inp.hidden = false; e.currentTarget.remove(); inp.focus(); } }, 'Add a note');
-    const art = h('article', { class: 'tcard glow lk', style: toneVars(ctx, pal ? palette : 'neutral') },
-      h('div', { class: 'wc-h' }, h('h2', {}, c.name), pal ? h('span', { class: 'wc-p', style: `color:${ac};background:${ac}2e` }, 'Status') : h('span', { class: 'wc-p' }, 'No theme')),
+    const badgeText = chosen ? 'Changed' : { fixed: 'Fixed colour', status: 'Changes with status', multi: 'Two colours', own: 'Own colours' }[info.mode];
+    const toned = pal && (chosen || info.mode !== 'own');
+    const chips = !chosen && (info.mode === 'status' || info.mode === 'multi') ? (info.mode === 'multi' ? info.palettes.map((k) => ({ key: k, label: pals[k]?.name || k })) : stateChips(c, pals)) : [];
+    const art = h('article', { class: `tcard glow lk${chosen ? ' chg' : ''}`, style: toneVars(ctx, pal ? shown : 'neutral') },
+      h('div', { class: 'wc-h' }, h('h2', {}, c.name), toned ? h('span', { class: 'wc-p', style: `color:${ac};background:${ac}2e` }, badgeText) : h('span', { class: 'wc-p' }, info.mode === 'own' && !chosen ? badgeText : 'No theme')),
       h('p', { class: 'sub' }, `${c.pages}${c.status === 'available' ? ' · Available' : ''}`),
+      h('p', { class: 'now' }, chosen ? `Will use: ${pals[chosen]?.name || chosen}` : colourLine(c, pals)),
+      info.gradient && chips.length ? h('div', { class: 'grad', style: `background:linear-gradient(90deg,${chips.filter((x) => x.key !== 'neutral').map((x) => pals[x.key]?.colours?.[0]).filter((x) => HEX.test(x || '')).join(',')})` }) : null,
+      chips.length ? h('div', { class: 'strip' }, chips.map((x) => h('span', { class: 'sw' }, dot(x.key, x.soft), x.label))) : null,
       h('div', { class: 'use' }, h('span', { class: 'use-btn', style: `background:${ac};color:${pal ? pal.colours[1] : '#14181F'}` }, 'Selected'), h('span', { class: 'use-btn off' }, 'Not selected'), h('span', { class: 'use-bar' }, h('i', { style: `background:${ac}` }))),
-      sel, addNote, inp);
+      sel, info.mode === 'status' ? h('p', { class: 'warnl' }, 'Choosing a palette here replaces the status colours for this card.') : null, addNote, inp);
     return art;
   };
   const list = h('div', { class: 'stack' });
@@ -57,7 +73,7 @@ export async function renderCards(el, ctx) {
     }).filter(Boolean));
   };
   function setEdit(id, field, value) {
-    const e = (edits[id] ||= {}), base = (picks[id] || {})[field] || '';
+    const e = (edits[id] ||= {}), base = field === 'palette' ? startOf(byId[id]) : (picks[id] || {})[field] || '';
     if (value === base || (field === 'palette' && value === '')) delete e[field]; else e[field] = value;   // clearing a pick is not sent: a pick is changed to another, not removed
     if (!Object.keys(e).length) delete edits[id];
   }

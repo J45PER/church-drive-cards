@@ -45,7 +45,7 @@ _DISMISSALS = {
     "that's it", "thats it", "that's all", "thats all", "that's it thanks", "that's it thank you", "that's all thanks", "that's all thank you",
     "nothing else", "nothing more", "never mind", "nevermind", "i'm done", "im done", "goodbye", "bye",
 }
-_NAMES = ("clive", "jarvis")
+_NAMES = ("clive",)
 SIGN_OFFS = ("No problem.", "Right you are.", "Of course.", "Very good.")
 
 
