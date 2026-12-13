@@ -65,11 +65,11 @@ export function renderHome(el, ctx) {
   const hour = new Date().getHours(), first = (ctx.user?.name || '').split(' ')[0] || 'there';
   const hello = `${hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}, ${esc(first)}`;
   const col = (s) => `<div id="h-${s}"></div>`;
-  el.innerHTML = `<div class="stack"><p class="hm-hello">${hello}</p><section><h2 class="hsec">Versions</h2><div class="hcols" id="hv">${versionBoxes(null, null)}</div></section>
-    <section><h2 class="hsec">Summary</h2><div class="hcols">${['entities', 'system', 'chats'].map(col).join('')}</div></section>
-    <section><h2 class="hsec">Right now</h2><div class="hcols">${['security', 'people', 'edits'].map(col).join('')}</div></section>
+  el.innerHTML = `<div class="stack"><p class="hm-hello">${hello}</p><section><h2 class="hsec"><span class="hico">${ic('cd:update', 24)}</span>Versions</h2><div class="hcols" id="hv">${versionBoxes(null, null)}</div></section>
+    <section><h2 class="hsec"><span class="hico">${ic('cd:view-dashboard', 24)}</span>Summary</h2><div class="hcols">${['entities', 'system', 'chats'].map(col).join('')}</div></section>
+    <section><h2 class="hsec"><span class="hico">${ic('cd:eye', 24)}</span>Right now</h2><div class="hcols">${['security', 'people', 'edits'].map(col).join('')}</div></section>
     <section><h2 class="hsec hclive"><span class="hlogo">${logo('clive', 22)}</span>Clive</h2><div class="hcols wide">${['devices', 'sats'].map(col).join('')}</div></section>
-    <section><h2 class="hsec">Go to</h2><div class="hcols">${launcher()}</div></section></div>`;
+    <section><h2 class="hsec"><span class="hico">${ic('cd:open-in-new', 24)}</span>Go to</h2><div class="hcols">${launcher()}</div></section></div>`;
   fillIcons(el);
   const put = (slot, card) => { const box = el.querySelector(`#h-${slot}`); if (box && el.isConnected) { box.innerHTML = cardHtml(card, ['entities', 'system', 'chats', 'security', 'people', 'edits'].includes(slot)); fillIcons(box); } };
   const guard = (p) => p.catch(() => null);

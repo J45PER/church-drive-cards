@@ -606,3 +606,7 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 .ms .hcard .hr, .ms .hcard .vrow { min-height: 46px; box-sizing: border-box; }
 .ms .hcard.flat .hr, .ms .hcard.flat .vrow { padding-top: 0; padding-bottom: 0; }
 .ms .hcard { gap: 6px; } .ms .hcard.pills { gap: 8px; }
+
+/* Every section title leads with an icon, in white like the marks */
+.ms .hsec { display: flex; align-items: center; gap: 10px; }
+.ms .hsec .hico { display: inline-flex; width: 30px; height: 30px; align-items: center; justify-content: center; color: var(--ink); }
