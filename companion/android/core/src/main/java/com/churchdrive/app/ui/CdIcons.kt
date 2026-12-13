@@ -151,7 +151,19 @@ object CdIcons {
     )
 
     /** Every icon: the house's own ones above, and the common set from the signed-off icon audit (CdCommon, generated). */
-    val icons: Map<String, List<Shape>> = base + CdCommon.icons
+    private val compiled: Map<String, List<Shape>> = base + CdCommon.icons
+
+    @Volatile private var mergedFor: Map<String, List<Shape>>? = null
+    @Volatile private var merged: Map<String, List<Shape>> = compiled
+
+    /** The drawings Home Assistant serves (LiveIcons) over the compiled-in ones, which stay for any name it does not have. */
+    val icons: Map<String, List<Shape>>
+        get() {
+            val served = LiveIcons.served
+            if (served.isEmpty()) return compiled
+            if (mergedFor !== served) { merged = compiled + served; mergedFor = served }
+            return merged
+        }
 
     /** Names the dashboards already use for Gregg's parts, and Home Assistant's houses, drawn with the house's own icons instead. */
     fun alias(icon: String?): String? = CdCommon.alias(icon) ?: when (icon) {
@@ -177,6 +189,7 @@ object CdIcons {
  */
 @androidx.compose.runtime.Composable
 fun CdIcon(iconName: String?, tint: androidx.compose.ui.graphics.Color, size: androidx.compose.ui.unit.Dp, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier): Boolean {
+    LiveIcons.version.intValue // read so the icon is drawn again when Home Assistant's drawings arrive
     val cd = CdIcons.alias(iconName)?.takeIf { it.startsWith("cd:") }?.removePrefix("cd:")?.let { CdIcons.icons[it] } ?: return false
     val paths = androidx.compose.runtime.remember(cd) {
         cd.map { runCatching { androidx.compose.ui.graphics.vector.PathParser().parsePathString(it.d).toPath().apply { fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd } }.getOrNull() }
