@@ -75,7 +75,7 @@ fun HeatingGuardDialog(
     val words = guardWords(name, idle, action)
     val night = guardNightLine(zone.overnightMode, zone.overnightStart, zone.overnightEnd, nowHm())
     AppDialog(onDismiss = onLeave, maxWidth = 420.dp, inset = 20.dp) { grey ->
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (!asking) {
                 Text("$title · ${climateStatusWord(climate)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(words.title, style = MaterialTheme.typography.headlineSmall)
