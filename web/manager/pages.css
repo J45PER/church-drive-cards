@@ -526,3 +526,7 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 .ms .quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--gap); }
 .ms .quicklink { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--card); border-radius: var(--radius); text-decoration: none; color: var(--ink); }
 .ms .quicklink .ico { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); flex: none; }
+.ms .modgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--gap); align-items: start; }
+.ms .card.mod { background: var(--card); border-radius: var(--radius); padding: var(--card-pad, 16px); display: grid; gap: 4px; }
+.ms .pill.info { background: color-mix(in srgb, var(--primary) 20%, transparent); color: var(--ink); } .ms .pill.ok { background: #4FD08A; color: #05230f; }
+.ms .mrow b { font-weight: 500; }
