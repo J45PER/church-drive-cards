@@ -13,7 +13,7 @@ initTheme();   // a light or dark chosen with the button, before anything is dra
 import { renderChanges } from './pages/changes.js';
 import { openPaletteEditor } from './pages/palette-editor.js';
 import { renderManager, renderManagerSection } from './pages/manager.js';
-import { MANAGER_LOGO_PATH as LOGO_PATH, MANAGER_LOGO_VIEWBOX as LOGO_VIEWBOX } from './logo.js';   // this website's own mark (the shield with sliders), in the Admin app's family
+import { LOGO_PATH, LOGO_VIEWBOX } from './logo.js';   // the website wears the Clive Admin app's logo
 import { cleanup } from './kit.js';
 import { h } from './pages/dom.js';
 import { renderHome as renderHomePage } from './pages/home.js';
