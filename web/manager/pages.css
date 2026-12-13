@@ -385,7 +385,7 @@ background:radial-gradient(circle 62cqw at calc(50% + cos(var(--pa))*28%) calc(5
 /* shell: header, scroll bar, room for the dock */
 html { overflow-y: scroll; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 28%, transparent) transparent; }
 .site { background: color-mix(in srgb, var(--bar) calc(var(--opq) * 100%), transparent); -webkit-backdrop-filter: blur(var(--blur)) saturate(1.4); backdrop-filter: blur(var(--blur)) saturate(1.4); border-bottom: 0; }
-.site-in { max-width: 1180px; }
+.site-in { max-width: none; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }   /* the title bar uses the whole width of the window */
 .brand-text { font-weight: 400; } .brand-text b { font-weight: 700; }
 main { padding-bottom: 40px; }
 .page-title { font-size: var(--t-page); }
@@ -541,3 +541,7 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 .ms .phu-assign:not(:empty){background:var(--card);border-radius:var(--radius);padding:16px;display:grid;gap:10px}.ms .phu-big{display:grid;place-items:center}
 .ms .lk .now{margin:0;font-weight:500}.ms .lk .strip{display:flex;flex-wrap:wrap;gap:6px}.ms .lk .sw{display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,.28);border-radius:999px;padding:3px 10px 3px 4px;font-size:.78rem}.ms .lk .sw i{width:16px;height:16px;border-radius:50%;display:block}
 .ms .lk .grad{height:10px;border-radius:999px}.ms .lk .warnl{margin:0;font-size:.78rem;opacity:.75}.ms .lk.chg{outline:2px solid var(--ac)}
+
+/* The page uses the room beside the menu: left-aligned under the title bar, wide on a big screen. */
+.content > main { max-width: 1600px; margin: 0; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+@media (max-width: 900px) { .content > main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } }
