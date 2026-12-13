@@ -5,6 +5,7 @@ export const PLACES = [
   { id: 'home', label: 'Home', icon: 'cd:home', blurb: 'What needs you today', pages: [] },
   { id: 'look', label: 'Look', icon: 'cd:palette', blurb: 'How the apps look', pages: [
     { label: 'Colours', hash: 'design/look', words: 'palette cards tones' }, { label: 'Icons', hash: 'design/icons', words: 'icon library' },
+    { label: 'Brand icons', hash: 'design/brand', words: 'phu custom assign entity' },
     { label: 'Layouts', hash: 'design/layout', words: 'order tiles dashboard' }, { label: 'Reference', hash: 'reference', words: 'style guide' }] },
   { id: 'clive', label: 'Clive', icon: 'cd:mic', blurb: 'Your assistant', pages: [
     { label: 'Chats', hash: 'clive/chats', words: 'conversations bad good' }, { label: 'Activity log', hash: 'clive/activity', words: 'history' },
