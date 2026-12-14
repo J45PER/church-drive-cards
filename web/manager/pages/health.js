@@ -21,8 +21,10 @@ export function healthIcon(d) {
 // The colour ramp and the device icon rules are the apps' own (design/clive/rules.json, read from the house); these are the same values for a house that cannot be read.
 let RAMP = { fine_from_percent: 80, worst_at_percent: 15, saturation: 0.7, lightness: 0.62 };
 let RULES = null;
+// The score numbers are the apps' own too (rules.json, device_health.score).
+let SCORE = { weights: { battery: 4, filter: 3, signal: 2, heard: 1 }, cap_above_lowest: 20, stale_cap: 50, heard_hours: { full: 6, half: 72, zero: 336 }, no_readings: { fine: 100, warn: 60, bad: 20 } };
 /** Takes the house's rules (`church_drive/design`, inline.rules): the colour ramp and which icon each kind of device gets. */
-export function setDeviceRules(rules) { if (rules?.device_health?.ramp) RAMP = { ...RAMP, ...rules.device_health.ramp }; RULES = rules?.device_icons || null; }
+export function setDeviceRules(rules) { if (rules?.device_health?.ramp) RAMP = { ...RAMP, ...rules.device_health.ramp }; if (rules?.device_health?.score) SCORE = { ...SCORE, ...rules.device_health.score }; RULES = rules?.device_icons || null; }
 
 /** The status colour for a percentage, as the apps work it out: green from the "fine" mark (80%) down, shading through yellow and orange to red at the "worst" mark (15%). The lightness is the page's `--dl`, so it reads on dark and light. */
 export const healthColour = (pct) => {
@@ -51,13 +53,11 @@ export function deviceIcon(d) {
 /** The icon for the card: the device's own, or the one for what is wrong when it has none. */
 export const iconFor = (d) => (d.offline ? healthIcon(d) : deviceIcon(d) || healthIcon(d));
 
-/** How recently a device was heard, as a percentage: full for six hours, easing down to half at three days and nothing at two weeks. */
+/** How recently a device was heard, as a percentage: full for the first hours, easing down to half and then to nothing (the hours are in the rules). */
 export const freshnessPct = (heard, now = Date.now()) => {
-  if (heard == null) return null; const h = (now - heard) / 3600000;
-  return h <= 6 ? 100 : h <= 72 ? Math.round(100 - ((h - 6) / 66) * 50) : h <= 336 ? Math.round(50 - ((h - 72) / 264) * 50) : 0;
+  if (heard == null) return null; const h = (now - heard) / 3600000, { full, half, zero } = SCORE.heard_hours;
+  return h <= full ? 100 : h <= half ? Math.round(100 - ((h - full) / (half - full)) * 50) : h <= zero ? Math.round(50 - ((h - half) / (zero - half)) * 50) : 0;
 };
-// How much each reading counts towards the overall score. The battery and the filter are what a person has to do something about, so they count most.
-export const WEIGHTS = { battery: 4, filter: 3, signal: 2, heard: 1 };
 /** The readings a device has, as [{ key, label, pct, weight }] (battery, filter, signal, how recently it was heard). */
 export function readingsOf(d, now = Date.now()) {
   const out = [];
@@ -65,21 +65,20 @@ export function readingsOf(d, now = Date.now()) {
   if (d.filter != null) out.push({ key: 'filter', label: 'Filter', pct: d.filter });
   if (d.signal != null) out.push({ key: 'signal', label: 'Signal', pct: d.signal });
   const f = freshnessPct(d.heard, now); if (f != null && !d.offline) out.push({ key: 'heard', label: 'Heard', pct: f });
-  return out.map((r) => ({ ...r, weight: WEIGHTS[r.key] }));
+  return out.map((r) => ({ ...r, weight: SCORE.weights[r.key] }));
 }
 /**
- * The overall health score, 0 to 100: a weighted average of the readings (battery 4, filter 3, signal 2, heard 1), held down by the weakest of them so one dead part cannot hide behind
- * good ones (never more than 20 points above the lowest reading, and never above 50 when the house says the device stopped responding). A device that is not responding scores 0.
- * A device with no readings gets 100 when it is fine and 40 when it needs you.
+ * The overall health score, 0 to 100: a weighted average of the readings, held down by the weakest of them so one dead part cannot hide behind good ones, and held to the stale cap
+ * when the house says the device stopped responding. A device that is not responding scores 0. A device with no readings scores by its level. The numbers are in the rules.
  */
 export function healthScore(d, now = Date.now()) {
   if (d.offline) return 0;
-  const r = readingsOf(d, now);
-  if (!r.length) return d.level === BAD ? 20 : d.level === WARN ? 60 : 100;
-  const sum = r.reduce((n, x) => n + x.weight, 0);
-  let score = r.reduce((n, x) => n + x.pct * x.weight, 0) / sum;
-  score = Math.min(score, Math.min(...r.map((x) => x.pct)) + 20);
-  if (d.staleReason) score = Math.min(score, 50);
+  const r = readingsOf(d, now), n = SCORE.no_readings;
+  if (!r.length) return d.level === BAD ? n.bad : d.level === WARN ? n.warn : n.fine;
+  const sum = r.reduce((t, x) => t + x.weight, 0);
+  let score = r.reduce((t, x) => t + x.pct * x.weight, 0) / sum;
+  score = Math.min(score, Math.min(...r.map((x) => x.pct)) + SCORE.cap_above_lowest);
+  if (d.staleReason) score = Math.min(score, SCORE.stale_cap);
   return Math.round(Math.max(0, Math.min(100, score)));
 }
 /** The meter along the bottom of a tile: the battery or filter percentage, the lower of the two. */

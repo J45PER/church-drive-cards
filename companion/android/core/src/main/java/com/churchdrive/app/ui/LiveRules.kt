@@ -67,6 +67,19 @@ object LiveRules {
     @Volatile var warnSeverity = 0.45f; private set
     @Volatile var saturation = 0.70f; private set
     @Volatile var lightness = 0.62f; private set
+    // The overall health score (rules.json, device_health.score).
+    @Volatile var scoreWeights: Map<String, Int> = mapOf("battery" to 4, "filter" to 3, "signal" to 2, "heard" to 1); private set
+    @Volatile var scoreCapAboveLowest = 20; private set
+    @Volatile var scoreStaleCap = 50; private set
+    @Volatile var heardFullHours = 6; private set
+    @Volatile var heardHalfHours = 72; private set
+    @Volatile var heardZeroHours = 336; private set
+    @Volatile var noReadingsFine = 100; private set
+    @Volatile var noReadingsWarn = 60; private set
+    @Volatile var noReadingsBad = 20; private set
+    @Volatile var dbmNothing = -95; private set
+    @Volatile var dbmFull = -50; private set
+    @Volatile var linkQualityMax = 255; private set
 
     @Volatile private var loaded = false
 
@@ -109,6 +122,14 @@ object LiveRules {
                 warnSeverity = r.optDouble("warn_severity", warnSeverity.toDouble()).toFloat()
                 saturation = r.optDouble("saturation", saturation.toDouble()).toFloat()
                 lightness = r.optDouble("lightness", lightness.toDouble()).toFloat()
+            }
+            h.optJSONObject("score")?.let { sc ->
+                sc.optJSONObject("weights")?.let { w -> scoreWeights = scoreWeights.keys.associateWith { k -> w.optInt(k, scoreWeights.getValue(k)) } }
+                scoreCapAboveLowest = sc.optInt("cap_above_lowest", scoreCapAboveLowest)
+                scoreStaleCap = sc.optInt("stale_cap", scoreStaleCap)
+                sc.optJSONObject("heard_hours")?.let { heardFullHours = it.optInt("full", heardFullHours); heardHalfHours = it.optInt("half", heardHalfHours); heardZeroHours = it.optInt("zero", heardZeroHours) }
+                sc.optJSONObject("no_readings")?.let { noReadingsFine = it.optInt("fine", noReadingsFine); noReadingsWarn = it.optInt("warn", noReadingsWarn); noReadingsBad = it.optInt("bad", noReadingsBad) }
+                sc.optJSONObject("signal")?.let { dbmNothing = it.optInt("dbm_nothing", dbmNothing); dbmFull = it.optInt("dbm_full", dbmFull); linkQualityMax = it.optInt("linkquality_max", linkQualityMax) }
             }
         }
     }

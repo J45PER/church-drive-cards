@@ -37,6 +37,8 @@ data class DeviceHealthItem(
     val heard: String?,
     /** Somebody said it is off ("It's off" on its not-responding house job): not a fault, so it does not need attention until it is back. */
     val off: Boolean = false,
+    /** Its weakest signal reading in percent (link quality, signal strength), or null. */
+    val signal: Int? = null,
 ) {
     val batteryLevel: HealthLevel?
         get() = when {
@@ -76,6 +78,7 @@ fun healthOfDevice(deviceId: String, entities: Map<String, EntityState>, registr
     var battery: Int? = null
     var low = false
     var filter: Int? = null
+    var signal: Int? = null
     var heard: Long? = null
     var heardIso: String? = null
     val present = ids.mapNotNull { entities[it] }
@@ -85,6 +88,7 @@ fun healthOfDevice(deviceId: String, entities: Map<String, EntityState>, registr
         if (id.startsWith("sensor.") && deviceClass == "battery") percentOf(e)?.let { battery = minOf(battery ?: it, it) }
         if (id.startsWith("binary_sensor.") && (deviceClass == "battery" || id.endsWith("_battery_plus_low")) && e.state == "on") low = true
         if (id.startsWith("sensor.") && "filter" in id && e.str("unit_of_measurement") == "%") percentOf(e)?.let { filter = minOf(filter ?: it, it) }
+        if (id.startsWith("sensor.") && e.state != "unavailable" && e.state != "unknown") signalPercent(e)?.let { signal = minOf(signal ?: it, it) }
         val at = e.lastChanged?.let { parseMillis(it) }
         if (at != null && (heard == null || at > heard)) { heard = at; heardIso = e.lastChanged }
     }
@@ -102,6 +106,7 @@ fun healthOfDevice(deviceId: String, entities: Map<String, EntityState>, registr
         staleReason = if (confirmedOff) null else stale[deviceId],
         heard = heardIso,
         off = confirmedOff && (notAnswering || stale[deviceId] != null),
+        signal = signal,
     )
 }
 
