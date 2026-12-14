@@ -4,7 +4,7 @@
 import { entityGroups, entitySummary } from './rules-logic.js';
 import { compareVersions } from './versions.js';
 import { BAD, OK } from './logic.js';
-import { colourOf, healthIcon, meterOf } from './health.js';
+import { colourOf, healthIcon, healthScore } from './health.js';
 
 const row = (icon, label, value, level = 'neutral', color = null) => ({ icon, label, value, level, ...(color ? { color } : {}) });
 const names = (list) => (list.length > 2 ? `${list.slice(0, 2).join(', ')} and ${list.length - 2} more` : list.join(' and '));
@@ -121,8 +121,8 @@ export function deviceHealthCard(items) {
   const attn = items.filter((d) => d.level !== OK), crit = items.filter((d) => d.level === BAD);
   const worst = crit.length ? 'bad' : attn.length ? 'warn' : 'ok';
   // Those that need you come first, then the lowest percentages.
-  const order = [...items].sort((a, b) => b.level - a.level || Number(!!b.offline) - Number(!!a.offline) || (meterOf(a) ?? 101) - (meterOf(b) ?? 101) || a.name.localeCompare(b.name));
-  const rows = order.slice(0, 5).map((d) => row(healthIcon(d).replace(/^cd:/, ''), d.name, d.offline ? 'Not responding' : meterOf(d) != null ? `${meterOf(d)}%` : d.staleReason || 'Fine', LEVEL_OF[d.level], colourOf(d)));
+  const order = [...items].sort((a, b) => b.level - a.level || healthScore(a) - healthScore(b) || a.name.localeCompare(b.name));
+  const rows = order.slice(0, 5).map((d) => row(healthIcon(d).replace(/^cd:/, ''), d.name, d.offline ? 'Not responding' : `${healthScore(d)}%`, LEVEL_OF[d.level], colourOf(d)));
   return { title: 'Device Health', ring: { level: worst, icon: 'device-health', fraction: (items.length - attn.length) / items.length },
     line1: attn.length ? `${attn.length} of ${items.length} need attention` : `All ${items.length} fine`, line2: attn.length ? names(attn.map((d) => d.name)) : 'Nothing needs you', rows, link };
 }

@@ -2,8 +2,8 @@
 // Only the icon, the percentage and the bar wear the status colour, which runs smoothly from green through amber to red with the percentage, as in the Clive Admin app.
 // Under the bar go the details: when it was last heard, its model, when the battery last went up (changed or charged, from the house's history), the filter's own readings.
 import { BAD, OK, WARN, ago, deviceHealthList } from './logic.js';
-import { colourOf, healthColour, healthIcon, houseRegistry, meterOf } from './health.js';
-export { colourOf, healthColour };
+import { colourOf, healthColour, healthIcon, healthScore, houseRegistry, readingsOf } from './health.js';
+export { colourOf, healthColour, healthScore };
 import { cardHtml } from './home.js';
 import { fillIcons } from '../icons.js';
 import { cleanup } from '../kit.js';
@@ -26,14 +26,19 @@ export function seriesOf(rows) {
 }
 const dayWord = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: ms < Date.now() - 300 * 86400000 ? 'numeric' : undefined });
 
+/** The icon with a wheel round it that fills with the overall score. */
+const wheel = (d, col, score) => `<span class="dhw" style="color:${col}"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" class="dwt"/>${score > 0 ? `<circle cx="26" cy="26" r="23" class="dwf" stroke-dasharray="${(144.5 * score / 100).toFixed(1)} 144.5" transform="rotate(-90 26 26)"/>` : ''}</svg><span class="dhi">${ic(healthIcon(d).replace(/^cd:/, ''), 24)}</span></span>`;
+
 export function deviceCard(d) {
-  const col = colourOf(d), mv = meterOf(d), prob = problemOf(d), what = d.filter != null && (d.battery == null || d.filter <= d.battery) ? 'Filter' : 'Battery';
+  const score = healthScore(d), col = healthColour(score), prob = problemOf(d), reads = readingsOf(d);
   const sub = [d.area, [d.manufacturer, d.model].filter(Boolean).join(' ') || null, d.offline || d.staleReason ? prob : ''].filter(Boolean).join(' · ');
-  const detail = [d.heard ? `Heard ${ago(d.heard)}` : '', d.battery != null && what !== 'Battery' ? `Battery ${d.battery}%` : '', d.filter != null && what !== 'Filter' ? `Filter ${d.filter}%` : '', ...(d.extras || []).map((x) => `${x.label} ${x.value}`)].filter(Boolean);
+  // A short bar for each reading, right-aligned, in its own colour.
+  const bars = reads.map((r) => `<div class="dhm" title="${r.label}"><span>${r.key === 'heard' && d.heard ? `Heard ${ago(d.heard)}` : r.label}</span><i><u style="width:${Math.max(3, r.pct)}%;background:${healthColour(r.pct)}"></u></i><b style="color:${healthColour(r.pct)}">${r.pct}%</b></div>`).join('');
+  const detail = [...(d.extras || []).map((x) => `${x.label} ${x.value}`)].filter(Boolean);
   return `<article class="dhc" data-q="${esc(`${d.name} ${d.area || ''} ${d.model || ''}`.toLowerCase())}"${d.batteryId ? ` data-bat="${esc(d.batteryId)}"` : ''}>
-    <div class="dhr"><span class="dhi" style="color:${col}">${ic(healthIcon(d).replace(/^cd:/, ''), 26)}</span><div class="dht"><b>${esc(d.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>
-      <span class="dhv" style="color:${col}" title="${what}">${d.offline ? 'Offline' : mv != null ? `${mv}%` : ''}</span></div>
-    ${mv != null || d.offline ? `<i class="dhb"><u style="width:${d.offline ? 100 : Math.max(3, Math.min(100, mv))}%;background:${col}"></u></i>` : ''}
+    <div class="dhr">${wheel(d, col, score)}<div class="dht"><b>${esc(d.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>
+      <span class="dhs2" style="color:${col}" title="Overall health"><b>${score}</b><small>health</small></span></div>
+    ${bars ? `<div class="dhms">${bars}</div>` : ''}
     ${detail.length ? `<div class="dhd">${detail.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : ''}<div class="dhd dhc2"></div></article>`;
 }
 

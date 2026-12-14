@@ -36,9 +36,18 @@ export function staleDevices(states, reg) {
   return out;
 }
 
+/** A signal reading as a percentage, or null when the entity is not one: a signal strength in dBm (-95 is nothing, -50 is full), a percentage, or a Zigbee link quality (0 to 255). */
+export function signalPct(e) {
+  const id = e.entity_id, dc = e.attributes?.device_class, unit = e.attributes?.unit_of_measurement, v = Number(e.state);
+  if (!Number.isFinite(v)) return null;
+  if (/linkquality|link_quality/.test(id)) return Math.max(0, Math.min(100, Math.round((v / 255) * 100)));
+  if (dc === 'signal_strength' || /rssi|signal_strength/.test(id)) return unit === 'dBm' || v < 0 ? Math.max(0, Math.min(100, Math.round(((v + 95) / 45) * 100))) : Math.max(0, Math.min(100, Math.round(v)));
+  return null;
+}
+
 export function healthOfDevice(deviceId, states, reg, stale) {
   const ids = reg.byDevice.get(deviceId) || []; if (!ids.length) return null;
-  let battery = null, low = false, filter = null, heard = null, batteryId = null, filterId = null; const extras = [];
+  let battery = null, low = false, filter = null, heard = null, batteryId = null, filterId = null, signal = null; const extras = [];
   const present = ids.map((i) => states[i]).filter(Boolean);
   for (const e of present) {
     const id = e.entity_id, dc = e.attributes?.device_class;
@@ -46,6 +55,7 @@ export function healthOfDevice(deviceId, states, reg, stale) {
     if (id.startsWith('binary_sensor.') && (dc === 'battery' || id.endsWith('_battery_plus_low')) && e.state === 'on') low = true;
     if (id.startsWith('sensor.') && id.includes('filter') && e.attributes?.unit_of_measurement === '%') { const p = pct(e); if (p != null && (filter == null || p < filter)) { filter = p; filterId = id; } }
     else if (id.startsWith('sensor.') && /filter/.test(id) && e.state !== 'unavailable' && e.state !== 'unknown') extras.push({ label: String(e.attributes?.friendly_name || id).replace(/^.*?filter\s*/i, 'Filter ').trim(), value: `${e.state}${e.attributes?.unit_of_measurement ? ` ${e.attributes.unit_of_measurement}` : ''}` });
+    if (id.startsWith('sensor.') && e.state !== 'unavailable' && e.state !== 'unknown') { const sg = signalPct(e); if (sg != null && (signal == null || sg < signal)) signal = sg; }
     const at = Date.parse(e.last_changed); if (Number.isFinite(at) && (heard == null || at > heard)) heard = at;
   }
   const offline = present.length > 0 && present.every((e) => e.state === 'unavailable');
@@ -57,7 +67,7 @@ export function healthOfDevice(deviceId, states, reg, stale) {
   const summary = [...new Set([offline ? 'Not responding' : staleReason, battery != null ? `Battery ${battery}%` : low ? 'Battery low' : null, filter != null ? `Filter ${filter}%` : null].filter(Boolean))].join(' · ') || 'All fine';
   return {
     id: deviceId, name: reg.devices.get(deviceId)?.name || present[0]?.attributes?.friendly_name || deviceId, area: areaOfDevice(reg, deviceId, ids),
-    battery, low, filter, offline, staleReason, heard, level, summary, batteryLevel, filterLevel, batteryId, filterId, extras: extras.slice(0, 3),
+    battery, low, filter, signal, offline, staleReason, heard, level, summary, batteryLevel, filterLevel, batteryId, filterId, extras: extras.slice(0, 3),
     manufacturer: reg.devices.get(deviceId)?.manufacturer || null, model: reg.devices.get(deviceId)?.model || null,
     tracked: battery != null || low || filter != null || offline || !!staleReason,
   };

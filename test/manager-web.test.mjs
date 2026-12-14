@@ -512,7 +512,9 @@ test('SVG upload: says plainly what cannot be used', () => {
 });
 
 import { deviceHealthCard } from '../web/manager/pages/home-cards.js';
-import { batteryChange, healthColour, problemOf, seriesOf } from '../web/manager/pages/device-health.js';
+import { batteryChange, healthColour, healthScore, problemOf, seriesOf } from '../web/manager/pages/device-health.js';
+import { freshnessPct, readingsOf } from '../web/manager/pages/health.js';
+import { signalPct } from '../web/manager/pages/logic.js';
 test('Device Health card: the headline, the lowest few with percentages, and View details going to the page', () => {
   const d = (name, battery, level = 0, extra = {}) => ({ name, battery, level, filter: null, offline: false, staleReason: null, area: 'Hall', batteryLevel: level, filterLevel: null, ...extra });
   const fine = deviceHealthCard([d('A', 90), d('B', 52), d('C', 63), d('D', 71), d('E', 80), d('F', 99)]);
@@ -531,4 +533,22 @@ test('Device health: the colour runs smoothly from red at 0 to green at 100, and
   const pts = [[1, 80], [2, 60], [3, 20], [4, 100], [5, 90], [6, 12], [7, 11]].map(([t, v]) => ({ t, v }));
   assert.equal(batteryChange(pts), 4); assert.equal(batteryChange([{ t: 1, v: 50 }, { t: 2, v: 49 }]), null); assert.equal(batteryChange([]), null);
   assert.deepEqual(seriesOf([{ s: '64', lu: 2 }, { s: 'unavailable', lu: 3 }, { s: '70', lu: 1 }]), [{ t: 1000, v: 70 }, { t: 2000, v: 64 }]);
+});
+
+test('Device health score: a weighted average held down by the weakest reading', () => {
+  const now = Date.parse('2026-12-14T12:00:00Z'), heard = now - 3600e3, d = (o) => ({ level: 0, offline: false, staleReason: null, battery: null, filter: null, signal: null, heard, ...o });
+  assert.equal(healthScore(d({ battery: 90 }), now), 92);          // (90*4 + 100*1) / 5 = 92, below the lowest + 20 = 110
+  assert.equal(healthScore(d({ battery: 90, signal: 80, filter: 60 }), now), Math.round((90 * 4 + 60 * 3 + 80 * 2 + 100) / 10));
+  assert.equal(healthScore(d({ battery: 8, signal: 100, filter: 100 }), now), 28);   // the average is 61, but never more than 20 above the weakest (8)
+  assert.equal(healthScore(d({ battery: 90, offline: true }), now), 0);
+  assert.equal(healthScore(d({ battery: 90, staleReason: 'No reading for a day' }), now), 50);
+  assert.equal(healthScore(d({ level: 2, heard: null }), now), 20); assert.equal(healthScore(d({ heard: null }), now), 100);
+  assert.deepEqual(readingsOf(d({ battery: 50, signal: 70 }), now).map((r) => r.key), ['battery', 'signal', 'heard']);
+  assert.equal(freshnessPct(now - 3600e3, now), 100); assert.equal(freshnessPct(now - 72 * 3600e3, now), 50); assert.equal(freshnessPct(now - 400 * 3600e3, now), 0); assert.equal(freshnessPct(null, now), null);
+});
+test('Signal readings become percentages (dBm, percent and Zigbee link quality)', () => {
+  const e = (entity_id, state, a = {}) => ({ entity_id, state, attributes: a });
+  assert.equal(signalPct(e('sensor.x_linkquality', '255')), 100); assert.equal(signalPct(e('sensor.x_linkquality', '51')), 20);
+  assert.equal(signalPct(e('sensor.x_signal', '-50', { device_class: 'signal_strength', unit_of_measurement: 'dBm' })), 100); assert.equal(signalPct(e('sensor.x_signal', '-95', { device_class: 'signal_strength', unit_of_measurement: 'dBm' })), 0);
+  assert.equal(signalPct(e('sensor.temp', '21')), null); assert.equal(signalPct(e('sensor.x_rssi', 'unknown')), null);
 });
