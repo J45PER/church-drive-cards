@@ -8,7 +8,7 @@ import { describe } from './changes.js';
 import { deviceHealthCard, systemCard, chatsCard, securityCard, peopleCard, editsCard, cliveDevicesCard } from './home-cards.js';
 import { prettyVersion, readVersions, trackVersions } from './versions.js';
 import { ago, deviceHealthList } from './logic.js';
-import { houseRegistry } from './health.js';
+import { houseRegistry, setDeviceRules } from './health.js';
 import { SLOT_CATALOG } from './home-slots.js';
 
 const LABEL = Object.fromEntries(SLOT_CATALOG.map((c) => [c.id, c.label]));
@@ -77,9 +77,10 @@ export function renderHome(el, ctx) {
   const put = (slot, card) => { const box = el.querySelector(`#h-${slot}`); if (box && el.isConnected) { box.innerHTML = cardHtml(card, ['entities', 'system', 'chats', 'security', 'people', 'edits'].includes(slot)); fillIcons(box); } };
   const guard = (p) => p.catch(() => null);
   (async () => {
-    const [reg, st, chats, proposals, devices, panels, cfg, tracks] = await Promise.all([guard(houseRegistry(ctx.ha)), guard(ctx.ha.call('get_states')), guard(ctx.ha.call('church_drive/chats', { limit: 5 })),
+    const [design, reg, st, chats, proposals, devices, panels, cfg, tracks] = await Promise.all([guard(ctx.ha.call('church_drive/design')), guard(houseRegistry(ctx.ha)), guard(ctx.ha.call('get_states')), guard(ctx.ha.call('church_drive/chats', { limit: 5 })),
       guard(ctx.ha.call('church_drive/manager/proposals', { status: 'all' })), guard(ctx.ha.call('church_drive/clive/devices')), guard(ctx.ha.call('church_drive/panel/list')), guard(ctx.ha.call('get_config')), guard(ctx.ha.call('church_drive/tracks'))]);
     const states = st ? Object.fromEntries(st.map((e) => [e.entity_id, e])) : {};
+    setDeviceRules(design?.inline?.rules);
     const health = st && reg ? deviceHealthList(states, reg) : null;
     put('entities', deviceHealthCard(health)); put('system', systemCard(states)); put('chats', chatsCard(chats)); put('security', securityCard(states)); put('people', peopleCard(states));
     put('edits', editsCard(proposals, (i) => describe(i.change, i.kind)));

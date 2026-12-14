@@ -18,10 +18,39 @@ export function healthIcon(d) {
   if (d.filter != null) return 'cd:air-filter';
   return 'cd:device-health';
 }
-/** The status colour for a percentage: green at the top, through yellow and orange, to red at the bottom (the lightness is the page's `--dl`, so it reads on dark and light). */
-export const healthColour = (pct) => `hsl(${Math.round(Math.max(0, Math.min(100, pct)) * 1.2)} 72% var(--dl, 62%))`;
-/** The colour of a device: by its percentage, or by its level when it has none. */
+// The colour ramp and the device icon rules are the apps' own (design/clive/rules.json, read from the house); these are the same values for a house that cannot be read.
+let RAMP = { fine_from_percent: 80, worst_at_percent: 15, saturation: 0.7, lightness: 0.62 };
+let RULES = null;
+/** Takes the house's rules (`church_drive/design`, inline.rules): the colour ramp and which icon each kind of device gets. */
+export function setDeviceRules(rules) { if (rules?.device_health?.ramp) RAMP = { ...RAMP, ...rules.device_health.ramp }; RULES = rules?.device_icons || null; }
+
+/** The status colour for a percentage, as the apps work it out: green from the "fine" mark (80%) down, shading through yellow and orange to red at the "worst" mark (15%). The lightness is the page's `--dl`, so it reads on dark and light. */
+export const healthColour = (pct) => {
+  const sev = Math.max(0, Math.min(1, (RAMP.fine_from_percent - pct) / (RAMP.fine_from_percent - RAMP.worst_at_percent)));
+  return `hsl(${Math.round(120 * (1 - sev))} ${Math.round(RAMP.saturation * 100)}% var(--dl, ${Math.round(RAMP.lightness * 100)}%))`;
+};
+/** The colour of a device: its overall score on the ramp. */
 export const colourOf = (d) => healthColour(healthScore(d));
+
+/** The icon a device shows, the way the apps choose it (design/clive/rules.json, `device_icons`): a filter reading is an air purifier, then what its entities say it is (a door, a motion sensor, a camera...), then a bulb for a plain light, then a battery. A brand icon (phu:) cannot be drawn here yet, so it is skipped. null leaves the icon for what is wrong. */
+export function deviceIcon(d) {
+  const r = RULES; if (!r) return null;
+  const drawn = (n) => (n && !String(n).startsWith(r.own_brand_icon_prefix || 'phu:') ? String(n).replace(/^mdi:/, 'cd:') : null);
+  const kinds = d.kinds || [], has = (domain, classes) => kinds.some((k) => k.id.startsWith(`${domain}.`) && (!classes?.length || classes.includes(k.dc)));
+  if (d.filter != null && r.filter_icon) return drawn(r.filter_icon);
+  for (const k of r.kinds || []) {
+    if (!has(k.domain, k.classes)) continue;
+    if (k.and_has && !has(k.and_has.domain, k.and_has.classes)) continue;
+    if (k.unless_entity_id_has && kinds.some((x) => x.id.startsWith(`${k.unless_entity_id_has.domain}.`) && x.id.includes(k.unless_entity_id_has.contains))) continue;
+    return drawn(k.icon);
+  }
+  if (d.battery == null && kinds.some((k) => k.id.startsWith('light.'))) return drawn(r.plain_light_icon);
+  if (d.battery != null || d.low) return drawn(r.battery_icon);
+  return null;
+}
+/** The icon for the card: the device's own, or the one for what is wrong when it has none. */
+export const iconFor = (d) => (d.offline ? healthIcon(d) : deviceIcon(d) || healthIcon(d));
+
 /** How recently a device was heard, as a percentage: full for six hours, easing down to half at three days and nothing at two weeks. */
 export const freshnessPct = (heard, now = Date.now()) => {
   if (heard == null) return null; const h = (now - heard) / 3600000;

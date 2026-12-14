@@ -2,7 +2,7 @@
 // Only the icon, the percentage and the bar wear the status colour, which runs smoothly from green through amber to red with the percentage, as in the Clive Admin app.
 // Under the bar go the details: when it was last heard, its model, when the battery last went up (changed or charged, from the house's history), the filter's own readings.
 import { BAD, OK, WARN, ago, deviceHealthList } from './logic.js';
-import { colourOf, healthColour, healthIcon, healthScore, houseRegistry, readingsOf } from './health.js';
+import { colourOf, healthColour, healthIcon, healthScore, houseRegistry, iconFor, readingsOf, setDeviceRules } from './health.js';
 export { colourOf, healthColour, healthScore };
 import { cardHtml } from './home.js';
 import { fillIcons } from '../icons.js';
@@ -30,7 +30,7 @@ const dayWord = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric
 export const readingIcon = (r) => (r.key === 'battery' ? (r.pct >= 75 ? 'battery-100' : r.pct >= 35 ? 'battery-50' : 'battery-low') : r.key === 'filter' ? 'air-filter' : r.key === 'signal' ? (r.pct >= 80 ? 'wifi-4' : r.pct >= 55 ? 'wifi-3' : r.pct >= 30 ? 'wifi-2' : r.pct > 0 ? 'wifi-1' : 'wifi-0') : 'clock');
 
 /** The icon with a wheel round it that fills with the overall score. */
-const wheel = (d, col, score) => `<span class="dhw" style="color:${col}"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" class="dwt"/>${score > 0 ? `<circle cx="26" cy="26" r="23" class="dwf" stroke-dasharray="${(144.5 * score / 100).toFixed(1)} 144.5" transform="rotate(-90 26 26)"/>` : ''}</svg><span class="dhi">${ic(healthIcon(d).replace(/^cd:/, ''), 20)}</span></span>`;
+const wheel = (d, col, score) => `<span class="dhw" style="color:${col}"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" class="dwt"/>${score > 0 ? `<circle cx="26" cy="26" r="23" class="dwf" stroke-dasharray="${(144.5 * score / 100).toFixed(1)} 144.5" transform="rotate(-90 26 26)"/>` : ''}</svg><span class="dhi">${ic(iconFor(d).replace(/^cd:/, ''), 20)}</span></span>`;
 
 export function deviceCard(d) {
   const score = healthScore(d), col = healthColour(score), prob = problemOf(d), reads = readingsOf(d);
@@ -73,7 +73,8 @@ export async function renderDeviceHealth(el, ctx) {
   el.innerHTML = '<p class="note">Reading the devices from the house…</p>';
   let items;
   try {
-    const [list, reg] = await Promise.all([ctx.ha.call('get_states'), houseRegistry(ctx.ha)]);
+    const [list, reg, design] = await Promise.all([ctx.ha.call('get_states'), houseRegistry(ctx.ha), ctx.ha.call('church_drive/design').catch(() => null)]);
+    setDeviceRules(design?.inline?.rules);
     items = deviceHealthList(Object.fromEntries(list.map((e) => [e.entity_id, e])), reg);
   } catch (e) { el.innerHTML = `<p class="err" role="alert">Could not read the devices: ${esc(e.message)}</p>`; return; }
   el.innerHTML = deviceHealthHtml(items); fillIcons(el);

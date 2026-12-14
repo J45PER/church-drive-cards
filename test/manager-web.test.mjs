@@ -513,7 +513,7 @@ test('SVG upload: says plainly what cannot be used', () => {
 
 import { deviceHealthCard } from '../web/manager/pages/home-cards.js';
 import { batteryChange, healthColour, healthScore, problemOf, seriesOf } from '../web/manager/pages/device-health.js';
-import { freshnessPct, readingsOf } from '../web/manager/pages/health.js';
+import { deviceIcon, freshnessPct, readingsOf, setDeviceRules } from '../web/manager/pages/health.js';
 import { signalPct } from '../web/manager/pages/logic.js';
 test('Device Health card: the headline, the lowest few with percentages, and View details going to the page', () => {
   const d = (name, battery, level = 0, extra = {}) => ({ name, battery, level, filter: null, offline: false, staleReason: null, area: 'Hall', batteryLevel: level, filterLevel: null, ...extra });
@@ -529,7 +529,7 @@ test('Device health page: a card says what is wrong in a few words', () => {
 });
 
 test('Device health: the colour runs smoothly from red at 0 to green at 100, and a battery change is the last jump up', () => {
-  assert.match(healthColour(0), /^hsl\(0 /); assert.match(healthColour(50), /^hsl\(60 /); assert.match(healthColour(100), /^hsl\(120 /); assert.match(healthColour(150), /^hsl\(120 /); assert.ok(healthColour(25) !== healthColour(26));
+  assert.match(healthColour(0), /^hsl\(0 /); assert.match(healthColour(15), /^hsl\(0 /); assert.match(healthColour(47.5), /^hsl\(60 /); assert.match(healthColour(80), /^hsl\(120 /); assert.match(healthColour(100), /^hsl\(120 /); assert.ok(healthColour(25) !== healthColour(26));   // the apps' ramp: red at 15%, green from 80%
   const pts = [[1, 80], [2, 60], [3, 20], [4, 100], [5, 90], [6, 12], [7, 11]].map(([t, v]) => ({ t, v }));
   assert.equal(batteryChange(pts), 4); assert.equal(batteryChange([{ t: 1, v: 50 }, { t: 2, v: 49 }]), null); assert.equal(batteryChange([]), null);
   assert.deepEqual(seriesOf([{ s: '64', lu: 2 }, { s: 'unavailable', lu: 3 }, { s: '70', lu: 1 }]), [{ t: 1000, v: 70 }, { t: 2000, v: 64 }]);
@@ -551,4 +551,18 @@ test('Signal readings become percentages (dBm, percent and Zigbee link quality)'
   assert.equal(signalPct(e('sensor.x_linkquality', '255')), 100); assert.equal(signalPct(e('sensor.x_linkquality', '51')), 20);
   assert.equal(signalPct(e('sensor.x_signal', '-50', { device_class: 'signal_strength', unit_of_measurement: 'dBm' })), 100); assert.equal(signalPct(e('sensor.x_signal', '-95', { device_class: 'signal_strength', unit_of_measurement: 'dBm' })), 0);
   assert.equal(signalPct(e('sensor.temp', '21')), null); assert.equal(signalPct(e('sensor.x_rssi', 'unknown')), null);
+});
+
+test('Device health icon: the apps\' rules, a filter is an air purifier, then what the entities say, then a battery', () => {
+  const rules = JSON.parse(readIcons('design/clive/rules.json', 'utf8'));
+  setDeviceRules(rules);
+  const dev = (o) => ({ battery: null, low: false, filter: null, kinds: [], ...o }), k = (id, dc = '') => ({ id, dc });
+  assert.equal(deviceIcon(dev({ filter: 41, battery: 63, kinds: [k('sensor.a_battery', 'battery')] })), 'cd:air-purifier');
+  assert.equal(deviceIcon(dev({ battery: 100, kinds: [k('binary_sensor.d', 'door'), k('sensor.d_battery', 'battery')] })), 'cd:door');
+  assert.equal(deviceIcon(dev({ battery: 90, kinds: [k('binary_sensor.m', 'occupancy')] })), 'cd:motion-sensor');
+  assert.equal(deviceIcon(dev({ kinds: [k('binary_sensor.co', 'carbon_monoxide')] })), 'cd:co');
+  assert.equal(deviceIcon(dev({ battery: 90, kinds: [k('camera.drive')] })), 'cd:cctv');
+  assert.equal(deviceIcon(dev({ kinds: [k('light.lamp')] })), 'cd:bulb');
+  assert.equal(deviceIcon(dev({ battery: 54, kinds: [k('sensor.g_battery', 'battery')] })), 'cd:battery-100');
+  assert.equal(deviceIcon(dev({})), null);
 });
