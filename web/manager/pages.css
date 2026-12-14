@@ -671,7 +671,7 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 [data-theme="light"] .ms .dhc { --dl: 40%; } @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .ms .dhc { --dl: 40%; } }
 .ms .dhc[hidden] { display: none; }
 .ms .dhc .dhr { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; }
-.ms .dhc .dhw { position: relative; width: 52px; height: 52px; display: grid; place-items: center; } .ms .dhc .dhw svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ms .dhc .dhw { position: relative; width: 52px; height: 52px; display: grid; place-items: center; } .ms .dhc .dhw > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ms .dhc .dwt { fill: none; stroke: color-mix(in srgb, var(--ink) 12%, transparent); stroke-width: 3.5; } .ms .dhc .dwf { fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; }
 .ms .dhc .dhi { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; }
 .ms .dhc .dht { display: grid; min-width: 0; } .ms .dhc .dht b { font-size: 1.05rem; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ms .dhc .dht small { color: var(--soft); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -684,3 +684,6 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 
 .ms .hr.lv-tint b, .ms .hr.lv-tint .hi { color: var(--rc); }
 [data-theme="light"] .ms .hr.lv-tint { --dl: 40% !important; }
+
+.ms .dhc .dhm .dhl { display: inline-flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; } .ms .dhc .dhm .dhl svg { flex: none; color: var(--soft); }
+.ms .dhc .dhi { width: 30px; height: 30px; }

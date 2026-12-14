@@ -26,14 +26,17 @@ export function seriesOf(rows) {
 }
 const dayWord = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: ms < Date.now() - 300 * 86400000 ? 'numeric' : undefined });
 
+/** The small icon left of a reading's name. */
+export const readingIcon = (r) => (r.key === 'battery' ? (r.pct >= 75 ? 'battery-100' : r.pct >= 35 ? 'battery-50' : 'battery-low') : r.key === 'filter' ? 'air-filter' : r.key === 'signal' ? (r.pct >= 80 ? 'wifi-4' : r.pct >= 55 ? 'wifi-3' : r.pct >= 30 ? 'wifi-2' : r.pct > 0 ? 'wifi-1' : 'wifi-0') : 'clock');
+
 /** The icon with a wheel round it that fills with the overall score. */
-const wheel = (d, col, score) => `<span class="dhw" style="color:${col}"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" class="dwt"/>${score > 0 ? `<circle cx="26" cy="26" r="23" class="dwf" stroke-dasharray="${(144.5 * score / 100).toFixed(1)} 144.5" transform="rotate(-90 26 26)"/>` : ''}</svg><span class="dhi">${ic(healthIcon(d).replace(/^cd:/, ''), 24)}</span></span>`;
+const wheel = (d, col, score) => `<span class="dhw" style="color:${col}"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" class="dwt"/>${score > 0 ? `<circle cx="26" cy="26" r="23" class="dwf" stroke-dasharray="${(144.5 * score / 100).toFixed(1)} 144.5" transform="rotate(-90 26 26)"/>` : ''}</svg><span class="dhi">${ic(healthIcon(d).replace(/^cd:/, ''), 20)}</span></span>`;
 
 export function deviceCard(d) {
   const score = healthScore(d), col = healthColour(score), prob = problemOf(d), reads = readingsOf(d);
   const sub = [d.area, [d.manufacturer, d.model].filter(Boolean).join(' ') || null, d.offline || d.staleReason ? prob : ''].filter(Boolean).join(' · ');
   // A short bar for each reading, right-aligned, in its own colour.
-  const bars = reads.map((r) => `<div class="dhm" title="${r.label}"><span>${r.key === 'heard' && d.heard ? `Heard ${ago(d.heard)}` : r.label}</span><i><u style="width:${Math.max(3, r.pct)}%;background:${healthColour(r.pct)}"></u></i><b style="color:${healthColour(r.pct)}">${r.pct}%</b></div>`).join('');
+  const bars = reads.map((r) => `<div class="dhm" title="${r.label}"><span class="dhl">${ic(readingIcon(r), 15)}${r.key === 'heard' && d.heard ? `Heard ${ago(d.heard)}` : r.label}</span><i><u style="width:${Math.max(3, r.pct)}%;background:${healthColour(r.pct)}"></u></i><b style="color:${healthColour(r.pct)}">${r.pct}%</b></div>`).join('');
   const detail = [...(d.extras || []).map((x) => `${x.label} ${x.value}`)].filter(Boolean);
   return `<article class="dhc" data-q="${esc(`${d.name} ${d.area || ''} ${d.model || ''}`.toLowerCase())}"${d.batteryId ? ` data-bat="${esc(d.batteryId)}"` : ''}>
     <div class="dhr">${wheel(d, col, score)}<div class="dht"><b>${esc(d.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>
