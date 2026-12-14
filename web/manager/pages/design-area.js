@@ -1,7 +1,7 @@
 // The Design area: Look (which palette each card uses, then the palettes themselves), Icons (section icons, then the icon library) and Layout (section order).
 // Each part is a page that already existed; this puts them together under one icon in the dock.
 import { renderPhuIcons } from './phu-icons.js';
-import { renderIcons, renderLayouts } from './design.js';
+import { renderLayouts } from './design.js';
 import { renderColours } from './colours.js';
 import { renderIconLibrary } from './icon-library.js';
 import { subDockHtml, subOf } from './clive.js';
@@ -18,8 +18,5 @@ export async function renderDesignArea(el, ctx, arg) {
   if (sub === 'brand') return renderPhuIcons(top, ctx);
   // Look is the palettes only: which colour a card uses is decided in a Claude chat, so a card can't be changed from here by mistake.
   if (sub === 'look') return renderColours(top, ctx);
-  const [second, body] = part('Icon library');
-  const first = document.createElement('div'); top.replaceWith(first); first.after(second);
-  await renderIcons(first, ctx);
-  await renderIconLibrary(body, ctx);
+  return renderIconLibrary(top, ctx);   // the library only: a dashboard's section icons are changed in a Claude chat
 }

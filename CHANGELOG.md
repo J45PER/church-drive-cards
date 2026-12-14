@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Manager website 2.0.0 Alpha 1, Icons is the library** (2026-12-14): the dashboard section-icon editor is gone from the top of Icons (it could only say "No config found"); the page is the icon library only. A dashboard's section icons are changed in a Claude chat. No integration or app change.
 - **Manager website 2.0.0 Alpha 1, fresh design files** (2026-12-14): the Manager now checks for a newer icon and colour file each time it opens (the files were kept for an hour, so a browser could show the new Icons page with the old groups). No integration or app change.
 - **HA 1.22.0** (2026-12-14): **The Icons and Brand icons pages are organised and easier to browse.** The served icon file gains (only additions) 13 groups for the library, each icon's detail line, the pairs of identical drawings, the sheet section of each icon and the notification icons, all from the Church Drive icons sheet. `church_drive/brand_icons` can now list just the names (`names: true`) and fetch exactly the icons asked for (`only`), so the Manager can group the whole pack. In the Manager: icons are square cards with name and code, the size changes the whole card, groups and brands are drop-downs, and Hue and Ring placeholders are left to Brand icons. Home Assistant needs a restart.
 - **Manager website 2.0.0 Alpha 1, Icons** (2026-12-14): Icons and Brand icons in the Admin card layout (see HA 1.22.0).
