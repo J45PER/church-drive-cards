@@ -3149,6 +3149,8 @@ async def ws_design(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     vol.Optional("query", default=""): vol.All(str, vol.Length(max=60)),
     vol.Optional("offset", default=0): vol.All(int, vol.Range(min=0)),
     vol.Optional("limit", default=60): vol.All(int, vol.Range(min=1, max=120)),
+    vol.Optional("names", default=False): bool,
+    vol.Optional("only", default=list): vol.All([vol.All(str, vol.Length(max=120))], vol.Length(max=500)),
 })
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -3173,7 +3175,9 @@ async def ws_brand_icons(hass: HomeAssistant, connection: websocket_api.ActiveCo
             except (OSError, IndexError):
                 return None
 
-        return {"available": True, **pack.page(manifest, read, msg["query"], msg["offset"], msg["limit"])}
+        if msg["names"]:
+            return {"available": True, **pack.names(manifest, msg["query"])}
+        return {"available": True, **pack.page(manifest, read, msg["query"], msg["offset"], msg["limit"], msg["only"] or None)}
 
     connection.send_result(msg["id"], await hass.async_add_executor_job(work))
 

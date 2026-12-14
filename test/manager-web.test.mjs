@@ -463,3 +463,30 @@ test('Home version tiles: each app on its own number, and Clive is Beta with a v
   const html = versionBoxes(rows, { version: '0.1.0', stage: 'beta' }, { wake: 'hey clive', devices: '5 of 6' });
   assert.match(html, /2\.0\.0 Alpha 1/); assert.match(html, /0\.1\.0/); assert.match(html, /0\.1\.0/); assert.match(html, /vtag t-beta">Beta/); assert.doesNotMatch(html, /hhd/); assert.match(html, /vtag t-warn">Behind/); assert.equal((html.match(/class="hcard flat vbox"/g) || []).length, 3); assert.match(html, /Wake word/);
 });
+
+import { brandOf, groupNames, brandMatch, matchCount } from '../web/manager/pages/icon-groups.js';
+test('Icon groups: brand icons by the brand they start with, small ones in Other', () => {
+  assert.equal(brandOf('phu:hue-classic-bulb'), 'hue'); assert.equal(brandOf('phu:sonos_play1'), 'sonos');
+  const g = groupNames(['phu:hue-a', 'phu:hue-b', 'phu:hue-c', 'phu:sonos-x', 'phu:ikea-y', 'phu:vac-a', 'phu:vac-b', 'phu:vac-c']);
+  assert.deepEqual(g.map((x) => [x.key, x.names.length]), [['hue', 3], ['vac', 3], ['other', 2]]);
+});
+test('Icon groups: a still-to-draw Hue icon finds its brand icon', () => {
+  const names = ['phu:hue-classic-bulb', 'phu:hue-spot-bulb', 'phu:sonos-play1', 'phu:vintage-bulb'];
+  assert.equal(brandMatch('hue:classic_bulb', names), 'phu:hue-classic-bulb');
+  assert.equal(brandMatch('hue:classic_bulb', ['phu:bulb-classic-off', 'phu:bulb-group-classic-3', 'phu:bulb-classic']), 'phu:bulb-classic');
+  assert.equal(brandMatch('hue:classic_bulb', ['phu:bulb-group-classic-3-alt', 'phu:bulb-classic-off']), 'phu:bulb-classic-off');
+  assert.equal(brandMatch('hue:vintage_bulb', names), 'phu:vintage-bulb');
+  assert.equal(brandMatch('hue:edison_bulb', names), null); assert.equal(brandMatch('nonsense', names), null);
+  assert.equal(matchCount(['hue:classic_bulb', 'hue:edison_bulb', 'hue:spot_bulb'], names), 2);
+});
+
+import { readFileSync as readIcons } from 'node:fs';
+test('Icon groups: every served icon is in exactly one group, twins are listed once, and what is still to draw is named', () => {
+  const j = JSON.parse(readIcons('custom_components/church_drive/frontend/clive/icons.json', 'utf8'));
+  const seen = new Map(), twin = new Set(Object.values(j.aliases).flat());
+  for (const g of j.groups) for (const c of g.codes) seen.set(c, (seen.get(c) || 0) + 1);
+  for (const c of Object.keys(j.icons)) { if (c === 'cd_google_g') continue; assert.equal(seen.get(c) || (twin.has(c) ? 1 : 0), 1, `${c} is in exactly one group`); }
+  for (const [main, list] of Object.entries(j.aliases)) { assert.ok(seen.get(main) === 1, `${main} is shown`); for (const a of list) assert.equal(JSON.stringify(j.icons[a].p), JSON.stringify(j.icons[main].p), `${a} draws the same as ${main}`); }
+  for (const g of j.groups) for (const c of g.pending || []) assert.ok(j.pending.includes(c) && j.names[c], `${c} is still to draw and named`);
+  assert.ok(j.groups.length <= 14);
+});
