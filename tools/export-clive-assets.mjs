@@ -29,10 +29,10 @@ for (const code of Object.keys(icons)) {
   namespaces[ns] = (namespaces[ns] || 0) + 1;
 }
 
-// The Church Drive icons sheet's organisation (design/clive/icon-sections.json): the sections in order, each icon's detail line, the names of the icons still to draw and the notification icons. Only ever added to the served file.
+// The Church Drive icons sheet's organisation (design/clive/icon-sections.json): the groups of the library in order (each icon keeps its sheet section in `sheet`), the pairs of identical drawings, each icon's detail line, the names of the icons still to draw and the notification icons. Only ever added to the served file.
 const sheet = JSON.parse(readFileSync('design/clive/icon-sections.json', 'utf8'));
 for (const [code, d] of Object.entries(sheet.details || {})) if (icons[code]) icons[code].d = d;
-const iconsOut = { version: 1, app: version, grid: house.grid, source: house.source, namespaces, count: Object.keys(icons).length, pending, sections: sheet.sections, names: sheet.names, extra: sheet.extra, notes: Object.fromEntries(Object.entries(sheet.details || {}).filter(([code]) => !icons[code])), icons };
+const iconsOut = { version: 1, app: version, grid: house.grid, source: house.source, namespaces, count: Object.keys(icons).length, pending, groups: sheet.groups, aliases: sheet.aliases, sheet: sheet.sheet, names: sheet.names, extra: sheet.extra, notes: Object.fromEntries(Object.entries(sheet.details || {}).filter(([code]) => !icons[code])), icons };
 const cardsOut = { version: 1, app: version, ...cards };
 // The rules carry no app version, so a release that leaves the rules alone leaves the file (and the design revision) alone.
 const rulesText = JSON.stringify(JSON.parse(readFileSync('design/clive/rules.json', 'utf8')), null, 1);

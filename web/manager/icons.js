@@ -9,7 +9,7 @@ export function loadIcons(fallbackBase = '') {
   if (set) return Promise.resolve(true);
   pending ||= (async () => {
     for (const url of ['clive/icons.json', fallbackBase && `${fallbackBase}/church_drive/clive/icons.json`].filter(Boolean)) {
-      try { const r = await fetch(url); if (r.ok) { const j = await r.json(); set = j.icons || {}; meta = { namespaces: j.namespaces || {}, pending: j.pending || [], sections: j.sections || [], names: j.names || {}, extra: j.extra || {}, notes: j.notes || {}, count: j.count || Object.keys(set).length }; break; } } catch { /* try the next place */ }
+      try { const r = await fetch(url); if (r.ok) { const j = await r.json(); set = j.icons || {}; meta = { namespaces: j.namespaces || {}, pending: j.pending || [], groups: j.groups || [], aliases: j.aliases || {}, sheet: j.sheet || {}, names: j.names || {}, extra: j.extra || {}, notes: j.notes || {}, count: j.count || Object.keys(set).length }; break; } } catch { /* try the next place */ }
     }
     const ok = !!set; set ||= {};
     const run = [...waiting]; waiting.clear(); run.forEach((fn) => fn());

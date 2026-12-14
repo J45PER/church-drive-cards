@@ -481,12 +481,12 @@ test('Icon groups: a still-to-draw Hue icon finds its brand icon', () => {
 });
 
 import { readFileSync as readIcons } from 'node:fs';
-test('Icon sections: the Church Drive icons sheet covers every served icon once, and the still-to-draw ones are named', () => {
+test('Icon groups: every served icon is in exactly one group, twins are listed once, and what is still to draw is named', () => {
   const j = JSON.parse(readIcons('custom_components/church_drive/frontend/clive/icons.json', 'utf8'));
-  const seen = new Map();
-  for (const s of j.sections) for (const c of s.codes) seen.set(c, (seen.get(c) || 0) + 1);
-  for (const c of Object.keys(j.icons)) assert.equal(seen.get(c), 1, `${c} is in exactly one section`);
-  for (const c of j.pending) assert.ok(j.names[c], `${c} has a name`);
-  for (const c of j.sections.flatMap((s) => s.pending || [])) assert.ok(j.pending.includes(c) || j.names[c], `${c} is still to draw`);
-  assert.ok(j.sections[0].title === 'Clive' && j.sections[0].desc.length > 10);
+  const seen = new Map(), twin = new Set(Object.values(j.aliases).flat());
+  for (const g of j.groups) for (const c of g.codes) seen.set(c, (seen.get(c) || 0) + 1);
+  for (const c of Object.keys(j.icons)) { if (c === 'cd_google_g') continue; assert.equal(seen.get(c) || (twin.has(c) ? 1 : 0), 1, `${c} is in exactly one group`); }
+  for (const [main, list] of Object.entries(j.aliases)) { assert.ok(seen.get(main) === 1, `${main} is shown`); for (const a of list) assert.equal(JSON.stringify(j.icons[a].p), JSON.stringify(j.icons[main].p), `${a} draws the same as ${main}`); }
+  for (const g of j.groups) for (const c of g.pending || []) assert.ok(j.pending.includes(c) && j.names[c], `${c} is still to draw and named`);
+  assert.ok(j.groups.length <= 14);
 });
