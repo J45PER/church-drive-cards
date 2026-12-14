@@ -464,6 +464,11 @@ test('Home version tiles: each app on its own number, and Clive is Beta with a v
   assert.match(html, /2\.0\.0 Alpha 1/); assert.match(html, /0\.1\.0/); assert.match(html, /0\.1\.0/); assert.match(html, /vtag t-beta">Beta/); assert.doesNotMatch(html, /hhd/); assert.match(html, /vtag t-warn">Behind/); assert.equal((html.match(/class="hcard flat vbox"/g) || []).length, 3); assert.match(html, /Wake word/);
 });
 
+test('Home version tile: Clive shows the stage the house gives, and nothing until it knows his version', () => {
+  assert.match(versionBoxes([], { version: '1.0.0', stage: 'release' }), /vtag t-beta">Release/);
+  assert.doesNotMatch(versionBoxes([], null), /vtag t-beta/);
+});
+
 import { brandOf, groupNames, brandMatch, matchCount } from '../web/manager/pages/icon-groups.js';
 test('Icon groups: brand icons by the brand they start with, small ones in Other', () => {
   assert.equal(brandOf('phu:hue-classic-bulb'), 'hue'); assert.equal(brandOf('phu:sonos_play1'), 'sonos');
