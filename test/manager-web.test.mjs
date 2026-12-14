@@ -510,3 +510,59 @@ test('SVG upload: says plainly what cannot be used', () => {
   const r = tidySvg('<svg viewBox="0 0 10 10"><text>Hi</text><rect width="5" height="5"/><path d="M6 6H9V9H6Z" fill="none" stroke="red"/></svg>');
   assert.ok(r.warnings.some((w) => /text/.test(w)) && r.warnings.some((w) => /outline/.test(w)));
 });
+
+import { deviceHealthCard } from '../web/manager/pages/home-cards.js';
+import { batteryChange, healthColour, healthScore, problemOf, seriesOf } from '../web/manager/pages/device-health.js';
+import { deviceIcon, freshnessPct, readingsOf, setDeviceRules } from '../web/manager/pages/health.js';
+import { signalPct } from '../web/manager/pages/logic.js';
+test('Device Health card: the headline, the lowest few with percentages, and View details going to the page', () => {
+  const d = (name, battery, level = 0, extra = {}) => ({ name, battery, level, filter: null, offline: false, staleReason: null, area: 'Hall', batteryLevel: level, filterLevel: null, ...extra });
+  const fine = deviceHealthCard([d('A', 90), d('B', 52), d('C', 63), d('D', 71), d('E', 80), d('F', 99)]);
+  assert.equal(fine.title, 'Device Health'); assert.equal(fine.line1, 'All 6 fine'); assert.equal(fine.line2, 'Nothing needs you'); assert.equal(fine.ring.level, 'ok');
+  assert.deepEqual(fine.rows.map((r) => [r.label, r.value]), [['B', '52%'], ['C', '63%'], ['D', '71%'], ['E', '80%'], ['A', '90%']]); assert.equal(fine.link.href, '#health');
+  const bad = deviceHealthCard([d('Fine', 90), d('Dead', null, 2, { offline: true, batteryLevel: null }), d('Low', 8, 2)]);
+  assert.equal(bad.ring.level, 'bad'); assert.equal(bad.line1, '2 of 3 need attention'); assert.equal(bad.rows[0].value, 'Not responding'); assert.equal(bad.rows[0].level, 'bad');
+  assert.equal(deviceHealthCard(null).line1, 'Data not available'); assert.equal(deviceHealthCard([]).line1, 'No devices to watch');
+});
+test('Device health page: a card says what is wrong in a few words', () => {
+  assert.equal(problemOf({ level: 0 }), ''); assert.equal(problemOf({ level: 2, offline: true }), 'Not responding'); assert.equal(problemOf({ level: 1, batteryLevel: 1 }), 'Battery low'); assert.equal(problemOf({ level: 1, filterLevel: 1 }), 'Filter low');
+});
+
+test('Device health: the colour runs smoothly from red at 0 to green at 100, and a battery change is the last jump up', () => {
+  assert.match(healthColour(0), /^hsl\(0 /); assert.match(healthColour(15), /^hsl\(0 /); assert.match(healthColour(47.5), /^hsl\(60 /); assert.match(healthColour(80), /^hsl\(120 /); assert.match(healthColour(100), /^hsl\(120 /); assert.ok(healthColour(25) !== healthColour(26));   // the apps' ramp: red at 15%, green from 80%
+  const pts = [[1, 80], [2, 60], [3, 20], [4, 100], [5, 90], [6, 12], [7, 11]].map(([t, v]) => ({ t, v }));
+  assert.equal(batteryChange(pts), 4); assert.equal(batteryChange([{ t: 1, v: 50 }, { t: 2, v: 49 }]), null); assert.equal(batteryChange([]), null);
+  assert.deepEqual(seriesOf([{ s: '64', lu: 2 }, { s: 'unavailable', lu: 3 }, { s: '70', lu: 1 }]), [{ t: 1000, v: 70 }, { t: 2000, v: 64 }]);
+});
+
+test('Device health score: a weighted average held down by the weakest reading', () => {
+  const now = Date.parse('2026-12-14T12:00:00Z'), heard = now - 3600e3, d = (o) => ({ level: 0, offline: false, staleReason: null, battery: null, filter: null, signal: null, heard, ...o });
+  assert.equal(healthScore(d({ battery: 90 }), now), 92);          // (90*4 + 100*1) / 5 = 92, below the lowest + 20 = 110
+  assert.equal(healthScore(d({ battery: 90, signal: 80, filter: 60 }), now), Math.round((90 * 4 + 60 * 3 + 80 * 2 + 100) / 10));
+  assert.equal(healthScore(d({ battery: 8, signal: 100, filter: 100 }), now), 28);   // the average is 61, but never more than 20 above the weakest (8)
+  assert.equal(healthScore(d({ battery: 90, offline: true }), now), 0);
+  assert.equal(healthScore(d({ battery: 90, staleReason: 'No reading for a day' }), now), 50);
+  assert.equal(healthScore(d({ level: 2, heard: null }), now), 20); assert.equal(healthScore(d({ heard: null }), now), 100);
+  assert.deepEqual(readingsOf(d({ battery: 50, signal: 70 }), now).map((r) => r.key), ['battery', 'signal', 'heard']);
+  assert.equal(freshnessPct(now - 3600e3, now), 100); assert.equal(freshnessPct(now - 72 * 3600e3, now), 50); assert.equal(freshnessPct(now - 400 * 3600e3, now), 0); assert.equal(freshnessPct(null, now), null);
+});
+test('Signal readings become percentages (dBm, percent and Zigbee link quality)', () => {
+  const e = (entity_id, state, a = {}) => ({ entity_id, state, attributes: a });
+  assert.equal(signalPct(e('sensor.x_linkquality', '255')), 100); assert.equal(signalPct(e('sensor.x_linkquality', '51')), 20);
+  assert.equal(signalPct(e('sensor.x_signal', '-50', { device_class: 'signal_strength', unit_of_measurement: 'dBm' })), 100); assert.equal(signalPct(e('sensor.x_signal', '-95', { device_class: 'signal_strength', unit_of_measurement: 'dBm' })), 0);
+  assert.equal(signalPct(e('sensor.temp', '21')), null); assert.equal(signalPct(e('sensor.x_rssi', 'unknown')), null);
+});
+
+test('Device health icon: the apps\' rules, a filter is an air purifier, then what the entities say, then a battery', () => {
+  const rules = JSON.parse(readIcons('design/clive/rules.json', 'utf8'));
+  setDeviceRules(rules);
+  const dev = (o) => ({ battery: null, low: false, filter: null, kinds: [], ...o }), k = (id, dc = '') => ({ id, dc });
+  assert.equal(deviceIcon(dev({ filter: 41, battery: 63, kinds: [k('sensor.a_battery', 'battery')] })), 'cd:air-purifier');
+  assert.equal(deviceIcon(dev({ battery: 100, kinds: [k('binary_sensor.d', 'door'), k('sensor.d_battery', 'battery')] })), 'cd:door');
+  assert.equal(deviceIcon(dev({ battery: 90, kinds: [k('binary_sensor.m', 'occupancy')] })), 'cd:motion-sensor');
+  assert.equal(deviceIcon(dev({ kinds: [k('binary_sensor.co', 'carbon_monoxide')] })), 'cd:co');
+  assert.equal(deviceIcon(dev({ battery: 90, kinds: [k('camera.drive')] })), 'cd:cctv');
+  assert.equal(deviceIcon(dev({ kinds: [k('light.lamp')] })), 'cd:bulb');
+  assert.equal(deviceIcon(dev({ battery: 54, kinds: [k('sensor.g_battery', 'battery')] })), 'cd:battery-100');
+  assert.equal(deviceIcon(dev({})), null);
+});

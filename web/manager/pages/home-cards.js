@@ -3,8 +3,10 @@
 // A level is ok, warn, bad, info or neutral; only rings, figures and icons wear it, the card itself stays neutral.
 import { entityGroups, entitySummary } from './rules-logic.js';
 import { compareVersions } from './versions.js';
+import { BAD, OK } from './logic.js';
+import { colourOf, healthScore, iconFor } from './health.js';
 
-const row = (icon, label, value, level = 'neutral') => ({ icon, label, value, level });
+const row = (icon, label, value, level = 'neutral', color = null) => ({ icon, label, value, level, ...(color ? { color } : {}) });
 const names = (list) => (list.length > 2 ? `${list.slice(0, 2).join(', ')} and ${list.length - 2} more` : list.join(' and '));
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
 const DOORS = new Set(['door', 'window', 'opening', 'garage_door']), ALARMS = new Set(['smoke', 'carbon_monoxide', 'heat', 'gas']);
@@ -108,4 +110,19 @@ export function cliveDevicesCard(title, devices, latest = null, now = Date.now()
   });
   const off = rows.filter((r) => r.level === 'bad').length, behind = rows.filter((r) => r.level === 'warn').length;
   return { title, pills: true, rows, link: null, stat: { n: rows.length - off, label: 'answering' }, line1: line1 || title, line2: off ? `${off} not heard` : behind ? `${behind} app${behind === 1 ? '' : 's'} behind` : 'All fine' };
+}
+
+const LEVEL_OF = { [OK]: 'ok', 1: 'warn', [BAD]: 'bad' };
+/** The Device Health card (the Admin app's System card): how many devices are fine, then the lowest few with their battery or filter percentage. [items] is `deviceHealthList`. */
+export function deviceHealthCard(items) {
+  const link = { label: 'View details', href: '#health' };
+  if (!items) return { title: 'Device Health', ring: { level: 'neutral', icon: 'device-health', fraction: 1 }, line1: 'Data not available', rows: [], link };
+  if (!items.length) return { title: 'Device Health', ring: { level: 'neutral', icon: 'device-health', fraction: 1 }, line1: 'No devices to watch', line2: 'Batteries, filters and connections', rows: [], link };
+  const attn = items.filter((d) => d.level !== OK), crit = items.filter((d) => d.level === BAD);
+  const worst = crit.length ? 'bad' : attn.length ? 'warn' : 'ok';
+  // Those that need you come first, then the lowest percentages.
+  const order = [...items].sort((a, b) => b.level - a.level || healthScore(a) - healthScore(b) || a.name.localeCompare(b.name));
+  const rows = order.slice(0, 5).map((d) => row(iconFor(d).replace(/^cd:/, ''), d.name, d.offline ? 'Not responding' : `${healthScore(d)}%`, LEVEL_OF[d.level], colourOf(d)));
+  return { title: 'Device Health', ring: { level: worst, icon: 'device-health', fraction: (items.length - attn.length) / items.length },
+    line1: attn.length ? `${attn.length} of ${items.length} need attention` : `All ${items.length} fine`, line2: attn.length ? names(attn.map((d) => d.name)) : 'Nothing needs you', rows, link };
 }

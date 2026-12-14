@@ -5,9 +5,10 @@ import { PLACES, hashOf } from './places.js';
 import { logo } from '../logos.js';
 import { fillIcons } from '../icons.js';
 import { describe } from './changes.js';
-import { entitiesCard, systemCard, chatsCard, securityCard, peopleCard, editsCard, cliveDevicesCard } from './home-cards.js';
+import { deviceHealthCard, systemCard, chatsCard, securityCard, peopleCard, editsCard, cliveDevicesCard } from './home-cards.js';
 import { prettyVersion, readVersions, trackVersions } from './versions.js';
-import { ago } from './logic.js';
+import { ago, deviceHealthList } from './logic.js';
+import { houseRegistry, setDeviceRules } from './health.js';
 import { SLOT_CATALOG } from './home-slots.js';
 
 const LABEL = Object.fromEntries(SLOT_CATALOG.map((c) => [c.id, c.label]));
@@ -46,7 +47,7 @@ export function versionBoxes(rows, clive, facts = {}) {
 
 const ring = (r) => `<span class="ring lv-${r.level}"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" class="rt"/><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" class="rf" stroke-dasharray="${(163.4 * Math.max(0, Math.min(1, r.fraction ?? 1))).toFixed(1)} 163.4" transform="rotate(-90 32 32)"/></svg><span class="rc">${ic(r.icon, 28)}</span></span>`;
 const stat = (s) => `<span class="stat"><b>${s.n}</b><i>${esc(s.label)}</i></span>`;
-const hrow = (r) => `<div class="hr${r.level && r.level !== 'neutral' ? ` lv-${r.level}` : ''}"><span class="hi">${ic(r.icon, 18)}</span><span class="hn">${esc(r.label)}</span><b>${esc(r.value)}</b></div>`;
+const hrow = (r) => `<div class="hr${r.color ? ' lv-tint' : r.level && r.level !== 'neutral' ? ` lv-${r.level}` : ''}"${r.color ? ` style="--rc:${r.color};--dl:62%"` : ''}><span class="hi">${ic(r.icon, 18)}</span><span class="hn">${esc(r.label)}</span><b>${esc(r.value)}</b></div>`;
 /** The summary at the top of a card: a ring or a count (or a mark) with a headline and a line under it. */
 export function headHtml(c) {
   const lead = c.ring ? ring(c.ring) : c.stat ? stat(c.stat) : c.mark ? `<span class="mark">${logo(c.mark, 40)}</span>` : '';
@@ -60,7 +61,7 @@ export function cardHtml(c, flat = false) {
 
 const PAGE_ICON = { 'design/look': 'palette', 'design/icons': 'image-text', 'design/brand': 'link', 'design/layout': 'view-dashboard', reference: 'checklist', 'clive/chats': 'chat', 'clive/activity': 'history', 'clive/devices': 'smart-speaker', 'clive/animations': 'animation-play', 'clive/snap': 'cart-check', 'clive/aisles': 'cart',
   'manager/People': 'pin-person', 'manager/Notifications': 'doorbell', 'manager/Approvals': 'shield-check', 'manager/Camera links': 'cctv', 'manager/Alarm lights': 'alarm-light', 'manager/Locations': 'locations', 'manager/Devices': 'television', 'manager/Watch': 'watch', 'manager/To-do settings': 'todo', 'manager/Heating': 'thermostat', 'manager/Rules and entities': 'key',
-  changes: 'history', modules: 'view-dashboard', versions: 'update' };
+  changes: 'history', health: 'device-health', modules: 'view-dashboard', versions: 'update' };
 const launcher = () => PLACES.filter((pl) => pl.pages.length).map((pl) => `<article class="hcard lt"><div class="lh"><span class="lc">${ic(pl.icon, 24)}</span><h3>${pl.label}</h3></div><div class="pg">${pl.pages.map((p) => `<a class="gobtn" href="#${hashOf(pl, p)}"><span class="gi">${ic(`cd:${PAGE_ICON[p.hash] || 'arrow-right'}`, 20)}</span><span class="gl">${p.label}</span><span class="ga">${ic('cd:arrow-right', 18)}</span></a>`).join('')}</div></article>`).join('');
 
 export function renderHome(el, ctx) {
@@ -76,10 +77,12 @@ export function renderHome(el, ctx) {
   const put = (slot, card) => { const box = el.querySelector(`#h-${slot}`); if (box && el.isConnected) { box.innerHTML = cardHtml(card, ['entities', 'system', 'chats', 'security', 'people', 'edits'].includes(slot)); fillIcons(box); } };
   const guard = (p) => p.catch(() => null);
   (async () => {
-    const [design, st, chats, proposals, devices, panels, cfg, tracks] = await Promise.all([guard(ctx.ha.call('church_drive/design')), guard(ctx.ha.call('get_states')), guard(ctx.ha.call('church_drive/chats', { limit: 5 })),
+    const [design, reg, st, chats, proposals, devices, panels, cfg, tracks] = await Promise.all([guard(ctx.ha.call('church_drive/design')), guard(houseRegistry(ctx.ha)), guard(ctx.ha.call('get_states')), guard(ctx.ha.call('church_drive/chats', { limit: 5 })),
       guard(ctx.ha.call('church_drive/manager/proposals', { status: 'all' })), guard(ctx.ha.call('church_drive/clive/devices')), guard(ctx.ha.call('church_drive/panel/list')), guard(ctx.ha.call('get_config')), guard(ctx.ha.call('church_drive/tracks'))]);
     const states = st ? Object.fromEntries(st.map((e) => [e.entity_id, e])) : {};
-    put('entities', entitiesCard(design?.inline?.entities?.ids, states)); put('system', systemCard(states)); put('chats', chatsCard(chats)); put('security', securityCard(states)); put('people', peopleCard(states));
+    setDeviceRules(design?.inline?.rules);
+    const health = st && reg ? deviceHealthList(states, reg) : null;
+    put('entities', deviceHealthCard(health)); put('system', systemCard(states)); put('chats', chatsCard(chats)); put('security', securityCard(states)); put('people', peopleCard(states));
     put('edits', editsCard(proposals, (i) => describe(i.change, i.kind)));
     put('devices', cliveDevicesCard("Clive's devices", devices?.phones, devices?.latest, Date.now(), 'Phones and tablets'));
     const wall = (Array.isArray(panels) ? panels : panels?.panels || []).map((p) => ({ kind: 'panel', name: p.name || p.id || 'Panel', answering: p.online !== false, seen: p.seen, state: p.online === false ? 'Offline' : 'Online' }));
