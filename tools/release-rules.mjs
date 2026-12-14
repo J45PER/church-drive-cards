@@ -57,3 +57,9 @@ export function releaseProblems(files, bumped, tree = null) {
   }
   return out;
 }
+
+/** The Manager website bumps its Alpha number with every change to the site (decided 2026-12-14): a change under web/manager/ (not its version file, not notes) needs a new version.json. */
+export function siteProblems(files, bumped) {
+  const changed = files.some((f) => f.startsWith('web/manager/') && f !== 'web/manager/version.json' && !/\.md$/.test(f));
+  return changed && !bumped ? ['The Manager website changed but its version did not: run node tools/versions.mjs set manager <x.y.z-alpha.a.b> (raise the number after "alpha.1." by one).'] : [];
+}

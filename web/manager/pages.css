@@ -728,3 +728,6 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 /* overlays are acrylic like the cards and the apps' sheets: a soft blur over the page, a translucent card with its own blur */
 .cfm-back { background: rgba(0,0,0,.38); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .cfm, .dpop { background: color-mix(in srgb, var(--card) calc(var(--opq) * 100% + 14%), transparent); -webkit-backdrop-filter: blur(calc(var(--blur) + 6px)) saturate(1.4); backdrop-filter: blur(calc(var(--blur) + 6px)) saturate(1.4); }
+
+/* the stage of the site's version (Alpha 1.3) sits in a small pill, not after the number */
+.foot .fpill { display: inline-block; margin-left: 6px; padding: 1px 9px; border-radius: 999px; font-size: .72rem; font-weight: 600; background: color-mix(in srgb, var(--primary) 20%, transparent); color: var(--ink); vertical-align: 1px; }

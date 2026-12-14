@@ -17,7 +17,8 @@ import { LOGO_PATH, LOGO_VIEWBOX } from './logo.js';   // the website wears the 
 import { cleanup } from './kit.js';
 import { h } from './pages/dom.js';
 import { renderHome as renderHomePage } from './pages/home.js';
-import { prettyVersion } from './pages/versions.js';
+import { splitVersion } from './pages/versions.js';
+const footVersion = (v) => { const { main, stage } = splitVersion(v); return `Clive Manager ${esc(main)}${stage ? ` <span class="fpill">${esc(stage)}</span>` : ''}`; };
 import { renderClive, CLIVE_SUBS, subOf } from './pages/clive.js';
 import { renderDesignArea, DESIGN_SUBS } from './pages/design-area.js';
 import { dockAlerts } from './dock.js';
@@ -92,7 +93,7 @@ function showShell(user) {
       <button class="menu-btn" type="button" id="menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></button>
     </div></header>
     <div class="body"><div id="nav-host"></div><div class="content"><main><h1 id="title" class="page-title"></h1><div id="page" tabindex="-1"></div></main>
-    <footer class="foot"><span>Clive Manager ${esc(prettyVersion(siteVersion))}</span><span>Church Drive</span></footer></div></div></div>`;
+    <footer class="foot"><span>${footVersion(siteVersion)}</span><span>Church Drive</span></footer></div></div></div>`;
   const who = document.getElementById('who'), menu = document.getElementById('menu');
   status.mount(new CapsuleView(root.querySelector('.cap'), pressManager));
   mountThemeButton(document.getElementById('theme'));
@@ -134,7 +135,7 @@ function drawDock() {
 }
 const refreshDots = () => dockAlerts(ctx).then((d) => { dockDots = d; drawDock(); });
 let siteVersion = '';
-fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => { siteVersion = v.version || ''; const f = document.querySelector('.foot span'); if (f) f.textContent = `Clive Manager ${prettyVersion(siteVersion)}`; }).catch(() => {});
+fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => { siteVersion = v.version || ''; const f = document.querySelector('.foot span'); if (f) f.innerHTML = footVersion(siteVersion); }).catch(() => {});
 window.addEventListener('hashchange', () => { if (!ctx) return; const sub = document.getElementById('subdock'); if (sub) sub.innerHTML = ''; show(); window.scrollTo(0, 0); refreshDots(); });
 
 // ---- Start ----

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changedApps, releaseProblems } from '../tools/release-rules.mjs';
+import { changedApps, releaseProblems, siteProblems } from '../tools/release-rules.mjs';
 
 const ALL = ['clive', 'tasks', 'satellites', 'admin'];
 
@@ -37,4 +37,10 @@ test('a changed app must be bumped, and only the changed ones', () => {
   assert.deepEqual(releaseProblems(one, ['tasks']), []);
   assert.equal(releaseProblems(one, ['tasks', 'clive']).length, 1);
   assert.equal(releaseProblems(one, []).length, 1);
+});
+
+test('The Manager website bumps its Alpha number with every change to the site', () => {
+  assert.equal(siteProblems(['web/manager/pages/home.js'], false).length, 1);
+  assert.deepEqual(siteProblems(['web/manager/pages/home.js', 'web/manager/version.json'], true), []);
+  assert.deepEqual(siteProblems(['custom_components/church_drive/tracks.json', 'web/manager/NOTES.md'], false), []);
 });
