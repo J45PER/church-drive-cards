@@ -9,6 +9,7 @@ import { fillIcons } from '../icons.js';
 import { cleanup } from '../kit.js';
 import { esc, ic } from '../ui.js';
 import { openDevicePopup } from './device-popup.js';
+import { svg as brandSvg } from './phu-icons.js';
 
 const GROUPS = [[BAD, 'Needs you'], [WARN, 'Check soon'], [OK, 'All fine']];
 
@@ -31,7 +32,16 @@ const dayWord = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric
 export const readingIcon = (r) => (r.key === 'battery' ? (r.pct >= 75 ? 'battery-100' : r.pct >= 35 ? 'battery-50' : 'battery-low') : r.key === 'filter' ? 'air-filter' : r.key === 'signal' ? (r.pct >= 80 ? 'wifi-4' : r.pct >= 55 ? 'wifi-3' : r.pct >= 30 ? 'wifi-2' : r.pct > 0 ? 'wifi-1' : 'wifi-0') : 'clock');
 
 /** The icon with a wheel round it that fills with the overall score. */
-const wheel = (d, col, score) => `<span class="dhw" style="color:${col}"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" class="dwt"/>${score > 0 ? `<circle cx="26" cy="26" r="23" class="dwf" stroke-dasharray="${(144.5 * score / 100).toFixed(1)} 144.5" transform="rotate(-90 26 26)"/>` : ''}</svg><span class="dhi">${ic(iconFor(d).replace(/^cd:/, ''), 20)}</span></span>`;
+/** An icon by name; a brand icon (`phu:`) is a blank box until `fillBrandIcons` draws it from the house's pack. */
+export const iconHtml = (name, px) => (String(name).startsWith('phu:') ? `<span class="dpu" data-phu="${esc(name)}" style="width:${px}px;height:${px}px"></span>` : ic(String(name).replace(/^cd:/, ''), px));
+/** Draws the brand icons asked for in [root]: one request to the house for the lot. */
+export async function fillBrandIcons(root, ctx) {
+  const spans = [...root.querySelectorAll('.dpu[data-phu]:empty')], names = [...new Set(spans.map((s) => s.dataset.phu))]; if (!names.length) return;
+  let r; try { r = await ctx.ha.call('church_drive/brand_icons', { only: names, limit: 100 }); } catch { return; }
+  const by = Object.fromEntries((r?.icons || []).map((i) => [i.name, i]));
+  for (const s of spans) { const i = by[s.dataset.phu]; if (i) s.replaceChildren(brandSvg(i, Number.parseInt(s.style.width, 10) || 20)); }
+}
+const wheel = (d, col, score) => `<span class="dhw" style="color:${col}"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" class="dwt"/>${score > 0 ? `<circle cx="26" cy="26" r="23" class="dwf" stroke-dasharray="${(144.5 * score / 100).toFixed(1)} 144.5" transform="rotate(-90 26 26)"/>` : ''}</svg><span class="dhi">${iconHtml(iconFor(d, true), 20)}</span></span>`;
 
 /** The rows under a device's name, shared by the card and the pop-up: a bar for each reading (how recently it was heard is a time, not a bar), the most urgent issue, then what the device itself reports. */
 export function deviceRows(d, now = Date.now(), all = false) {
@@ -88,7 +98,7 @@ export async function renderDeviceHealth(el, ctx) {
     reg = reg0; states = Object.fromEntries(list.map((e) => [e.entity_id, e]));
     items = deviceHealthList(states, reg);
   } catch (e) { el.innerHTML = `<p class="err" role="alert">Could not read the devices: ${esc(e.message)}</p>`; return; }
-  el.innerHTML = deviceHealthHtml(items); fillIcons(el);
+  el.innerHTML = deviceHealthHtml(items); fillIcons(el); fillBrandIcons(el, ctx);
   const q = el.querySelector('#dhq');
   q?.addEventListener('input', () => { const t = q.value.trim().toLowerCase(); el.querySelectorAll('.dhc').forEach((c) => { c.hidden = !!t && !c.dataset.q.includes(t); }); el.querySelectorAll('.dhs').forEach((s) => { s.hidden = ![...s.querySelectorAll('.dhc')].some((c) => !c.hidden); }); });
   fillBatteryChanges(el, ctx);

@@ -4,7 +4,7 @@
 import { h, soft } from './dom.js';
 import { askChange } from './confirm.js';
 import { healthColour, healthScore, iconFor } from './health.js';
-import { deviceRows } from './device-health.js';
+import { deviceRows, fillBrandIcons, iconHtml } from './device-health.js';
 import { fillIcons, icon, iconLibrary } from '../icons.js';
 import { ago } from './logic.js';
 import { esc, ic } from '../ui.js';
@@ -27,10 +27,7 @@ export const prompts = {
   icon: (d, entity, name) => `In the Church Drive house, set the icon of ${entity} (the main entity of the device "${d.name}") to ${name} in the Home Assistant entity registry. Check the entity exists first and tell me what you changed.`,
 };
 
-function drawn(name, px) {
-  if (name?.startsWith('phu:')) return h('span', { class: 'ito' }, '·');
-  return el$(icon(name, px));
-}
+function drawn(name, px) { return el$(iconHtml(name, px)); }
 
 export function openDevicePopup(ctx, d, reg, states, { onChanged = () => {} } = {}) {
   const ids = reg.byDevice.get(d.id) || [], main = mainEntity(ids, reg), current = iconSetOn(ids, reg);
@@ -50,7 +47,7 @@ export function openDevicePopup(ctx, d, reg, states, { onChanged = () => {} } = 
     const nameIn = h('input', { class: 'field', value: dev.own || d.name, 'aria-label': 'Device name' });
     const areaSel = h('select', { class: 'sel2', 'aria-label': 'Room' }, h('option', { value: '' }, 'No room'), areas.map(([id, n]) => h('option', { value: id, selected: id === dev.areaId }, n)));
     const wheel = h('span', { class: 'dphw', style: `color:${col}` });
-    wheel.innerHTML = `<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" class="dwt"/>${score > 0 ? `<circle cx="26" cy="26" r="23" class="dwf" stroke-dasharray="${(144.5 * score / 100).toFixed(1)} 144.5" transform="rotate(-90 26 26)"/>` : ''}</svg><span class="dpi">${ic(iconFor(d).replace(/^cd:/, ''), 30)}</span>`;
+    wheel.innerHTML = `<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" class="dwt"/>${score > 0 ? `<circle cx="26" cy="26" r="23" class="dwf" stroke-dasharray="${(144.5 * score / 100).toFixed(1)} 144.5" transform="rotate(-90 26 26)"/>` : ''}</svg><span class="dpi">${iconHtml(iconFor(d, true), 30)}</span>`;
     const entityRows = ids.map((id) => { const s = states[id], rg = reg.entities.get(id); return h('div', { class: 'dpe' }, h('span', { class: 'dpen' }, h('b', {}, s?.attributes?.friendly_name || rg?.name || id), h('code', {}, id)), h('span', { class: 'dpev' }, s ? `${s.state}${s.attributes?.unit_of_measurement ? ` ${s.attributes.unit_of_measurement}` : ''}` : '–')); });
     const hdr = h('div', { class: 'dph' }, wheel, h('div', { class: 'dpt' }, h('h3', {}, d.name), soft([d.area, [d.manufacturer, d.model].filter(Boolean).join(' ')].filter(Boolean).join(' · '))), h('span', { class: 'dps', style: `color:${col}` }, h('b', {}, String(score)), h('small', {}, 'health')));
     const bars = h('div'); bars.innerHTML = deviceRows(d, now, true);
@@ -68,7 +65,7 @@ export function openDevicePopup(ctx, d, reg, states, { onChanged = () => {} } = 
       h('section', { class: 'dpsec' }, h('h4', {}, 'Details'), row('Device id', d.id, true), row('Manufacturer', d.manufacturer), row('Model', d.model), row('Firmware', dev.firmware), row('Last heard', d.heard ? ago(d.heard) : null)),
       h('section', { class: 'dpsec' }, h('h4', {}, `Entities (${ids.length})`), ...entityRows),
       h('div', { class: 'act' }, h('button', { class: 'btn quiet', type: 'button', onclick: close }, 'Close')));
-    fillIcons(box);
+    fillIcons(box); fillBrandIcons(box, ctx);
   };
 
   // ---- the icon view: Church Drive icons by group, or the brand icons by search ----

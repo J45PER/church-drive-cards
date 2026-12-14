@@ -10,6 +10,10 @@
    }
   ],
   "own_brand_icon_prefix": "phu:",
+  "entity_icon_prefixes": [
+   "phu:",
+   "cd:"
+  ],
   "filter_icon": "cd:air-purifier",
   "kinds": [
    {

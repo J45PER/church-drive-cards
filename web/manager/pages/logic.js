@@ -68,6 +68,7 @@ export function healthOfDevice(deviceId, states, reg, stale) {
   return {
     id: deviceId, name: reg.devices.get(deviceId)?.name || present[0]?.attributes?.friendly_name || deviceId, area: areaOfDevice(reg, deviceId, ids),
     battery, low, filter, signal, offline, staleReason, heard, level, summary, batteryLevel, filterLevel, batteryId, filterId, extras: extras.slice(0, 3), kinds: present.map((e) => ({ id: e.entity_id, dc: e.attributes?.device_class || '' })),
+    entityIcon: ids.map((i) => reg.entities.get(i)?.icon).find(Boolean) || null,
     ents: present.map((e) => ({ id: e.entity_id, state: e.state, dc: e.attributes?.device_class || '', unit: e.attributes?.unit_of_measurement || '', changed: Date.parse(e.last_changed) || null })),
     manufacturer: reg.devices.get(deviceId)?.manufacturer || null, model: reg.devices.get(deviceId)?.model || null,
     tracked: battery != null || low || filter != null || offline || !!staleReason,

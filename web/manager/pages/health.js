@@ -35,8 +35,12 @@ export const healthColour = (pct) => {
 export const colourOf = (d) => healthColour(healthScore(d));
 
 /** The icon a device shows, the way the apps choose it (design/clive/rules.json, `device_icons`): a filter reading is an air purifier, then what its entities say it is (a door, a motion sensor, a camera...), then a bulb for a plain light, then a battery. A brand icon (phu:) cannot be drawn here yet, so it is skipped. null leaves the icon for what is wrong. */
-export function deviceIcon(d) {
-  const r = RULES; if (!r) return null;
+export function deviceIcon(d, brand = false) {
+  const r = RULES;
+  // An icon set on one of the device's entities in Home Assistant (in the Manager) comes first: one of Church Drive's own, or a brand icon (which only some places can draw).
+  const set = d.entityIcon, prefixes = r?.entity_icon_prefixes || ['phu:', 'cd:'];
+  if (set && prefixes.some((p) => set.startsWith(p)) && (brand || !set.startsWith('phu:'))) return set;
+  if (!r) return null;
   const drawn = (n) => (n && !String(n).startsWith(r.own_brand_icon_prefix || 'phu:') ? String(n).replace(/^mdi:/, 'cd:') : null);
   const kinds = d.kinds || [], has = (domain, classes) => kinds.some((k) => k.id.startsWith(`${domain}.`) && (!classes?.length || classes.includes(k.dc)));
   if (d.filter != null && r.filter_icon) return drawn(r.filter_icon);
@@ -51,7 +55,7 @@ export function deviceIcon(d) {
   return null;
 }
 /** The icon for the card: the device's own, or the one for what is wrong when it has none. */
-export const iconFor = (d) => (d.offline ? healthIcon(d) : deviceIcon(d) || healthIcon(d));
+export const iconFor = (d, brand = false) => (d.entityIcon && deviceIcon(d, brand) === d.entityIcon ? d.entityIcon : d.offline ? healthIcon(d) : deviceIcon(d, brand) || healthIcon(d));
 
 /** How recently a device was heard, as a percentage: full for the first hours, easing down to half and then to nothing (the hours are in the rules). */
 export const freshnessPct = (heard, now = Date.now()) => {

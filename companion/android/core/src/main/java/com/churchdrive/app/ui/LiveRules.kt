@@ -49,6 +49,8 @@ object LiveRules {
 
     @Volatile var models: List<Pair<String, String>> = listOf("hue go" to "phu:go"); private set
     @Volatile var brandPrefix = "phu:"; private set
+    /** The icon names an entity can carry in Home Assistant's registry for the apps to show (the Manager sets them): the brand icons and Church Drive's own. */
+    @Volatile var entityIconPrefixes: List<String> = listOf("phu:", "cd:"); private set
     @Volatile var filterIcon = "cd:air-purifier"; private set
     @Volatile var kinds: List<KindRule> = DEFAULT_KINDS; private set
     @Volatile var plainLightIcon = "cd:bulb"; private set
@@ -92,6 +94,7 @@ object LiveRules {
                 models = (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { m -> m.optString("model_has").lowercase().takeIf { it.isNotEmpty() }?.let { k -> m.optString("icon").takeIf { it.isNotEmpty() }?.let { v -> k to v } } } }
             }
             d.optString("own_brand_icon_prefix").takeIf { it.isNotEmpty() }?.let { brandPrefix = it }
+            d.optJSONArray("entity_icon_prefixes")?.let { a -> val list = (0 until a.length()).map { i -> a.optString(i) }.filter { it.isNotEmpty() }; if (list.isNotEmpty()) entityIconPrefixes = list }
             d.optString("filter_icon").takeIf { it.isNotEmpty() }?.let { filterIcon = it }
             d.optString("plain_light_icon").takeIf { it.isNotEmpty() }?.let { plainLightIcon = it }
             d.optString("battery_icon").takeIf { it.isNotEmpty() }?.let { batteryIcon = it }
