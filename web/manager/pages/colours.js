@@ -16,7 +16,7 @@ export async function renderColours(el, ctx) {
   let data, shipped = {}, mine = {}, openKey = null, find = '', isNew = false, newKey = '', newName = '';
   try { data = await ctx.ha.call('church_drive/colours'); } catch (e) { el.innerHTML = `<p class="err" role="alert">Could not read the palettes: ${esc(e.message)}</p>`; return; }
   try { mine = (await ctx.ha.call('church_drive/manager/design')).groups || {}; } catch { /* groupings are optional: the palettes' own groups are used */ }
-  for (const url of ['clive/cards.json', `${houseAddress()}/church_drive/clive/cards.json`]) { try { const r = await fetch(url); if (r.ok) { shipped = (await r.json()).entity_colours?.types || {}; break; } } catch { /* try the next place */ } }
+  for (const url of ['clive/cards.json', `${houseAddress()}/church_drive/clive/cards.json`]) { try { const r = await fetch(url, { cache: 'no-cache' }); if (r.ok) { shipped = (await r.json()).entity_colours?.types || {}; break; } } catch { /* try the next place */ } }
   const palettes = () => Object.entries(data.palettes || {});
   const groupOf = ([key, p]) => mine[key] || p.group || 'Other';
   const changedFrom = (key, p) => !p.custom && shipped[key]?.colours && shipped[key].colours.join().toLowerCase() !== p.colours.join().toLowerCase();

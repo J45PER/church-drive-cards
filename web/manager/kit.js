@@ -9,7 +9,7 @@ const NEUTRAL = ['#9AA4B2', '#202733', '#9AA4B2', '#EEF1F5', '#28303C'];
 /** Reads the live palettes and the HA-colour-name aliases once per session. */
 export async function loadStyle(ctx) {
   if (ctx.style) return ctx.style;
-  const [data, shipped] = await Promise.all([ctx.ha.call('church_drive/colours').catch(() => ({})), fetch('clive/cards.json').then((r) => r.json()).catch(() => ({}))]);
+  const [data, shipped] = await Promise.all([ctx.ha.call('church_drive/colours').catch(() => ({})), fetch('clive/cards.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => ({}))]);
   const palettes = data.palettes || {}; const names = shipped.entity_colours?.aliases?.names || {};
   ctx.style = {
     /** The five colours (Colour, Dark, Accent, Light, Deep) for a palette key or a Home Assistant colour name. */
