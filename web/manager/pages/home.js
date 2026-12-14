@@ -42,7 +42,7 @@ export function versionBoxes(rows, clive, facts = {}) {
   const haOk = !ha || ha.status === 'same' || ha.status === 'unknown';
   return [vbox('Apps', app('clive', 'phone', 'Clive phone'), app('tasks', 'tasks', 'Tasks'), app('satellites', 'satellites', 'Satellites'), app('admin', 'admin', 'Admin')),
     vbox('Site and Home Assistant', vrow('manager', 'Manager site', site ? prettyVersion(site.version) : '', site ? 'Alpha' : '', 'info'), vrow('ha', 'Home Assistant', ha?.version, ha ? 'Installed' : '', 'ok')),
-    vbox('Clive', vrow('clive', 'Clive', clive?.version, 'Beta', 'beta'), facts.wake ? vrow('', 'Wake word', facts.wake, '', '') : '', facts.devices != null ? vrow('', 'Devices answering', facts.devices, '', '') : '')].join('');
+    vbox('Clive', vrow('clive', 'Clive', clive?.version, clive?.version ? (clive.stage || 'beta').replace(/^./, (c) => c.toUpperCase()) : '', 'beta'), facts.wake ? vrow('', 'Wake word', facts.wake, '', '') : '', facts.devices != null ? vrow('', 'Devices answering', facts.devices, '', '') : '')].join('');
 }
 
 const ring = (r) => `<span class="ring lv-${r.level}"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" class="rt"/><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" class="rf" stroke-dasharray="${(163.4 * Math.max(0, Math.min(1, r.fraction ?? 1))).toFixed(1)} 163.4" transform="rotate(-90 32 32)"/></svg><span class="rc">${ic(r.icon, 28)}</span></span>`;

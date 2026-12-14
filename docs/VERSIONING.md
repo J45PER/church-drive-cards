@@ -17,6 +17,7 @@ node tools/versions.mjs                 # shows every version and fails if a tra
 node tools/versions.mjs set ha 1.1.0    # Home Assistant track, then rebuilds the bundles so the manifest and cards bundle follow
 node tools/versions.mjs set tasks 1.14.0  # one app: clive | tasks | satellites | admin (and tracks.json)
 node tools/versions.mjs set apps 1.14.0   # every app, for a change in the shared `core`
+node tools/versions.mjs set brain 0.2.0 beta   # Clive himself: his own version and stage (alpha, beta, release), kept in tracks.json and served as `clive` by church_drive/tracks
 ```
 
 Then add a line to `CHANGELOG.md` (say which track and app) and a `## 1.1.0` section to the changelog of each app you set (`companion/android/CHANGELOG.md`, `todo/CHANGELOG.md`, `satellites/CHANGELOG.md`, `admin/CHANGELOG.md`). **Bump only the apps that changed.** Bump the apps `node tools/changed-apps.mjs origin/main` lists (a change in `core` or `link` bumps only the apps that use what changed; the build files bump all four, `set apps`); a change in one app's own folder bumps just that app. The release notes of each app come from its own section, and fall back to "Version 1.1.0." if it is missing. Bump a track only when its own files changed: a Clive feature in the integration is an `ha` release and needs no app release.

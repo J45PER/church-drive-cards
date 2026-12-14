@@ -105,3 +105,12 @@ class LatestHaTag(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CliveHimself(unittest.TestCase):
+    def test_his_version_and_stage_are_served(self):
+        self.assertEqual(build('{"clive": {"version": "0.1.0", "stage": "Beta"}}', "{}")["clive"], {"version": "0.1.0", "stage": "beta"})
+
+    def test_missing_or_unreadable_is_null_never_an_error(self):
+        for bad in ("oops", "{}", '{"clive": 3}', '{"clive": {"version": "x", "stage": "nope"}}'):
+            self.assertEqual(build(bad, "{}")["clive"], {"version": None, "stage": None})
