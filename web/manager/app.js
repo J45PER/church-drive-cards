@@ -7,7 +7,7 @@ import { createStatus } from './status.js';
 import { CapsuleView, capsuleHtml } from './capsule.js';
 import { initTheme, mountThemeButton } from './theme.js';
 import { TICK_MS, dueOnReturn, duePeriodic, editing, idle } from './freshness.js';
-import { fillIcons, icon, loadIcons } from './icons.js';
+import { fillIcons, icon, loadIcons, refreshFromHouse } from './icons.js';
 
 initTheme();   // a light or dark chosen with the button, before anything is drawn
 import { renderChanges } from './pages/changes.js';
@@ -271,6 +271,7 @@ async function start() {
     return showSignIn(`${user.name || 'That account'} is not an administrator in Home Assistant, so the Manager has nothing to show. Sign in with an administrator's login.`);
   }
   ctx = { ha, user, house: houseAddress() };
+  refreshFromHouse(ha).then((ok) => { if (ok) fillIcons(document); });   // icons replaced in the Manager show everywhere, not only on the Icons page
   try { await loadStyle(ctx); setTones(ctx.style.colours); } catch { /* the pages fall back to the neutral palette */ }
   keepConnected();
   watchUpdate(ha);
