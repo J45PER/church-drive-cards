@@ -490,3 +490,23 @@ test('Icon groups: every served icon is in exactly one group, twins are listed o
   for (const g of j.groups) for (const c of g.pending || []) assert.ok(j.pending.includes(c) && j.names[c], `${c} is still to draw and named`);
   assert.ok(j.groups.length <= 14);
 });
+
+import { tidySvg, absolutePath } from '../web/manager/pages/svg-icon.js';
+test('SVG upload: shapes are fitted to the 200 grid as one even-odd path', () => {
+  const r = tidySvg('<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4"/><circle cx="12" cy="12" r="4"/></svg>');
+  assert.match(r.p, /^<path fill-rule='evenodd' d='M/); assert.ok(r.d.includes('A'));
+  const pts = absolutePath(r.d).flatMap(([t, ...a]) => (t === 'A' ? [a[5], a[6]] : a)).filter((v) => v !== undefined); assert.ok(Math.min(...pts) >= 24 && Math.max(...pts) <= 176, 'inside the middle of the grid');
+  assert.ok(r.warnings.some((w) => /overlap/.test(w)));
+});
+test('SVG upload: relative path commands, transforms and the shorthand arc flags', () => {
+  assert.deepEqual(absolutePath('m1 1 l2 0 h1 v1 z').slice(0, 4), [['M', 1, 1], ['L', 3, 1], ['L', 4, 1], ['L', 4, 2]]);
+  assert.deepEqual(absolutePath('M0 0a1 1 0 011 1')[1], ['A', 1, 1, 0, 0, 1, 1, 1]);
+  const r = tidySvg('<svg viewBox="0 0 10 10"><g transform="translate(5 0) scale(2)"><path d="M0 0H5V5H0Z"/></g></svg>'); assert.ok(r.d.startsWith('M25,25'));
+});
+test('SVG upload: says plainly what cannot be used', () => {
+  assert.throws(() => tidySvg('<p>hello</p>'), /not an SVG/);
+  assert.throws(() => tidySvg('<svg viewBox="0 0 10 10"><path d="M0 0L10 10" fill="none" stroke="black"/></svg>'), /outlines/);
+  assert.throws(() => tidySvg('<svg viewBox="0 0 10 10"><rect transform="rotate(30)" width="5" height="5"/></svg>'), /rotated or skewed/);
+  const r = tidySvg('<svg viewBox="0 0 10 10"><text>Hi</text><rect width="5" height="5"/><path d="M6 6H9V9H6Z" fill="none" stroke="red"/></svg>');
+  assert.ok(r.warnings.some((w) => /text/.test(w)) && r.warnings.some((w) => /outline/.test(w)));
+});
