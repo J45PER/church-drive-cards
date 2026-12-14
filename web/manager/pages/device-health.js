@@ -104,6 +104,7 @@ export async function renderDeviceHealth(el, ctx) {
   fillBatteryChanges(el, ctx);
   // A device opens its pop-up: its details and the name, room and icon that can be fixed from it.
   const open = (card) => { const d = items.find((x) => x.id === card.dataset.id); if (d) openDevicePopup(ctx, d, reg, states, { onChanged: () => renderDeviceHealth(el, ctx) }); };
-  el.addEventListener('click', (e) => { const c = e.target.closest('.dhc[data-id]'); if (c) open(c); });
-  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { const c = e.target.closest?.('.dhc[data-id]'); if (c) { e.preventDefault(); open(c); } } });
+  // assigned, not added: this page draws again after every change, and an added listener would stack (one more pop-up to close each time)
+  el.onclick = (e) => { const c = e.target.closest('.dhc[data-id]'); if (c) open(c); };
+  el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { const c = e.target.closest?.('.dhc[data-id]'); if (c) { e.preventDefault(); open(c); } } };
 }
