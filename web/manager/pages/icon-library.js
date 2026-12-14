@@ -1,7 +1,9 @@
 // The icon library: the Church Drive icons in a few groups (chosen from a drop-down), each icon a square card with its name and its code below.
 // An icon with an identical twin is one card (both codes are on it); the sheet section each icon came from is a tag in its details. Hue and Ring brand icons are in Brand icons.
 import { h, soft } from './dom.js';
-import { icon, iconLibrary, loadIcons } from '../icons.js';
+import { icon, iconLibrary, loadIcons, reloadIcons } from '../icons.js';
+import { askChange } from './confirm.js';
+import { tidySvg } from './svg-icon.js';
 import { cardHtml } from './home.js';
 
 const family = (code) => code.split(/[ :_]/)[0] || code;
@@ -10,7 +12,7 @@ const el$ = (html) => { const t = document.createElement('template'); t.innerHTM
 export async function renderIconLibrary(el, ctx) {
   el.replaceChildren(h('p', { class: 'note' }, 'Loading the icon set…'));
   await loadIcons(ctx.house);
-  const { icons, namespaces = {}, groups = [], aliases = {}, sheet = {}, names = {}, extra = {}, notes = {} } = iconLibrary();
+  let lib = iconLibrary(); let { icons, namespaces = {}, groups = [], aliases = {}, sheet = {}, names = {}, extra = {}, notes = {}, overrides = {} } = lib;
   const codes = Object.keys(icons);
   if (!codes.length) { el.replaceChildren(h('p', { class: 'err', role: 'alert' }, 'The icon set could not be loaded.')); return; }
   // Without the groups (an older house) the icons are grouped by the section name each one carries.
@@ -30,14 +32,41 @@ export async function renderIconLibrary(el, ctx) {
     if (extra[c]) return el$(`<svg class="ico" width="${px}" height="${px}" viewBox="${extra[c].vb}" fill="currentColor" aria-hidden="true">${extra[c].svg}</svg>`);
     return h('span', { class: 'ito' }, '?');
   };
+  const replaced = (c) => !!overrides[c];
+  const pathOnly = (p) => (String(p).match(/ d='([^']*)'/) || [])[1] || '';
+  // Replace an icon with an SVG: the file is tidied to the set's drawing (one colour, 200 grid), shown beside the current one, then applied after the two-step confirm.
+  const replaceBox = (c, into) => {
+    const file = h('input', { type: 'file', accept: '.svg,image/svg+xml', hidden: true, 'aria-label': 'Choose an SVG file' });
+    const out = h('div', { class: 'irep' });
+    const sq = (p, px, label) => h('figure', { class: 'irf' }, h('div', { class: 'isq' }, p ? el$(`<svg class="ico" width="${px}" height="${px}" viewBox="0 0 200 200" fill="currentColor" aria-hidden="true">${p}</svg>`) : h('span', { class: 'ito' }, 'None')), h('figcaption', {}, label));
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0]; if (!f) return;
+      out.replaceChildren(h('p', { class: 'note' }, 'Reading…'));
+      let r; try { r = tidySvg(await f.text()); } catch (e) { out.replaceChildren(h('p', { class: 'err', role: 'alert' }, e.message)); return; }
+      const codes = [c, ...twins(c)];
+      out.replaceChildren(h('div', { class: 'irc' }, sq(icons[c]?.p, 72, 'Now'), sq(r.p, 72, 'New'), sq(r.p, 40, 'New, smaller'), sq(r.p, 24, 'Smallest')),
+        ...r.warnings.map((w) => h('p', { class: 'sub' }, w)),
+        h('div', { class: 'row', style: 'gap:8px' }, h('button', { class: 'btn', type: 'button', onclick: () => askChange({
+          title: `Replace ${nameOf(c)}`, what: `${codes.join(' and ')} will draw like this in the apps, Home Assistant and this website${codes.length > 1 ? ' (they share one drawing)' : ''}.`,
+          apply: async () => { for (const k of codes) await ctx.ha.call('church_drive/manager/icon/set', { code: k, p: r.p }); },
+          done: async () => { await reloadIcons(ctx.house); lib = iconLibrary(); ({ icons, overrides } = lib); draw(); show(c); },
+          prompt: `In the Church Drive icon set, replace ${codes.join(' and ')} (${nameOf(c)}) with this drawing, keeping the one-colour even-odd path on the 200 unit grid, then release it: ${pathOnly(r.p)}` }) }, 'Use this icon…'), h('button', { class: 'btn quiet', type: 'button', onclick: () => { out.replaceChildren(); file.value = ''; } }, 'Cancel')));
+    });
+    into.append(file, out);
+    return h('button', { class: 'btn quiet', type: 'button', onclick: () => file.click() }, replaced(c) ? 'Replace again with an SVG' : (icons[c] ? 'Replace with an SVG' : 'Add the drawing as an SVG'));
+  };
   const show = (c) => {
     state.pick = c; detail.hidden = false;
-    detail.replaceChildren(h('div', { class: 'row' }, h('span', { class: 'icon-big' }, art(c, 96)),
-      h('div', { style: 'flex:1' }, h('h3', {}, nameOf(c)), h('p', { class: 'mono' }, [c, ...twins(c)].join('  ·  ')), detailOf(c) ? soft(detailOf(c)) : '', soft([sheet[c] && `Sheet section: ${sheet[c]}`, namespaces[family(c)]].filter(Boolean).join(' · ')),
-        h('div', { class: 'row', style: 'gap:8px;margin-top:8px' }, h('button', { class: 'btn quiet', type: 'button', onclick: () => copy(c) }, 'Copy code'), h('button', { class: 'btn quiet', type: 'button', onclick: () => { detail.hidden = true; } }, 'Close')))));
+    const body = h('div', { style: 'flex:1' });
+    const reset = replaced(c) ? h('button', { class: 'btn quiet', type: 'button', onclick: () => askChange({ title: `Put back the original ${nameOf(c)}`, what: `${[c, ...twins(c)].join(' and ')} will go back to the drawing the set shipped with.`,
+      apply: async () => { for (const k of [c, ...twins(c)]) await ctx.ha.call('church_drive/manager/icon/reset', { code: k }); }, done: async () => { await reloadIcons(ctx.house); lib = iconLibrary(); ({ icons, overrides } = lib); draw(); show(c); } }) }, 'Put back the original') : '';
+    body.append(h('h3', {}, nameOf(c)), h('p', { class: 'mono' }, [c, ...twins(c)].join('  ·  ')), detailOf(c) ? soft(detailOf(c)) : '', soft([replaced(c) ? 'Replaced here: the apps and Home Assistant use this drawing' : '', sheet[c] && `Sheet section: ${sheet[c]}`].filter(Boolean).join(' · ')));
+    const holder = h('div');
+    body.append(h('div', { class: 'row', style: 'gap:8px;margin-top:8px;flex-wrap:wrap' }, h('button', { class: 'btn quiet', type: 'button', onclick: () => copy(c) }, 'Copy code'), extra[c] ? '' : replaceBox(c, holder), reset, h('button', { class: 'btn quiet', type: 'button', onclick: () => { detail.hidden = true; } }, 'Close')), holder);
+    detail.replaceChildren(h('div', { class: 'row' }, h('span', { class: 'icon-big' }, art(c, 96)), body));
   };
   const tile = (c, todo) => {
-    const sq = h('div', { class: `isq${state.pick === c ? ' on' : ''}${todo ? ' none' : ''}` }, art(c, Math.round(state.size * 0.42)));
+    const sq = h('div', { class: `isq${state.pick === c ? ' on' : ''}${todo ? ' none' : ''}${replaced(c) ? ' rep' : ''}` }, art(c, Math.round(state.size * 0.42)));
     return h('button', { type: 'button', class: 'itile', title: [detailOf(c) || nameOf(c), twins(c).length ? `Same drawing: ${twins(c).join(', ')}` : ''].filter(Boolean).join('. '), onclick: () => { show(c); drawPanel(); } }, sq, h('b', {}, nameOf(c)), h('code', {}, twins(c).length ? `${c} +${twins(c).length}` : c));
   };
   // The size is the whole card (96 to 208 px wide), so the name and code always keep their own row.
