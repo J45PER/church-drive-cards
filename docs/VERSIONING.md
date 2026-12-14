@@ -5,7 +5,7 @@ Two tracks have a version here (the plan for all four is `docs/RELEASE-TRACKS.md
 | Track | What is in it | Version file(s) | Release |
 |---|---|---|---|
 | **Clive for Home Assistant** (`ha`) | The integration and its cards bundle | `package.json` (`build.mjs` copies it into `custom_components/church_drive/manifest.json` and both bundles) | `v<version>` |
-| **Clive Manager website** (`manager`) | The website in `web/manager` | `web/manager/version.json`, which may be a pre-release (`2.0.0-alpha.1`, shown as "2.0.0 Alpha 1"); set with `node tools/versions.mjs set manager <v>` | none: it deploys when `web/manager` is merged |
+| **Clive Manager website** (`manager`) | The website in `web/manager` | `web/manager/version.json`, which may be a pre-release (`2.0.0-alpha.1.3`, shown as `2.0.0` with an "Alpha 1.3" pill); **every merged change to the site bumps the last number** (checked by `versions.mjs --base`); set with `node tools/versions.mjs set manager <v>` | none: it deploys when `web/manager` is merged |
 | **Clive Android phone apps** (`apps`), one version **per app** | Phone app and watch app (`clive`), Tasks (`tasks`), Satellites (`satellites`), Clive Admin (`admin`) | each app's `companion/android/**/version.properties`, and `custom_components/church_drive/tracks.json` (`apps` is the phone app's, `by_app` has all four) | `clive-v<version>`, `tasks-v<version>`, `satellites-v<version>`, `admin-v<version>` (pre-releases) |
 
 The satellite devices and the panel app are not versioned here yet (the satellite firmware is flashed by hand or over the air from ESPHome; the panel app is its own repo).

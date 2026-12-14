@@ -6,7 +6,7 @@ import { logo } from '../logos.js';
 import { fillIcons } from '../icons.js';
 import { describe } from './changes.js';
 import { deviceHealthCard, systemCard, chatsCard, securityCard, peopleCard, editsCard, cliveDevicesCard } from './home-cards.js';
-import { prettyVersion, readVersions, trackVersions } from './versions.js';
+import { splitVersion, readVersions, trackVersions } from './versions.js';
 import { ago, deviceHealthList } from './logic.js';
 import { houseRegistry, setDeviceRules } from './health.js';
 import { SLOT_CATALOG } from './home-slots.js';
@@ -41,7 +41,7 @@ export function versionBoxes(rows, clive, facts = {}) {
   const apps = (rows || []).filter((x) => x.track === 'apps'), behind = apps.filter((x) => x.status === 'behind').length;
   const haOk = !ha || ha.status === 'same' || ha.status === 'unknown';
   return [vbox('Apps', app('clive', 'phone', 'Clive phone'), app('tasks', 'tasks', 'Tasks'), app('satellites', 'satellites', 'Satellites'), app('admin', 'admin', 'Admin')),
-    vbox('Site and Home Assistant', vrow('manager', 'Manager site', site ? prettyVersion(site.version) : '', site ? 'Alpha' : '', 'info'), vrow('ha', 'Home Assistant', ha?.version, ha ? 'Installed' : '', 'ok')),
+    vbox('Site and Home Assistant', vrow('manager', 'Manager site', site ? splitVersion(site.version).main : '', site ? splitVersion(site.version).stage : '', 'info'), vrow('ha', 'Home Assistant', ha?.version, ha ? 'Installed' : '', 'ok')),
     vbox('Clive', vrow('clive', 'Clive', clive?.version, clive?.version ? (clive.stage || 'beta').replace(/^./, (c) => c.toUpperCase()) : '', 'beta'), facts.wake ? vrow('', 'Wake word', facts.wake, '', '') : '', facts.devices != null ? vrow('', 'Devices answering', facts.devices, '', '') : '')].join('');
 }
 

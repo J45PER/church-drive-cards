@@ -469,6 +469,14 @@ test('Home version tile: Clive shows the stage the house gives, and nothing unti
   assert.doesNotMatch(versionBoxes([], null), /vtag t-beta/);
 });
 
+import { splitVersion } from '../web/manager/pages/versions.js';
+test('The site version: the stage and its number live apart from the main number', () => {
+  assert.deepEqual(splitVersion('2.0.0-alpha.1.3'), { main: '2.0.0', stage: 'Alpha 1.3' });
+  assert.deepEqual(splitVersion('2.0.0-alpha.1'), { main: '2.0.0', stage: 'Alpha 1' });
+  assert.deepEqual(splitVersion('2.1.0'), { main: '2.1.0', stage: '' });
+  assert.equal(prettyVersion('2.0.0-alpha.1.3'), '2.0.0 Alpha 1.3');
+});
+
 import { brandOf, groupNames, brandMatch, matchCount } from '../web/manager/pages/icon-groups.js';
 test('Icon groups: brand icons by the brand they start with, small ones in Other', () => {
   assert.equal(brandOf('phu:hue-classic-bulb'), 'hue'); assert.equal(brandOf('phu:sonos_play1'), 'sonos');
