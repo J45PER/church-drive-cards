@@ -57,12 +57,16 @@ def parse_chunk(text: str) -> dict[str, list]:
     return out
 
 
-def page(manifest: dict[str, int], read_chunk, query: str = "", offset: int = 0, limit: int = 60) -> dict:
-    """A page of icons: names matching [query] (all when empty), sorted, [offset] on, at most [limit] (and never more than MAX_PAGE). [read_chunk] takes a chunk number and gives its text or None."""
+def page(manifest: dict[str, int], read_chunk, query: str = "", offset: int = 0, limit: int = 60, only: list[str] | None = None) -> dict:
+    """A page of icons: names matching [query] (all when empty), or exactly the names in [only] (with or without `phu:`), sorted, [offset] on, at most [limit] (and never more than MAX_PAGE). [read_chunk] takes a chunk number and gives its text or None."""
     limit = max(1, min(int(limit or 60), MAX_PAGE))
     offset = max(0, int(offset or 0))
     q = str(query or "").strip().lower()
-    names = sorted(n for n in manifest if q in n.lower())
+    if only:
+        wanted = {str(n).removeprefix("phu:") for n in only}
+        names = sorted(n for n in manifest if n in wanted)
+    else:
+        names = sorted(n for n in manifest if q in n.lower())
     chosen = names[offset:offset + limit]
     cache: dict[int, dict[str, list]] = {}
     icons = []

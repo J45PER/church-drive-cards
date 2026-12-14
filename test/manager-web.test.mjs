@@ -473,6 +473,8 @@ test('Icon groups: brand icons by the brand they start with, small ones in Other
 test('Icon groups: a still-to-draw Hue icon finds its brand icon', () => {
   const names = ['phu:hue-classic-bulb', 'phu:hue-spot-bulb', 'phu:sonos-play1', 'phu:vintage-bulb'];
   assert.equal(brandMatch('hue:classic_bulb', names), 'phu:hue-classic-bulb');
+  assert.equal(brandMatch('hue:classic_bulb', ['phu:bulb-classic-off', 'phu:bulb-group-classic-3', 'phu:bulb-classic']), 'phu:bulb-classic');
+  assert.equal(brandMatch('hue:classic_bulb', ['phu:bulb-group-classic-3-alt', 'phu:bulb-classic-off']), 'phu:bulb-classic-off');
   assert.equal(brandMatch('hue:vintage_bulb', names), 'phu:vintage-bulb');
   assert.equal(brandMatch('hue:edison_bulb', names), null); assert.equal(brandMatch('nonsense', names), null);
   assert.equal(matchCount(['hue:classic_bulb', 'hue:edison_bulb', 'hue:spot_bulb'], names), 2);

@@ -6,7 +6,7 @@ import { askChange } from './confirm.js';
 import { cardHtml } from './home.js';
 import { groupNames } from './icon-groups.js';
 
-const svg = (i, size = 28) => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="${i.box.join(' ')}" width="${size}" height="${size}" fill="currentColor" aria-hidden="true"><path d="${i.path.replace(/"/g, '')}"/></svg>`; return t.content.firstChild; };
+export const svg = (i, size = 28) => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="${i.box.join(' ')}" width="${size}" height="${size}" fill="currentColor" aria-hidden="true"><path d="${i.path.replace(/"/g, '')}"/></svg>`; return t.content.firstChild; };
 
 /** Entities that match [query] by id or name (at most [max]). [states] is Home Assistant's state list. */
 export function findEntities(states, query, max = 8) {
@@ -25,14 +25,13 @@ export async function renderPhuIcons(el, ctx) {
   const results = h('article', { class: 'hcard flat' }, h('h3', {}, 'Icons'), note, grid, more);
   const load = async (append) => {
     // A brand opens with its icons; a search lists what matches. Both read a page of drawings at a time.
-    const g = groups.find((x) => x.key === state.open), q = state.q || (g && g.key !== 'other' ? g.key : '');
+    const g = groups.find((x) => x.key === state.open), byGroup = g && !state.q;
     note.textContent = 'Loading…';
-    let r; try { r = await ctx.ha.call('church_drive/brand_icons', { query: q, offset: state.offset, limit: 60 }); } catch (e) { note.textContent = /unknown/i.test(e.message || '') ? 'This house needs a newer Clive for Home Assistant to list the brand icons.' : e.message; return; }
+    let r; try { r = await ctx.ha.call('church_drive/brand_icons', byGroup ? { only: g.names.slice(state.offset, state.offset + 60), limit: 60 } : { query: state.q, offset: state.offset, limit: 60 }); } catch (e) { note.textContent = /unknown/i.test(e.message || '') ? 'This house needs a newer Clive for Home Assistant to list the brand icons.' : e.message; return; }
     if (!r.available) { note.textContent = 'The Custom Brand Icons pack is not installed in Home Assistant (HACS), so there is nothing to list.'; return; }
     if (!append) { grid.replaceChildren(); }
-    const keep = (i) => !g || state.q || g.key === 'other' ? true : g.names.includes(i.name);
-    for (const i of r.icons.filter(keep)) grid.append(h('button', { type: 'button', class: `phu-ic${state.picked?.name === i.name ? ' on' : ''}`, title: i.name, 'aria-label': i.name, onclick: () => pick(i) }, svg(i)));
-    total = r.total; state.offset += r.icons.length;
+    for (const i of r.icons) grid.append(h('button', { type: 'button', class: `phu-ic${state.picked?.name === i.name ? ' on' : ''}`, title: i.name, 'aria-label': i.name, onclick: () => pick(i) }, svg(i)));
+    total = byGroup ? g.names.length : r.total; state.offset += byGroup ? 60 : r.icons.length; if (byGroup) state.offset = Math.min(state.offset, total);
     note.textContent = total ? `${g && !state.q ? `${g.label}: ` : ''}${total} icon${total === 1 ? '' : 's'}${state.q ? ` match "${state.q}"` : ''}.` : 'No icon matches.';
     more.replaceChildren(state.offset < total ? h('button', { type: 'button', class: 'btn', onclick: () => load(true) }, 'Show more') : null);
   };

@@ -4,6 +4,7 @@ import { h, soft } from './dom.js';
 import { icon, iconLibrary, loadIcons } from '../icons.js';
 import { cardHtml } from './home.js';
 import { brandMatch, matchCount } from './icon-groups.js';
+import { svg as brandSvg } from './phu-icons.js';
 
 const family = (code) => code.split(/[ :_]/)[0] || code;
 const svgOf = (code, size) => { const tpl = document.createElement('template'); tpl.innerHTML = icon(code, size); return tpl.content.firstChild; };
@@ -15,7 +16,7 @@ export async function renderIconLibrary(el, ctx) {
   const { icons, namespaces = {}, pending = [], count } = iconLibrary();
   const codes = Object.keys(icons);
   if (!codes.length) { el.replaceChildren(h('p', { class: 'err', role: 'alert' }, 'The icon set could not be loaded.')); return; }
-  let brandNames = [];
+  let brandNames = []; const drawn = {};
   const cats = new Map();
   for (const c of codes) { const k = icons[c].s || cap(namespaces[family(c)] || family(c)); if (!cats.has(k)) cats.set(k, []); cats.get(k).push(c); }
   const keys = [...cats.keys()].sort((a, b) => cats.get(b).length - cats.get(a).length || a.localeCompare(b));
@@ -40,7 +41,7 @@ export async function renderIconLibrary(el, ctx) {
       panel.replaceChildren(h('article', { class: 'hcard flat' }, h('h3', {}, `Results (${list.length})`), list.length ? gridOf(list) : soft('No icon matches.'))); return;
     }
     if (state.open === '__todo') {
-      const rows = pending.map((c) => { const m = brandMatch(c, brandNames); return h('div', { class: 'hr' }, h('span', { class: 'hn' }, h('span', { class: 'mono' }, String(c))),
+      const rows = pending.map((c) => { const m = brandMatch(c, brandNames); return h('div', { class: 'hr' }, h('span', { class: 'hi' }, m && drawn[m] ? brandSvg(drawn[m], 22) : ''), h('span', { class: 'hn' }, h('span', { class: 'mono' }, String(c))),
         m ? h('button', { class: 'btn s q', type: 'button', onclick: () => { try { sessionStorage.setItem('brandQuery', m.replace(/^phu:/, '')); } catch { /* fine */ } location.hash = '#design/brand'; } }, `Brand icon: ${m.replace(/^phu:/, '')}`) : soft('Not in the brand set')); });
       panel.replaceChildren(h('article', { class: 'hcard flat' }, h('h3', {}, `Still to draw (${pending.length})`), ...rows)); return;
     }
@@ -56,5 +57,10 @@ export async function renderIconLibrary(el, ctx) {
   }
   el.replaceChildren(h('div', { class: 'stack' }, sum, h('div', { class: 'row', style: 'gap:12px;flex-wrap:wrap;align-items:center' }, h('div', { style: 'flex:1;min-width:220px' }, search), cat, h('label', { class: 'row', style: 'gap:8px' }, h('span', { class: 'sub' }, 'Size'), size)), panel, detail));
   draw();
-  try { const r = await ctx.ha.call('church_drive/brand_icons', { names: true }); if (r?.names) { brandNames = r.names; draw(); } } catch { /* an older Clive for Home Assistant: no match shown */ }
+  try { const r = await ctx.ha.call('church_drive/brand_icons', { names: true }); if (r?.names) {
+      brandNames = r.names; draw();
+      const want = pending.map((c) => brandMatch(c, brandNames)).filter(Boolean);
+      for (let i = 0; i < want.length; i += 100) { const d = await ctx.ha.call('church_drive/brand_icons', { only: want.slice(i, i + 100), limit: 100 }).catch(() => null); (d?.icons || []).forEach((x) => { drawn[x.name] = x; }); }
+      drawPanel();
+    } } catch { /* an older Clive for Home Assistant: no match shown */ }
 }
