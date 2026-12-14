@@ -461,7 +461,7 @@ test('Home cards: each says what the house reports, the status colour sits on th
 test('Home version tiles: each app on its own number, and Clive is Beta with a version of his own', () => {
   const rows = [{ track: 'manager', version: '2.0.0-alpha.1', status: 'same' }, { track: 'ha', name: 'Clive in Home Assistant', version: '1.21.1', status: 'same' }, { track: 'apps', key: 'clive', version: '2.0.2', status: 'same' }, { track: 'apps', key: 'tasks', version: '2.0.2', status: 'behind' }];
   const html = versionBoxes(rows, { version: '0.1.0', stage: 'beta' }, { wake: 'hey clive', devices: '5 of 6' });
-  assert.match(html, /2\.0\.0 Alpha 1/); assert.match(html, /0\.1\.0/); assert.match(html, /0\.1\.0/); assert.match(html, /vtag t-beta">Beta/); assert.doesNotMatch(html, /hhd/); assert.match(html, /vtag t-warn">Behind/); assert.equal((html.match(/class="hcard flat vbox"/g) || []).length, 3); assert.match(html, /Wake word/);
+  assert.match(html, /<code>2\.0\.0<\/code><span class="vtag t-info">Alpha 1<\/span>/); assert.match(html, /0\.1\.0/); assert.match(html, /0\.1\.0/); assert.match(html, /vtag t-beta">Beta/); assert.doesNotMatch(html, /hhd/); assert.match(html, /vtag t-warn">Behind/); assert.equal((html.match(/class="hcard flat vbox"/g) || []).length, 3); assert.match(html, /Wake word/);
 });
 
 test('Home version tile: Clive shows the stage the house gives, and nothing until it knows his version', () => {
