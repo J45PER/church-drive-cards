@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **apps 2.1.2** (2026-12-14): Device Health sorts each group by health score, lowest first, and the reading icons (battery, signal, filter, heard) take the colour of their bar. Phone and Clive Admin apps only; no integration change.
 - **Manager website 2.0.0 Alpha 1.1** (2026-12-14): the site's version is now `2.0.0` with its stage in a pill (**Alpha 1.1**), on Home, the footer and the Versions page. Every merged change to the site bumps the number after the stage (1.1, 1.2, 1.3 ...): `node tools/versions.mjs set manager 2.0.0-alpha.1.<n>`, and the versions check fails a site change that does not.
 - **Manager website 2.0.0 Alpha 1, device pop-up fix** (2026-12-14): after changing a device the page drew again and added another click handler, so the next click opened one more pop-up each time (an extra Close to press). The handler is now set once per page draw.
 - **HA 1.26.0** (2026-12-14): **Clive has a version of his own.** `church_drive/tracks` (and the tracks view) gain `clive: {version, stage}`, read from `tracks.json` (starts at 0.1.0 Beta), so the Manager's Home page shows Clive's version and stage instead of a dash. Set with `node tools/versions.mjs set brain <x.y.z> <alpha|beta|release>`; the versions check fails if it is missing. Only an addition: older readers ignore it. No app change.

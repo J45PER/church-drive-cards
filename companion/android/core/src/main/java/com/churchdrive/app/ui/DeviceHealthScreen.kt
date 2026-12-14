@@ -104,7 +104,9 @@ private fun HealthList(items: List<DeviceHealthItem>, onClose: () -> Unit, embed
         if (embedded) Text(deviceHealthSummary(items), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else HealthHeader("Device health", deviceHealthSummary(items), onClose)
         if (items.isEmpty()) Text("No batteries, filters or devices to show yet.", style = MaterialTheme.typography.bodyMedium)
-        val (attention, fine) = items.partition { it.needsAttention }
+        // Each group runs from the lowest health score to the highest, so the worst device is always first.
+        val now = System.currentTimeMillis()
+        val (attention, fine) = items.sortedBy { it.score(now) }.partition { it.needsAttention }
         if (attention.isNotEmpty()) {
             Text("Needs attention", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             attention.forEach { HealthRow(it, iconFor(it)) { onOpen(it) } }
@@ -156,7 +158,7 @@ private fun ScoreWheel(icon: String?, fallback: String, score: Int, tone: ToneCo
 private fun ReadingBar(r: HealthReading, now: Long, heard: String?) {
     val colour = percentColour(r.percent)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        HaIcon(r.icon(), CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 15.dp)
+        HaIcon(r.icon(), CdVectors.Info, colour, 15.dp)
         Text(if (r.key == "heard" && heard != null) "Heard ${heardAgo(heard, now)}" else r.label, style = MaterialTheme.typography.bodySmall, maxLines = 1, modifier = Modifier.weight(1f))
         Box(Modifier.width(96.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(colour.copy(alpha = 0.22f))) {
             Box(Modifier.fillMaxWidth(r.percent.coerceIn(3, 100) / 100f).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(colour))
