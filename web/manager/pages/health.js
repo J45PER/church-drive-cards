@@ -18,6 +18,10 @@ export function healthIcon(d) {
   if (d.filter != null) return 'cd:air-filter';
   return 'cd:device-health';
 }
+/** The status colour for a percentage: green at the top, through yellow and orange, to red at the bottom (the lightness is the page's `--dl`, so it reads on dark and light). */
+export const healthColour = (pct) => `hsl(${Math.round(Math.max(0, Math.min(100, pct)) * 1.2)} 72% var(--dl, 62%))`;
+/** The colour of a device: by its percentage, or by its level when it has none. */
+export const colourOf = (d) => { const m = meterOf(d); return m != null && !d.offline ? healthColour(m) : d.level === BAD ? healthColour(0) : d.level === WARN ? healthColour(40) : healthColour(100); };
 /** The meter along the bottom of a tile: the battery or filter percentage, the lower of the two. */
 export const meterOf = (d) => { const v = [d.battery, d.filter].filter((x) => x != null); return v.length ? Math.min(...v) : null; };
 /** Devices grouped by room (those with none under "No room"), rooms by name. */

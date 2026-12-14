@@ -663,13 +663,19 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 .ms .irf { margin: 0; display: grid; gap: 4px; justify-items: center; } .ms .irf .isq { width: 96px; border-radius: 20px; } .ms .irf figcaption { font-size: .75rem; color: var(--soft); }
 .ms .itile .isq { position: relative; } .ms .itile .isq.rep::after { content: ''; position: absolute; top: 10px; right: 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
 
-/* Device health page: a card for each device, in its status colour, with its percentage and a bar */
+/* Device health page: a neutral acrylic card for each device; only the icon, the percentage and the bar wear the status colour */
 .ms .dhs { display: grid; gap: 8px; margin-top: 4px; } .ms .dhs .hn2 { margin-left: 10px; font-size: .95rem; font-weight: 500; color: var(--soft); }
-.ms .dhg { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
-.ms .dhc { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; min-height: 84px; padding: 14px 20px 14px 16px; border-radius: 999px; color: #fff; min-width: 0;
-  background: radial-gradient(120% 140% at 30% 0%, color-mix(in srgb, var(--a) 70%, transparent), transparent 70%), color-mix(in srgb, var(--d) 92%, #000); }
+.ms .dhg { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; align-items: stretch; }
+.ms .dhc { --dl: 62%; display: grid; align-content: start; gap: 10px; padding: 16px 18px; border-radius: var(--radius); min-width: 0;
+  background: color-mix(in srgb, var(--card) calc(var(--opq, 1) * 100%), transparent); -webkit-backdrop-filter: blur(var(--blur, 12px)); backdrop-filter: blur(var(--blur, 12px)); }
+[data-theme="light"] .ms .dhc { --dl: 40%; } @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .ms .dhc { --dl: 40%; } }
 .ms .dhc[hidden] { display: none; }
-.ms .dhc .dhi { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.14); color: var(--ac); }
-.ms .dhc .dht { display: grid; min-width: 0; } .ms .dhc .dht b { font-size: 1.05rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ms .dhc .dht small { color: rgba(255,255,255,.75); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ms .dhc .dhm { display: grid; gap: 6px; justify-items: end; min-width: 110px; } .ms .dhc .dhm span { font-size: 1rem; font-weight: 500; }
-.ms .dhc .dhm i { display: block; width: 100%; height: 6px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; } .ms .dhc .dhm u { display: block; height: 100%; border-radius: 3px; }
+.ms .dhc .dhr { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; }
+.ms .dhc .dhi { width: 44px; height: 44px; border-radius: 16px; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ms .dhc .dht { display: grid; min-width: 0; } .ms .dhc .dht b { font-size: 1.05rem; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ms .dhc .dht small { color: var(--soft); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms .dhc .dhv { font-size: 1.1rem; font-weight: 600; }
+.ms .dhc .dhb { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; } .ms .dhc .dhb u { display: block; height: 100%; border-radius: 3px; }
+.ms .dhc .dhd { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--soft); font-size: .82rem; } .ms .dhc .dhd:empty { display: none; }
+
+.ms .hr.lv-tint b, .ms .hr.lv-tint .hi { color: var(--rc); }
+[data-theme="light"] .ms .hr.lv-tint { --dl: 40% !important; }

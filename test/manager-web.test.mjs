@@ -512,7 +512,7 @@ test('SVG upload: says plainly what cannot be used', () => {
 });
 
 import { deviceHealthCard } from '../web/manager/pages/home-cards.js';
-import { deviceCard, problemOf } from '../web/manager/pages/device-health.js';
+import { batteryChange, healthColour, problemOf, seriesOf } from '../web/manager/pages/device-health.js';
 test('Device Health card: the headline, the lowest few with percentages, and View details going to the page', () => {
   const d = (name, battery, level = 0, extra = {}) => ({ name, battery, level, filter: null, offline: false, staleReason: null, area: 'Hall', batteryLevel: level, filterLevel: null, ...extra });
   const fine = deviceHealthCard([d('A', 90), d('B', 52), d('C', 63), d('D', 71), d('E', 80), d('F', 99)]);
@@ -524,4 +524,11 @@ test('Device Health card: the headline, the lowest few with percentages, and Vie
 });
 test('Device health page: a card says what is wrong in a few words', () => {
   assert.equal(problemOf({ level: 0 }), ''); assert.equal(problemOf({ level: 2, offline: true }), 'Not responding'); assert.equal(problemOf({ level: 1, batteryLevel: 1 }), 'Battery low'); assert.equal(problemOf({ level: 1, filterLevel: 1 }), 'Filter low');
+});
+
+test('Device health: the colour runs smoothly from red at 0 to green at 100, and a battery change is the last jump up', () => {
+  assert.match(healthColour(0), /^hsl\(0 /); assert.match(healthColour(50), /^hsl\(60 /); assert.match(healthColour(100), /^hsl\(120 /); assert.match(healthColour(150), /^hsl\(120 /); assert.ok(healthColour(25) !== healthColour(26));
+  const pts = [[1, 80], [2, 60], [3, 20], [4, 100], [5, 90], [6, 12], [7, 11]].map(([t, v]) => ({ t, v }));
+  assert.equal(batteryChange(pts), 4); assert.equal(batteryChange([{ t: 1, v: 50 }, { t: 2, v: 49 }]), null); assert.equal(batteryChange([]), null);
+  assert.deepEqual(seriesOf([{ s: '64', lu: 2 }, { s: 'unavailable', lu: 3 }, { s: '70', lu: 1 }]), [{ t: 1000, v: 70 }, { t: 2000, v: 64 }]);
 });

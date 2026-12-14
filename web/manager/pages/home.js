@@ -47,7 +47,7 @@ export function versionBoxes(rows, clive, facts = {}) {
 
 const ring = (r) => `<span class="ring lv-${r.level}"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" class="rt"/><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" class="rf" stroke-dasharray="${(163.4 * Math.max(0, Math.min(1, r.fraction ?? 1))).toFixed(1)} 163.4" transform="rotate(-90 32 32)"/></svg><span class="rc">${ic(r.icon, 28)}</span></span>`;
 const stat = (s) => `<span class="stat"><b>${s.n}</b><i>${esc(s.label)}</i></span>`;
-const hrow = (r) => `<div class="hr${r.level && r.level !== 'neutral' ? ` lv-${r.level}` : ''}"><span class="hi">${ic(r.icon, 18)}</span><span class="hn">${esc(r.label)}</span><b>${esc(r.value)}</b></div>`;
+const hrow = (r) => `<div class="hr${r.color ? ' lv-tint' : r.level && r.level !== 'neutral' ? ` lv-${r.level}` : ''}"${r.color ? ` style="--rc:${r.color};--dl:62%"` : ''}><span class="hi">${ic(r.icon, 18)}</span><span class="hn">${esc(r.label)}</span><b>${esc(r.value)}</b></div>`;
 /** The summary at the top of a card: a ring or a count (or a mark) with a headline and a line under it. */
 export function headHtml(c) {
   const lead = c.ring ? ring(c.ring) : c.stat ? stat(c.stat) : c.mark ? `<span class="mark">${logo(c.mark, 40)}</span>` : '';

@@ -14,7 +14,7 @@ export function buildRegistry(entityReg, deviceReg, areaReg) {
     entities.set(id, { device: e.di || null, area: e.ai || null, platform: e.pl || null, labels: e.lb || [] });
     if (e.di) { if (!byDevice.has(e.di)) byDevice.set(e.di, []); byDevice.get(e.di).push(id); }
   }
-  const devices = new Map((deviceReg || []).map((d) => [d.id, { name: d.name_by_user || d.name || null, area: d.area_id || null }]));
+  const devices = new Map((deviceReg || []).map((d) => [d.id, { name: d.name_by_user || d.name || null, area: d.area_id || null, manufacturer: d.manufacturer || null, model: d.model || null }]));
   const areas = new Map((areaReg || []).map((a) => [a.area_id, a.name]));
   return { entities, byDevice, devices, areas };
 }
@@ -38,13 +38,14 @@ export function staleDevices(states, reg) {
 
 export function healthOfDevice(deviceId, states, reg, stale) {
   const ids = reg.byDevice.get(deviceId) || []; if (!ids.length) return null;
-  let battery = null, low = false, filter = null, heard = null;
+  let battery = null, low = false, filter = null, heard = null, batteryId = null, filterId = null; const extras = [];
   const present = ids.map((i) => states[i]).filter(Boolean);
   for (const e of present) {
     const id = e.entity_id, dc = e.attributes?.device_class;
-    if (id.startsWith('sensor.') && dc === 'battery') { const p = pct(e); if (p != null) battery = battery == null ? p : Math.min(battery, p); }
+    if (id.startsWith('sensor.') && dc === 'battery') { const p = pct(e); if (p != null && (battery == null || p < battery)) { battery = p; batteryId = id; } }
     if (id.startsWith('binary_sensor.') && (dc === 'battery' || id.endsWith('_battery_plus_low')) && e.state === 'on') low = true;
-    if (id.startsWith('sensor.') && id.includes('filter') && e.attributes?.unit_of_measurement === '%') { const p = pct(e); if (p != null) filter = filter == null ? p : Math.min(filter, p); }
+    if (id.startsWith('sensor.') && id.includes('filter') && e.attributes?.unit_of_measurement === '%') { const p = pct(e); if (p != null && (filter == null || p < filter)) { filter = p; filterId = id; } }
+    else if (id.startsWith('sensor.') && /filter/.test(id) && e.state !== 'unavailable' && e.state !== 'unknown') extras.push({ label: String(e.attributes?.friendly_name || id).replace(/^.*?filter\s*/i, 'Filter ').trim(), value: `${e.state}${e.attributes?.unit_of_measurement ? ` ${e.attributes.unit_of_measurement}` : ''}` });
     const at = Date.parse(e.last_changed); if (Number.isFinite(at) && (heard == null || at > heard)) heard = at;
   }
   const offline = present.length > 0 && present.every((e) => e.state === 'unavailable');
@@ -56,7 +57,8 @@ export function healthOfDevice(deviceId, states, reg, stale) {
   const summary = [...new Set([offline ? 'Not responding' : staleReason, battery != null ? `Battery ${battery}%` : low ? 'Battery low' : null, filter != null ? `Filter ${filter}%` : null].filter(Boolean))].join(' · ') || 'All fine';
   return {
     id: deviceId, name: reg.devices.get(deviceId)?.name || present[0]?.attributes?.friendly_name || deviceId, area: areaOfDevice(reg, deviceId, ids),
-    battery, low, filter, offline, staleReason, heard, level, summary, batteryLevel, filterLevel,
+    battery, low, filter, offline, staleReason, heard, level, summary, batteryLevel, filterLevel, batteryId, filterId, extras: extras.slice(0, 3),
+    manufacturer: reg.devices.get(deviceId)?.manufacturer || null, model: reg.devices.get(deviceId)?.model || null,
     tracked: battery != null || low || filter != null || offline || !!staleReason,
   };
 }

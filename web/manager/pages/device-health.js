@@ -1,34 +1,63 @@
-// The Device health page (View details on Home): the Clive Admin app's list. A summary at the top, then every device with a battery, a filter or a connection to watch as a card:
-// its icon, name, room, percentage and a bar. Grouped by how much it needs you (Needs you, Check soon, All fine), the worst first. The card wears its status colour; the rest stays neutral.
-import { BAD, OK, WARN, deviceHealthList } from './logic.js';
-import { healthIcon, houseRegistry, meterOf } from './health.js';
+// The Device health page (View details on Home): every device with a battery, a filter or a connection to watch, as a neutral card (the same frosted card as the rest of the site).
+// Only the icon, the percentage and the bar wear the status colour, which runs smoothly from green through amber to red with the percentage, as in the Clive Admin app.
+// Under the bar go the details: when it was last heard, its model, when the battery last went up (changed or charged, from the house's history), the filter's own readings.
+import { BAD, OK, WARN, ago, deviceHealthList } from './logic.js';
+import { colourOf, healthColour, healthIcon, houseRegistry, meterOf } from './health.js';
+export { colourOf, healthColour };
 import { cardHtml } from './home.js';
 import { fillIcons } from '../icons.js';
 import { cleanup } from '../kit.js';
-import { esc, ic, palette, readableOn, toneVars } from '../ui.js';
+import { esc, ic } from '../ui.js';
 
-const TONE = { [OK]: 'ok', [WARN]: 'warn', [BAD]: 'bad' };
 const GROUPS = [[BAD, 'Needs you'], [WARN, 'Check soon'], [OK, 'All fine']];
 
 /** What a card says is wrong, in a few words (nothing when it is fine). */
 export const problemOf = (d) => (d.offline ? 'Not responding' : d.staleReason || (d.level !== OK ? (d.filterLevel != null && d.filterLevel !== OK ? 'Filter low' : 'Battery low') : ''));
 
-export function deviceCard(ctx, d) {
-  const tone = TONE[d.level], p = palette(ctx, tone), ac = readableOn(p[0], p[3], p[1]), mv = meterOf(d), prob = problemOf(d);
-  const what = d.filter != null && (d.battery == null || d.filter <= d.battery) ? 'Filter' : 'Battery';
-  return `<article class="dhc" style="${toneVars(ctx, tone)}" data-q="${esc(`${d.name} ${d.area || ''}`.toLowerCase())}"><span class="dhi">${ic(healthIcon(d).replace(/^cd:/, ''), 26)}</span>
-    <div class="dht"><b>${esc(d.name)}</b>${d.area || prob ? `<small>${esc([d.area, prob].filter(Boolean).join(' · '))}</small>` : ''}</div>
-    ${mv != null ? `<div class="dhm"><span title="${what}">${mv}%</span><i><u style="width:${Math.max(3, Math.min(100, mv))}%;background:${ac}"></u></i></div>` : d.offline ? '<div class="dhm"><span>Offline</span></div>' : ''}</article>`;
+/** When a battery last went up: the last reading that is [jump] points or more above the one before it (a new battery, or a charge). [points] is [{t, v}] in time order. */
+export function batteryChange(points, jump = 15) {
+  let at = null;
+  for (let i = 1; i < (points || []).length; i++) if (points[i].v - points[i - 1].v >= jump) at = points[i].t;
+  return at;
+}
+/** The readings of one entity out of the house's history answer (compact rows: s is the state, lu the time in seconds). */
+export function seriesOf(rows) {
+  return (rows || []).map((r) => ({ t: Math.round((r.lu ?? r.last_updated ?? 0) * (r.lu != null ? 1000 : 1)), v: Number(r.s ?? r.state) })).filter((p) => Number.isFinite(p.v) && Number.isFinite(p.t) && p.t > 0).sort((a, b) => a.t - b.t);
+}
+const dayWord = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: ms < Date.now() - 300 * 86400000 ? 'numeric' : undefined });
+
+export function deviceCard(d) {
+  const col = colourOf(d), mv = meterOf(d), prob = problemOf(d), what = d.filter != null && (d.battery == null || d.filter <= d.battery) ? 'Filter' : 'Battery';
+  const sub = [d.area, [d.manufacturer, d.model].filter(Boolean).join(' ') || null, d.offline || d.staleReason ? prob : ''].filter(Boolean).join(' · ');
+  const detail = [d.heard ? `Heard ${ago(d.heard)}` : '', d.battery != null && what !== 'Battery' ? `Battery ${d.battery}%` : '', d.filter != null && what !== 'Filter' ? `Filter ${d.filter}%` : '', ...(d.extras || []).map((x) => `${x.label} ${x.value}`)].filter(Boolean);
+  return `<article class="dhc" data-q="${esc(`${d.name} ${d.area || ''} ${d.model || ''}`.toLowerCase())}"${d.batteryId ? ` data-bat="${esc(d.batteryId)}"` : ''}>
+    <div class="dhr"><span class="dhi" style="color:${col}">${ic(healthIcon(d).replace(/^cd:/, ''), 26)}</span><div class="dht"><b>${esc(d.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>
+      <span class="dhv" style="color:${col}" title="${what}">${d.offline ? 'Offline' : mv != null ? `${mv}%` : ''}</span></div>
+    ${mv != null || d.offline ? `<i class="dhb"><u style="width:${d.offline ? 100 : Math.max(3, Math.min(100, mv))}%;background:${col}"></u></i>` : ''}
+    ${detail.length ? `<div class="dhd">${detail.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : ''}<div class="dhd dhc2"></div></article>`;
 }
 
-export function deviceHealthHtml(ctx, items) {
+export function deviceHealthHtml(items) {
   const attn = items.filter((d) => d.level !== OK), crit = items.filter((d) => d.level === BAD), bat = items.filter((d) => d.batteryLevel != null && d.batteryLevel !== OK).length, off = items.filter((d) => d.offline).length;
   const head = [cardHtml({ title: 'Device Health', ring: { level: crit.length ? 'bad' : attn.length ? 'warn' : 'ok', icon: 'device-health', fraction: items.length ? (items.length - attn.length) / items.length : 1 },
     line1: attn.length ? `${attn.length} of ${items.length} need attention` : `All ${items.length} fine`, line2: attn.length ? 'Worst first' : 'Nothing needs you', rows: [] }, true),
     cardHtml({ title: 'Batteries', stat: { n: items.filter((d) => d.battery != null).length, label: 'devices' }, line1: bat ? `${bat} low` : 'All fine', line2: 'Battery powered devices', rows: [] }, true),
     cardHtml({ title: 'Connection', ring: { level: off ? 'bad' : 'ok', icon: off ? 'wifi-off' : 'wifi-4', fraction: items.length ? (items.length - off) / items.length : 1 }, line1: off ? `${off} not responding` : 'All responding', line2: 'Seen recently', rows: [] }, true)].join('');
-  const sections = GROUPS.map(([lv, title]) => { const list = items.filter((d) => d.level === lv); return list.length ? `<section class="dhs"><h2 class="hsec">${title}<span class="hn2">${list.length}</span></h2><div class="dhg">${list.map((d) => deviceCard(ctx, d)).join('')}</div></section>` : ''; }).join('');
-  return `<div class="stack"><div class="hcols">${head}</div><input class="field" id="dhq" type="search" placeholder="Find a device or room" aria-label="Find a device or room">${sections || '<p class="sub">No devices with a battery, filter or connection to watch.</p>'}</div>`;
+  const sections = GROUPS.map(([lv, title]) => { const list = items.filter((d) => d.level === lv); return list.length ? `<section class="dhs"><h2 class="hsec">${title}<span class="hn2">${list.length}</span></h2><div class="dhg">${list.map(deviceCard).join('')}</div></section>` : ''; }).join('');
+  return `<div class="stack"><div class="hcols">${head}</div><input class="field" id="dhq" type="search" placeholder="Find a device, room or model" aria-label="Find a device, room or model">${sections || '<p class="sub">No devices with a battery, filter or connection to watch.</p>'}</div>`;
+}
+
+/** Fills "Battery changed …" under each card from the house's history (one request for all the batteries; a house without it just leaves the line out). */
+async function fillBatteryChanges(el, ctx) {
+  const ids = [...el.querySelectorAll('.dhc[data-bat]')].map((c) => c.dataset.bat); if (!ids.length) return;
+  const end = new Date(), start = new Date(end.getTime() - 60 * 86400000);
+  let rows; try { rows = await ctx.ha.call('history/history_during_period', { start_time: start.toISOString(), end_time: end.toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false }); } catch { return; }
+  if (!el.isConnected || !rows) return;
+  for (const card of el.querySelectorAll('.dhc[data-bat]')) {
+    const series = seriesOf(rows[card.dataset.bat]); if (series.length < 2) continue;
+    const at = batteryChange(series), slot = card.querySelector('.dhc2');
+    if (slot) slot.innerHTML = `<span>${at ? `Battery went up ${dayWord(at)} (changed or charged)` : 'No battery change in the last 60 days'}</span>`;
+  }
 }
 
 export async function renderDeviceHealth(el, ctx) {
@@ -39,7 +68,8 @@ export async function renderDeviceHealth(el, ctx) {
     const [list, reg] = await Promise.all([ctx.ha.call('get_states'), houseRegistry(ctx.ha)]);
     items = deviceHealthList(Object.fromEntries(list.map((e) => [e.entity_id, e])), reg);
   } catch (e) { el.innerHTML = `<p class="err" role="alert">Could not read the devices: ${esc(e.message)}</p>`; return; }
-  el.innerHTML = deviceHealthHtml(ctx, items); fillIcons(el);
+  el.innerHTML = deviceHealthHtml(items); fillIcons(el);
   const q = el.querySelector('#dhq');
   q?.addEventListener('input', () => { const t = q.value.trim().toLowerCase(); el.querySelectorAll('.dhc').forEach((c) => { c.hidden = !!t && !c.dataset.q.includes(t); }); el.querySelectorAll('.dhs').forEach((s) => { s.hidden = ![...s.querySelectorAll('.dhc')].some((c) => !c.hidden); }); });
+  fillBatteryChanges(el, ctx);
 }
