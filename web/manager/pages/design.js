@@ -47,39 +47,6 @@ async function pickView(ctx, box, onView) {
 
 // ---- Icons: each panel's icon, a row per section drawn as a tone card ----
 
-export async function renderIcons(el, ctx) {
-  await loadIcons(ctx.house);
-  const body = h('div', { class: 'stack' }), msg = h('p', { class: 'note', role: 'status' });
-  const draw = (d, view) => {
-    const panels = panelsOf(view);
-    body.replaceChildren(...(panels.length ? panels.map((p) => {
-      const slot = h('div', { style: 'flex:1 1 100%' });
-      const shown = (p.icon || '').startsWith('cd:') ? p.icon : 'cd:circle';
-      const row = h('article', { class: 'tcard glow irowc', style: toneVars(ctx, 'tasks') }, h('span', { class: 'wc-i', style: 'width:34px;height:34px' }), h('div', { class: 'rt2c' }, h('b', {}, p.title), h('small', {}, p.icon || 'No icon set')),
-        h('div', { class: 'btnrow' }, h('button', { class: 'btn s q on-tone', type: 'button', onclick: () => picker(slot, p, d, view) }, 'Change')), slot);
-      row.querySelector('.wc-i').innerHTML = icon(shown, 26);
-      return row;
-    }) : [h('p', { class: 'note' }, 'This view has no panels with titles.')]));
-  };
-  const picker = (slot, p, d, view) => {
-    const names = iconNames(); let q = '';
-    const grid = h('div', { class: 'icon-grid' });
-    const fill = () => grid.replaceChildren(...names.filter((n) => n.includes(q)).slice(0, 120).map((n) => {
-      const b = h('button', { type: 'button', class: 'icon-pick', title: n, 'aria-label': n, onclick: async () => {
-        msg.textContent = 'Sending…';
-        try { const sent = await propose(ctx, 'icons', { dashboard: d.path === 'lovelace' ? 'lovelace' : d.url, view: view.path, panel: p.title, icon: n, before: p.icon || undefined }); msg.textContent = `${p.title}: ${sentNote(sent)}`; slot.replaceChildren(); }
-        catch (e) { msg.textContent = oldHouse(e); }
-      } }); b.innerHTML = icon(n, 28); return b;
-    }));
-    slot.replaceChildren(h('input', { class: 'field', type: 'search', placeholder: names.length ? 'Find an icon' : 'The icon set is still loading', 'aria-label': 'Find an icon', oninput: (e) => { q = e.target.value.trim().toLowerCase(); fill(); } }), grid);
-    fill();
-  };
-  const picked = await pickView(ctx, body, draw);
-  el.replaceChildren(h('div', { class: 'stack' }, h('p', { class: 'sub' }, 'Every section of a dashboard has a small icon. Choose a dashboard page, then Change on a section to pick another from the house icon set.'), picked, msg, body));
-}
-
-// ---- Layout: drag a view's panels into order, or hide them ----
-
 export async function renderLayouts(el, ctx) {
   const body = h('div', { class: 'stack' }), msg = h('p', { class: 'note', role: 'status' });
   const draw = (d, view) => {
