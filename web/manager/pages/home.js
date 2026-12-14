@@ -45,7 +45,7 @@ export function versionBoxes(rows, clive, facts = {}) {
     vbox('Clive', vrow('clive', 'Clive', clive?.version, 'Beta', 'beta'), facts.wake ? vrow('', 'Wake word', facts.wake, '', '') : '', facts.devices != null ? vrow('', 'Devices answering', facts.devices, '', '') : '')].join('');
 }
 
-const ring = (r) => `<span class="ring lv-${r.level}"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" class="rt"/><circle cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" class="rf" stroke-dasharray="${(163.4 * Math.max(0, Math.min(1, r.fraction ?? 1))).toFixed(1)} 163.4" transform="rotate(-90 32 32)"/></svg><span class="rc">${ic(r.icon, 28)}</span></span>`;
+const ring = (r) => `<span class="ring lv-${r.level}"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="29.65" fill="none" stroke-width="4.7" class="rt"/><circle cx="32" cy="32" r="29.65" fill="none" stroke-width="4.7" stroke-linecap="round" class="rf" stroke-dasharray="${(186.3 * Math.max(0, Math.min(1, r.fraction ?? 1))).toFixed(1)} 186.3" transform="rotate(-90 32 32)"/></svg><span class="rc">${ic(r.icon, 28)}</span></span>`;
 const stat = (s) => `<span class="stat"><b>${s.n}</b><i>${esc(s.label)}</i></span>`;
 const hrow = (r) => `<div class="hr${r.color ? ' lv-tint' : r.level && r.level !== 'neutral' ? ` lv-${r.level}` : ''}"${r.color ? ` style="--rc:${r.color};--dl:62%"` : ''}><span class="hi">${ic(r.icon, 18)}</span><span class="hn">${esc(r.label)}</span><b>${esc(r.value)}</b></div>`;
 /** The summary at the top of a card: a ring or a count (or a mark) with a headline and a line under it. */
