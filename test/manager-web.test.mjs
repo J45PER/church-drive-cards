@@ -479,3 +479,14 @@ test('Icon groups: a still-to-draw Hue icon finds its brand icon', () => {
   assert.equal(brandMatch('hue:edison_bulb', names), null); assert.equal(brandMatch('nonsense', names), null);
   assert.equal(matchCount(['hue:classic_bulb', 'hue:edison_bulb', 'hue:spot_bulb'], names), 2);
 });
+
+import { readFileSync as readIcons } from 'node:fs';
+test('Icon sections: the Church Drive icons sheet covers every served icon once, and the still-to-draw ones are named', () => {
+  const j = JSON.parse(readIcons('custom_components/church_drive/frontend/clive/icons.json', 'utf8'));
+  const seen = new Map();
+  for (const s of j.sections) for (const c of s.codes) seen.set(c, (seen.get(c) || 0) + 1);
+  for (const c of Object.keys(j.icons)) assert.equal(seen.get(c), 1, `${c} is in exactly one section`);
+  for (const c of j.pending) assert.ok(j.names[c], `${c} has a name`);
+  for (const c of j.sections.flatMap((s) => s.pending || [])) assert.ok(j.pending.includes(c) || j.names[c], `${c} is still to draw`);
+  assert.ok(j.sections[0].title === 'Clive' && j.sections[0].desc.length > 10);
+});

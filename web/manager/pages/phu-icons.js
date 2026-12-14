@@ -6,6 +6,8 @@ import { askChange } from './confirm.js';
 import { cardHtml } from './home.js';
 import { groupNames } from './icon-groups.js';
 
+/** A readable name for a brand icon: `phu:bulb-classic-off` is "Bulb classic off". */
+export const readable = (name) => { const w = String(name).replace(/^phu:/, '').replace(/[-_]+/g, ' ').trim(); return w.charAt(0).toUpperCase() + w.slice(1); };
 export const svg = (i, size = 28) => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="${i.box.join(' ')}" width="${size}" height="${size}" fill="currentColor" aria-hidden="true"><path d="${i.path.replace(/"/g, '')}"/></svg>`; return t.content.firstChild; };
 
 /** Entities that match [query] by id or name (at most [max]). [states] is Home Assistant's state list. */
@@ -21,7 +23,7 @@ export const iconPrompt = (icon, entityId) => `In the Church Drive house, set th
 export async function renderPhuIcons(el, ctx) {
   const state = { q: '', open: null, picked: null, offset: 0 };
   let states = null, groups = [], total = 0, names = null;
-  const cat = h('select', { class: 'sel2', 'aria-label': 'Brand', onchange: (e) => { state.open = e.target.value || null; state.offset = 0; if (state.open) load(false); else { grid.replaceChildren(); note.textContent = ''; more.replaceChildren(); } results.hidden = !state.q && !state.open; } }), sum = h('div', { class: 'hcols' }), grid = h('div', { class: 'phu-grid' }), more = h('div', { class: 'act' }), panel = h('div', { class: 'phu-assign' }), note = h('p', { class: 'note', role: 'status' });
+  const cat = h('select', { class: 'sel2', 'aria-label': 'Brand', onchange: (e) => { state.open = e.target.value || null; state.offset = 0; if (state.open) load(false); else { grid.replaceChildren(); note.textContent = ''; more.replaceChildren(); } results.hidden = !state.q && !state.open; } }), sum = h('div', { class: 'hcols' }), grid = h('div', { class: 'igrid' }), more = h('div', { class: 'act' }), panel = h('div', { class: 'phu-assign' }), note = h('p', { class: 'note', role: 'status' });
   const results = h('article', { class: 'hcard flat' }, h('h3', {}, 'Icons'), note, grid, more);
   const load = async (append) => {
     // A brand opens with its icons; a search lists what matches. Both read a page of drawings at a time.
@@ -30,13 +32,13 @@ export async function renderPhuIcons(el, ctx) {
     let r; try { r = await ctx.ha.call('church_drive/brand_icons', byGroup ? { only: g.names.slice(state.offset, state.offset + 60), limit: 60 } : { query: state.q, offset: state.offset, limit: 60 }); } catch (e) { note.textContent = /unknown/i.test(e.message || '') ? 'This house needs a newer Clive for Home Assistant to list the brand icons.' : e.message; return; }
     if (!r.available) { note.textContent = 'The Custom Brand Icons pack is not installed in Home Assistant (HACS), so there is nothing to list.'; return; }
     if (!append) { grid.replaceChildren(); }
-    for (const i of r.icons) grid.append(h('button', { type: 'button', class: `phu-ic${state.picked?.name === i.name ? ' on' : ''}`, title: i.name, 'aria-label': i.name, onclick: () => pick(i) }, svg(i)));
+    for (const i of r.icons) grid.append(h('button', { type: 'button', class: `itile phu-ic${state.picked?.name === i.name ? ' on' : ''}`, title: i.name, 'aria-label': i.name, onclick: () => pick(i) }, h('div', { class: `isq${state.picked?.name === i.name ? ' on' : ''}` }, svg(i, 64)), h('b', {}, readable(i.name)), h('code', {}, i.name)));
     total = byGroup ? g.names.length : r.total; state.offset += byGroup ? 60 : r.icons.length; if (byGroup) state.offset = Math.min(state.offset, total);
     note.textContent = total ? `${g && !state.q ? `${g.label}: ` : ''}${total} icon${total === 1 ? '' : 's'}${state.q ? ` match "${state.q}"` : ''}.` : 'No icon matches.';
     more.replaceChildren(state.offset < total ? h('button', { type: 'button', class: 'btn', onclick: () => load(true) }, 'Show more') : null);
   };
   const pick = (i) => {
-    state.picked = i; grid.querySelectorAll('.phu-ic').forEach((b) => b.classList.toggle('on', b.title === i.name));
+    state.picked = i; grid.querySelectorAll('.phu-ic').forEach((b) => b.querySelector('.isq')?.classList.toggle('on', b.title === i.name));
     const out = h('div', { class: 'stack', style: 'gap:8px' }), box = h('input', { class: 'field', type: 'search', placeholder: 'Find an entity or device to give it this icon', 'aria-label': 'Find an entity' });
     box.addEventListener('input', async () => {
       states ||= await ctx.ha.call('get_states').catch(() => []);
