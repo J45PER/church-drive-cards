@@ -646,7 +646,7 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 .ms .icat .hhd { margin-bottom: 0; }
 
 /* Icon tiles: a square acrylic card with the icon, then its name and its code below; no outline */
-.ms .igrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 18px 14px; margin-top: 6px; }
+.ms .igrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tw, 128px), 1fr)); gap: 18px 14px; margin-top: 6px; }
 .ms .itile { display: grid; gap: 4px; justify-items: stretch; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; min-width: 0; }
 .ms .itile .isq { aspect-ratio: 1 / 1; display: grid; place-items: center; border-radius: 22px; color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); -webkit-backdrop-filter: blur(var(--blur, 12px)); backdrop-filter: blur(var(--blur, 12px)); transition: background .15s, transform .15s; }
 .ms .itile:hover .isq, .ms .itile:focus-visible .isq { background: color-mix(in srgb, var(--primary) 16%, transparent); outline: none; }

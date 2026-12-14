@@ -21,7 +21,7 @@ export function findEntities(states, query, max = 8) {
 export const iconPrompt = (icon, entityId) => `In the Church Drive house, set the icon of ${entityId} to ${icon} (the Home Assistant entity registry icon). Check the entity exists first and tell me what you changed.`;
 
 export async function renderPhuIcons(el, ctx) {
-  const state = { q: '', open: null, picked: null, offset: 0 };
+  const state = { q: '', open: null, picked: null, offset: 0, size: 128 };
   let states = null, groups = [], total = 0, names = null;
   const cat = h('select', { class: 'sel2', 'aria-label': 'Brand', onchange: (e) => { state.open = e.target.value || null; state.offset = 0; if (state.open) load(false); else { grid.replaceChildren(); note.textContent = ''; more.replaceChildren(); } results.hidden = !state.q && !state.open; } }), sum = h('div', { class: 'hcols' }), grid = h('div', { class: 'igrid' }), more = h('div', { class: 'act' }), panel = h('div', { class: 'phu-assign' }), note = h('p', { class: 'note', role: 'status' });
   const results = h('article', { class: 'hcard flat' }, h('h3', {}, 'Icons'), note, grid, more);
@@ -32,7 +32,7 @@ export async function renderPhuIcons(el, ctx) {
     let r; try { r = await ctx.ha.call('church_drive/brand_icons', byGroup ? { only: g.names.slice(state.offset, state.offset + 60), limit: 60 } : { query: state.q, offset: state.offset, limit: 60 }); } catch (e) { note.textContent = /unknown/i.test(e.message || '') ? 'This house needs a newer Clive for Home Assistant to list the brand icons.' : e.message; return; }
     if (!r.available) { note.textContent = 'The Custom Brand Icons pack is not installed in Home Assistant (HACS), so there is nothing to list.'; return; }
     if (!append) { grid.replaceChildren(); }
-    for (const i of r.icons) grid.append(h('button', { type: 'button', class: `itile phu-ic${state.picked?.name === i.name ? ' on' : ''}`, title: i.name, 'aria-label': i.name, onclick: () => pick(i) }, h('div', { class: `isq${state.picked?.name === i.name ? ' on' : ''}` }, svg(i, 64)), h('b', {}, readable(i.name)), h('code', {}, i.name)));
+    for (const i of r.icons) grid.append(h('button', { type: 'button', class: `itile phu-ic${state.picked?.name === i.name ? ' on' : ''}`, title: i.name, 'aria-label': i.name, onclick: () => pick(i) }, h('div', { class: `isq${state.picked?.name === i.name ? ' on' : ''}` }, svg(i, Math.round(state.size * 0.42))), h('b', {}, readable(i.name)), h('code', {}, i.name)));
     total = byGroup ? g.names.length : r.total; state.offset += byGroup ? 60 : r.icons.length; if (byGroup) state.offset = Math.min(state.offset, total);
     note.textContent = total ? `${g && !state.q ? `${g.label}: ` : ''}${total} icon${total === 1 ? '' : 's'}${state.q ? ` match "${state.q}"` : ''}.` : 'No icon matches.';
     more.replaceChildren(state.offset < total ? h('button', { type: 'button', class: 'btn', onclick: () => load(true) }, 'Show more') : null);
@@ -53,10 +53,11 @@ export async function renderPhuIcons(el, ctx) {
     cat.replaceChildren(h('option', { value: '' }, 'Choose a brand'), ...groups.map((g) => h('option', { value: g.key, selected: g.key === state.open }, `${g.label} (${g.names.length})`)));
     cat.disabled = !!state.q; results.hidden = !state.q && !state.open;
   };
+  const size = h('input', { type: 'range', min: 96, max: 208, step: 8, value: state.size, 'aria-label': 'Card size', oninput: (e) => { state.size = Number(e.target.value); grid.style.setProperty('--tw', `${state.size}px`); grid.querySelectorAll('.isq svg').forEach((v) => { v.setAttribute('width', Math.round(state.size * 0.42)); v.setAttribute('height', Math.round(state.size * 0.42)); }); } });
   const search = h('input', { class: 'field', type: 'search', placeholder: 'Search the brand icons', 'aria-label': 'Search the brand icons' });
   let t; search.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { state.q = search.value.trim(); state.offset = 0; if (state.q) { drawCards(); load(false); } else { state.open = null; drawCards(); grid.replaceChildren(); note.textContent = ''; more.replaceChildren(); } }, 250); });
-  results.hidden = true;
-  el.replaceChildren(h('div', { class: 'stack' }, sum, h('div', { class: 'row', style: 'gap:12px;flex-wrap:wrap;align-items:center' }, h('div', { style: 'flex:1;min-width:220px' }, search), cat), panel, results));
+  results.hidden = true; grid.style.setProperty('--tw', `${state.size}px`);
+  el.replaceChildren(h('div', { class: 'stack' }, sum, h('div', { class: 'row', style: 'gap:12px;flex-wrap:wrap;align-items:center' }, h('div', { style: 'flex:1;min-width:220px' }, search), cat, h('label', { class: 'row', style: 'gap:8px' }, h('span', { class: 'sub' }, 'Size'), size)), panel, results));
   try { const first = sessionStorage.getItem('brandQuery'); if (first) { sessionStorage.removeItem('brandQuery'); search.value = first; state.q = first; } } catch { /* fine */ }
   try {
     const r = await ctx.ha.call('church_drive/brand_icons', { names: true });

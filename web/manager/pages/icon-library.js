@@ -22,11 +22,11 @@ export async function renderIconLibrary(el, ctx) {
   const detailOf = (c) => icons[c]?.d || notes[c] || '';
   const drawnTotal = secs.reduce((n, s) => n + s.codes.length, 0), todoTotal = secs.reduce((n, s) => n + (s.pending || []).length, 0) || pending.length;
   let brandNames = []; const drawn = {};
-  const state = { q: '', open: secs[0].id, size: 56, pick: null };
+  const state = { q: '', open: secs[0].id, size: 128, pick: null };
   const sum = h('div', { class: 'hcols' }), panel = h('div'), detail = h('article', { class: 'hcard flat icon-detail', hidden: true });
   const cat = h('select', { class: 'sel2', 'aria-label': 'Section', onchange: (e) => { state.open = e.target.value; drawPanel(); } });
   const search = h('input', { class: 'field', type: 'search', placeholder: 'Search icons by name, code or what they are for', 'aria-label': 'Search icons', oninput: (e) => { state.q = e.target.value.trim().toLowerCase(); cat.disabled = !!state.q; drawPanel(); } });
-  const size = h('input', { type: 'range', min: 32, max: 96, step: 8, value: state.size, 'aria-label': 'Icon size', oninput: (e) => { state.size = Number(e.target.value); drawPanel(); } });
+  const size = h('input', { type: 'range', min: 96, max: 208, step: 8, value: state.size, 'aria-label': 'Card size', oninput: (e) => { state.size = Number(e.target.value); drawPanel(); } });
   const copy = async (code) => { try { await navigator.clipboard.writeText(code); } catch { /* no clipboard here */ } };
   const art = (c, px) => {
     if (icons[c]) return el$(icon(c, px));
@@ -43,18 +43,20 @@ export async function renderIconLibrary(el, ctx) {
           h('button', { class: 'btn quiet', type: 'button', onclick: () => { detail.hidden = true; } }, 'Close')))));
   };
   const tile = (c, todo) => {
-    const sq = h('div', { class: `isq${state.pick === c ? ' on' : ''}${todo && !brandMatch(c, brandNames) ? ' none' : ''}`, style: `--isz:${state.size}px` }, art(c, state.size));
+    const sq = h('div', { class: `isq${state.pick === c ? ' on' : ''}${todo && !brandMatch(c, brandNames) ? ' none' : ''}` }, art(c, Math.round(state.size * 0.42)));
     return h('button', { type: 'button', class: 'itile', title: detailOf(c) || nameOf(c), onclick: () => { show(c); drawPanel(); } }, sq, h('b', {}, nameOf(c)), h('code', {}, c));
   };
+  // The size is the whole card (96 to 208 px wide), so the name and code always keep their own row.
+  const grid = (tiles) => { const g = h('div', { class: 'igrid' }, ...tiles); g.style.setProperty('--tw', `${state.size}px`); return g; };
   function drawPanel() {
     let box;
     if (state.q) {
       const hit = (c) => `${nameOf(c)} ${c} ${detailOf(c)}`.toLowerCase().includes(state.q);
       const list = secs.flatMap((s) => [...s.codes.filter(hit).map((c) => [c, false]), ...(s.pending || []).filter(hit).map((c) => [c, true])]);
-      box = h('article', { class: 'hcard flat' }, h('h3', {}, `Results (${list.length})`), list.length ? h('div', { class: 'igrid' }, ...list.map(([c, t]) => tile(c, t))) : soft('No icon matches.'));
+      box = h('article', { class: 'hcard flat' }, h('h3', {}, `Results (${list.length})`), list.length ? grid(list.map(([c, t]) => tile(c, t))) : soft('No icon matches.'));
     } else {
       const s = secs.find((x) => x.id === state.open) || secs[0], todo = s.pending || [];
-      box = h('article', { class: 'hcard flat' }, h('h3', {}, s.title), s.desc ? h('p', { class: 'idesc' }, s.desc) : '', h('div', { class: 'igrid' }, ...s.codes.map((c) => tile(c, false)), ...todo.map((c) => tile(c, true))));
+      box = h('article', { class: 'hcard flat' }, h('h3', {}, s.title), s.desc ? h('p', { class: 'idesc' }, s.desc) : '', grid([...s.codes.map((c) => tile(c, false)), ...todo.map((c) => tile(c, true))]));
     }
     panel.replaceChildren(box);
   }
