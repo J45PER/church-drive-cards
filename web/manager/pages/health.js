@@ -26,7 +26,7 @@ export function byRoom(items) {
   return [...m].sort(([a], [b]) => (a === 'No room') - (b === 'No room') || a.localeCompare(b));
 }
 
-async function houseRegistry(ha) {
+export async function houseRegistry(ha) {
   const [entityReg, deviceReg, areaReg] = await Promise.all([ha.call('config/entity_registry/list_for_display'), ha.call('config/device_registry/list'), ha.call('config/area_registry/list')]);
   return buildRegistry(entityReg, deviceReg, areaReg);
 }

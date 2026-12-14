@@ -510,3 +510,18 @@ test('SVG upload: says plainly what cannot be used', () => {
   const r = tidySvg('<svg viewBox="0 0 10 10"><text>Hi</text><rect width="5" height="5"/><path d="M6 6H9V9H6Z" fill="none" stroke="red"/></svg>');
   assert.ok(r.warnings.some((w) => /text/.test(w)) && r.warnings.some((w) => /outline/.test(w)));
 });
+
+import { deviceHealthCard } from '../web/manager/pages/home-cards.js';
+import { deviceCard, problemOf } from '../web/manager/pages/device-health.js';
+test('Device Health card: the headline, the lowest few with percentages, and View details going to the page', () => {
+  const d = (name, battery, level = 0, extra = {}) => ({ name, battery, level, filter: null, offline: false, staleReason: null, area: 'Hall', batteryLevel: level, filterLevel: null, ...extra });
+  const fine = deviceHealthCard([d('A', 90), d('B', 52), d('C', 63), d('D', 71), d('E', 80), d('F', 99)]);
+  assert.equal(fine.title, 'Device Health'); assert.equal(fine.line1, 'All 6 fine'); assert.equal(fine.line2, 'Nothing needs you'); assert.equal(fine.ring.level, 'ok');
+  assert.deepEqual(fine.rows.map((r) => [r.label, r.value]), [['B', '52%'], ['C', '63%'], ['D', '71%'], ['E', '80%'], ['A', '90%']]); assert.equal(fine.link.href, '#health');
+  const bad = deviceHealthCard([d('Fine', 90), d('Dead', null, 2, { offline: true, batteryLevel: null }), d('Low', 8, 2)]);
+  assert.equal(bad.ring.level, 'bad'); assert.equal(bad.line1, '2 of 3 need attention'); assert.equal(bad.rows[0].value, 'Not responding'); assert.equal(bad.rows[0].level, 'bad');
+  assert.equal(deviceHealthCard(null).line1, 'Data not available'); assert.equal(deviceHealthCard([]).line1, 'No devices to watch');
+});
+test('Device health page: a card says what is wrong in a few words', () => {
+  assert.equal(problemOf({ level: 0 }), ''); assert.equal(problemOf({ level: 2, offline: true }), 'Not responding'); assert.equal(problemOf({ level: 1, batteryLevel: 1 }), 'Battery low'); assert.equal(problemOf({ level: 1, filterLevel: 1 }), 'Filter low');
+});
