@@ -11,13 +11,10 @@ export const PLACES = [
     { label: 'Chats', hash: 'clive/chats', words: 'conversations bad good' }, { label: 'Activity log', hash: 'clive/activity', words: 'history' },
     { label: 'His devices', hash: 'clive/devices', words: 'satellites phones watch' }, { label: 'Animations', hash: 'clive/animations' },
     { label: 'Snap to Shop', hash: 'clive/snap', words: 'shopping' }, { label: 'Shopping aisles', hash: 'clive/aisles' }] },
-  { id: 'house', label: 'House', icon: 'cd:locations', blurb: 'People, places and how it behaves', pages: [
-    { label: 'People', hash: 'manager/People', words: 'who is home' }, { label: 'Notifications', hash: 'manager/Notifications', words: 'alerts' },
-    { label: 'Approvals', hash: 'manager/Approvals', words: 'away admin' }, { label: 'Camera links', hash: 'manager/Camera links', words: 'cameras' },
-    { label: 'Alarm lights', hash: 'manager/Alarm lights' }, { label: 'Locations', hash: 'manager/Locations', words: 'places zones' },
-    { label: 'Devices', hash: 'manager/Devices', words: 'tv speakers access' }, { label: 'Watch', hash: 'manager/Watch' },
-    { label: 'To-dos', hash: 'manager/To-do settings', words: 'tasks automatic' }, { label: 'Heating', hash: 'manager/Heating', words: 'thermostat' },
-    { label: 'Device health', hash: 'health', words: 'battery filter offline responding devices' }, { label: 'Rules and entities', hash: 'manager/Rules and entities', words: 'icons device health apps follow' }] },
+  // For now House is only Device health. The other pages (People, Notifications, Approvals, Camera links, Alarm lights, Locations, Devices, Watch, To-dos, Heating, Rules and entities)
+  // are still on the site at their addresses (#manager/People and so on) but are not in the menu or the search until they are brought over.
+  { id: 'house', label: 'House', icon: 'cd:locations', blurb: 'The house and its devices', pages: [
+    { label: 'Device health', hash: 'health', words: 'battery filter offline responding devices dashboard' }] },
   { id: 'review', label: 'Review', icon: 'cd:checklist', blurb: 'Check a change before it goes live', pages: [
     { label: 'Edits and history', hash: 'changes', words: 'approve restore' }, { label: 'Modules and impact', hash: 'modules', words: 'parts independent app update' }, { label: 'Versions', hash: 'versions', words: 'releases apps phones' }] },
 ];

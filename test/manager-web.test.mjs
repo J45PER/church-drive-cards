@@ -390,10 +390,10 @@ test('the five places list their pages, find where an address belongs, and searc
   assert.deepEqual(PLACES.map((p) => p.label), ['Home', 'Look', 'Clive', 'House', 'Review']);
   assert.equal(placeOf('').place.id, 'home');
   assert.equal(placeOf('#design/icons').page.label, 'Icons'); assert.equal(placeOf('#design/icons').place.id, 'look');
-  assert.equal(placeOf('#manager/Camera%20links').place.id, 'house'); assert.equal(placeOf('#manager/Camera%20links').page.label, 'Camera links');
+  assert.equal(placeOf('#health').place.id, 'house'); assert.equal(placeOf('#health').page.label, 'Device health'); assert.deepEqual(PLACES[3].pages.map((p) => p.label), ['Device health']);   // the other House pages are hidden for now
   assert.equal(placeOf('#changes').place.id, 'review'); assert.equal(placeOf('#nonsense').place.id, 'home');
-  assert.equal(hashOf(PLACES[3], PLACES[3].pages[3]), 'manager/Camera%20links'); assert.equal(hashOf(PLACES[0]), ''); assert.equal(hashOf(PLACES[1]), 'design/look');
-  assert.equal(searchPages('chat')[0].label, 'Chats'); assert.equal(searchPages('thermostat')[0].label, 'Heating'); assert.deepEqual(searchPages(''), []);
+  assert.equal(hashOf(PLACES[3], PLACES[3].pages[0]), 'health'); assert.equal(hashOf(PLACES[0]), ''); assert.equal(hashOf(PLACES[1]), 'design/look');
+  assert.equal(searchPages('chat')[0].label, 'Chats'); assert.equal(searchPages('battery')[0].label, 'Device health'); assert.deepEqual(searchPages('thermostat'), []); assert.deepEqual(searchPages(''), []);
   assert.equal(searchPages('house')[0].label, 'House');
 });
 
