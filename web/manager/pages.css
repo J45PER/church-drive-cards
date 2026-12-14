@@ -710,3 +710,21 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 /* a time or a short text where the bar would be */
 .ms .dhc .dhm.dhx, .dpop .dhm.dhx { grid-template-columns: auto 1fr; } .ms .dhc .dhm.dhx b, .dpop .dhm.dhx b { text-align: right; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; } .ms .dhc .dhm.dhx b small, .dpop .dhm.dhx b small { color: var(--soft); font-weight: 400; margin-left: 6px; }
 .dpop .dhm .dhl, .dpop .dhm.dhx .dhl { display: inline-flex; align-items: center; gap: 8px; } .dpop .dhm .dhl svg { color: var(--soft); }
+
+/* the picker in the device pop-up: it sits outside the page shell, so the icon tiles are styled here as well */
+.dpop .dpbar { display: flex; align-items: center; gap: 8px; } .dpop .dpbar h3 { flex: 1; min-width: 0; } .dpop .dpbar.r { justify-content: flex-end; margin: -6px -6px -4px; }
+.dpop .dpx { font-weight: 600; } .dpop .btn.quiet { background: color-mix(in srgb, var(--ink) 9%, transparent); border-radius: 999px; min-height: 36px; padding: 0 16px; }
+.dpop .dptabs { display: flex; gap: 8px; flex-wrap: wrap; } .dpop .chip { border: 0; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); border-radius: 12px; min-height: 40px; padding: 0 16px; cursor: pointer; font: 600 13px inherit; }
+.dpop .chip.on { background: var(--primary); color: #0d1b1d; }
+.dpop .field, .dpop .sel2 { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); border: 0; border-radius: 14px; min-height: 44px; padding: 0 14px; font: inherit; } .dpop .sel2 option { color: #111; }
+.dpop .dpscroll { max-height: 52vh; overflow-y: auto; margin: 0 -8px; padding: 4px 8px 8px; }
+.dpop .igrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 10px; }
+.dpop .itile { display: grid; gap: 3px; justify-items: stretch; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; min-width: 0; }
+.dpop .itile .isq { aspect-ratio: 1 / 1; display: grid; place-items: center; border-radius: 20px; color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); transition: background .15s; }
+.dpop .itile:hover .isq, .dpop .itile:focus-visible .isq { background: color-mix(in srgb, var(--primary) 18%, transparent); outline: none; } .dpop .itile.cur .isq { background: color-mix(in srgb, var(--primary) 30%, transparent); }
+.dpop .itile b { font-size: .8rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; } .dpop .itile code { font-size: .68rem; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
+.dpop .dpmore { display: flex; justify-content: center; padding-top: 10px; } .dpop .note { margin: 0; color: var(--soft); font-size: .85rem; }
+
+/* overlays are acrylic like the cards and the apps' sheets: a soft blur over the page, a translucent card with its own blur */
+.cfm-back { background: rgba(0,0,0,.38); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.cfm, .dpop { background: color-mix(in srgb, var(--card) calc(var(--opq) * 100% + 14%), transparent); -webkit-backdrop-filter: blur(calc(var(--blur) + 6px)) saturate(1.4); backdrop-filter: blur(calc(var(--blur) + 6px)) saturate(1.4); }
