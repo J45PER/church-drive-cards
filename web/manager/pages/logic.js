@@ -11,10 +11,10 @@ export function buildRegistry(entityReg, deviceReg, areaReg) {
   const entities = new Map(); const byDevice = new Map();
   for (const e of entityReg?.entities || []) {
     const id = e.ei; if (!id) continue;
-    entities.set(id, { device: e.di || null, area: e.ai || null, platform: e.pl || null, labels: e.lb || [] });
+    entities.set(id, { device: e.di || null, area: e.ai || null, platform: e.pl || null, labels: e.lb || [], icon: e.ic || null, name: e.en || null, category: e.ec || null });
     if (e.di) { if (!byDevice.has(e.di)) byDevice.set(e.di, []); byDevice.get(e.di).push(id); }
   }
-  const devices = new Map((deviceReg || []).map((d) => [d.id, { name: d.name_by_user || d.name || null, area: d.area_id || null, manufacturer: d.manufacturer || null, model: d.model || null }]));
+  const devices = new Map((deviceReg || []).map((d) => [d.id, { name: d.name_by_user || d.name || null, area: d.area_id || null, manufacturer: d.manufacturer || null, model: d.model || null, firmware: d.sw_version || null, own: d.name_by_user || null, areaId: d.area_id || null }]));
   const areas = new Map((areaReg || []).map((a) => [a.area_id, a.name]));
   return { entities, byDevice, devices, areas };
 }
@@ -68,6 +68,8 @@ export function healthOfDevice(deviceId, states, reg, stale) {
   return {
     id: deviceId, name: reg.devices.get(deviceId)?.name || present[0]?.attributes?.friendly_name || deviceId, area: areaOfDevice(reg, deviceId, ids),
     battery, low, filter, signal, offline, staleReason, heard, level, summary, batteryLevel, filterLevel, batteryId, filterId, extras: extras.slice(0, 3), kinds: present.map((e) => ({ id: e.entity_id, dc: e.attributes?.device_class || '' })),
+    entityIcon: ids.map((i) => reg.entities.get(i)?.icon).find(Boolean) || null,
+    ents: present.map((e) => ({ id: e.entity_id, state: e.state, dc: e.attributes?.device_class || '', unit: e.attributes?.unit_of_measurement || '', changed: Date.parse(e.last_changed) || null })),
     manufacturer: reg.devices.get(deviceId)?.manufacturer || null, model: reg.devices.get(deviceId)?.model || null,
     tracked: battery != null || low || filter != null || offline || !!staleReason,
   };

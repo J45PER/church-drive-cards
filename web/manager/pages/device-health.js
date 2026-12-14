@@ -2,12 +2,14 @@
 // Only the icon, the percentage and the bar wear the status colour, which runs smoothly from green through amber to red with the percentage, as in the Clive Admin app.
 // Under the bar go the details: when it was last heard, its model, when the battery last went up (changed or charged, from the house's history), the filter's own readings.
 import { BAD, OK, WARN, ago, deviceHealthList } from './logic.js';
-import { colourOf, healthColour, healthIcon, healthScore, houseRegistry, iconFor, readingsOf, setDeviceRules } from './health.js';
+import { colourOf, healthColour, healthIcon, healthScore, houseRegistry, iconFor, issuesOf, readingsOf, setDeviceRules, statsOf } from './health.js';
 export { colourOf, healthColour, healthScore };
 import { cardHtml } from './home.js';
 import { fillIcons } from '../icons.js';
 import { cleanup } from '../kit.js';
 import { esc, ic } from '../ui.js';
+import { openDevicePopup } from './device-popup.js';
+import { svg as brandSvg } from './phu-icons.js';
 
 const GROUPS = [[BAD, 'Needs you'], [WARN, 'Check soon'], [OK, 'All fine']];
 
@@ -30,18 +32,36 @@ const dayWord = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric
 export const readingIcon = (r) => (r.key === 'battery' ? (r.pct >= 75 ? 'battery-100' : r.pct >= 35 ? 'battery-50' : 'battery-low') : r.key === 'filter' ? 'air-filter' : r.key === 'signal' ? (r.pct >= 80 ? 'wifi-4' : r.pct >= 55 ? 'wifi-3' : r.pct >= 30 ? 'wifi-2' : r.pct > 0 ? 'wifi-1' : 'wifi-0') : 'clock');
 
 /** The icon with a wheel round it that fills with the overall score. */
-const wheel = (d, col, score) => `<span class="dhw" style="color:${col}"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" class="dwt"/>${score > 0 ? `<circle cx="26" cy="26" r="23" class="dwf" stroke-dasharray="${(144.5 * score / 100).toFixed(1)} 144.5" transform="rotate(-90 26 26)"/>` : ''}</svg><span class="dhi">${ic(iconFor(d).replace(/^cd:/, ''), 20)}</span></span>`;
+/** An icon by name; a brand icon (`phu:`) is a blank box until `fillBrandIcons` draws it from the house's pack. */
+export const iconHtml = (name, px) => (String(name).startsWith('phu:') ? `<span class="dpu" data-phu="${esc(name)}" style="width:${px}px;height:${px}px"></span>` : ic(String(name).replace(/^cd:/, ''), px));
+/** Draws the brand icons asked for in [root]: one request to the house for the lot. */
+export async function fillBrandIcons(root, ctx) {
+  const spans = [...root.querySelectorAll('.dpu[data-phu]:empty')], names = [...new Set(spans.map((s) => s.dataset.phu))]; if (!names.length) return;
+  let r; try { r = await ctx.ha.call('church_drive/brand_icons', { only: names, limit: 100 }); } catch { return; }
+  const by = Object.fromEntries((r?.icons || []).map((i) => [i.name, i]));
+  for (const s of spans) { const i = by[s.dataset.phu]; if (i) s.replaceChildren(brandSvg(i, Number.parseInt(s.style.width, 10) || 20)); }
+}
+const wheel = (d, col, score) => `<span class="dhw" style="color:${col}"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" class="dwt"/>${score > 0 ? `<circle cx="26" cy="26" r="23" class="dwf" stroke-dasharray="${(144.5 * score / 100).toFixed(1)} 144.5" transform="rotate(-90 26 26)"/>` : ''}</svg><span class="dhi">${iconHtml(iconFor(d, true), 20)}</span></span>`;
+
+/** The rows under a device's name, shared by the card and the pop-up: a bar for each reading (how recently it was heard is a time, not a bar), the most urgent issue, then what the device itself reports. */
+export function deviceRows(d, now = Date.now(), all = false) {
+  const reads = readingsOf(d, now).filter((r) => r.key !== 'heard');
+  const bars = reads.map((r) => `<div class="dhm" title="${r.label}"><span class="dhl">${ic(readingIcon(r), 15)}${r.label}</span><i><u style="width:${Math.max(3, r.pct)}%;background:${healthColour(r.pct)}"></u></i><b style="color:${healthColour(r.pct)}">${r.pct}%</b></div>`).join('');
+  const heard = d.heard ? `<div class="dhm dhx"><span class="dhl">${ic('clock', 15)}Heard</span><b>${ago(d.heard)}</b></div>` : '';
+  const iss = issuesOf(d, now), top = iss[0];
+  const issue = `<div class="dhm dhx"><span class="dhl">${ic(top ? 'alert-circle' : 'check-circle', 15)}Issues</span><b style="color:${healthColour(top ? (top.level === BAD ? 0 : 40) : 100)}">${top ? esc(top.text) : 'None'}${iss.length > 1 ? `<small> +${iss.length - 1} more</small>` : ''}</b></div>`;
+  const stats = statsOf(d, now).slice(0, all ? 12 : 3).map((x) => `<div class="dhm dhx"><span class="dhl">${ic(x.icon, 15)}${esc(x.label)}</span><b>${esc(x.value)}</b></div>`).join('');
+  return `<div class="dhms">${bars}${heard}${issue}${stats}</div>`;
+}
 
 export function deviceCard(d) {
-  const score = healthScore(d), col = healthColour(score), prob = problemOf(d), reads = readingsOf(d);
+  const score = healthScore(d), col = healthColour(score), prob = problemOf(d);
   const sub = [d.area, [d.manufacturer, d.model].filter(Boolean).join(' ') || null, d.offline || d.staleReason ? prob : ''].filter(Boolean).join(' · ');
-  // A short bar for each reading, right-aligned, in its own colour.
-  const bars = reads.map((r) => `<div class="dhm" title="${r.label}"><span class="dhl">${ic(readingIcon(r), 15)}${r.key === 'heard' && d.heard ? `Heard ${ago(d.heard)}` : r.label}</span><i><u style="width:${Math.max(3, r.pct)}%;background:${healthColour(r.pct)}"></u></i><b style="color:${healthColour(r.pct)}">${r.pct}%</b></div>`).join('');
   const detail = [...(d.extras || []).map((x) => `${x.label} ${x.value}`)].filter(Boolean);
-  return `<article class="dhc" data-q="${esc(`${d.name} ${d.area || ''} ${d.model || ''}`.toLowerCase())}"${d.batteryId ? ` data-bat="${esc(d.batteryId)}"` : ''}>
+  return `<article class="dhc" tabindex="0" role="button" data-id="${esc(d.id)}" data-q="${esc(`${d.name} ${d.area || ''} ${d.model || ''}`.toLowerCase())}"${d.batteryId ? ` data-bat="${esc(d.batteryId)}"` : ''}>
     <div class="dhr">${wheel(d, col, score)}<div class="dht"><b>${esc(d.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>
       <span class="dhs2" style="color:${col}" title="Overall health"><b>${score}</b><small>health</small></span></div>
-    ${bars ? `<div class="dhms">${bars}</div>` : ''}
+    ${deviceRows(d)}
     ${detail.length ? `<div class="dhd">${detail.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : ''}<div class="dhd dhc2"></div></article>`;
 }
 
@@ -71,14 +91,19 @@ async function fillBatteryChanges(el, ctx) {
 export async function renderDeviceHealth(el, ctx) {
   cleanup(ctx);
   el.innerHTML = '<p class="note">Reading the devices from the house…</p>';
-  let items;
+  let items, reg, states;
   try {
-    const [list, reg, design] = await Promise.all([ctx.ha.call('get_states'), houseRegistry(ctx.ha), ctx.ha.call('church_drive/design').catch(() => null)]);
+    const [list, reg0, design] = await Promise.all([ctx.ha.call('get_states'), houseRegistry(ctx.ha), ctx.ha.call('church_drive/design').catch(() => null)]);
     setDeviceRules(design?.inline?.rules);
-    items = deviceHealthList(Object.fromEntries(list.map((e) => [e.entity_id, e])), reg);
+    reg = reg0; states = Object.fromEntries(list.map((e) => [e.entity_id, e]));
+    items = deviceHealthList(states, reg);
   } catch (e) { el.innerHTML = `<p class="err" role="alert">Could not read the devices: ${esc(e.message)}</p>`; return; }
-  el.innerHTML = deviceHealthHtml(items); fillIcons(el);
+  el.innerHTML = deviceHealthHtml(items); fillIcons(el); fillBrandIcons(el, ctx);
   const q = el.querySelector('#dhq');
   q?.addEventListener('input', () => { const t = q.value.trim().toLowerCase(); el.querySelectorAll('.dhc').forEach((c) => { c.hidden = !!t && !c.dataset.q.includes(t); }); el.querySelectorAll('.dhs').forEach((s) => { s.hidden = ![...s.querySelectorAll('.dhc')].some((c) => !c.hidden); }); });
   fillBatteryChanges(el, ctx);
+  // A device opens its pop-up: its details and the name, room and icon that can be fixed from it.
+  const open = (card) => { const d = items.find((x) => x.id === card.dataset.id); if (d) openDevicePopup(ctx, d, reg, states, { onChanged: () => renderDeviceHealth(el, ctx) }); };
+  el.addEventListener('click', (e) => { const c = e.target.closest('.dhc[data-id]'); if (c) open(c); });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { const c = e.target.closest?.('.dhc[data-id]'); if (c) { e.preventDefault(); open(c); } } });
 }

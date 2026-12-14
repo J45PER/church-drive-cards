@@ -59,6 +59,11 @@ class KotlinAgrees(unittest.TestCase):
         weights = re.search(r"var scoreWeights: Map<String, Int> = mapOf\(([^)]*)\)", src).group(1)
         self.assertEqual({k: int(v) for k, v in re.findall(r'"(\w+)" to (\d+)', weights)}, sc["weights"])
 
+    def test_entity_icon_prefixes(self):
+        src = kt("LiveRules.kt")
+        listed = re.search(r"var entityIconPrefixes: List<String> = listOf\(([^)]*)\)", src).group(1)
+        self.assertEqual(re.findall(r'"([^"]+)"', listed), RULES["device_icons"]["entity_icon_prefixes"])
+
     def test_car_platforms(self):
         cars = re.search(r"var carPlatforms: Set<String> = setOf\(([^)]*)\)", kt("LiveRules.kt")).group(1)
         self.assertEqual(re.findall(r'"([^"]+)"', cars), RULES["device_health"]["car_platforms"])

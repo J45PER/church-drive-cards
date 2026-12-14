@@ -35,8 +35,12 @@ export const healthColour = (pct) => {
 export const colourOf = (d) => healthColour(healthScore(d));
 
 /** The icon a device shows, the way the apps choose it (design/clive/rules.json, `device_icons`): a filter reading is an air purifier, then what its entities say it is (a door, a motion sensor, a camera...), then a bulb for a plain light, then a battery. A brand icon (phu:) cannot be drawn here yet, so it is skipped. null leaves the icon for what is wrong. */
-export function deviceIcon(d) {
-  const r = RULES; if (!r) return null;
+export function deviceIcon(d, brand = false) {
+  const r = RULES;
+  // An icon set on one of the device's entities in Home Assistant (in the Manager) comes first: one of Church Drive's own, or a brand icon (which only some places can draw).
+  const set = d.entityIcon, prefixes = r?.entity_icon_prefixes || ['phu:', 'cd:'];
+  if (set && prefixes.some((p) => set.startsWith(p)) && (brand || !set.startsWith('phu:'))) return set;
+  if (!r) return null;
   const drawn = (n) => (n && !String(n).startsWith(r.own_brand_icon_prefix || 'phu:') ? String(n).replace(/^mdi:/, 'cd:') : null);
   const kinds = d.kinds || [], has = (domain, classes) => kinds.some((k) => k.id.startsWith(`${domain}.`) && (!classes?.length || classes.includes(k.dc)));
   if (d.filter != null && r.filter_icon) return drawn(r.filter_icon);
@@ -51,7 +55,7 @@ export function deviceIcon(d) {
   return null;
 }
 /** The icon for the card: the device's own, or the one for what is wrong when it has none. */
-export const iconFor = (d) => (d.offline ? healthIcon(d) : deviceIcon(d) || healthIcon(d));
+export const iconFor = (d, brand = false) => (d.entityIcon && deviceIcon(d, brand) === d.entityIcon ? d.entityIcon : d.offline ? healthIcon(d) : deviceIcon(d, brand) || healthIcon(d));
 
 /** How recently a device was heard, as a percentage: full for the first hours, easing down to half and then to nothing (the hours are in the rules). */
 export const freshnessPct = (heard, now = Date.now()) => {
@@ -80,6 +84,40 @@ export function healthScore(d, now = Date.now()) {
   score = Math.min(score, Math.min(...r.map((x) => x.pct)) + SCORE.cap_above_lowest);
   if (d.staleReason) score = Math.min(score, SCORE.stale_cap);
   return Math.round(Math.max(0, Math.min(100, score)));
+}
+/** What is wrong with a device, most urgent first: [{ text, level }] (level 2 needs you, 1 check soon). Empty when nothing is. */
+export function issuesOf(d, now = Date.now()) {
+  const out = [], add = (rank, text, level) => out.push({ rank, text, level });
+  if (d.offline) add(0, 'Not responding', BAD);
+  if (d.staleReason) add(1, d.staleReason, WARN);
+  if (d.batteryLevel === BAD) add(2, d.battery != null ? `Battery nearly flat (${d.battery}%)` : 'Battery low', BAD);
+  if (d.filterLevel === BAD) add(3, `Filter needs changing (${d.filter}%)`, BAD);
+  if (d.batteryLevel === WARN) add(4, d.battery != null ? `Battery getting low (${d.battery}%)` : 'Battery low', WARN);
+  if (d.filterLevel === WARN) add(5, `Filter getting low (${d.filter}%)`, WARN);
+  if (d.signal != null && d.signal < 30) add(6, `Weak signal (${d.signal}%)`, WARN);
+  const f = freshnessPct(d.heard, now); if (!d.offline && f != null && f < 30) add(7, `Not heard for ${Math.max(1, Math.round((now - d.heard) / 86400000))} days`, WARN);
+  return out.sort((a, b) => a.rank - b.rank);
+}
+
+const ago0 = (ms, now) => { const m = Math.max(0, Math.round((now - ms) / 60000)); return m < 1 ? 'just now' : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+/** Other things worth knowing about a device, from its entities, by what kind of thing it is: [{ icon, label, value }]. A motion sensor says when it last saw motion, a door whether it is open, and so on. */
+export function statsOf(d, now = Date.now()) {
+  const out = [], ents = d.ents || [], on = (e) => e.state === 'on', known = (e) => e.state !== 'unavailable' && e.state !== 'unknown';
+  for (const e of ents) {
+    if (!known(e)) continue;
+    const dom = e.id.split('.')[0];
+    if (dom === 'binary_sensor' && ['motion', 'occupancy', 'presence'].includes(e.dc)) out.push({ icon: 'motion-sensor', label: e.dc === 'motion' ? 'Last motion' : 'Last seen', value: on(e) ? 'Now' : e.changed ? ago0(e.changed, now) : 'Clear' });
+    else if (dom === 'binary_sensor' && ['door', 'window', 'opening', 'garage_door'].includes(e.dc)) out.push({ icon: e.dc === 'window' ? 'window' : 'door', label: on(e) ? 'Open' : 'Closed', value: e.changed ? `since ${ago0(e.changed, now).replace(' ago', '')}` : '' });
+    else if (dom === 'binary_sensor' && ['smoke', 'carbon_monoxide', 'heat', 'gas'].includes(e.dc)) out.push({ icon: 'alert-circle', label: 'Alarm', value: on(e) ? 'Alarm!' : 'Clear' });
+    else if (dom === 'binary_sensor' && e.dc === 'moisture') out.push({ icon: 'water-medium', label: 'Moisture', value: on(e) ? 'Wet' : 'Dry' });
+    else if (dom === 'sensor' && e.dc === 'illuminance') out.push({ icon: 'sun', label: 'Brightness', value: `${Math.round(Number(e.state))} ${e.unit || 'lx'}` });
+    else if (dom === 'sensor' && e.dc === 'temperature') out.push({ icon: 'thermometer', label: 'Temperature', value: `${Number(e.state).toFixed(1)} ${e.unit || '°C'}` });
+    else if (dom === 'sensor' && e.dc === 'humidity') out.push({ icon: 'humidity', label: 'Humidity', value: `${Math.round(Number(e.state))} ${e.unit || '%'}` });
+    else if (dom === 'sensor' && e.dc === 'power') out.push({ icon: 'power', label: 'Power', value: `${Math.round(Number(e.state))} ${e.unit || 'W'}` });
+    else if (dom === 'lock') out.push({ icon: 'lock', label: 'Lock', value: e.state });
+    else if (dom === 'camera') out.push({ icon: 'cctv', label: 'Camera', value: e.state });
+  }
+  return out.filter((x, i, a) => a.findIndex((y) => y.label === x.label) === i);
 }
 /** The meter along the bottom of a tile: the battery or filter percentage, the lower of the two. */
 export const meterOf = (d) => { const v = [d.battery, d.filter].filter((x) => x != null); return v.length ? Math.min(...v) : null; };

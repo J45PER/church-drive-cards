@@ -197,4 +197,19 @@ class DeviceHealthDataTest {
         // A door contact is drawn as a door, not a tick.
         assertEquals("cd:door", com.churchdrive.app.ui.deviceIcon(healthOfDevice("back", ents, reg, emptyMap())!!, ents, reg))
     }
+
+    @Test fun anIconSetOnADeviceInTheManagerWinsOverTheKindOfDevice() {
+        val ents = listOf(
+            entity("binary_sensor.back_door", "off", "device_class" to "door"), entity("sensor.back_battery", "100", "device_class" to "battery"),
+        ).associateBy { it.entityId }
+        fun deviceWith(icon: String?) = Registry(
+            entityDevice = mapOf("binary_sensor.back_door" to "back", "sensor.back_battery" to "back"), deviceNames = mapOf("back" to "Back Door"),
+            entityIcon = if (icon == null) emptyMap() else mapOf("binary_sensor.back_door" to icon),
+        )
+        fun iconFor(icon: String?): String? { val r = deviceWith(icon); return com.churchdrive.app.ui.deviceIcon(healthOfDevice("back", ents, r, emptyMap())!!, ents, r) }
+        assertEquals("cd:door", iconFor(null))                     // nothing set: what the device is
+        assertEquals("cd:lock", iconFor("cd:lock"))                // one of Church Drive's own icons, set in the Manager
+        assertEquals("phu:ring-doorbell", iconFor("phu:ring-doorbell"))   // or a brand icon
+        assertEquals("cd:door", iconFor("mdi:door"))               // an icon the apps cannot draw from the registry is ignored
+    }
 }

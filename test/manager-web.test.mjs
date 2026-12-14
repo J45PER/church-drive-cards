@@ -566,3 +566,30 @@ test('Device health icon: the apps\' rules, a filter is an air purifier, then wh
   assert.equal(deviceIcon(dev({ battery: 54, kinds: [k('sensor.g_battery', 'battery')] })), 'cd:battery-100');
   assert.equal(deviceIcon(dev({})), null);
 });
+
+import { iconSetOn, mainEntity, prompts } from '../web/manager/pages/device-popup.js';
+test('Device pop-up: the main entity carries the icon, and the Claude requests name what to change', () => {
+  const reg = { entities: new Map([['sensor.a_rssi', { category: 'diagnostic' }], ['sensor.a_battery', { category: 'diagnostic' }], ['binary_sensor.a_door', {}], ['sensor.a_temp', { icon: 'phu:door' }]]) };
+  assert.equal(mainEntity(['sensor.a_rssi', 'sensor.a_battery', 'sensor.a_temp', 'binary_sensor.a_door'], reg), 'binary_sensor.a_door');
+  assert.equal(mainEntity(['sensor.a_battery', 'sensor.a_rssi'], reg), 'sensor.a_battery'); assert.equal(mainEntity([], reg), null);
+  assert.equal(iconSetOn(['sensor.a_battery', 'sensor.a_temp'], reg), 'phu:door'); assert.equal(iconSetOn(['sensor.a_battery'], reg), null);
+  const d = { id: 'dev1', name: 'Back Door' };
+  assert.match(prompts.name(d, 'Rear door'), /Back Door.*dev1.*Rear door/); assert.match(prompts.area(d, 'Hall'), /"Hall"/); assert.match(prompts.icon(d, 'binary_sensor.a_door', 'cd:door'), /binary_sensor\.a_door.*cd:door/);
+});
+
+import { issuesOf, statsOf } from '../web/manager/pages/health.js';
+test('Device issues: the most urgent first, none when all is well', () => {
+  const now = Date.parse('2026-12-14T12:00:00Z'), heard = now - 3600e3;
+  const d = (o) => ({ level: 0, offline: false, staleReason: null, battery: null, batteryLevel: null, filter: null, filterLevel: null, signal: null, heard, ...o });
+  assert.deepEqual(issuesOf(d({ battery: 90, batteryLevel: 0 }), now), []);
+  const many = issuesOf(d({ battery: 8, batteryLevel: 2, filter: 25, filterLevel: 1, signal: 20 }), now);
+  assert.deepEqual(many.map((i) => i.text), ['Battery nearly flat (8%)', 'Filter getting low (25%)', 'Weak signal (20%)']);
+  assert.equal(issuesOf(d({ offline: true, battery: 8, batteryLevel: 2 }), now)[0].text, 'Not responding');
+  assert.equal(issuesOf(d({ heard: now - 9 * 86400e3 }), now)[0].text, 'Not heard for 9 days');
+});
+test('Device stats: a motion sensor says when it last saw motion, a door whether it is open, and a lux reading is the brightness', () => {
+  const now = Date.parse('2026-12-14T12:00:00Z'), e = (id, state, dc, o = {}) => ({ id, state, dc, unit: '', changed: now - 12 * 60e3, ...o });
+  const s = statsOf({ ents: [e('binary_sensor.m', 'off', 'motion'), e('sensor.l', '120.4', 'illuminance', { unit: 'lx' }), e('binary_sensor.d', 'on', 'door'), e('sensor.t', 'unavailable', 'temperature')] }, now);
+  assert.deepEqual(s.map((x) => [x.label, x.value]), [['Last motion', '12 min ago'], ['Brightness', '120 lx'], ['Open', 'since 12 min']]);
+  assert.equal(statsOf({ ents: [e('binary_sensor.m', 'on', 'motion')] }, now)[0].value, 'Now'); assert.deepEqual(statsOf({}, now), []);
+});
