@@ -6,13 +6,24 @@ export const brandOf = (name) => String(name || '').replace(/^phu:/, '').split(/
 
 const words = (s) => String(s).split(/[-_ ]+/).filter(Boolean);
 
-/** The brand names grouped, biggest first; a brand with fewer than [min] icons joins "Other". Gives [{ key, label, names }]. */
-export function groupNames(names, min = 3) {
-  const by = new Map();
-  for (const n of names || []) { const k = brandOf(n); if (!by.has(k)) by.set(k, []); by.get(k).push(n); }
+/** A group's key from its name: "Smart plugs" is "smart-plugs". */
+export const groupKey = (label) => String(label || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'other';
+const cap = (k) => k.charAt(0).toUpperCase() + k.slice(1);
+
+/** The brand names grouped, biggest first; a brand with fewer than [min] icons joins "Other". [assign] is how the Manager has moved icons (`{name: group}`): an icon sits in the group
+ *  it was moved to, a group someone made, and a brand that had its own group, stays however few icons are left in it, and a group with none is simply not there. Gives [{ key, label, names }]. */
+export function groupNames(names, min = 3, assign = {}) {
+  const by = new Map(), labels = new Map(), made = new Set(), natural = new Map();
+  for (const n of names || []) natural.set(brandOf(n), (natural.get(brandOf(n)) || 0) + 1); // a brand big enough to have its own group keeps it until the last icon has been moved out
+  for (const n of names || []) {
+    const a = assign[n], k = a ? groupKey(a) : brandOf(n);
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(n);
+    if (a && k !== 'other') { made.add(k); if (!labels.has(k)) labels.set(k, String(a).trim()); }
+  }
   const out = [], other = [];
-  for (const [key, list] of by) (list.length >= min ? out.push({ key, label: key.charAt(0).toUpperCase() + key.slice(1), names: list }) : other.push(...list));
-  out.sort((a, b) => a.key.localeCompare(b.key));
+  for (const [key, list] of by) (key !== 'other' && (list.length >= min || made.has(key) || (natural.get(key) || 0) >= min) ? out.push({ key, label: labels.get(key) || cap(key), names: list }) : other.push(...list));
+  out.sort((a, b) => a.label.localeCompare(b.label));
   if (other.length) out.push({ key: 'other', label: 'Other', names: other.sort() });
   return out;
 }

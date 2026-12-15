@@ -10,6 +10,7 @@ import { ago } from './logic.js';
 import { esc, ic } from '../ui.js';
 import { svg as brandSvg } from './phu-icons.js';
 import { groupNames } from './icon-groups.js';
+import { infinite } from './brand-scroll.js';
 
 const el$ = (html) => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstChild; };
 const DOMAIN_ORDER = ['light', 'switch', 'fan', 'climate', 'cover', 'lock', 'camera', 'vacuum', 'media_player', 'binary_sensor', 'sensor'];
@@ -72,8 +73,8 @@ export function openDevicePopup(ctx, d, reg, states, { onChanged = () => {} } = 
 
   // ---- the icon view: Church Drive icons by group, or the brand icons by brand; both have a drop-down and a search ----
   const iconView = () => {
-    const lib = iconLibrary(), groups = (lib.groups || []).filter((g) => g.codes.length), tab = { v: 'cd' }, brand = { names: null, groups: [], offset: 0, key: '' };
-    const grid = h('div', { class: 'igrid dpg' }), note = h('p', { class: 'note', role: 'status' }), more = h('div', { class: 'dpmore' });
+    const lib = iconLibrary(), groups = (lib.groups || []).filter((g) => g.codes.length), tab = { v: 'cd' }, brand = { names: null, assign: {}, groups: [], offset: 0, tk: 0 };
+    const grid = h('div', { class: 'igrid dpg' }), note = h('p', { class: 'note', role: 'status' }), more = h('div', { class: 'sentinel', 'aria-hidden': 'true' });
     const sel = h('select', { class: 'sel2', 'aria-label': 'Group' }), q = h('input', { class: 'field', type: 'search', 'aria-label': 'Search the icons' });
     const choose = (name) => askChange({ title: `Icon for ${d.name}`, what: `${main} will use ${name}. Dashboards change at once and the apps show it the next time they read the entity.`,
       apply: () => ctx.ha.call('config/entity_registry/update', { entity_id: main, icon: name }), done, prompt: prompts.icon(d, main, name) });
@@ -81,22 +82,24 @@ export function openDevicePopup(ctx, d, reg, states, { onChanged = () => {} } = 
     const drawCd = () => {
       const term = q.value.trim().toLowerCase(), all = sel.value === '', pool = all ? groups.flatMap((g) => g.codes) : (groups.find((x) => x.id === sel.value)?.codes || []);
       const codes = [...new Set(pool)].filter((c) => !term || c.toLowerCase().includes(term) || String(lib.icons[c]?.n || '').toLowerCase().includes(term));
-      grid.replaceChildren(...codes.map((c) => tile(c, el$(icon(c, 36)), lib.icons[c]?.n || c))); more.replaceChildren();
+      grid.replaceChildren(...codes.map((c) => tile(c, el$(icon(c, 36)), lib.icons[c]?.n || c))); brand.tk++;
       note.textContent = codes.length ? `${codes.length} icon${codes.length === 1 ? '' : 's'}` : 'No icon matches.'; fillIcons(box);
     };
-    const showBrand = (list, total, append) => {
-      (append ? (n) => grid.append(...n) : (n) => grid.replaceChildren(...n))((list || []).map((i) => tile(i.name, brandSvg(i, 36), i.name.replace(/^phu:/, '').replace(/[-_]+/g, ' '))));
-      note.textContent = total ? `${total} icon${total === 1 ? '' : 's'}` : 'No icon matches.';
+    // The brand icons are one long scroll: a page of drawings is read whenever the end of the list comes near, not behind a button.
+    const fetchBrand = async () => {
+      const tk = brand.tk, term = q.value.trim(), g = !term && brand.groups.find((x) => x.key === sel.value), first = brand.offset === 0;
+      const r = await ctx.ha.call('church_drive/brand_icons', g ? { only: g.names.slice(brand.offset, brand.offset + 60), limit: 60 } : { query: term, offset: brand.offset, limit: 60 }).catch((e) => { note.textContent = /unknown/i.test(e.message || '') ? 'This house needs a newer Clive for Home Assistant to list the brand icons.' : e.message; return null; });
+      if (!r || tk !== brand.tk) return false;
+      const total = g ? g.names.length : r.total, tiles = (r.icons || []).map((i) => tile(i.name, brandSvg(i, 36), i.name.replace(/^phu:/, '').replace(/[-_]+/g, ' ')));
+      if (first) grid.replaceChildren(...tiles); else grid.append(...tiles);
+      brand.offset += 60; note.textContent = total ? `${total} icon${total === 1 ? '' : 's'}` : 'No icon matches.';
+      return brand.offset < total;
     };
-    const drawBrand = async (append = false) => {
-      const term = q.value.trim(); if (!append) { brand.offset = 0; more.replaceChildren(); }
-      if (!term && !sel.value) { grid.replaceChildren(); note.textContent = 'Choose a brand, or type a name such as hue, sonos or doorbell.'; return; }
-      const g = !term && brand.groups.find((x) => x.key === sel.value); note.textContent = 'Reading…';
-      try {
-        const r = await ctx.ha.call('church_drive/brand_icons', g ? { only: g.names.slice(brand.offset, brand.offset + 60), limit: 60 } : { query: term, offset: brand.offset, limit: 60 });
-        const total = g ? g.names.length : r.total; showBrand(r.icons, total, append); brand.offset += 60;
-        more.replaceChildren(...(brand.offset < total ? [h('button', { class: 'btn', type: 'button', onclick: () => drawBrand(true) }, 'Show more')] : []));
-      } catch (e) { note.textContent = /unknown/i.test(e.message || '') ? 'This house needs a newer Clive for Home Assistant to list the brand icons.' : e.message; }
+    const scroller = infinite(more, fetchBrand, '300px');
+    const drawBrand = () => {
+      brand.tk++; brand.offset = 0;
+      if (!q.value.trim() && !sel.value) { grid.replaceChildren(); note.textContent = 'Choose a brand, or type a name such as hue, sonos or doorbell.'; return; }
+      note.textContent = 'Reading…'; scroller.restart();
     };
     const fillSel = () => {
       if (tab.v === 'cd') sel.replaceChildren(h('option', { value: '' }, `All groups (${new Set(groups.flatMap((g) => g.codes)).size})`), ...groups.map((g) => h('option', { value: g.id }, `${g.title} (${g.codes.length})`)));
@@ -106,7 +109,7 @@ export function openDevicePopup(ctx, d, reg, states, { onChanged = () => {} } = 
     const draw = () => (tab.v === 'cd' ? drawCd() : drawBrand());
     const tabs = h('div', { class: 'dptabs' }, ...[['cd', 'Church Drive icons'], ['phu', 'Brand icons']].map(([k, l]) => h('button', { type: 'button', class: `chip${tab.v === k ? ' on' : ''}`, 'aria-pressed': String(tab.v === k), onclick: async (e) => {
       tab.v = k; q.value = ''; tabs.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-pressed', String(b === e.currentTarget)); });
-      if (k === 'phu' && !brand.names) { try { const r = await ctx.ha.call('church_drive/brand_icons', { names: true }); brand.names = r.names || []; brand.groups = groupNames(brand.names); } catch { brand.names = []; } }
+      if (k === 'phu' && !brand.names) { try { const r = await ctx.ha.call('church_drive/brand_icons', { names: true }); brand.names = r.names || []; brand.assign = r.assignments || {}; brand.groups = groupNames(brand.names, 3, brand.assign); } catch { brand.names = []; } }
       fillSel(); draw();
     } }, l)));
     sel.addEventListener('change', () => { q.value = ''; draw(); }); let t; q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(draw, 250); });
