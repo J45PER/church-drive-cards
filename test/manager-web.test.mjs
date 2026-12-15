@@ -469,6 +469,19 @@ test('Home version tile: Clive shows the stage the house gives, and nothing unti
   assert.doesNotMatch(versionBoxes([], null), /vtag t-beta/);
 });
 
+test('Brand groups: a moved icon sits in its group, a made group stays, an empty one is gone', () => {
+  const names = ['phu:hue-a', 'phu:hue-b', 'phu:hue-c', 'phu:sonos-x', 'phu:sonos-y', 'phu:sonos-z', 'phu:ikea-q'];
+  assert.deepEqual(groupNames(names).map((x) => [x.key, x.names.length]), [['hue', 3], ['sonos', 3], ['other', 1]]);
+  const moved = groupNames(names, 3, { 'phu:ikea-q': 'Smart plugs', 'phu:hue-c': 'Sonos' });
+  assert.deepEqual(moved.map((x) => [x.label, x.names.length]), [['Hue', 2], ['Smart plugs', 1], ['Sonos', 4]]);
+  assert.ok(moved.find((x) => x.label === 'Smart plugs' && x.names.length === 1), 'a made group stays with one icon');
+  assert.equal(moved.find((x) => x.key === 'sonos').names.length, 4);
+  assert.ok(!moved.find((x) => x.key === 'other'), 'nothing is left over, so there is no Other');
+  const emptied = groupNames(['phu:hue-a', 'phu:hue-b', 'phu:hue-c'], 3, { 'phu:hue-a': 'Lights', 'phu:hue-b': 'Lights', 'phu:hue-c': 'Lights' });
+  assert.deepEqual(emptied.map((x) => x.key), ['lights'], 'the brand with none left is gone');
+  assert.equal(groupKey('Smart plugs!'), 'smart-plugs');
+});
+
 import { splitVersion } from '../web/manager/pages/versions.js';
 test('The site version: the stage and its number live apart from the main number', () => {
   assert.deepEqual(splitVersion('2.0.0-alpha.1.3'), { main: '2.0.0', stage: 'Alpha 1.3' });
@@ -477,7 +490,7 @@ test('The site version: the stage and its number live apart from the main number
   assert.equal(prettyVersion('2.0.0-alpha.1.3'), '2.0.0 Alpha 1.3');
 });
 
-import { brandOf, groupNames, brandMatch, matchCount } from '../web/manager/pages/icon-groups.js';
+import { brandOf, groupNames, groupKey, brandMatch, matchCount } from '../web/manager/pages/icon-groups.js';
 test('Icon groups: brand icons by the brand they start with, small ones in Other', () => {
   assert.equal(brandOf('phu:hue-classic-bulb'), 'hue'); assert.equal(brandOf('phu:sonos_play1'), 'sonos');
   const g = groupNames(['phu:hue-a', 'phu:hue-b', 'phu:hue-c', 'phu:sonos-x', 'phu:ikea-y', 'phu:vac-a', 'phu:vac-b', 'phu:vac-c']);

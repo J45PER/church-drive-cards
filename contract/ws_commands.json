@@ -448,6 +448,13 @@
    "sensors"
   ]
  },
+ "church_drive/manager/brand_group/set": {
+  "optional": [],
+  "required": [
+   "group",
+   "name"
+  ]
+ },
  "church_drive/manager/design": {
   "optional": [],
   "required": []

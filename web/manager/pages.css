@@ -731,3 +731,11 @@ a.fact:hover{background:color-mix(in srgb,var(--primary) 8%,var(--card))}
 
 /* the stage of the site's version (Alpha 1.3) sits in a small pill, not after the number */
 .foot .fpill { display: inline-block; margin-left: 6px; padding: 1px 9px; border-radius: 999px; font-size: .72rem; font-weight: 600; background: color-mix(in srgb, var(--primary) 20%, transparent); color: var(--ink); vertical-align: 1px; }
+
+.ms .pgrp { display: grid; gap: 6px; } .ms .pgrp > b { font-weight: 600; } .ms .pgrp .dpf { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .ms .pgrp .sel2 { flex: 1; min-width: 180px; } .ms .sentinel { height: 1px; }
+/* a brand icon card highlights its square only (the older whole-tile fill is for the list rows); the page's drop-downs wear the same acrylic as the fields */
+.ms .itile.phu-ic, .ms .itile.phu-ic:hover, .ms .itile.phu-ic.on { background: none; padding: 0; color: inherit; border-radius: 0; }
+.ms .sel2 { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); border: 0; border-radius: 14px; min-height: 44px; padding: 0 14px; font: inherit; }
+.ms .pcf .sel2 { background: rgba(238,241,245,.10); color: #fff; border-radius: 12px; min-height: 36px; padding: 0 10px; }
+.dpop .sentinel { height: 1px; }
+.dpop .igrid { max-height: none; overflow: visible; }
