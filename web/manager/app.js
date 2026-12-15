@@ -7,11 +7,13 @@ import { createStatus } from './status.js';
 import { CapsuleView, capsuleHtml } from './capsule.js';
 import { initTheme, mountThemeButton } from './theme.js';
 import { installMenus } from './menus.js';
+import { installTopButton } from './topbutton.js';
 import { TICK_MS, dueOnReturn, duePeriodic, editing, idle } from './freshness.js';
 import { fillIcons, icon, loadIcons, refreshFromHouse } from './icons.js';
 
 initTheme();
-installMenus();   // every drop-down list wears the site's acrylic menu (menus.js)   // a light or dark chosen with the button, before anything is drawn
+installMenus();   // every drop-down list wears the site's acrylic menu (menus.js)
+installTopButton();   // back to the top of a long page   // a light or dark chosen with the button, before anything is drawn
 import { renderChanges } from './pages/changes.js';
 import { openPaletteEditor } from './pages/palette-editor.js';
 import { renderManager, renderManagerSection } from './pages/manager.js';

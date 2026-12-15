@@ -51,3 +51,16 @@ class BrandGroups:
                 raise ValueError("Too many icons have been moved.")
             self.data[name] = group
         await self._store.async_save({"groups": self.data})
+
+    async def async_set_many(self, names: list[str], group: str | None) -> int:
+        """Put every icon in [names] in [group] (None puts them all back) with one save; the number moved."""
+        fresh = [n for n in dict.fromkeys(names) if n not in self.data]
+        if group is not None and len(self.data) + len(fresh) > MAX_ASSIGNED:
+            raise ValueError("Too many icons have been moved.")
+        for n in dict.fromkeys(names):
+            if group is None:
+                self.data.pop(n, None)
+            else:
+                self.data[n] = group
+        await self._store.async_save({"groups": self.data})
+        return len(set(names))

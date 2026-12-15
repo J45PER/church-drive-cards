@@ -218,6 +218,7 @@ from .const import (
     WS_ICON_REPLACE,
     WS_ICON_REPLACE_RESET,
     WS_BRAND_GROUP_SET,
+    WS_BRAND_GROUP_SET_MANY,
     WS_ICONS_MERGED,
     WS_DESIGN,
     WS_SATELLITE_ADD,
@@ -3223,6 +3224,32 @@ async def ws_brand_group_set(hass: HomeAssistant, connection: websocket_api.Acti
     connection.send_result(msg["id"], {"ok": True, "moved": len(store.data)})
 
 
+@websocket_api.websocket_command({vol.Required("type"): WS_BRAND_GROUP_SET_MANY, vol.Required("names"): vol.All([vol.All(str, vol.Length(min=1, max=120))], vol.Length(min=1, max=600)), vol.Required("group"): vol.Any(None, vol.All(str, vol.Length(max=80)))})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_brand_group_set_many(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Move several brand icons to one brand or group in one go (group null puts them all back). Administrators only."""
+    from .brand_groups import clean_label, valid_name  # noqa: PLC0415
+
+    store = hass.data.get(DOMAIN, {}).get("brand_groups")
+    if store is None:
+        connection.send_error(msg["id"], "not_ready", "Brand icons can't be arranged yet")
+        return
+    if not all(valid_name(n) for n in msg["names"]):
+        connection.send_error(msg["id"], "invalid_icon", "One of those is not a brand icon name")
+        return
+    group = None if msg["group"] is None else clean_label(msg["group"])
+    if msg["group"] is not None and group is None:
+        connection.send_error(msg["id"], "invalid_group", "A group name is 1 to 40 letters, numbers, spaces or - & ' . +")
+        return
+    try:
+        moved = await store.async_set_many(msg["names"], group)
+    except ValueError as err:
+        connection.send_error(msg["id"], "too_many", str(err))
+        return
+    connection.send_result(msg["id"], {"ok": True, "moved": moved, "arranged": len(store.data)})
+
+
 def _shipped_icons() -> bytes:
     return (Path(__file__).parent / "frontend" / "clive" / "icons.json").read_bytes()
 
@@ -3533,7 +3560,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_shopping_split, ws_shopping_found, ws_shopping_substitute, ws_shopping_use_substitute, ws_shopping_step_reminder, ws_shopping_overdue_ok, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_aisles, ws_shopping_forget_aisle, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_lookup, ws_snap_apply, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
-            ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design, ws_brand_icons, ws_icons_read, ws_icon_set, ws_icon_reset, ws_brand_group_set, ws_satellite_add, ws_satellite_room, ws_satellite_place,
+            ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design, ws_brand_icons, ws_icons_read, ws_icon_set, ws_icon_reset, ws_brand_group_set, ws_brand_group_set_many, ws_satellite_add, ws_satellite_room, ws_satellite_place,
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_clock, ws_clock_cancel, ws_clock_armed, ws_clock_add, ws_alarm_tests, ws_alarm_tests_set,
         ):
             websocket_api.async_register_command(hass, command)

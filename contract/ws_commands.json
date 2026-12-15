@@ -455,6 +455,13 @@
    "name"
   ]
  },
+ "church_drive/manager/brand_group/set_many": {
+  "optional": [],
+  "required": [
+   "group",
+   "names"
+  ]
+ },
  "church_drive/manager/design": {
   "optional": [],
   "required": []

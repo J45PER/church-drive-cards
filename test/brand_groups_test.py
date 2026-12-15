@@ -65,3 +65,15 @@ class Store(unittest.TestCase):
         with self.assertRaises(ValueError):
             run(g.async_set("phu:new", "G"))
         run(g.async_set("phu:a1", "H"))  # moving one that is already moved is fine
+
+    def test_several_icons_move_with_one_save_and_back_again(self):
+        g = m.BrandGroups(object())
+        self.assertEqual(run(g.async_set_many(["phu:a", "phu:b", "phu:a"], "Lights")), 2)
+        self.assertEqual(g.data, {"phu:a": "Lights", "phu:b": "Lights"})
+        run(g.async_set_many(["phu:a"], None))
+        self.assertEqual(g.data, {"phu:b": "Lights"})
+
+    def test_many_at_once_still_respect_the_limit(self):
+        g = m.BrandGroups(object()); g.data = {f"phu:a{i}": "G" for i in range(m.MAX_ASSIGNED - 1)}
+        with self.assertRaises(ValueError):
+            run(g.async_set_many(["phu:x", "phu:y"], "G"))
