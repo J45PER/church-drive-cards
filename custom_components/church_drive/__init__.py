@@ -66,6 +66,7 @@ from .alarm_lights import AlarmLights
 from .alarm_lights_logic import KINDS as ALARM_LIGHT_TESTS, METHODS as ALARM_LIGHT_METHODS, RULES as ALARM_LIGHT_RULES, WHEN as ALARM_LIGHT_WHEN
 from .apply import async_apply
 from .blind_schedule import BlindSchedule
+from .background_service import COMMANDS as BACKGROUND_COMMANDS, Backgrounds
 from .calendar_service import COMMANDS as CALENDAR_COMMANDS, CalendarGoogleView, Calendars
 from .heating_guard import HeatingGuard
 from .heating_guard_logic import REASONS as GUARD_REASONS
@@ -3095,7 +3096,7 @@ async def ws_tracks(hass: HomeAssistant, connection: websocket_api.ActiveConnect
 def _read_design(icon_overrides: dict[str, Any] | None = None) -> dict[str, bytes | None]:
     base = Path(__file__).parent / "frontend" / "clive"
     out: dict[str, bytes | None] = {}
-    for name in ("icons.json", "cards.json", "rules.json", "entities.json", "logos.json"):
+    for name in ("icons.json", "cards.json", "rules.json", "entities.json", "logos.json", "backgrounds.json"):
         try:
             out[name] = (base / name).read_bytes()
         except OSError:
@@ -3568,6 +3569,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(CalendarGoogleView(hass))
         for command in CALENDAR_COMMANDS:
             websocket_api.async_register_command(hass, command)
+        for command in BACKGROUND_COMMANDS:
+            websocket_api.async_register_command(hass, command)
     # The version in the URL makes browsers fetch the new bundle after an
     # update. It's read on every setup, so reloading Church Drive after a
     # card-only update is enough: no Home Assistant restart (restarts are
@@ -3939,6 +3942,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception:  # noqa: BLE001
         _LOGGER.exception("The blind schedule couldn't start; everything else still works")
         data["blind_schedule"] = None
+
+    # Background: each person's page design and colour wash (docs/BACKGROUNDS.md).
+    backgrounds = Backgrounds(hass)
+    try:
+        await backgrounds.async_start()
+        data["backgrounds"] = backgrounds
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("The backgrounds couldn't start; everything else still works")
+        data["backgrounds"] = None
 
     # Calendar: people's Google and Outlook calendars for the Tasks app.
     calendars = Calendars(hass)
