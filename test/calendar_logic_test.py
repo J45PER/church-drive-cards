@@ -150,7 +150,7 @@ class Prefs(unittest.TestCase):
 
     def test_prefs_and_visible(self):
         prefs = cl.clean_prefs({"gp": {"on": False, "colour": "#8AB4F8"}, "gf": {"colour": "bogus"}, 5: {}, "x": "no"})
-        self.assertEqual(prefs, {"gp": {"on": False, "colour": "#8AB4F8"}, "gf": {"on": True, "colour": "#B5DB63"}})
+        self.assertEqual(prefs, {"gp": {"on": False, "colour": "#8AB4F8", "tasks": True}, "gf": {"on": True, "colour": "#B5DB63", "tasks": True}})
         events = [ev("g:1", cal="gp"), ev("g:2", cal="gf"), ev("g:3", cal="unknown")]
         self.assertEqual([e["id"] for e in cl.visible(events, prefs)], ["g:2", "g:3"])
 

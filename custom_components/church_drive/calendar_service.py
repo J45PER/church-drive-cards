@@ -305,7 +305,7 @@ class Calendars:
                 cal["account"] = acct["id"]
                 if cal["id"] not in prefs:
                     used = {p["colour"] for p in prefs.values()}
-                    prefs[cal["id"]] = {"on": True, "colour": next((s for s in (DEFAULT_COLOUR, *SWATCHES) if s not in used), DEFAULT_COLOUR)}
+                    prefs[cal["id"]] = {"on": True, "tasks": True, "colour": next((s for s in (DEFAULT_COLOUR, *SWATCHES) if s not in used), DEFAULT_COLOUR)}
                 cals.append(cal)
                 if not prefs[cal["id"]]["on"]:
                     continue
@@ -326,7 +326,7 @@ class Calendars:
             out.append({
                 "id": acct["id"], "provider": acct["provider"], "email": acct.get("email", ""), "broken": bool(acct.get("broken")),
                 "calendars": [
-                    {"id": c["id"], "name": c["name"], "on": prefs.get(c["id"], {}).get("on", True), "colour": prefs.get(c["id"], {}).get("colour", DEFAULT_COLOUR), "writable": c.get("writable", False)}
+                    {"id": c["id"], "name": c["name"], "on": prefs.get(c["id"], {}).get("on", True), "colour": prefs.get(c["id"], {}).get("colour", DEFAULT_COLOUR), "tasks": prefs.get(c["id"], {}).get("tasks", True), "writable": c.get("writable", False)}
                     for c in self._cals.get(person, []) if c.get("account") == acct["id"]
                 ],
             })
@@ -348,12 +348,14 @@ class Calendars:
 
     # ---- what a person changes -------------------------------------------------
 
-    async def async_set_pref(self, person: str, cal_id: str, on: bool | None, colour: str | None) -> dict[str, Any]:
+    async def async_set_pref(self, person: str, cal_id: str, on: bool | None, colour: str | None, tasks: bool | None = None) -> dict[str, Any]:
         prefs = self._prefs.setdefault(person, {})
         if cal_id not in prefs:
             raise ValueError("That calendar isn't one of yours")
         if on is not None:
             prefs[cal_id]["on"] = bool(on)
+        if tasks is not None:
+            prefs[cal_id]["tasks"] = bool(tasks)
         if colour is not None:
             clean = clean_colour(colour)
             if not clean:
@@ -374,6 +376,8 @@ class Calendars:
             raise ValueError("That event isn't in your calendar any more")
         if state not in (None, "task", "done", "not"):
             raise ValueError("A mark is task, done or not")
+        if not self._prefs.get(person, {}).get(ev["cal"], {}).get("tasks", True):
+            raise ValueError("That calendar is set to no tasks")
         marks = self._marks.setdefault(person, {})
         model = self._model.setdefault(person, {"yes": {}, "not": {}})
         was = state_of(ev, marks, model)[0]
@@ -568,7 +572,7 @@ async def _refresh(s: Calendars, person: str, msg: dict[str, Any], conn: Any) ->
 
 
 async def _pref(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
-    return await s.async_set_pref(person, msg["calendar"], msg.get("on"), msg.get("colour"))
+    return await s.async_set_pref(person, msg["calendar"], msg.get("on"), msg.get("colour"), msg.get("tasks"))
 
 
 async def _mark(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
@@ -601,7 +605,7 @@ COMMANDS = [
     _command({"type": f"{WS}/setup"}, _setup),
     _command({"type": f"{WS}/events", **_RANGE}, _events),
     _command({"type": f"{WS}/refresh", **_RANGE}, _refresh),
-    _command({"type": f"{WS}/pref", vol.Required("calendar"): cv.string, vol.Optional("on"): bool, vol.Optional("colour"): cv.string}, _pref),
+    _command({"type": f"{WS}/pref", vol.Required("calendar"): cv.string, vol.Optional("on"): bool, vol.Optional("tasks"): bool, vol.Optional("colour"): cv.string}, _pref),
     _command({"type": f"{WS}/mark", vol.Required("event"): cv.string, vol.Required("state"): vol.Any(None, "task", "done", "not")}, _mark),
     _command({
         "type": f"{WS}/add", vol.Required("calendar"): cv.string, vol.Required("title"): vol.All(cv.string, vol.Length(max=200)),

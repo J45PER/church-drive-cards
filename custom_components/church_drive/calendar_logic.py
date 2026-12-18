@@ -19,7 +19,8 @@ from typing import Any
 TICK = "✓ "
 STATES = ("task", "done", "not")
 # The ten tones a calendar can wear (the app's tone palette, light end).
-SWATCHES = ("#81C995", "#8AB4F8", "#F28B82", "#C58AF9", "#FDD663", "#FFAB70", "#4DD0E1", "#9FA8DA", "#9AA0A6", "#FF9C8A")
+# The ten calendar colours, each with a lighter and a darker shade (30 in all).
+SWATCHES = ("#81C995", "#8AB4F8", "#F28B82", "#C58AF9", "#FDD663", "#FFAB70", "#4DD0E1", "#9FA8DA", "#9AA0A6", "#FF9C8A", "#BAE1C5", "#BFD6FB", "#F8BFBA", "#DFBFFC", "#FEE8A9", "#FFD1B0", "#9DE5EE", "#CACFEB", "#C7CBCE", "#FFC9BF", "#507D5C", "#56709A", "#965651", "#7A569A", "#9D853D", "#9E6A45", "#30818C", "#636887", "#5F6367", "#9E6156")
 DEFAULT_LEAD = 30  # minutes before a timed event with no reminder of its own (Jamie, 2026-12-18); an all-day one is at 08:00
 DEFAULT_COLOUR = "#B5DB63"  # lime: the Calendar's own colour, for a calendar that has not been given one
 
@@ -247,12 +248,12 @@ def clean_colour(value: Any) -> str | None:
 
 
 def clean_prefs(raw: Any) -> dict[str, dict[str, Any]]:
-    """Which calendars a person shows and the colour each wears: {calendar id: {"on": bool, "colour": "#RRGGBB"}}."""
+    """Which calendars a person shows, the colour each wears and whether its events can be tasks: {calendar id: {"on": bool, "colour": "#RRGGBB", "tasks": bool}}."""
     out: dict[str, dict[str, Any]] = {}
     if isinstance(raw, dict):
         for cid, p in list(raw.items())[:60]:
             if isinstance(cid, str) and isinstance(p, dict):
-                out[cid[:120]] = {"on": bool(p.get("on", True)), "colour": clean_colour(p.get("colour")) or DEFAULT_COLOUR}
+                out[cid[:120]] = {"on": bool(p.get("on", True)), "colour": clean_colour(p.get("colour")) or DEFAULT_COLOUR, "tasks": bool(p.get("tasks", True))}
     return out
 
 
@@ -263,9 +264,11 @@ def visible(events: list[dict[str, Any]], prefs: dict[str, dict[str, Any]]) -> l
 
 def for_app(event: dict[str, Any], marks: dict[str, str], model: dict[str, dict[str, int]], prefs: dict[str, dict[str, Any]], tz: Any = timezone.utc) -> dict[str, Any]:
     """An event as the app is told about it: its state and why, its due time and its calendar's colour."""
-    state, why = state_of(event, marks, model)
+    tasks = prefs.get(event.get("cal"), {}).get("tasks", True)
+    state, why = state_of(event, marks, model) if tasks else ("none", "")  # a calendar set to "no tasks" never offers or marks any
     return {
         **event,
+        "tasks": tasks,
         "state": state,
         "why": why,
         "due": due_text(event, tz) if state in ("task", "done") else "",

@@ -168,6 +168,24 @@ class Sync(unittest.TestCase):
         run(svc.async_set_pref("person.jamie", "g:primary", None, "#8AB4F8"))
         self.assertEqual(svc.calendars("person.jamie")["accounts"][0]["calendars"][0]["colour"], "#8AB4F8")
 
+    def test_a_no_tasks_calendar_never_offers_or_marks_tasks(self):
+        hass, svc = make(google_web())
+        run(svc.async_sync("person.jamie"))
+        self.assertTrue(svc.calendars("person.jamie")["accounts"][0]["calendars"][0]["tasks"])
+        run(svc.async_set_pref("person.jamie", "g:primary", None, None, False))
+        self.assertFalse(svc.calendars("person.jamie")["accounts"][0]["calendars"][0]["tasks"])
+        evs = {e["id"]: e for e in svc.events("person.jamie")["events"]}
+        self.assertEqual(evs["g:e1"]["state"], "none")  # "Pay ..." would be a task, but the calendar is set to no tasks
+        self.assertFalse(evs["g:e1"]["tasks"])
+        with self.assertRaises(ValueError):
+            run(svc.async_set_mark("person.jamie", "g:e1", "task"))
+        run(svc.async_set_pref("person.jamie", "g:primary", None, None, True))
+        self.assertEqual({e["id"]: e for e in svc.events("person.jamie")["events"]}["g:e1"]["state"], "task")
+
+    def test_there_are_thirty_calendar_colours(self):
+        from_logic = S.SWATCHES
+        self.assertEqual(len(set(from_logic)), 30)
+
     def test_events_are_not_shared_between_people(self):
         hass, svc = make(google_web())
         run(svc.async_sync("person.jamie"))
