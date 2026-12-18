@@ -34,14 +34,16 @@ import java.util.Calendar
 @Composable
 fun rememberGuardStatus(): MutableState<GuardStatus?> {
     val api = LocalHaApi.current
-    val state = remember { mutableStateOf<GuardStatus?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // What the house said last time is used until it answers now, so Off is there from the first frame for the person who may have it.
+    val state = remember { mutableStateOf(KeptCards.guard(context)) }
     var changed by remember { mutableIntStateOf(0) }
     LaunchedEffect(api, changed) {
         // Ask until the house answers: a lost answer (the house restarting, the line dropping) must not leave this person without a verdict.
         var tries = 0
         while (api != null) {
             val answer = parseGuardStatus(api.ask("church_drive/heating_guard", JSONObject()))
-            if (answer != null) { state.value = answer; break }
+            if (answer != null) { state.value = answer; KeptCards.keepGuard(context, answer); break }
             kotlinx.coroutines.delay(minOf(30_000L, 2_000L * (++tries)))
         }
     }

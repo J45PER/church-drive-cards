@@ -301,6 +301,8 @@ object GraphCache {
     @Suppress("UNCHECKED_CAST")
     fun <T> get(key: String): T? = entries[key]?.second as? T
 
+    fun clear() = entries.clear()
+
     fun put(key: String, value: Any) { entries[key] = System.currentTimeMillis() to value }
 
     /** How long until the copy under [key] is due to be asked for again (0 when there's none, or it's due now). */
@@ -325,7 +327,9 @@ fun ClimateGraph(
     val showH = config.optBoolean("show_humidity_history")
     val humiditySensor = humidity?.entityId
     val key = "climate|$id|$humiditySensor"
-    var history by remember(key) { mutableStateOf(GraphCache.get<ClimateHistory>(key)) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // From memory when the card was shown a moment ago, else the copy kept on the phone from last time (never fresh, so it is asked for again at once).
+    var history by remember(key) { mutableStateOf(GraphCache.get<ClimateHistory>(key) ?: KeptCards.graph(context, id)) }
     LaunchedEffect(id, humiditySensor) {
         delay(GraphCache.waitFor(key))
         while (true) {
@@ -338,7 +342,7 @@ fun ClimateGraph(
                 .put("significant_changes_only", false)
             val result = api.ask("history/history_during_period", params)
             if (result != null) {
-                history = climateHistory(result, id, humiditySensor).also { GraphCache.put(key, it) }
+                history = climateHistory(result, id, humiditySensor).also { GraphCache.put(key, it); KeptCards.keepGraph(context, id, it) }
                 delay(GRAPH_REFRESH_MS)
             } else {
                 // Not answered: try again soon rather than leave the graph out for five minutes.
