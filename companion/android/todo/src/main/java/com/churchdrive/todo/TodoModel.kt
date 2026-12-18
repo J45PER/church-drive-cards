@@ -55,7 +55,7 @@ enum class TodoSection(val title: String, val tone: Tone, val canAdd: Boolean) {
 
 /** The pages along the bottom, as in the main app's to-do page: Home, Shopping, Cleaning and Projects. */
 enum class TodoTab(val label: String, val title: String, val tone: Tone, val sections: List<TodoSection>) {
-    Home("Home", "Home", Tone.Tasks, listOf(TodoSection.Mine, TodoSection.Shared, TodoSection.House)),
+    Home("Home", "Clive Tasks", Tone.Tasks, listOf(TodoSection.Mine, TodoSection.Shared, TodoSection.House)),
     Calendar("Calendar", "Calendar", Tone.Agenda, emptyList()),
     Shopping("Shopping", "Shopping", Tone.Shopping, listOf(TodoSection.Shopping)),
     Cleaning("Cleaning", "Cleaning", Tone.Gregg, listOf(TodoSection.Cleaning)),

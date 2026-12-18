@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.5.2
+
+- A section's long summary wraps in a narrow pill so it cannot squeeze the title (the Manager's "Approvals").
+
 ## 2.5.1
 
 - **Top bar icons.** The icon moves to the left of the title and follows the title colour (it was black in dark mode). Each page shows its own icon, Home the app icon. Every page title is bold.
