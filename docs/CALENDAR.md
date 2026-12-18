@@ -39,10 +39,12 @@ A provider with no keys is simply not offered in the app. Reload the Clive integ
 4. Put the client ID and secret in the file above.
 5. Each person taps *Add Google account* in the app, signs in and allows calendar access.
 
-### Outlook (personal accounts: outlook.com, hotmail)
+### Outlook (work or school and personal accounts)
 
-1. Microsoft Entra: **App registration**, supported account types *Personal Microsoft accounts only*, enable *Allow public client flows*.
-2. API permissions (delegated): `Calendars.ReadWrite`, `offline_access`, `User.Read`. No admin consent is needed.
+Registering an app needs a Microsoft directory (tenant). A personal account has none: create one by signing up for a free Azure account (azure.microsoft.com/free; it asks for a card to verify you and charges nothing), then sign in at entra.microsoft.com.
+
+1. Microsoft Entra: **App registrations → New registration**, supported account types **Accounts in any organizational directory and personal Microsoft accounts**, no redirect address. Under **Authentication → Advanced settings** turn on *Allow public client flows*.
+2. API permissions (delegated, Microsoft Graph): `Calendars.ReadWrite`, `offline_access`, `User.Read`. Personal accounts need no admin consent. A work or school account may: some organisations only let their IT admin approve apps, and some block the device-code sign-in; if so the sign-in says why and that account cannot be added.
 3. Put the Application (client) ID in the file above. There is no secret and no redirect.
 4. Each person taps *Add Outlook account*, types the short code at microsoft.com/devicelogin and signs in.
 
