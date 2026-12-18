@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.1.4
+
+- Adding a satellite with no screen: the steps and the "isn't accepting Wi-Fi" message now say to hold its button for 3 seconds until it chimes. The firmware side is `satellite/pairing_button.yaml` (an ESPHome package with `example-screenless.yaml`); the round satellite also says "can't reach the house" in place of the date after a minute without Home Assistant. Satellite firmware is not versioned here.
+
 ## 2.1.3
 
 - The shared parts changed (a new Vauxhall logo and the car logo size in the phone app); nothing changes in this app.

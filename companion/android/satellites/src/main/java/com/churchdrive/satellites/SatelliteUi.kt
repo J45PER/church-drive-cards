@@ -237,7 +237,7 @@ private fun AddPage(vm: SatelliteModel) {
         ToneSectionHeader("Add a satellite or panel", painterResource(R.drawable.sat_device_plus), Tone.Teal)
         when (val step = vm.pairStep) {
             is SatelliteModel.PairStep.Idle -> ToneCard(Tone.Teal) { ink, soft ->
-                Text("1. On the satellite, open Settings > Pair or reset. A new one shows the code by itself. A wall panel shows its code when it starts.", color = ink, style = MaterialTheme.typography.bodyLarge)
+                Text("1. On a satellite with a screen, open Settings > Pair or reset (a new one shows the code by itself). On one without a screen, hold its button for 3 seconds until it chimes. A wall panel shows its code when it starts.", color = ink, style = MaterialTheme.typography.bodyLarge)
                 Text("2. Scan the QR code on its screen, or on its sticker if it has no screen.", color = ink, style = MaterialTheme.typography.bodyLarge)
                 Text("3. A satellite is given the home Wi-Fi, joins and is added to Home Assistant for you. A wall panel is already on the network, so it is just paired.", color = ink, style = MaterialTheme.typography.bodyLarge)
                 if (!granted) {
@@ -286,7 +286,7 @@ private fun PairForm(vm: SatelliteModel, code: PairCode) {
     var key by remember { mutableStateOf(vm.apiKey) }
     ToneCard(Tone.Teal) { ink, soft ->
         Text("Found ${code.id?.text ?: code.device}", color = ink, style = MaterialTheme.typography.titleMedium)
-        Text(if (code.code.isNotEmpty()) "Check the code on its screen says ${code.spaced}." else "Check the sticker says ${code.shown}.", style = MaterialTheme.typography.bodyMedium, color = soft)
+        Text(if (code.code.isNotEmpty()) "Check the code on its screen says ${code.spaced}." else "Check the sticker says ${code.shown}. If the satellite has no screen, hold its button for 3 seconds until it chimes, then tap Pair.", style = MaterialTheme.typography.bodyMedium, color = soft)
         WashField(ssid, { ssid = it }, "Home Wi-Fi name", toneColors(Tone.Grey))
         WashField(
             password, { password = it }, "Wi-Fi password", toneColors(Tone.Grey),
