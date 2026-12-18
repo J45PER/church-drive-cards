@@ -203,8 +203,8 @@ fun HomeScreen(
     // The dashboard's icons, in the phone's own (wallpaper) colours. The Security icon follows the alarm.
     val alarmState = entities[ALARM_ENTITY]?.state
     @Composable
-    fun navIcon(p: Page, selected: Boolean) {
-        val tint = if (selected) NavPillInk else MaterialTheme.colorScheme.onSurfaceVariant
+    fun navIcon(p: Page, selected: Boolean, ink: androidx.compose.ui.graphics.Color? = null) {
+        val tint = ink ?: if (selected) NavPillInk else MaterialTheme.colorScheme.onSurfaceVariant
         // Cleaning shows the sparkles; the rest are the dashboard's icons.
         if (p == Page.Cleaning) HaIcon("cd:sparkles", p.fallback, tint = tint, size = 24.dp)
         else HaIcon(if (p == Page.Security) alarmIconName(alarmState) else p.mdi, p.fallback, tint = tint, size = 24.dp)
@@ -237,7 +237,7 @@ fun HomeScreen(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             // The slim acrylic bar on every screen, as the bottom bar; "Clive" and the person's name in bold, and the app's icon beside the title.
-            CliveTopBar(acrylic, title, scrollBehavior, bold = setOf(userName?.substringBefore(' ').orEmpty(), "Clive").filter { it.isNotBlank() }.toSet(), logo = com.churchdrive.core.R.drawable.cd_logo_church_drive, actions = barActions)
+            CliveTopBar(acrylic, title, scrollBehavior, boldAll = true, logo = com.churchdrive.core.R.drawable.cd_logo_church_drive, leading = if (page == Page.Home) null else ({ navIcon(page, false, MaterialTheme.colorScheme.onSurface) }), actions = barActions)
         },
         bottomBar = {
             val ctl0 = LocalAssistant.current

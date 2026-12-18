@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -38,14 +40,18 @@ import dev.chrisbanes.haze.hazeChild
 @Composable
 fun CliveTopBar(
     acrylic: HazeState, title: String, scrollBehavior: TopAppBarScrollBehavior, bold: Set<String> = emptySet(), logo: Int? = null,
+    /** The whole title in bold (the main app). */ boldAll: Boolean = false,
+    /** The page icon, to the left of the title; the app icon [logo] is shown when there is none (Home). */ leading: (@Composable () -> Unit)? = null,
     navigationIcon: @Composable () -> Unit = {}, actions: @Composable RowScope.() -> Unit = {},
 ) {
     val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     TopAppBar(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(boldWords(title, bold), maxLines = 1)
-                if (logo != null) Image(painterResource(logo), contentDescription = null, modifier = Modifier.size(28.dp))
+                // The icon is on the left of the title, drawn in the title colour (the app icon is black artwork, so untinted it vanished in dark mode).
+                if (leading != null) leading()
+                else if (logo != null) Image(painterResource(logo), contentDescription = null, modifier = Modifier.size(28.dp), colorFilter = ColorFilter.tint(LocalContentColor.current))
+                if (boldAll) Text(title, maxLines = 1, fontWeight = FontWeight.Bold) else Text(boldWords(title, bold), maxLines = 1)
             }
         },
         navigationIcon = navigationIcon,

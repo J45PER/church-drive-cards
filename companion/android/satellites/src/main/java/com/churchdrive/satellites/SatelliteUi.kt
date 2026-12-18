@@ -143,7 +143,8 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            CliveTopBar(acrylic, when (tab) { 0 -> "Satellites"; 1 -> "Add a satellite"; else -> "Panels" }, scroll, logo = com.churchdrive.core.R.drawable.cd_logo_satellites, actions = { PersonButton(vm.personName, onPerson) })
+            CliveTopBar(acrylic, when (tab) { 0 -> "Satellites"; 1 -> "Add a satellite"; else -> "Panels" }, scroll, logo = com.churchdrive.core.R.drawable.cd_logo_satellites,
+                leading = when (tab) { 0 -> null; 1 -> ({ Icon(painterResource(R.drawable.mdi_plus), null) }); else -> ({ com.churchdrive.app.ui.HaIcon("cd:device-screen", com.churchdrive.app.ui.CdVectors.Info, androidx.compose.material3.LocalContentColor.current, 24.dp) }) }, actions = { PersonButton(vm.personName, onPerson) })
         },
         bottomBar = {
             AppNavigationBar(acrylic, sidebarOpen = sidebarOpen, onSidebar = onSidebar) {
@@ -329,7 +330,7 @@ private fun DetailPage(vm: SatelliteModel, sat: Satellite, onPerson: () -> Unit)
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             CliveTopBar(
-                androidx.compose.runtime.remember { dev.chrisbanes.haze.HazeState() }, sat.name, scroll, logo = com.churchdrive.core.R.drawable.cd_logo_satellites,
+                androidx.compose.runtime.remember { dev.chrisbanes.haze.HazeState() }, sat.name, scroll, leading = { Icon(painterResource(R.drawable.sat_device), null) },
                 navigationIcon = { IconButton(onClick = { vm.openSlug = null }) { Icon(painterResource(R.drawable.mdi_arrow_left), "Back") } },
                 actions = { PersonButton(vm.personName, onPerson) },
             )

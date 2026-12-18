@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.5.3
+
+- **Top bar icons.** The icon is on the left of the title in the title colour, and each tab shows its own icon (Home keeps the app icon).
+
 ## 2.5.2
 
 - Shared parts changed (the Background setting knows the walkthrough, sheets can have no dimming); nothing visible changes here.
