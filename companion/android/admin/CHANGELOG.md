@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.2.1
+
+- The shared parts changed (the Calendar page in the Tasks app); nothing changes in this app.
+
 ## 2.2.0
 
 - The shared parts changed (logos served by the house, used in the phone app); nothing changes in this app.

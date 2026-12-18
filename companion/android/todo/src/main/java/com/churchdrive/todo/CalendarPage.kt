@@ -29,21 +29,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,7 +54,13 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.churchdrive.app.ui.AppAlert
+import com.churchdrive.app.ui.AppSwitch
 import com.churchdrive.app.ui.BarSheet
+import com.churchdrive.app.ui.DatePickDialog
+import com.churchdrive.app.ui.TimePickDialog
+import com.churchdrive.app.ui.TitledField
+import com.churchdrive.app.ui.Ui
 import com.churchdrive.app.ui.CalAccount
 import com.churchdrive.app.ui.CalEntry
 import com.churchdrive.app.ui.CalEvent
@@ -217,7 +214,7 @@ private fun EventRow(e: CalEvent, zone: ZoneId, flash: Boolean, onTap: () -> Uni
         when (e.state) { CalState.TASK -> append(" · Task"); CalState.DONE -> append(" · Done"); CalState.NOT -> append(" · Not a task") }
     }
     Row(
-        Modifier.fillMaxWidth().height(64.dp).background(cal.copy(alpha = 0.10f), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 32.dp, bottomEnd = 32.dp)).padding(start = 16.dp),
+        Modifier.fillMaxWidth().height(Ui.TallTileHeight).background(cal.copy(alpha = 0.10f), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 32.dp, bottomEnd = 32.dp)).padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(4.dp).height(28.dp).clip(CircleShape).background(cal))
@@ -230,7 +227,7 @@ private fun EventRow(e: CalEvent, zone: ZoneId, flash: Boolean, onTap: () -> Uni
             Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(
-            Modifier.size(64.dp).clip(CircleShape).background(fill)
+            Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(fill)
                 .combinedClickable(onClick = onTap, onLongClick = onHold, onClickLabel = "Tick off a task", onLongClickLabel = "Choose task or not a task"),
             contentAlignment = Alignment.Center,
         ) { CdIcon(icon, INK, 28.dp) }
@@ -240,7 +237,7 @@ private fun EventRow(e: CalEvent, zone: ZoneId, flash: Boolean, onTap: () -> Uni
 @Composable
 private fun ChooseDialog(e: CalEvent, onClose: () -> Unit, pick: (String) -> Unit) {
     val tasks = toneColors(Tone.Tasks)
-    AlertDialog(
+    AppAlert(
         onDismissRequest = onClose, confirmButton = {},
         title = { Text(e.title.removePrefix(TICK), maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
@@ -272,7 +269,7 @@ private fun CalendarSheets(c: CalendarController) {
     if (c.addOpen) AddEventSheet(c)
     c.outlook?.let { o ->
         val context = LocalContext.current
-        AlertDialog(
+        AppAlert(
             onDismissRequest = { c.cancelOutlook() },
             title = { Text("Sign in to Outlook") },
             text = {
@@ -314,7 +311,7 @@ private fun CalendarsSheet(c: CalendarController) {
     }
     picking?.let { cal ->
         val swatches = c.setup?.swatches.orEmpty()
-        AlertDialog(
+        AppAlert(
             onDismissRequest = { picking = null }, confirmButton = {}, title = { Text(cal.name) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -349,9 +346,8 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
                     Modifier.size(28.dp).clip(CircleShape).background(Color(calColour(cal.colour))).clickable { pick(cal) }.semantics { contentDescription = "Change the colour of ${cal.name}" },
                 )
                 Text(cal.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Switch(
-                    checked = cal.on, onCheckedChange = { c.pref(cal.id, on = it) },
-                    colors = SwitchDefaults.colors(checkedTrackColor = toneColors(Tone.Agenda).accent, checkedThumbColor = INK),
+                AppSwitch(
+                    checked = cal.on, onCheckedChange = { c.pref(cal.id, on = it) }, tone = toneColors(Tone.Agenda),
                     modifier = Modifier.semantics { contentDescription = (if (cal.on) "Hide " else "Show ") + cal.name },
                 )
             }
@@ -363,7 +359,7 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
 private fun AddTile(label: String, icon: String, onClick: () -> Unit) {
     val lime = toneColors(Tone.Agenda)
     Row(
-        Modifier.height(56.dp).clip(RoundedCornerShape(28.dp)).background(lime.accent.copy(alpha = 0.22f)).clickable(onClick = onClick).padding(horizontal = 20.dp),
+        Modifier.height(Ui.TileHeight).clip(RoundedCornerShape(24.dp)).background(lime.accent.copy(alpha = 0.22f)).clickable(onClick = onClick).padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         CdIcon(icon, lime.accent, 24.dp)
@@ -392,7 +388,7 @@ private fun AddEventSheet(c: CalendarController) {
                 Text("Connect a calendar you can write to first (the calendar button).", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 return@Column
             }
-            OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Title") }, singleLine = true)
+            TitledField(title, { title = it }, "Title", lime, placeholder = "Enter the event")
             Row(Modifier.fillMaxWidth().verticalScroll(rememberScrollState(), enabled = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 writable.forEach { cal ->
                     val on = cal.id == calendar
@@ -403,7 +399,7 @@ private fun AddEventSheet(c: CalendarController) {
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("All day", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
-                Switch(allDay, { allDay = it }, colors = SwitchDefaults.colors(checkedTrackColor = lime.accent, checkedThumbColor = INK))
+                AppSwitch(allDay, { allDay = it }, tone = lime)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PickTile(date.format(DateTimeFormatter.ofPattern("EEE d MMM")), "cd:calendar") { picker = "date" }
@@ -424,7 +420,7 @@ private fun AddEventSheet(c: CalendarController) {
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Make it a task", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
-                Switch(task, { task = it }, colors = SwitchDefaults.colors(checkedTrackColor = toneColors(Tone.Tasks).accent, checkedThumbColor = INK))
+                AppSwitch(task, { task = it }, tone = toneColors(Tone.Tasks))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 IconButton(
@@ -437,38 +433,22 @@ private fun AddEventSheet(c: CalendarController) {
                         c.add(cal, title.trim(), start, end, allDay, remind, task)
                         c.addOpen = false
                     },
-                    Modifier.size(56.dp).clip(CircleShape).background(lime.accent).semantics { contentDescription = "Add the event" },
+                    Modifier.size(Ui.TileHeight).clip(CircleShape).background(lime.accent).semantics { contentDescription = "Add the event" },
                 ) { CdIcon("cd:check", INK, 28.dp) }
             }
         }
     }
     when (picker) {
-        "date" -> {
-            val state = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli())
-            DatePickerDialog(
-                onDismissRequest = { picker = null },
-                confirmButton = { TextButton({ state.selectedDateMillis?.let { date = java.time.Instant.ofEpochMilli(it).atZone(ZoneId.of("UTC")).toLocalDate() }; picker = null }) { Text("OK") } },
-                dismissButton = { TextButton({ picker = null }) { Text("Cancel") } },
-            ) { DatePicker(state) }
-        }
-        "from", "to" -> {
-            val which = picker
-            val initial = if (which == "from") from else to
-            val state = rememberTimePickerState(initial.hour, initial.minute, true)
-            AlertDialog(
-                onDismissRequest = { picker = null },
-                confirmButton = { TextButton({ val t = LocalTime.of(state.hour, state.minute); if (which == "from") { from = t; if (!to.isAfter(t)) to = t.plusHours(1) } else to = t; picker = null }) { Text("OK") } },
-                dismissButton = { TextButton({ picker = null }) { Text("Cancel") } },
-                text = { TimePicker(state) },
-            )
-        }
+        "date" -> DatePickDialog(date, { date = it; picker = null }, { picker = null })
+        "from" -> TimePickDialog(from.toString(), { v -> val t = LocalTime.parse(v); from = t; if (!to.isAfter(t)) to = t.plusHours(1); picker = null }, { picker = null })
+        "to" -> TimePickDialog(to.toString(), { v -> to = LocalTime.parse(v); picker = null }, { picker = null })
     }
 }
 
 @Composable
 private fun PickTile(text: String, icon: String, onClick: () -> Unit) {
     Row(
-        Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable(onClick = onClick).padding(horizontal = 14.dp),
+        Modifier.height(Ui.TileHeight).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable(onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         CdIcon(icon, toneColors(Tone.Agenda).accent, 20.dp)
