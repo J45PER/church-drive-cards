@@ -476,6 +476,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         session.clear()
         WearSync.clear(appContext)
         cache.clear()
+        com.churchdrive.app.ui.KeptCards.forget()
         // Nothing left to run: stops the notification connection and the location updates.
         com.churchdrive.app.house.House.sync(appContext)
         _notifyOn.value = false
