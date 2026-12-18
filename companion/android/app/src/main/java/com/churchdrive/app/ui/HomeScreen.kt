@@ -231,8 +231,8 @@ fun HomeScreen(
         containerColor = com.churchdrive.app.ui.pageColour(),
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            // The slim bar on every screen, in the colour it takes once the page scrolls (it used to start tall and black).
-            TopAppBar(title = { Text(title) }, actions = barActions, colors = cliveBarColors(), scrollBehavior = scrollBehavior)
+            // The slim acrylic bar on every screen, as the bottom bar; "Clive" and the person's name in bold, and the app's icon beside the title.
+            CliveTopBar(acrylic, title, scrollBehavior, bold = setOf(userName?.substringBefore(' ').orEmpty(), "Clive").filter { it.isNotBlank() }.toSet(), logo = com.churchdrive.core.R.drawable.cd_logo_church_drive, actions = barActions)
         },
         bottomBar = {
             val ctl0 = LocalAssistant.current
@@ -275,12 +275,12 @@ fun HomeScreen(
         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SheetInset.bottom = 0.dp } }
         // The pages scroll under the acrylic bar, so the bar's height is padding at the foot of the page, not around it.
         Box(Modifier.fillMaxSize().acrylicBehind(acrylic)) {
-        Row(Modifier.fillMaxSize().padding(padding.withoutBottom()).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
+        Row(Modifier.fillMaxSize().padding(padding.sidesOnly()).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
         if (window.rail) {
             // The pages down the side (a phone on its side, a tablet). It scrolls, so all of them are reachable on a short screen.
             Column(
                 Modifier.width(80.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer)
-                    .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                    .verticalScroll(rememberScrollState()).padding(top = padding.calculateTopPadding() + 8.dp, bottom = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -302,7 +302,7 @@ fun HomeScreen(
                 .weight(1f)
                 .fillMaxHeight()
                 .verticalScroll(pageScroll)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             UpdatePrompt(updateAvailable, entities[ALARM_ENTITY], entities[ALARM_ACTOR_ENTITY], call)

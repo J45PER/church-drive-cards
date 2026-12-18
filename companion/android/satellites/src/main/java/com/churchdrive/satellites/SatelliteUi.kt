@@ -15,6 +15,8 @@ import com.churchdrive.app.ui.navBarItemColors
 import com.churchdrive.app.ui.acrylicBehind
 import com.churchdrive.app.ui.rememberToTop
 import com.churchdrive.app.ui.withoutBottom
+import com.churchdrive.app.ui.sidesOnly
+import com.churchdrive.app.ui.CliveTopBar
 import dev.chrisbanes.haze.HazeState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -141,7 +143,7 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            androidx.compose.material3.TopAppBar(colors = com.churchdrive.app.ui.cliveBarColors(), title = { Text(when (tab) { 0 -> "Satellites"; 1 -> "Add a satellite"; else -> "Panels" }) }, actions = { PersonButton(vm.personName, onPerson) }, scrollBehavior = scroll)
+            CliveTopBar(acrylic, when (tab) { 0 -> "Satellites"; 1 -> "Add a satellite"; else -> "Panels" }, scroll, logo = com.churchdrive.core.R.drawable.cd_logo_satellites, actions = { PersonButton(vm.personName, onPerson) })
         },
         bottomBar = {
             AppNavigationBar(acrylic, sidebarOpen = sidebarOpen, onSidebar = onSidebar) {
@@ -154,7 +156,7 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
     ) { padding ->
         // The page scrolls under the acrylic bar, so the bar's height is padding at the foot of the page, not around it.
         Box(Modifier.fillMaxSize().acrylicBehind(acrylic)) {
-        Column(Modifier.fillMaxSize().padding(padding.withoutBottom()).verticalScroll(pageScroll).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding.sidesOnly()).verticalScroll(pageScroll).padding(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
             com.churchdrive.app.ui.UpdateNotice(BuildConfig.PLAY, vm.updateAvailable, com.churchdrive.app.UpdateCheck.SATELLITES_APK_URL, "Clive Satellites", appKey = "satellites", api = vm.api, appVersion = BuildConfig.VERSION_NAME)
             com.churchdrive.app.ui.CompatNotice(vm.api, BuildConfig.VERSION_NAME, "Clive Satellites")
             when {
@@ -326,12 +328,10 @@ private fun DetailPage(vm: SatelliteModel, sat: Satellite, onPerson: () -> Unit)
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            androidx.compose.material3.TopAppBar(
-                colors = com.churchdrive.app.ui.cliveBarColors(),
-                title = { Text(sat.name, maxLines = 1) },
+            CliveTopBar(
+                androidx.compose.runtime.remember { dev.chrisbanes.haze.HazeState() }, sat.name, scroll, logo = com.churchdrive.core.R.drawable.cd_logo_satellites,
                 navigationIcon = { IconButton(onClick = { vm.openSlug = null }) { Icon(painterResource(R.drawable.mdi_arrow_left), "Back") } },
                 actions = { PersonButton(vm.personName, onPerson) },
-                scrollBehavior = scroll,
             )
         },
     ) { padding ->

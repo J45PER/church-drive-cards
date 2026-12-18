@@ -54,6 +54,8 @@ import com.churchdrive.app.ui.CdVectors
 import com.churchdrive.app.ui.acrylicBehind
 import com.churchdrive.app.ui.rememberToTop
 import com.churchdrive.app.ui.withoutBottom
+import com.churchdrive.app.ui.sidesOnly
+import com.churchdrive.app.ui.CliveTopBar
 import dev.chrisbanes.haze.HazeState
 import com.churchdrive.app.ui.ActivityPage
 import com.churchdrive.app.ha.EntityState
@@ -132,11 +134,9 @@ private fun AdminPages(vm: AdminModel, acrylic: HazeState, sidebarOpen: Boolean,
         containerColor = com.churchdrive.app.ui.pageColour(),
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            androidx.compose.material3.TopAppBar(
-                colors = com.churchdrive.app.ui.cliveBarColors(),
-                title = { Text(when (tab) { HOME -> "Clive Admin"; MANAGER -> "Manager"; ENERGY -> "Energy"; DEVICES -> "Devices"; else -> "Activity log" }) },
-                actions = { PersonButton(vm.personName, onPerson) },
-                scrollBehavior = scroll,
+            CliveTopBar(
+                acrylic, when (tab) { HOME -> "Clive Admin"; MANAGER -> "Manager"; ENERGY -> "Energy"; DEVICES -> "Devices"; else -> "Activity log" }, scroll,
+                bold = setOf("Clive"), logo = com.churchdrive.core.R.drawable.cd_logo_admin, actions = { PersonButton(vm.personName, onPerson) },
             )
         },
         bottomBar = {
@@ -172,7 +172,7 @@ private fun AdminPages(vm: AdminModel, acrylic: HazeState, sidebarOpen: Boolean,
         // The page scrolls under the acrylic bar, so the bar's height is padding at the foot of the page, not around it.
         Box(Modifier.fillMaxSize().acrylicBehind(acrylic)) {
         Column(
-            Modifier.fillMaxSize().padding(padding.withoutBottom()).verticalScroll(pageScroll).padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.fillMaxSize().padding(padding.sidesOnly()).verticalScroll(pageScroll).padding(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             com.churchdrive.app.ui.UpdateNotice(BuildConfig.PLAY, vm.updateAvailable, UpdateCheck.ADMIN_APK_URL, "Clive Admin", appKey = "admin", api = vm.api, appVersion = BuildConfig.VERSION_NAME)

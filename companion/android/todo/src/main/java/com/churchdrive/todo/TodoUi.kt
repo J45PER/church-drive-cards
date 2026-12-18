@@ -67,6 +67,8 @@ import com.churchdrive.app.ui.navBarItemColors
 import com.churchdrive.app.ui.acrylicBehind
 import com.churchdrive.app.ui.rememberToTop
 import com.churchdrive.app.ui.withoutBottom
+import com.churchdrive.app.ui.sidesOnly
+import com.churchdrive.app.ui.CliveTopBar
 import dev.chrisbanes.haze.HazeState
 import com.churchdrive.app.ui.HouseTask
 import com.churchdrive.app.ui.PersonButton
@@ -167,16 +169,14 @@ fun TodoApp(vm: TodoModel) {
         containerColor = com.churchdrive.app.ui.pageColour(),
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            androidx.compose.material3.TopAppBar(
-                colors = com.churchdrive.app.ui.cliveBarColors(),
-                // White like the main app's page titles (the page's colour is in the bar, the cards and the summary).
-                title = { Text(tab.title, color = MaterialTheme.colorScheme.onBackground) },
+            // The slim acrylic bar, as the bottom bar: the app's icon beside the title.
+            CliveTopBar(
+                acrylic, tab.title, scroll, logo = com.churchdrive.core.R.drawable.cd_logo_todo,
                 actions = {
                     if (tab == TodoTab.Calendar) CalendarActions(vm.calendar)
                     // A round button with the person's initial opens the account panel, as in the main app.
                     PersonButton(vm.personName) { panel = "account" }
                 },
-                scrollBehavior = scroll,
             )
         },
         floatingActionButton = {
@@ -210,7 +210,7 @@ fun TodoApp(vm: TodoModel) {
             Box(Modifier.fillMaxSize().padding(padding.withoutBottom()).padding(bottom = padding.calculateBottomPadding())) { CalendarPage(vm.calendar) }
         } else
         Column(
-            modifier = Modifier.fillMaxSize().imePadding().padding(padding.withoutBottom()).verticalScroll(pageScroll).padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxSize().imePadding().padding(padding.sidesOnly()).verticalScroll(pageScroll).padding(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             com.churchdrive.app.ui.UpdateNotice(BuildConfig.PLAY, vm.updateAvailable, com.churchdrive.app.UpdateCheck.TODO_APK_URL, "Clive Tasks", appKey = "todo", api = vm.api, appVersion = BuildConfig.VERSION_NAME)
