@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.4.1
+
+The top bar is now the same acrylic as the bottom bar (the page blurs behind it through a 70% tint, with a faint line under it) and the page scrolls under it. "Clive" and your name are in bold in the title, and the app's icon sits to the right of it.
+
 ## 2.4.0
 
 The top bar is now the slim one with its scrolled colour on every screen (it started tall and black before a scroll).
