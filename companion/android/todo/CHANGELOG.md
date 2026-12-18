@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.4.1
+
+Shows the Background chosen in the Clive app behind every page (the Calendar uses lime, green and amber for App colours). Nothing changes until one is chosen.
+
 ## 2.4.0
 
 - **A Tasks switch on each calendar.** In the Calendars sheet, turn Tasks off for a calendar (Holidays, a family calendar) and Clive never offers or marks its events as tasks; they lose their circle. Needs Home Assistant 1.32.0.

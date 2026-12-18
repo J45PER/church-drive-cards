@@ -106,6 +106,7 @@ private const val TICK = "✓ "
 
 @Composable
 fun CalendarPage(c: CalendarController) {
+    com.churchdrive.app.ui.UsesBackgroundPage("calendar")
     val zone = remember { ZoneId.systemDefault() }
     val lime = toneColors(Tone.Agenda)
     BoxWithConstraints(Modifier.fillMaxSize()) {

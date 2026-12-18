@@ -503,6 +503,7 @@ class HaClient(private val scope: CoroutineScope) {
                             startSettle()
                             noteColours(_entities.value[COLOURS_ENTITY]?.state)
                             noteDesign()
+                            noteBackground()
                         }
                         configId -> {
                             val config = msg.optJSONObject("result")
@@ -563,6 +564,11 @@ class HaClient(private val scope: CoroutineScope) {
      */
     private fun noteDesign() {
         request("church_drive/design") { result -> (result as? JSONObject)?.let { DesignHook.deliver(it, url, token) } }
+    }
+
+    /** On each connection, ask for the person's Background setting (church_drive/background/get) and hand it to whoever listens. */
+    private fun noteBackground() {
+        request("church_drive/background/get") { result -> (result as? JSONObject)?.let { BackgroundHook.onSetting?.invoke(it) } }
     }
 
     private fun applyEvent(event: JSONObject) {

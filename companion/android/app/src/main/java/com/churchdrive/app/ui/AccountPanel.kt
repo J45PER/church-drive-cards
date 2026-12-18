@@ -117,6 +117,7 @@ fun AccountOverlay(
         when (which) {
             "settings" -> SettingsPage(settings, isAdmin) { onPanel("account") }
             "about" -> AboutPage(settings, updateAvailable, isAdmin) { onPanel("account") }
+            "background" -> BackgroundPage { onPanel("account") }
             // The administrator's pages open here, as sub-pages of the panel.
             "todo" -> AdminPage("Tasks", { onPanel("account") }) { pageContent(Page.Todo) }
             "manager" -> ManagerHub(managerPages, { onPanel("account") }, onPanel)
@@ -183,6 +184,7 @@ private fun AccountPage(userName: String?, isAdmin: Boolean, managerPages: List<
         }
         // Experimental (kept in the code, not shown): add its row back here when there is something to try out.
         PanelCard {
+            PanelRow(CdVectors.Cog, "Background", "Colour and design behind every page", onClick = { onOpen("background") }, leading = { HaIcon("cd:palette", CdVectors.Cog, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) })
             PanelRow(CdVectors.Cog, "Settings", onClick = { onOpen("settings") }, leading = { Icon(painterResource(com.churchdrive.core.R.drawable.cd_cog_outline), contentDescription = null) })
             PanelRow(CdVectors.Info, "About", onClick = { onOpen("about") })
         }

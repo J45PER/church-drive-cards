@@ -176,7 +176,7 @@ class MainActivity : ComponentActivity() {
                 // Edge to edge: the surface fills the window, and each screen keeps its content clear of the system bars.
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
+                    color = com.churchdrive.app.ui.pageColour(),
                     contentColor = MaterialTheme.colorScheme.onBackground,
                 ) {
                     Box {

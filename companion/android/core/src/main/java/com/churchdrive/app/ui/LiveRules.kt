@@ -143,6 +143,7 @@ object LiveRules {
             update(context.applicationContext, design)
             LiveIcons.update(context.applicationContext, design, baseUrl, token)
             LiveLogos.update(context.applicationContext, design, baseUrl, token)
+            LiveBackgrounds.update(context.applicationContext, design, baseUrl, token)
         }
         LiveIcons.load(context)
         com.churchdrive.app.ha.LiveEntities.load(context)

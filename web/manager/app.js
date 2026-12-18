@@ -10,6 +10,7 @@ import { installMenus } from './menus.js';
 import { installTopButton } from './topbutton.js';
 import { TICK_MS, dueOnReturn, duePeriodic, editing, idle } from './freshness.js';
 import { fillIcons, icon, loadIcons, refreshFromHouse } from './icons.js';
+import { showBackground } from './background.js';
 
 initTheme();
 installMenus();   // every drop-down list wears the site's acrylic menu (menus.js)
@@ -81,6 +82,7 @@ const argOf = () => location.hash.slice(1).split('/').slice(1).join('/');
 // ---- The shell ----
 
 let ctx = null;
+let backgroundTimer = null;
 function go(id) { location.hash = id === 'home' ? '' : id; }
 
 function currentPage() { return PAGES.find((p) => p.id === location.hash.slice(1).split('/')[0]) || PAGES[0]; }
@@ -280,6 +282,8 @@ async function start() {
   ctx = { ha, user, house: houseAddress() };
   refreshFromHouse(ha).then((ok) => { if (ok) fillIcons(document); });   // icons replaced in the Manager show everywhere, not only on the Icons page
   try { await loadStyle(ctx); setTones(ctx.style.colours); } catch { /* the pages fall back to the neutral palette */ }
+  showBackground(ctx);   // the Background chosen in the Clive app, behind every page (re-read every few minutes to follow a change)
+  clearInterval(backgroundTimer); backgroundTimer = setInterval(() => ctx && showBackground(ctx), 5 * 60 * 1000);
   keepConnected();
   watchUpdate(ha);
   online = true;
