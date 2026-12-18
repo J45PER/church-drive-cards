@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.3.0
+
+**Background.** A new Background item in the sidebar: pick one of eleven page designs (or Off), where the wash of colour comes from (App colours, My colour, a sample) and how strong each is. It is kept in the house against you, so it follows you into the other apps and the dashboard. Needs Home Assistant 1.33.0; off until chosen.
+
 ## 2.2.3
 
 - The shared Calendar code changed (a Tasks setting on each calendar, thirty colours); nothing else changes in this app.

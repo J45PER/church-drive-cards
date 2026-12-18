@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.2.3
+
+Shows the Background chosen in the Clive app behind every page. Nothing changes until one is chosen.
+
 ## 2.2.2
 
 - The shared parts changed (the Calendar page in the Tasks app); nothing changes in this app.

@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.2.3
+
+Shows the Background chosen in the Clive app behind every page. Nothing changes until one is chosen.
+
 ## 2.2.2
 
 - The shared Calendar code changed (a Tasks setting on each calendar, thirty colours); nothing else changes in this app.
