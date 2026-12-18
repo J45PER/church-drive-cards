@@ -103,6 +103,11 @@ class Calendars:
         self._model = {p: clean_model(v) for p, v in (data.get("model") or {}).items()}
         self._sent = {k: v for k, v in (data.get("sent") or {}).items() if isinstance(k, str)}
         self._last_check = float(data.get("last_check") or 0)
+        # Logged so a reset of colours or toggles can be traced: what was kept, for whom.
+        _LOGGER.info(
+            "Calendar settings loaded: %d people with accounts, %d with calendar settings (%d calendars in all); stored data %s",
+            len(self._accounts), len(self._prefs), sum(len(v) for v in self._prefs.values()), "found" if data else "EMPTY",
+        )
         await self.hass.async_add_executor_job(self._load_config)
         self._unsub.append(async_track_time_interval(self.hass, self._on_sync, SYNC_EVERY))
         self._unsub.append(async_track_time_interval(self.hass, self._on_minute, REMIND_EVERY))
@@ -304,6 +309,7 @@ class Calendars:
             for cal in listed:
                 cal["account"] = acct["id"]
                 if cal["id"] not in prefs:
+                    _LOGGER.info("Calendar %s (%s) has no saved settings for %s, so it is given the defaults (%d calendars already set)", cal["name"], cal["id"], person, len(prefs))
                     used = {p["colour"] for p in prefs.values()}
                     prefs[cal["id"]] = {"on": True, "tasks": True, "colour": next((s for s in (DEFAULT_COLOUR, *SWATCHES) if s not in used), DEFAULT_COLOUR)}
                 cals.append(cal)
@@ -361,6 +367,7 @@ class Calendars:
             if not clean:
                 raise ValueError("Pick one of the calendar colours")
             prefs[cal_id]["colour"] = clean
+        _LOGGER.info("Calendar %s changed by %s: on=%s tasks=%s colour=%s", cal_id, person, on, tasks, colour)
         await self._async_save()
         if on:
             self.hass.async_create_task(self.async_sync(person))  # its events are fetched now it is shown
