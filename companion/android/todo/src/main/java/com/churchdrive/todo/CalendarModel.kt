@@ -132,14 +132,30 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
             outlook = OutlookSignIn(r.optString("code"), r.optString("url"))
             val every = (r.optInt("interval", 5).coerceAtLeast(2) * 1000L)
             val until = System.currentTimeMillis() + r.optInt("expires_in", 900) * 1000L
-            while (System.currentTimeMillis() < until) {
+            while (System.currentTimeMillis() < until && outlook != null) {
                 delay(every)
-                val s = (api.ask("church_drive/calendar/microsoft_poll", JSONObject()) as? JSONObject)?.optString("state")
-                if (s == "done") { outlook = null; say("Outlook connected"); load(); return@launch }
-                if (s == "failed" || s == "none") break
+                if (outlookCheck() != null) return@launch
             }
-            outlook = null
-            say("The Outlook sign-in didn't finish")
+            if (outlook != null) { outlook = null; load(); say("The Outlook sign-in didn't finish") }
+        }
+    }
+
+    /** Asks the house once whether the code has been used. Returns null while still waiting, else the sign-in is over. */
+    private suspend fun outlookCheck(): Boolean? {
+        val s = (api.ask("church_drive/calendar/microsoft_poll", JSONObject()) as? JSONObject)?.optString("state")
+        return when (s) {
+            "done" -> { outlook = null; say("Outlook connected"); load(); true }
+            // The house may have finished it while the app was in the background: look before giving up.
+            "failed", "none" -> { outlook = null; load(); say("The Outlook sign-in didn't finish"); false }
+            else -> null
+        }
+    }
+
+    /** The "I've signed in" button, and coming back to the app: checks now instead of waiting for the next tick. */
+    fun checkOutlook() {
+        if (outlook == null) { load(); return }
+        scope.launch {
+            if (outlookCheck() == null) say("Not finished yet. Type the code on the Microsoft page first.")
         }
     }
 

@@ -281,6 +281,7 @@ private fun CalendarSheets(c: CalendarController) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Go to the Microsoft page, type this code and sign in with your Outlook or Hotmail account.")
                     CopyCodeRow(o.code)
+                    AddTile("I've signed in", "cd:check") { c.checkOutlook() }
                 }
             },
             confirmButton = { TextButton({ runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(o.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }) { Text("Open the page") } },

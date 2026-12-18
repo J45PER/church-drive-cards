@@ -93,6 +93,12 @@ class MainActivity : ComponentActivity() {
         readLink(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Back from the browser (Microsoft or Google sign-in): check at once rather than waiting for the next poll.
+        if (vm.signedIn) vm.calendar.checkOutlook()
+    }
+
     override fun onStart() {
         super.onStart()
         vm.onForeground()

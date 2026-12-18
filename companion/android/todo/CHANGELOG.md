@@ -6,6 +6,7 @@ Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newe
 ## 2.3.1
 
 - **Outlook code copies with a tap.** Tap anywhere on the code row in the Outlook sign-in to copy it; it says Copied for a moment.
+- **Outlook sign-in no longer gets stuck.** Coming back to the app checks the sign-in at once, and the code window has an "I've signed in" button that checks on demand. If the sign-in ended while the app was in the background, the new account is shown rather than asking for the code again.
 - **Back to the app after Google.** The "Google connected" page opens the app again by itself and the new account shows at once. Needs Home Assistant 1.31.2 or newer.
 
 ## 2.3.0
