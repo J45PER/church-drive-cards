@@ -127,7 +127,7 @@ class When(unittest.TestCase):
         self.assertEqual(cl.reminder_at(e), datetime(2026, 12, 18, 11, 30, tzinfo=UTC))
 
     def test_reminder_defaults(self):
-        self.assertEqual(cl.reminder_at(ev(start="2026-12-18T12:00:00+00:00")), datetime(2026, 12, 18, 11, 50, tzinfo=UTC))
+        self.assertEqual(cl.reminder_at(ev(start="2026-12-18T12:00:00+00:00")), datetime(2026, 12, 18, 11, 30, tzinfo=UTC))
         self.assertEqual(cl.reminder_at(ev(start="2026-12-21", all_day=True)), datetime(2026, 12, 21, 8, 0, tzinfo=UTC))
         self.assertEqual(cl.reminder_at(ev(start="2026-12-21", all_day=True, remind=0)), datetime(2026, 12, 21, 0, 0, tzinfo=UTC))
         self.assertIsNone(cl.reminder_at({"start": "junk"}))
@@ -163,6 +163,24 @@ class Prefs(unittest.TestCase):
         self.assertEqual((done["state"], done["title"]), ("done", "✓ Pay window cleaner"))
         plain = cl.for_app(ev(title="Dentist"), {}, {}, {})
         self.assertEqual((plain["state"], plain["due"], plain["colour"]), ("none", "", "#B5DB63"))
+
+
+class Config(unittest.TestCase):
+    def test_providers_need_their_keys(self):
+        self.assertEqual(cl.clean_config(None), {})
+        self.assertEqual(cl.clean_config({"google": {"client_id": "a"}}), {})
+        got = cl.clean_config({"google": {"client_id": " a ", "client_secret": "b"}, "microsoft": {"client_id": "c"}})
+        self.assertEqual(got, {"google": {"client_id": "a", "client_secret": "b"}, "microsoft": {"client_id": "c"}})
+
+    def test_ticked_title_is_done(self):
+        self.assertEqual(cl.state_of(ev("g:a", title="✓ Pay school trip"), {}, {})[0], "done")
+        self.assertEqual(cl.state_of(ev("g:a", title="✓ Pay school trip"), {"g:a": "not"}, {})[0], "not")
+
+    def test_notice_text(self):
+        now = datetime(2026, 12, 18, 9, 0, tzinfo=UTC)
+        self.assertEqual(cl.notice_text(ev("g:a", title="Dentist", start="2026-12-18T15:30:00+00:00"), UTC, now), ("Dentist", "Today at 15:30"))
+        self.assertEqual(cl.notice_text(ev("g:a", title="✓ Pay", start="2026-12-19", all_day=True), UTC, now), ("Pay", "Tomorrow"))
+        self.assertEqual(cl.notice_text(ev("g:a", title="Trip", start="2026-12-22", all_day=True), UTC, now), ("Trip", "Tuesday 22 December"))
 
 
 if __name__ == "__main__":

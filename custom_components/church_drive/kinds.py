@@ -101,6 +101,8 @@ KINDS: list[dict[str, Any]] = [
     {"key": "todo_new", "group": "To-dos", "name": "New to-do added", "default": "all", "needs": []},
     {"key": "todo_due", "group": "To-dos", "name": "To-do reminders", "note": "Ahead of a task's due time, as set on the task", "default": "all", "needs": []},
     {"key": "todo_overdue", "group": "To-dos", "name": "Overdue to-dos", "note": "When it passes due, then each morning", "default": "all", "needs": []},
+    # Calendar (each person's own calendars, in the Tasks app; sent only to the person whose calendar it is).
+    {"key": "calendar_event", "group": "To-dos", "name": "Calendar events", "note": "Ahead of each event in your own calendars, at the calendar's own reminder (30 minutes before if it has none; all-day at 08:00)", "default": "all", "needs": []},
     # House jobs: these make a to-do for the people ticked (then "New to-do added" tells them).
     {"key": "devices_not_responding", "group": "House jobs", "name": "Devices not responding", "default": "admins",
      "needs": []},

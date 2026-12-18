@@ -20,6 +20,7 @@ TICK = "✓ "
 STATES = ("task", "done", "not")
 # The ten tones a calendar can wear (the app's tone palette, light end).
 SWATCHES = ("#81C995", "#8AB4F8", "#F28B82", "#C58AF9", "#FDD663", "#FFAB70", "#4DD0E1", "#9FA8DA", "#9AA0A6", "#FF9C8A")
+DEFAULT_LEAD = 30  # minutes before a timed event with no reminder of its own (Jamie, 2026-12-18); an all-day one is at 08:00
 DEFAULT_COLOUR = "#B5DB63"  # lime: the Calendar's own colour, for a calendar that has not been given one
 
 # Words that start a clear to-do. The first word of a title is looked at, then phrases anywhere in it.
@@ -156,6 +157,8 @@ def state_of(event: dict[str, Any], marks: dict[str, str] | None, model: dict[st
     mark = (marks or {}).get(event.get("id"))
     if mark in STATES:
         return mark, ""
+    if str(event.get("title", "")).startswith(TICK):
+        return "done", ""  # ticked in the calendar itself (here, or by hand)
     yes, why = detect(event.get("title", ""), model, bool(event.get("all_day")))
     return ("task", why) if yes else ("none", "")
 
@@ -210,7 +213,7 @@ def due_text(event: dict[str, Any], tz: Any = timezone.utc) -> str:
     return local.strftime("%Y-%m-%d") if event.get("all_day") else local.strftime("%Y-%m-%d %H:%M")
 
 
-def reminder_at(event: dict[str, Any], tz: Any = timezone.utc, default_minutes: int = 10, all_day_hour: int = 8) -> datetime | None:
+def reminder_at(event: dict[str, Any], tz: Any = timezone.utc, default_minutes: int = DEFAULT_LEAD, all_day_hour: int = 8) -> datetime | None:
     """When to remind: the calendar's own reminder if it has one; else [default_minutes] before a timed event, or [all_day_hour]
     o'clock on the morning of an all-day one."""
     dt = start_of(event, tz)
@@ -269,3 +272,33 @@ def for_app(event: dict[str, Any], marks: dict[str, str], model: dict[str, dict[
         "colour": prefs.get(event.get("cal"), {}).get("colour") or DEFAULT_COLOUR,
         "title": ticked_title(event["title"]) if state == "done" else unticked_title(event["title"]),
     }
+
+
+# ---- the house's settings and the reminder ----------------------------------------------------------
+
+
+def clean_config(raw: Any) -> dict[str, dict[str, str]]:
+    """What the house is set up with, from church_drive_calendar.json: {"google": {client_id, client_secret}, "microsoft": {client_id}}.
+    A provider without its keys is left out (the app then offers no sign-in for it)."""
+    out: dict[str, dict[str, str]] = {}
+    raw = raw if isinstance(raw, dict) else {}
+    g = raw.get("google") if isinstance(raw.get("google"), dict) else {}
+    if str(g.get("client_id") or "").strip() and str(g.get("client_secret") or "").strip():
+        out["google"] = {"client_id": str(g["client_id"]).strip(), "client_secret": str(g["client_secret"]).strip()}
+    m = raw.get("microsoft") if isinstance(raw.get("microsoft"), dict) else {}
+    if str(m.get("client_id") or "").strip():
+        out["microsoft"] = {"client_id": str(m["client_id"]).strip()}
+    return out
+
+
+def notice_text(event: dict[str, Any], tz: Any = timezone.utc, now: datetime | None = None) -> tuple[str, str]:
+    """The title and message of an event's push notification: "Dentist" / "Today at 15:30" (or "Today", "Tomorrow at 09:00")."""
+    dt = start_of(event, tz)
+    title = unticked_title(event.get("title") or "(No title)")
+    if dt is None:
+        return title, ""
+    local = dt.astimezone(tz)
+    today = (now or datetime.now(tz)).astimezone(tz).date()
+    gap = (local.date() - today).days
+    day = "Today" if gap == 0 else "Tomorrow" if gap == 1 else local.strftime("%A %-d %B")
+    return title, day if event.get("all_day") else f"{day} at {local.strftime('%H:%M')}"
