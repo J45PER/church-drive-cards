@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Clive app 2.3.1** (2026-12-18): **Background fix.** The Background now shows behind the main screens of every app (their own base colour was hiding it). Tasks 2.4.2, Satellites 2.2.4 and Admin 2.2.4 too.
 - **Manager website 2.0.0 Alpha 1.4** (2026-12-18): **Background.** The Manager shows the Background you chose in the Clive app (design, colour wash and strengths) behind every page, read from the house.
 - **Clive app 2.3.0** (2026-12-18): **Background.** New Background item in the sidebar: eleven page designs, a colour wash (App colours, My colour or a sample) and two strengths, kept per person in the house. Tasks 2.4.1, Satellites 2.2.3 and Admin 2.2.3 show it too. Needs HA 1.33.0; off until chosen.
 - **HA 1.33.0** (2026-12-18): **Backgrounds, house side.** A per-person Background setting (design, colour source, two strengths) kept in the house, eleven page designs served with the design files, and the design drawn wide behind the Home Assistant dashboard. Only additions (`church_drive/background/get` and `set`, `backgrounds.json`); nothing shows until someone picks a design. Home Assistant needs a restart.

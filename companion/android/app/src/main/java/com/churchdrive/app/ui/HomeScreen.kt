@@ -217,6 +217,7 @@ fun HomeScreen(
         com.churchdrive.app.ha.LinkStatus(connection, statesLoaded, refreshing, restarting, integrationLoading, updatePlanned, updateDropped), onRefresh, Modifier.fillMaxSize(), assistPalette(),
     ) {
     Scaffold(
+        containerColor = com.churchdrive.app.ui.pageColour(),
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             if (window.short) TopAppBar(title = { Text(title) }, actions = barActions, scrollBehavior = scrollBehavior)

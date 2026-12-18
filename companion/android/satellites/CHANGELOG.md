@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.2.4
+
+Fix: the Background now shows behind the main screens (their base colour hid it).
+
 ## 2.2.3
 
 Shows the Background chosen in the Clive app behind every page. Nothing changes until one is chosen.
