@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.2.0
+
+- The shared parts changed (logos served by the house, used in the phone app); nothing changes in this app.
+
 ## 2.1.4
 
 - The shared parts changed (the car logo fix in the phone app); nothing changes in this app.

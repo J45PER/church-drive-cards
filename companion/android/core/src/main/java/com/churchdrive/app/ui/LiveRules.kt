@@ -142,6 +142,7 @@ object LiveRules {
         com.churchdrive.app.ha.DesignHook.listen("rules") { design, baseUrl, token ->
             update(context.applicationContext, design)
             LiveIcons.update(context.applicationContext, design, baseUrl, token)
+            LiveLogos.update(context.applicationContext, design, baseUrl, token)
         }
         LiveIcons.load(context)
         com.churchdrive.app.ha.LiveEntities.load(context)

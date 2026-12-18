@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.2.0
+
+- The shared parts changed (logos served by the house, used in the phone app); nothing changes in this app.
+
 ## 2.1.4
 
 - The shared parts changed (the car logo fix in the phone app); nothing changes in this app.
