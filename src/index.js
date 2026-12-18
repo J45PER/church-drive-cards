@@ -42,9 +42,11 @@ import { registerPeopleManagerCard } from './people-manager-card.js';
 import { registerIconStylesCard } from './icon-styles-card.js';
 import { installMapStyle } from './map-style.js';
 import { installCliveTheme } from './clive-theme.js';
+import { installCliveBackground } from './clive-background.js';
 import { SUFFIX } from './suffix.js';
 
 installCliveTheme();
+installCliveBackground();
 registerGaugeZoneCard();
 registerAlarmPanelCard();
 registerLightControlCard();

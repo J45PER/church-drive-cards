@@ -148,6 +148,20 @@
   "optional": [],
   "required": []
  },
+ "church_drive/background/get": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/background/set": {
+  "optional": [
+   "colour",
+   "design",
+   "sample",
+   "source",
+   "strength"
+  ],
+  "required": []
+ },
  "church_drive/bins": {
   "optional": [],
   "required": []

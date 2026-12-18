@@ -3,6 +3,7 @@
 //   custom_components/church_drive/frontend/clive/cards.json   (from design/clive/cards.json)
 //   custom_components/church_drive/frontend/clive/rules.json   (from design/clive/rules.json: device-icon and Device health rules)
 //   custom_components/church_drive/frontend/clive/entities.json (from design/clive/entities.json: the entities the apps look for, by role)
+//   custom_components/church_drive/frontend/clive/backgrounds.json  (from design/clive/backgrounds.json: the page designs of the Background setting, made by tools/gen-backgrounds.mjs)
 //   custom_components/church_drive/frontend/clive/logos.json  (from design/clive/logos.json: our own logos and which make a model name belongs to)
 // and the apps' built-in copy of the assistant's data (done-card motions, misheard names):
 //   companion/android/core/src/main/assets/clive-assistant.json
@@ -46,8 +47,9 @@ const entitiesText = JSON.stringify(JSON.parse(readFileSync('design/clive/entiti
 const RULES_ASSET = 'companion/android/core/src/main/assets/clive-rules.json';
 const logos = JSON.parse(readFileSync('design/clive/logos.json', 'utf8'));
 const logosText = JSON.stringify(logos);
+const backgroundsText = readFileSync('design/clive/backgrounds.json', 'utf8').trimEnd();
 const LOGOS_ASSET = 'companion/android/core/src/main/assets/own-logos.json';
-const files = { 'icons.json': JSON.stringify(iconsOut), 'cards.json': JSON.stringify(cardsOut, null, 1), 'rules.json': rulesText, 'entities.json': entitiesText, 'logos.json': logosText, [LOGOS_ASSET]: JSON.stringify(logos.own), [RULES_ASSET]: rulesText, [APP_ASSET]: JSON.stringify(assistantOut, null, 1) };
+const files = { 'icons.json': JSON.stringify(iconsOut), 'cards.json': JSON.stringify(cardsOut, null, 1), 'rules.json': rulesText, 'entities.json': entitiesText, 'logos.json': logosText, 'backgrounds.json': backgroundsText, [LOGOS_ASSET]: JSON.stringify(logos.own), [RULES_ASSET]: rulesText, [APP_ASSET]: JSON.stringify(assistantOut, null, 1) };
 let stale = false;
 for (const [name, text] of Object.entries(files)) {
   const path = name.includes('/') ? name : `${OUT}/${name}`;
