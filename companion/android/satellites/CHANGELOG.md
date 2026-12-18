@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.2.5
+
+The top bar is now the slim one with its scrolled colour on every screen (it started tall and black before a scroll). Background opacity levels.
+
 ## 2.2.4
 
 Fix: the Background now shows behind the main screens (their base colour hid it).

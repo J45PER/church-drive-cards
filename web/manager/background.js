@@ -21,7 +21,7 @@ export function washColours(s, personColour) {
 /** CSS for the layer: the wash as gradients and the design as an SVG mask (its shapes at the design's strength, wide on a wide screen). */
 export function backgroundCss(s, design, personColour, wide = true) {
   const colour = Math.max(10, Math.min(40, Number(s?.colour) || 25)) / 100;
-  const strength = Math.max(4, Math.min(40, Number(s?.strength) || 16)) / 100;
+  const level = Math.max(1, Math.min(10, Number(s?.level) || 4));   // the design's opacity: level 10 is 5%, level 1 is 0.5%
   const spots = [[15, 10], [85, 55], [50, 95]];
   const wash = washColours(s, personColour).map((c, i, all) => {
     const [x, y] = spots[(all.length === 1 ? i + 1 : i) % 3];
@@ -30,7 +30,8 @@ export function backgroundCss(s, design, personColour, wide = true) {
   let mask = '';
   const art = design && (wide ? design.wide : design.phone);
   if (art?.shapes?.length) {
-    const shapes = art.shapes.map(([d, o]) => `<path d='${d}' fill='black' fill-opacity='${Math.min(1, o * strength / 0.16).toFixed(3)}'/>`).join('');
+    const top = Math.max(0.01, ...art.shapes.map(([, o]) => o));
+    const shapes = art.shapes.map(([d, o]) => `<path d='${d}' fill='black' fill-opacity='${Math.min(1, o * (level * 0.005) / top).toFixed(3)}'/>`).join('');
     mask = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${art.w} ${art.h}' preserveAspectRatio='xMidYMid slice'>${shapes}</svg>`)}")`;
   }
   return { wash: wash.join(','), mask };

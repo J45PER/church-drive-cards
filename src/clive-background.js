@@ -22,14 +22,16 @@ export function backgroundCss(s, design) {
   const parts = [];
   const wash = washColour(s);
   const colour = Math.max(10, Math.min(40, Number(s && s.colour) || 25)) / 100;
-  const strength = Math.max(4, Math.min(40, Number(s && s.strength) || 16)) / 100;
+  // The design's opacity is a level, 1 to 10: level 10 is 5% and level 1 is 0.5% (older houses only have `strength`, read as before).
+  const level = Math.max(1, Math.min(10, Number(s && s.level) || 4));
   if (wash) {
     parts.push(`radial-gradient(ellipse 60% 70% at 15% 10%, ${wash}${hexAlpha(colour)}, transparent 70%)`);
     parts.push(`radial-gradient(ellipse 55% 65% at 90% 95%, ${wash}${hexAlpha(colour * 0.8)}, transparent 70%)`);
   }
   if (design && design.wide) {
     const w = design.wide;
-    const shapes = w.shapes.map(([d, o]) => `<path d='${d}' fill='black' fill-opacity='${(o * strength / 0.16).toFixed(3)}'/>`).join('');
+    const top = Math.max(0.01, ...w.shapes.map(([, o]) => o));   // the most opaque shape is level x 0.5%
+    const shapes = w.shapes.map(([d, o]) => `<path d='${d}' fill='black' fill-opacity='${Math.min(1, o * (level * 0.005) / top).toFixed(3)}'/>`).join('');
     const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w.w} ${w.h}' preserveAspectRatio='xMidYMid slice'>${shapes}</svg>`;
     return { wash: parts, mask: `url("data:image/svg+xml,${encodeURIComponent(svg)}")` };
   }

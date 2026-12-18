@@ -13,8 +13,9 @@ DESIGNS = ("none", "drift", "tide", "dune", "cove", "groove", "ripple", "facet",
 SOURCES = ("none", "page", "user", "sample")  # no colour, each page's own colours, the person's own colour, one sample colour
 SAMPLES = ("indigo", "purple", "green", "blue", "red", "amber", "orange", "teal", "lime", "coral")
 COLOUR_RANGE = (10, 40)  # percent: how strong the wash of colour is
-STRENGTH_RANGE = (4, 40)  # percent: how strong the design is
-DEFAULT: dict[str, Any] = {"design": "none", "source": "page", "sample": "teal", "colour": 25, "strength": 16}
+STRENGTH_RANGE = (4, 40)  # percent: how strong the design is (older apps; the level below replaces it)
+LEVEL_RANGE = (1, 10)  # the design's opacity as a level: 10 is 5% and 1 is 0.5% (more is too much)
+DEFAULT: dict[str, Any] = {"design": "none", "source": "page", "sample": "teal", "colour": 25, "strength": 16, "level": 4}
 
 
 def _int(value: Any, low: int, high: int, default: int) -> int:
@@ -37,6 +38,7 @@ def clean(raw: Any) -> dict[str, Any]:
         "sample": sample if sample in SAMPLES else DEFAULT["sample"],
         "colour": _int(raw.get("colour"), *COLOUR_RANGE, DEFAULT["colour"]),
         "strength": _int(raw.get("strength"), *STRENGTH_RANGE, DEFAULT["strength"]),
+        "level": _int(raw.get("level"), *LEVEL_RANGE, DEFAULT["level"]),
     }
 
 
@@ -48,7 +50,7 @@ def changed(current: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
             if patch[key] not in allowed:
                 raise ValueError(f"{key} is one of {', '.join(allowed)}")
             out[key] = patch[key]
-    for key, (low, high) in (("colour", COLOUR_RANGE), ("strength", STRENGTH_RANGE)):
+    for key, (low, high) in (("colour", COLOUR_RANGE), ("strength", STRENGTH_RANGE), ("level", LEVEL_RANGE)):
         if key in patch and patch[key] is not None:
             try:
                 number = int(round(float(patch[key])))

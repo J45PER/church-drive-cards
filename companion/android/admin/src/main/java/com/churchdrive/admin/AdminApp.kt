@@ -116,7 +116,7 @@ private const val DEVICES = 4
 @Composable
 private fun AdminPages(vm: AdminModel, acrylic: HazeState, sidebarOpen: Boolean, onSidebar: () -> Unit, onPage: () -> Unit, onPerson: () -> Unit, onPanel: (String) -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(HOME) }
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val pageScroll = rememberScrollState()
     val toTop = rememberToTop(pageScroll, scroll)
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -132,7 +132,8 @@ private fun AdminPages(vm: AdminModel, acrylic: HazeState, sidebarOpen: Boolean,
         containerColor = com.churchdrive.app.ui.pageColour(),
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            MediumTopAppBar(
+            androidx.compose.material3.TopAppBar(
+                colors = com.churchdrive.app.ui.cliveBarColors(),
                 title = { Text(when (tab) { HOME -> "Clive Admin"; MANAGER -> "Manager"; ENERGY -> "Energy"; DEVICES -> "Devices"; else -> "Activity log" }) },
                 actions = { PersonButton(vm.personName, onPerson) },
                 scrollBehavior = scroll,

@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -106,7 +107,7 @@ private const val TICK = "✓ "
 
 @Composable
 fun CalendarPage(c: CalendarController) {
-    com.churchdrive.app.ui.UsesBackgroundPage("calendar")
+    com.churchdrive.app.ui.UsesBackgroundTone(Tone.Agenda)
     val zone = remember { ZoneId.systemDefault() }
     val lime = toneColors(Tone.Agenda)
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -206,11 +207,14 @@ private fun Panel(c: CalendarController, zone: ZoneId, peek: Dp, full: Dp, haze:
                 .semantics { contentDescription = "Drag the agenda up or down" },
             contentAlignment = Alignment.Center,
         ) { Box(Modifier.width(40.dp).height(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))) }
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Arrows step a day at a time (a swipe opens the sidebar, so the agenda has none).
+            IconButton({ c.select(day.minusDays(1)) }, Modifier.semantics { contentDescription = "Previous day" }) { CdIcon("cd:chevron-left", MaterialTheme.colorScheme.onSurface, 26.dp) }
             Text(
                 day.format(DateTimeFormatter.ofPattern("EEEE d MMMM")), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
             )
+            IconButton({ c.select(day.plusDays(1)) }, Modifier.semantics { contentDescription = "Next day" }) { CdIcon("cd:chevron-right", MaterialTheme.colorScheme.onSurface, 26.dp) }
             IconButton({ c.addOpen = true }, Modifier.semantics { contentDescription = "Add an event" }) { CdIcon("cd:plus", toneColors(Tone.Agenda).accent, 26.dp) }
         }
         if (list.isEmpty()) {
@@ -452,7 +456,8 @@ private fun AddEventSheet(c: CalendarController) {
                 return@Column
             }
             TitledField(title, { title = it }, "Title", lime, placeholder = "Enter the event")
-            Row(Modifier.fillMaxWidth().verticalScroll(rememberScrollState(), enabled = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Sideways, not up and down: a vertical scroll here sits inside the sheet's own and crashed the app (infinite height).
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 writable.forEach { cal ->
                     val on = cal.id == calendar
                     Row(

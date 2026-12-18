@@ -132,7 +132,7 @@ fun HomeScreen(
     // A phone upright keeps the tall title bar and the bar at the bottom; on its side or on a tablet there is a rail down the side, and a
     // short screen has the slim title bar (the tall one would fill it). The cards go in as many columns as fit (AdaptiveColumns).
     val window = rememberAdaptiveWindow()
-    val scrollBehavior = if (window.short) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     // Pressing a page's button shows it from its top; the page scrolls under the acrylic bar.
     val pageScroll = rememberScrollState()
     val acrylic = remember { HazeState() }
@@ -146,6 +146,15 @@ fun HomeScreen(
     fun go(to: Page) { upcomingReturn = null; panel = null; page = to; toTop() }
     fun goFromUpcoming(to: Page) { upcomingReturn = page; panel = null; page = to; toTop() }
     // Back goes to the page before, not straight to Home (Upcoming has its own return below).
+    // The Background's "App colours" follow the page: the alarm's colour on Home and Security, heating or cooling on Climate, and so on.
+    UsesBackgroundTone(when (page) {
+        Page.Home, Page.Security -> alarmTone(entities[ALARM_ENTITY]?.state)
+        Page.Lighting -> Tone.Lights
+        Page.Climate -> climateTone(entities[CLIMATE_ENTITY])
+        Page.Cleaning -> vacuumTone(entities[VACUUM_ENTITY])
+        Page.Devices -> Tone.Media
+        else -> Tone.Indigo
+    })
     com.churchdrive.app.ui.PageHistory(page, enabled = upcomingReturn == null && panel == null) { page = it }
     androidx.activity.compose.BackHandler(enabled = upcomingReturn != null && panel == null) {
         upcomingReturn?.let { page = it }
@@ -222,8 +231,8 @@ fun HomeScreen(
         containerColor = com.churchdrive.app.ui.pageColour(),
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            if (window.short) TopAppBar(title = { Text(title) }, actions = barActions, scrollBehavior = scrollBehavior)
-            else MediumTopAppBar(title = { Text(title) }, actions = barActions, scrollBehavior = scrollBehavior)
+            // The slim bar on every screen, in the colour it takes once the page scrolls (it used to start tall and black).
+            TopAppBar(title = { Text(title) }, actions = barActions, colors = cliveBarColors(), scrollBehavior = scrollBehavior)
         },
         bottomBar = {
             val ctl0 = LocalAssistant.current

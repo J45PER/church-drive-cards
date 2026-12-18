@@ -124,7 +124,7 @@ private fun SectionIcon(section: TodoSection, tint: androidx.compose.ui.graphics
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodoApp(vm: TodoModel) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     // Pressing a page's button shows it from its top; the page scrolls under the acrylic bar.
     val pageScroll = rememberScrollState()
     val acrylic = remember { HazeState() }
@@ -140,6 +140,7 @@ fun TodoApp(vm: TodoModel) {
     androidx.compose.runtime.LaunchedEffect(vm.connected) { if (vm.connected) vm.refreshAssistantName(context) }
     val tab = vm.tab
     // Back goes to the page before, not straight to the first one; on the first page the activity asks before leaving.
+    com.churchdrive.app.ui.UsesBackgroundTone(tab.tone)
     com.churchdrive.app.ui.PageHistory(tab, enabled = panel == null) { vm.openTab(it) }
     val tourTargets = remember { TourTargets() }
     // The number of tasks due on the app icon, when the person has asked for it.
@@ -166,7 +167,8 @@ fun TodoApp(vm: TodoModel) {
         containerColor = com.churchdrive.app.ui.pageColour(),
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            MediumTopAppBar(
+            androidx.compose.material3.TopAppBar(
+                colors = com.churchdrive.app.ui.cliveBarColors(),
                 // White like the main app's page titles (the page's colour is in the bar, the cards and the summary).
                 title = { Text(tab.title, color = MaterialTheme.colorScheme.onBackground) },
                 actions = {
