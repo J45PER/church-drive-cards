@@ -3214,7 +3214,7 @@ async def ws_brand_group_set(hass: HomeAssistant, connection: websocket_api.Acti
         return
     group = None if msg["group"] is None else clean_label(msg["group"])
     if msg["group"] is not None and group is None:
-        connection.send_error(msg["id"], "invalid_group", "A group name is 1 to 40 letters, numbers, spaces or - & ' . +")
+        connection.send_error(msg["id"], "invalid_group", "A group name is 1 to 40 letters, numbers, spaces or - & ' , . +")
         return
     try:
         await store.async_set(msg["name"], group)
@@ -3240,7 +3240,7 @@ async def ws_brand_group_set_many(hass: HomeAssistant, connection: websocket_api
         return
     group = None if msg["group"] is None else clean_label(msg["group"])
     if msg["group"] is not None and group is None:
-        connection.send_error(msg["id"], "invalid_group", "A group name is 1 to 40 letters, numbers, spaces or - & ' . +")
+        connection.send_error(msg["id"], "invalid_group", "A group name is 1 to 40 letters, numbers, spaces or - & ' , . +")
         return
     try:
         moved = await store.async_set_many(msg["names"], group)
