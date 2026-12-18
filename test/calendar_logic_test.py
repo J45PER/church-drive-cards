@@ -154,6 +154,18 @@ class Prefs(unittest.TestCase):
         events = [ev("g:1", cal="gp"), ev("g:2", cal="gf"), ev("g:3", cal="unknown")]
         self.assertEqual([e["id"] for e in cl.visible(events, prefs)], ["g:2", "g:3"])
 
+    def test_settings_follow_a_calendar_whose_id_changed(self):
+        prefs = cl.clean_prefs({"m:old": {"on": False, "colour": "#8AB4F8", "tasks": False, "name": "Family Calendar", "account": "a1"}, "m:keep": {"name": "Calendar", "account": "a1"}})
+        self.assertEqual(prefs["m:old"]["name"], "Family Calendar")
+        # The new id of the same calendar takes its settings; one that is still listed is never taken.
+        self.assertTrue(cl.adopt_pref(prefs, "m:new", "Family Calendar", "a1", {"m:new", "m:keep"}))
+        self.assertNotIn("m:old", prefs)
+        self.assertEqual((prefs["m:new"]["on"], prefs["m:new"]["colour"], prefs["m:new"]["tasks"]), (False, "#8AB4F8", False))
+        self.assertFalse(cl.adopt_pref(prefs, "m:other", "Calendar", "a1", {"m:other", "m:keep"}))  # m:keep is still listed
+        self.assertFalse(cl.adopt_pref(prefs, "m:x", "Nothing", "a1", {"m:x"}))
+        self.assertFalse(cl.adopt_pref(prefs, "m:new", "Family Calendar", "a1", {"m:new"}))  # already has settings
+        self.assertFalse(cl.adopt_pref({"m:o": {"name": "Family Calendar", "account": "a2"}}, "m:n", "Family Calendar", "a1", {"m:n"}))  # another account
+
     def test_for_app(self):
         prefs = cl.clean_prefs({"gp": {"on": True, "colour": "#8AB4F8"}})
         e = ev("g:7", title="Pay window cleaner", start="2026-12-29", all_day=True, cal="gp")
