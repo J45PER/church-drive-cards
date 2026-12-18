@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.1.4
+
+- The shared parts changed (the car logo fix in the phone app); nothing changes in this app.
+
 ## 2.1.3
 
 - The shared parts changed (a new Vauxhall logo and the car logo size in the phone app); nothing changes in this app.

@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import com.churchdrive.app.ui.CliveColours
 import com.churchdrive.app.ui.Tone
 import com.churchdrive.app.ui.DoneMotion
+import com.churchdrive.app.ui.carMake
 import com.churchdrive.app.ui.cardBrand
 import com.churchdrive.app.ui.doneMotion
 import com.churchdrive.app.ui.parseDoneRules
@@ -97,6 +98,9 @@ class AssistCardsTest {
     @Test fun logosStandInForIconsWhenTheHouseNamesThem() {
         assertEquals("Spotify", cardBrand(parseAssistantCard(JSONObject("""{"kind":"music","app":"Spotify"}"""))!!))
         assertEquals("Vauxhall", cardBrand(parseAssistantCard(JSONObject("""{"kind":"car","name":"Vauxhall Astra"}"""))!!))
+        // A car named by its model alone ("Astra GSe") still gets its maker's logo, not Simple Icons' Astra.
+        assertEquals("Vauxhall", cardBrand(parseAssistantCard(JSONObject("""{"kind":"car","name":"Astra GSe"}"""))!!))
+        assertEquals("Volkswagen", carMake("Volkswagen ID.5 (Electric)"))
         assertEquals("premierleague", cardBrand(parseAssistantCard(JSONObject("""{"kind":"fixture","comp":"Premier League"}"""))!!))
         assertNull(cardBrand(parseAssistantCard(JSONObject("""{"kind":"weather"}"""))!!))
     }

@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.1.4
+
+- A car named by its model alone (the Astra GSe) now shows its maker's logo, the new Vauxhall badge, in the Cars card and on the car answer card. Before, "Astra" matched another brand's logo.
+
 ## 2.1.3
 
 - The Vauxhall logo is the new badge (the circle with the griffin, no lettering), drawn as one of Clive's own logos so it replaces the older one. In the Cars card the car logo now fills the whole circle it sits in instead of a small icon inside it, and the car answer card shows the new badge at its full size.
