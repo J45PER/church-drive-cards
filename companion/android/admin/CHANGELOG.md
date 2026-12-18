@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.2.7
+
+- Shared parts changed (the Background setting knows the walkthrough, sheets can have no dimming); nothing visible changes here.
+
 ## 2.2.6
 
 The top bar is now the same acrylic as the bottom bar (the page blurs behind it through a 70% tint, with a faint line under it) and the page scrolls under it. "Clive" and your name are in bold in the title, and the app's icon sits to the right of it.

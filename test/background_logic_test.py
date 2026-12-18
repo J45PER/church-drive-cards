@@ -34,9 +34,16 @@ class Changed(unittest.TestCase):
         self.assertEqual((out["design"], out["colour"], out["source"], out["strength"]), ("quilt", 30, "page", 16))
 
     def test_a_wrong_value_is_refused(self):
-        for patch in ({"design": "swirly"}, {"source": "moon"}, {"sample": "beige"}, {"colour": 5}, {"strength": 90}, {"level": 11}, {"level": 0}, {"colour": "abc"}):
+        for patch in ({"design": "swirly"}, {"source": "moon"}, {"sample": "beige"}, {"colour": 5}, {"strength": 90}, {"level": 11}, {"level": 0}, {"colour": "abc"}, {"walkthrough_seen": "yes"}):
             with self.assertRaises(ValueError):
                 B.changed(B.DEFAULT, patch)
+
+    def test_the_walkthrough_is_not_seen_until_it_is_done_or_skipped(self):
+        self.assertFalse(B.clean({})["walkthrough_seen"])
+        self.assertFalse(B.clean({"walkthrough_seen": "true"})["walkthrough_seen"])
+        done = B.changed(B.DEFAULT, {"walkthrough_seen": True})
+        self.assertTrue(done["walkthrough_seen"])
+        self.assertTrue(B.changed(done, {"design": "tide"})["walkthrough_seen"])
 
 
 class Designs(unittest.TestCase):

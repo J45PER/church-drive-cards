@@ -51,4 +51,12 @@ class LiveBackgroundsTest {
         // The page colours follow the page's tone: Lights and Agenda are not the same wash.
         assertTrue(backgroundWash(BackgroundSetting(source = "page"), Tone.Lights) != backgroundWash(BackgroundSetting(source = "page"), Tone.Agenda))
     }
+
+    @Test fun theWalkthroughShowsOnlyWhenTheHouseSaysItIsNotDone() {
+        // An older house doesn't send the field, so nothing is shown; the new house sends false until the walkthrough is done or skipped.
+        assertTrue(BackgroundSetting.parse(JSONObject("""{"design":"tide"}"""))!!.walkthroughSeen)
+        assertFalse(BackgroundSetting.parse(JSONObject("""{"design":"none","walkthrough_seen":false}"""))!!.walkthroughSeen)
+        assertTrue(BackgroundSetting.parse(JSONObject("""{"design":"none","walkthrough_seen":true}"""))!!.walkthroughSeen)
+        assertFalse(BackgroundSetting(walkthroughSeen = false).toJson().getBoolean("walkthrough_seen"))
+    }
 }

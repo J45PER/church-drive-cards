@@ -27,7 +27,7 @@ import com.churchdrive.uikit.BarSlider
 
 /** One design's thumbnail: the same drawing as the page background, small, on the tile's wash (the chosen one in the strong colour). */
 @Composable
-private fun DesignTile(name: String, design: BackgroundDesign?, selected: Boolean, tone: ToneColors, onClick: () -> Unit, modifier: Modifier) {
+internal fun DesignTile(name: String, design: BackgroundDesign?, selected: Boolean, tone: ToneColors, onClick: () -> Unit, modifier: Modifier) {
     val ink = if (selected) tone.onAccent else MaterialTheme.colorScheme.onSurface
     val paths = rememberBackgroundPaths(design?.phone)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
