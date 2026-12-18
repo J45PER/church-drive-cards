@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.4.3
+
+Fix: the + button on the Calendar no longer crashes the app (the calendar chips in the New event sheet were set to scroll up and down inside a sheet that already scrolls; they now scroll sideways).
+
 ## 2.4.2
 
 Fix: the Background now shows behind the main screens (their base colour hid it).

@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -452,7 +453,8 @@ private fun AddEventSheet(c: CalendarController) {
                 return@Column
             }
             TitledField(title, { title = it }, "Title", lime, placeholder = "Enter the event")
-            Row(Modifier.fillMaxWidth().verticalScroll(rememberScrollState(), enabled = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Sideways, not up and down: a vertical scroll here sits inside the sheet's own and crashed the app (infinite height).
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 writable.forEach { cal ->
                     val on = cal.id == calendar
                     Row(
