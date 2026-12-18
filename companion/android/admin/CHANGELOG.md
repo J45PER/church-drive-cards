@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.2.8
+
+- **Top bar icons.** The icon is on the left of the title in the title colour, and each page shows its own icon (Home keeps the app icon).
+
 ## 2.2.7
 
 - Shared parts changed (the Background setting knows the walkthrough, sheets can have no dimming); nothing visible changes here.

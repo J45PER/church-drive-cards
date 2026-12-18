@@ -171,7 +171,7 @@ fun TodoApp(vm: TodoModel) {
         topBar = {
             // The slim acrylic bar, as the bottom bar: the app's icon beside the title.
             CliveTopBar(
-                acrylic, tab.title, scroll, logo = com.churchdrive.core.R.drawable.cd_logo_todo,
+                acrylic, tab.title, scroll, logo = com.churchdrive.core.R.drawable.cd_logo_todo, leading = if (tab == TodoTab.Home) null else ({ TabIcon(tab) }),
                 actions = {
                     if (tab == TodoTab.Calendar) CalendarActions(vm.calendar)
                     // A round button with the person's initial opens the account panel, as in the main app.

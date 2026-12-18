@@ -136,7 +136,8 @@ private fun AdminPages(vm: AdminModel, acrylic: HazeState, sidebarOpen: Boolean,
         topBar = {
             CliveTopBar(
                 acrylic, when (tab) { HOME -> "Clive Admin"; MANAGER -> "Manager"; ENERGY -> "Energy"; DEVICES -> "Devices"; else -> "Activity log" }, scroll,
-                bold = setOf("Clive"), logo = com.churchdrive.core.R.drawable.cd_logo_admin, actions = { PersonButton(vm.personName, onPerson) },
+                bold = setOf("Clive"), logo = com.churchdrive.core.R.drawable.cd_logo_admin,
+                leading = when (tab) { HOME -> null; MANAGER -> ({ Icon(CdVectors.Cog, null) }); ENERGY -> ({ Icon(CdVectors.Bolt, null) }); DEVICES -> ({ Icon(CdVectors.DeviceServer, null) }); else -> ({ Icon(CdVectors.History, null) }) }, actions = { PersonButton(vm.personName, onPerson) },
             )
         },
         bottomBar = {

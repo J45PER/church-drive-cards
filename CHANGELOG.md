@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Clive app 2.5.1** (2026-12-18): **Top bar icons.** The icon is on the left of the title and drawn in the title colour (it was black in dark mode); every page shows its own icon (Home keeps the app icon); page titles in the main app are all bold. Tasks 2.5.3, Satellites 2.2.8 and Admin 2.2.8 too.
 - **Clive app 2.5.0** (2026-12-18): **Background walkthrough.** The first time you open the app after the update, a short walkthrough over the real page lets you pick a design, colour and opacity (Skip on every step). Tasks 2.5.2, Satellites 2.2.7 and Admin 2.2.7 too. Needs HA 1.35.0.
 - **HA 1.35.0** (2026-12-18): **Background walkthrough flag.** The Background setting gains `walkthrough_seen` so the phone app's one-time walkthrough is shown once per person. Home Assistant needs a restart.
 - **Clive app 2.4.1** (2026-12-18): **Acrylic top bar.** The top bar is the same acrylic as the bottom bar, the page scrolls under it, "Clive" and your name are bold in the title and the app's icon sits beside it. Tasks 2.5.1, Satellites 2.2.6 and Admin 2.2.6 too.
