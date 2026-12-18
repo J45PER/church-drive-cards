@@ -2,6 +2,7 @@ package com.churchdrive.admin
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import com.churchdrive.app.ui.installExitGuard
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,8 +44,10 @@ class MainActivity : FragmentActivity() {
             setContent { CrashScreen(crash) { recreate() } }
             return
         }
+        val exitGuard = installExitGuard()
         setContent {
             ChurchDriveTheme {
+                com.churchdrive.app.ui.ExitGuardDialog(exitGuard, "Clive Admin")
                 Surface(modifier = Modifier.fillMaxSize(), color = com.churchdrive.app.ui.pageColour(), contentColor = MaterialTheme.colorScheme.onBackground) {
                     if (!vm.signedIn) {
                         SignInForm(

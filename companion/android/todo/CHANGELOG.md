@@ -3,6 +3,12 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.4.2
+
+Fix: the Background now shows behind the main screens (their base colour hid it).
+
+Back on the first page now asks "Leave?" (Stay or Leave) instead of closing the app, and Back on a page goes to the page you were on before, not straight to the first page.
+
 ## 2.4.1
 
 Shows the Background chosen in the Clive app behind every page (the Calendar uses lime, green and amber for App colours). Nothing changes until one is chosen.

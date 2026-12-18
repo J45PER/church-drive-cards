@@ -1,5 +1,11 @@
 # Church Drive Satellites: changelog
 
+## 2.2.4
+
+Fix: the Background now shows behind the main screens (their base colour hid it).
+
+Back on the first page now asks "Leave?" (Stay or Leave) instead of closing the app, and Back on a page goes to the page you were on before, not straight to the first page.
+
 ## 2.2.3
 
 Shows the Background chosen in the Clive app behind every page. Nothing changes until one is chosen.

@@ -3,6 +3,7 @@ package com.churchdrive.app
 import android.os.Bundle
 import com.churchdrive.app.ui.AppAlert
 import androidx.activity.ComponentActivity
+import com.churchdrive.app.ui.installExitGuard
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.enableEdgeToEdge
@@ -158,6 +159,7 @@ class MainActivity : ComponentActivity() {
         com.churchdrive.app.ha.IconPack.prepare()
         com.churchdrive.app.ui.MdiAll.load(this)
         com.churchdrive.app.ui.AssistWakeSetting.load(this)
+        val exitGuard = installExitGuard()
         setContent {
             var crash by remember { mutableStateOf(lastCrash) }
             // The crash report is for administrators only.
@@ -173,6 +175,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
             ChurchDriveTheme {
+                com.churchdrive.app.ui.ExitGuardDialog(exitGuard, "Clive")
                 // Edge to edge: the surface fills the window, and each screen keeps its content clear of the system bars.
                 Surface(
                     modifier = Modifier.fillMaxSize(),

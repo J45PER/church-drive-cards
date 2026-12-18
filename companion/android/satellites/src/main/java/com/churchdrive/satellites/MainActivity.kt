@@ -2,6 +2,7 @@ package com.churchdrive.satellites
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import com.churchdrive.app.ui.installExitGuard
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
@@ -46,8 +47,10 @@ class MainActivity : ComponentActivity() {
             setContent { CrashScreen(crash) { recreate() } }
             return
         }
+        val exitGuard = installExitGuard()
         setContent {
             ChurchDriveTheme {
+                com.churchdrive.app.ui.ExitGuardDialog(exitGuard, "Clive Satellites")
                 Surface(modifier = Modifier.fillMaxSize(), color = com.churchdrive.app.ui.pageColour(), contentColor = MaterialTheme.colorScheme.onBackground) {
                     if (!vm.signedIn) {
                         SignInForm(

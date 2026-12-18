@@ -122,12 +122,14 @@ private fun AdminPages(vm: AdminModel, acrylic: HazeState, sidebarOpen: Boolean,
     val context = androidx.compose.ui.platform.LocalContext.current
     // Every way to a page, a bar button or a card on Home, shows it from its top.
     fun go(to: Int) { onPage(); tab = to; toTop() }
-    BackHandler(enabled = tab != HOME) { go(HOME) }
+    // Back goes to the page before (not straight to Home); on Home the activity asks before leaving.
+    com.churchdrive.app.ui.PageHistory(tab) { tab = it }
     Box(Modifier.fillMaxSize()) {
     val link by vm.link.collectAsState()
     // The pull is outside the Scaffold so the collapsing title bar hears the drag first and can open before a pull starts.
     com.churchdrive.app.ui.LinkRefresh(link, vm::refresh, Modifier.fillMaxSize()) {
     Scaffold(
+        containerColor = com.churchdrive.app.ui.pageColour(),
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
             MediumTopAppBar(

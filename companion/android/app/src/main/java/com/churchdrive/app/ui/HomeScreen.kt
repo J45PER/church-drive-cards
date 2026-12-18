@@ -145,6 +145,8 @@ fun HomeScreen(
     androidx.compose.runtime.LaunchedEffect(panel) { if (panel != "todo") todoBack = null }
     fun go(to: Page) { upcomingReturn = null; panel = null; page = to; toTop() }
     fun goFromUpcoming(to: Page) { upcomingReturn = page; panel = null; page = to; toTop() }
+    // Back goes to the page before, not straight to Home (Upcoming has its own return below).
+    com.churchdrive.app.ui.PageHistory(page, enabled = upcomingReturn == null && panel == null) { page = it }
     androidx.activity.compose.BackHandler(enabled = upcomingReturn != null && panel == null) {
         upcomingReturn?.let { page = it }
         upcomingReturn = null
@@ -217,6 +219,7 @@ fun HomeScreen(
         com.churchdrive.app.ha.LinkStatus(connection, statesLoaded, refreshing, restarting, integrationLoading, updatePlanned, updateDropped), onRefresh, Modifier.fillMaxSize(), assistPalette(),
     ) {
     Scaffold(
+        containerColor = com.churchdrive.app.ui.pageColour(),
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             if (window.short) TopAppBar(title = { Text(title) }, actions = barActions, scrollBehavior = scrollBehavior)
