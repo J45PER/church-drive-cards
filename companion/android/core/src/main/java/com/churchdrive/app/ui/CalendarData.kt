@@ -19,9 +19,11 @@ object CalState { const val NONE = "none"; const val TASK = "task"; const val DO
 data class CalEvent(
     val id: String, val cal: String, val title: String, val start: String, val end: String, val allDay: Boolean, val remind: Int?,
     val state: String, val why: String, val due: String, val colour: String,
+    /** False when its calendar is set to "no tasks": the event has no circle and is never offered or marked as a task. */
+    val tasks: Boolean = true,
 )
 
-data class CalEntry(val id: String, val name: String, val on: Boolean, val colour: String, val writable: Boolean)
+data class CalEntry(val id: String, val name: String, val on: Boolean, val colour: String, val writable: Boolean, val tasks: Boolean = true)
 
 data class CalAccount(val id: String, val provider: String, val email: String, val broken: Boolean, val calendars: List<CalEntry>)
 
@@ -36,7 +38,7 @@ fun parseCalEvents(raw: Any?): List<CalEvent> {
         CalEvent(
             id, o.optString("cal"), o.optString("title"), o.optString("start"), o.optString("end"), o.optBoolean("all_day"),
             if (o.has("remind") && !o.isNull("remind")) o.optInt("remind") else null,
-            o.optString("state", CalState.NONE), o.optString("why"), o.optString("due"), o.optString("colour"),
+            o.optString("state", CalState.NONE), o.optString("why"), o.optString("due"), o.optString("colour"), o.optBoolean("tasks", true),
         )
     }
 }
@@ -49,7 +51,7 @@ fun parseCalSetup(raw: Any?): CalSetup? {
             val cals = x.optJSONArray("calendars")?.let { c ->
                 (0 until c.length()).mapNotNull { j ->
                     val y = c.optJSONObject(j) ?: return@mapNotNull null
-                    CalEntry(y.optString("id"), y.optString("name"), y.optBoolean("on", true), y.optString("colour"), y.optBoolean("writable"))
+                    CalEntry(y.optString("id"), y.optString("name"), y.optBoolean("on", true), y.optString("colour"), y.optBoolean("writable"), y.optBoolean("tasks", true))
                 }
             }.orEmpty()
             CalAccount(x.optString("id"), x.optString("provider"), x.optString("email"), x.optBoolean("broken"), cals)

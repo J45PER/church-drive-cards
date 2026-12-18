@@ -6,6 +6,16 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.animateColorAsState
+import kotlinx.coroutines.launch
+import dev.chrisbanes.haze.hazeChild
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.HazeState
+import com.churchdrive.app.ui.rememberAcrylicStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -100,15 +110,15 @@ fun CalendarPage(c: CalendarController) {
     val lime = toneColors(Tone.Agenda)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val full = maxHeight - 56.dp
-        var expanded by remember { mutableStateOf(false) }
         val peek = 300.dp
-        Column(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
+        val haze = remember { HazeState() }
+        Column(Modifier.fillMaxSize().haze(haze).padding(horizontal = 8.dp)) {
             MonthHeader(c, lime.accent)
             MonthGrid(c, zone, lime.accent)
         }
-        Panel(c, zone, expanded, peek, full, { expanded = it }, Modifier.align(Alignment.BottomCenter))
+        Panel(c, zone, peek, full, haze, Modifier.align(Alignment.BottomCenter))
         c.note?.let { n ->
-            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = (if (expanded) 24 else 24).dp).background(Color(0xE6202733), RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp).background(Color(0xE6202733), RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text(n, color = Color(0xFFEEF1F5), style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -159,23 +169,40 @@ private fun MonthGrid(c: CalendarController, zone: ZoneId, accent: Color) {
     }
 }
 
-/** The acrylic agenda: a peek of the day's events, pulled (or tapped) up to nearly the whole screen. */
+/** The acrylic agenda: a peek of the day's events. Drag its handle and it follows your finger, then settles at the peek or nearly the whole screen. */
 @Composable
-private fun Panel(c: CalendarController, zone: ZoneId, expanded: Boolean, peek: Dp, full: Dp, setExpanded: (Boolean) -> Unit, modifier: Modifier) {
+private fun Panel(c: CalendarController, zone: ZoneId, peek: Dp, full: Dp, haze: HazeState, modifier: Modifier) {
     val day = c.selected
     val list = remember(c.events, day) { eventsOn(c.events, day, zone) }
     var choosing by remember { mutableStateOf<CalEvent?>(null) }
-    Column(
-        modifier.fillMaxWidth().height(if (expanded) full else peek)
-            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f), RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
-    ) {
+    val density = LocalDensity.current
+    val peekPx = with(density) { peek.toPx() }
+    val fullPx = with(density) { full.toPx() }
+    val height = remember(peekPx, fullPx) { Animatable(peekPx) }
+    val scope = rememberCoroutineScope()
+    val style = rememberAcrylicStyle()
+    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    fun settle(towardsFull: Boolean?) {
+        val up = towardsFull ?: (height.value > (peekPx + fullPx) / 2)
+        scope.launch { height.animateTo(if (up) fullPx else peekPx, spring(stiffness = Spring.StiffnessMediumLow)) }
+    }
+    Column(modifier.fillMaxWidth().height(with(density) { height.value.toDp() }).clip(shape).hazeChild(haze, style)) {
+        var lastDy = 0f
         Box(
-            Modifier.fillMaxWidth().height(28.dp).clickable { setExpanded(!expanded) }
-                .pointerInput(expanded) {
-                    var total = 0f
-                    detectVerticalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (total < -30f) setExpanded(true) else if (total > 30f) setExpanded(false) }) { _, dy -> total += dy }
+            Modifier.fillMaxWidth().height(28.dp)
+                .clickable { settle(height.value < (peekPx + fullPx) / 2) }
+                .pointerInput(peekPx, fullPx) {
+                    detectVerticalDragGestures(
+                        onDragStart = { lastDy = 0f },
+                        onDragEnd = { settle(if (lastDy < -2f) true else if (lastDy > 2f) false else null) },
+                        onDragCancel = { settle(null) },
+                    ) { change, dy ->
+                        change.consume()
+                        lastDy = dy
+                        scope.launch { height.snapTo((height.value - dy).coerceIn(peekPx, fullPx)) }
+                    }
                 }
-                .semantics { contentDescription = if (expanded) "Shrink the agenda" else "Expand the agenda" },
+                .semantics { contentDescription = "Drag the agenda up or down" },
             contentAlignment = Alignment.Center,
         ) { Box(Modifier.width(40.dp).height(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))) }
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -231,7 +258,7 @@ private fun EventRow(e: CalEvent, zone: ZoneId, flash: Boolean, onTap: () -> Uni
             )
             Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Box(
+        if (e.tasks) Box(
             Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(fill)
                 .combinedClickable(onClick = onTap, onLongClick = onHold, onClickLabel = "Tick off a task", onLongClickLabel = "Choose task or not a task"),
             contentAlignment = Alignment.Center,
@@ -343,7 +370,7 @@ private fun CalendarsSheet(c: CalendarController) {
         AppAlert(
             onDismissRequest = { picking = null }, confirmButton = {}, title = { Text(cal.name) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     swatches.chunked(5).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             row.forEach { hex ->
@@ -375,6 +402,12 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
                     Modifier.size(28.dp).clip(CircleShape).background(Color(calColour(cal.colour))).clickable { pick(cal) }.semantics { contentDescription = "Change the colour of ${cal.name}" },
                 )
                 Text(cal.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Whether Clive may find tasks in this calendar (off for Holidays, a family calendar and the like).
+                CdIcon("cd:checklist", toneColors(Tone.Tasks).accent.copy(alpha = if (cal.tasks) 1f else 0.4f), 22.dp)
+                AppSwitch(
+                    checked = cal.tasks, onCheckedChange = { c.pref(cal.id, tasks = it) }, tone = toneColors(Tone.Tasks),
+                    modifier = Modifier.semantics { contentDescription = (if (cal.tasks) "Stop finding tasks in " else "Find tasks in ") + cal.name },
+                )
                 AppSwitch(
                     checked = cal.on, onCheckedChange = { c.pref(cal.id, on = it) }, tone = toneColors(Tone.Agenda),
                     modifier = Modifier.semantics { contentDescription = (if (cal.on) "Hide " else "Show ") + cal.name },

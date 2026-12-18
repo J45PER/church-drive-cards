@@ -3,6 +3,12 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.4.0
+
+- **A Tasks switch on each calendar.** In the Calendars sheet, turn Tasks off for a calendar (Holidays, a family calendar) and Clive never offers or marks its events as tasks; they lose their circle. Needs Home Assistant 1.32.0.
+- **Thirty calendar colours** (each of the ten with a lighter and a darker shade).
+- **The agenda follows your finger.** Drag the handle up or down and the panel moves with it, then settles; the panel is acrylic like the other panels.
+
 ## 2.3.1
 
 - **Outlook code copies with a tap.** Tap anywhere on the code row in the Outlook sign-in to copy it; it says Copied for a moment.

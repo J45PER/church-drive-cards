@@ -94,11 +94,12 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
     }
 
     /** Shows or hides a calendar, or gives it a colour. */
-    fun pref(calendar: String, on: Boolean? = null, colour: String? = null) {
+    fun pref(calendar: String, on: Boolean? = null, colour: String? = null, tasks: Boolean? = null) {
         scope.launch {
             val p = JSONObject().put("calendar", calendar)
             if (on != null) p.put("on", on)
             if (colour != null) p.put("colour", colour)
+            if (tasks != null) p.put("tasks", tasks)
             val r = api.ask("church_drive/calendar/pref", p)
             if (r == null) { say("Couldn't change that calendar"); return@launch }
             setup = parseCalSetup(r)?.let { new -> setup?.copy(accounts = new.accounts, swatches = new.swatches) ?: new } ?: setup
