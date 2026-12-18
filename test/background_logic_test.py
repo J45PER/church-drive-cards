@@ -34,7 +34,7 @@ class Changed(unittest.TestCase):
         self.assertEqual((out["design"], out["colour"], out["source"], out["strength"]), ("quilt", 30, "page", 16))
 
     def test_a_wrong_value_is_refused(self):
-        for patch in ({"design": "swirly"}, {"source": "moon"}, {"sample": "beige"}, {"colour": 5}, {"strength": 90}, {"colour": "abc"}):
+        for patch in ({"design": "swirly"}, {"source": "moon"}, {"sample": "beige"}, {"colour": 5}, {"strength": 90}, {"level": 11}, {"level": 0}, {"colour": "abc"}):
             with self.assertRaises(ValueError):
                 B.changed(B.DEFAULT, patch)
 

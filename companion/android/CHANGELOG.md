@@ -4,6 +4,12 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.4.0
+
+The top bar is now the slim one with its scrolled colour on every screen (it started tall and black before a scroll).
+
+Background: the design's opacity is a level from 1 to 10 (10 is 5%, 1 is 0.5%), and App colours follow each page's own tone and live state (Lights amber, Security and Home the alarm, Climate heating or cooling). Needs Home Assistant 1.34.0 for the opacity levels.
+
 ## 2.3.1
 
 Fix: the Background now shows behind the main screens (their base colour hid it).

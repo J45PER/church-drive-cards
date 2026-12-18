@@ -37,7 +37,7 @@ private fun DesignTile(name: String, design: BackgroundDesign?, selected: Boolea
                 .clickable(onClickLabel = name, onClick = onClick).semantics { contentDescription = name },
             contentAlignment = Alignment.Center,
         ) {
-            if (design != null) Canvas(Modifier.matchParentSize()) { drawBackgroundArt(design.phone, paths, ink, 2.2f) }
+            if (design != null) Canvas(Modifier.matchParentSize()) { drawBackgroundArt(design.phone, paths, ink, 0.03f / design.phone.maxOpacity) }
             else CentredText("Off", ink, Ui.TileText)
         }
         CentredText(name, MaterialTheme.colorScheme.onSurface, Ui.TileTextStacked)
@@ -52,7 +52,7 @@ private fun DesignTile(name: String, design: BackgroundDesign?, selected: Boolea
 fun BackgroundPage(onBack: () -> Unit) {
     val context = LocalContext.current
     val api = LocalHaApi.current
-    UsesBackgroundPage("settings")
+    UsesBackgroundTone(Tone.Indigo)
     val s = LiveBackgrounds.setting.value
     val designs = LiveBackgrounds.designs.value
     val tone = toneColors(Tone.Indigo)
@@ -94,7 +94,7 @@ fun BackgroundPage(onBack: () -> Unit) {
                     }
                 }
                 if (s.source != "none") {
-                    val wash = backgroundWash(s, "home").let { c -> if (c.size == 1) listOf(c[0].copy(alpha = 0.25f), c[0]) else c }
+                    val wash = backgroundWash(s, Tone.Indigo).let { c -> if (c.size == 1) listOf(c[0].copy(alpha = 0.25f), c[0]) else c }
                     BarSlider(
                         "Colour strength", "${s.colour}%", (s.colour - 10) / 30f, Brush.horizontalGradient(wash),
                         snap = { f -> Math.round(f * 30) / 30f }, valueOf = { f -> "${10 + Math.round(f * 30)}%" },
@@ -103,9 +103,9 @@ fun BackgroundPage(onBack: () -> Unit) {
                 }
                 if (s.design != "none") {
                     BarSlider(
-                        "Design strength", "${s.strength}%", (s.strength - 4) / 36f, Brush.horizontalGradient(listOf(ink.copy(alpha = 0.2f), ink.copy(alpha = 0.7f))),
-                        snap = { f -> Math.round(f * 36) / 36f }, valueOf = { f -> "${4 + Math.round(f * 36)}%" },
-                        onSet = { f -> change(s.copy(strength = 4 + Math.round(f * 36))) },
+                        "Design opacity", "Level ${s.level} (${s.level * 5 / 10.0}%)".replace(".0%", "%"), (s.level - 1) / 9f, Brush.horizontalGradient(listOf(ink.copy(alpha = 0.2f), ink.copy(alpha = 0.7f))),
+                        snap = { f -> Math.round(f * 9) / 9f }, valueOf = { f -> "Level ${1 + Math.round(f * 9)}" },
+                        onSet = { f -> change(s.copy(level = 1 + Math.round(f * 9))) },
                     )
                 }
             }

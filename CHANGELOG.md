@@ -2,6 +2,9 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.34.0** (2026-12-18): **Background opacity levels.** The Background setting gains `level` (1 to 10: level 10 is 5% opacity, level 1 is 0.5%); the dashboard and the Manager use it. `strength` stays for older apps. Home Assistant needs a restart.
+- **Clive app 2.4.0** (2026-12-18): **Slim top bar and page colours.** The top bar is the slim one with its scrolled colour on every screen; the Background's opacity is a level 1 to 10 (up to 5%); App colours follow each page's own tone (the alarm, heating or cooling, lights...). Tasks 2.5.0, Satellites 2.2.5 and Admin 2.2.5 too. Needs HA 1.34.0 for the levels.
+- **Manager website 2.0.0 Alpha 1.5** (2026-12-18): **Background opacity levels** (up to 5%).
 - **Tasks app 2.4.4** (2026-12-18): **Calendar day arrows.** Previous and next day arrows in the agenda header.
 - **Tasks app 2.4.3** (2026-12-18): **Fix:** the + button on the Calendar no longer crashes the app.
 - **Clive app 2.3.1** (2026-12-18): **Background fix.** The Background now shows behind the main screens of every app (their own base colour was hiding it). Back on the first page asks "Leave?" before closing, and Back goes to the page before instead of straight to the first page. Tasks 2.4.2, Satellites 2.2.4 and Admin 2.2.4 too.

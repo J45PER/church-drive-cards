@@ -64,6 +64,7 @@ async def ws_background_get(hass: HomeAssistant, connection: Any, msg: dict[str,
         vol.Optional("sample"): str,
         vol.Optional("colour"): vol.Coerce(float),
         vol.Optional("strength"): vol.Coerce(float),
+        vol.Optional("level"): vol.Coerce(float),
     }
 )
 @websocket_api.async_response

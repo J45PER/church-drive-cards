@@ -34,17 +34,20 @@ data class BackgroundSetting(
     val sample: String = "teal",
     val colour: Int = 25,
     val strength: Int = 16,
+    /** The design's opacity as a level, 1 to 10: level 10 is 5% and level 1 is 0.5% (more than that is too much). Replaces [strength], which older apps still read. */
+    val level: Int = 4,
     /** The person's slug, for "My colour" (their palette `person_<slug>`). */
     val person: String = "",
 ) {
     /** Nothing is drawn: no design and no colour. */
     val off: Boolean get() = design == "none" && source == "none"
 
-    fun toJson(): JSONObject = JSONObject().put("design", design).put("source", source).put("sample", sample).put("colour", colour).put("strength", strength).put("person", person)
+    fun toJson(): JSONObject = JSONObject().put("design", design).put("source", source).put("sample", sample).put("colour", colour).put("strength", strength).put("level", level).put("person", person)
 
     companion object {
         val COLOUR_RANGE = 10..40
         val STRENGTH_RANGE = 4..40
+        val LEVEL_RANGE = 1..10
         val SOURCES = listOf("none" to "None", "page" to "App colours", "user" to "My colour", "sample" to "Sample")
         val SAMPLES = listOf("indigo", "purple", "green", "blue", "red", "amber", "orange", "teal", "lime", "coral")
 
@@ -53,14 +56,17 @@ data class BackgroundSetting(
             if (!o.has("design")) return null
             return BackgroundSetting(
                 design = o.optString("design", "none"), source = o.optString("source", "page"), sample = o.optString("sample", "teal"),
-                colour = o.optInt("colour", 25).coerceIn(COLOUR_RANGE), strength = o.optInt("strength", 16).coerceIn(STRENGTH_RANGE), person = o.optString("person", ""),
+                colour = o.optInt("colour", 25).coerceIn(COLOUR_RANGE), strength = o.optInt("strength", 16).coerceIn(STRENGTH_RANGE), level = o.optInt("level", 4).coerceIn(LEVEL_RANGE), person = o.optString("person", ""),
             )
         }
     }
 }
 
 /** One drawing of a design: its own size and the shapes as path data with an opacity (drawn in the page ink over the background colour). */
-class BackgroundArt(val w: Float, val h: Float, val shapes: List<Pair<String, Float>>)
+class BackgroundArt(val w: Float, val h: Float, val shapes: List<Pair<String, Float>>) {
+    /** The most opaque shape, so a level means the same on every design: the strongest part of it is level x 0.5%. */
+    val maxOpacity: Float = shapes.maxOfOrNull { it.second }?.takeIf { it > 0f } ?: 0.1f
+}
 
 class BackgroundDesign(val id: String, val name: String, val phone: BackgroundArt, val wide: BackgroundArt)
 
@@ -76,8 +82,8 @@ object LiveBackgrounds {
 
     val setting = mutableStateOf(BackgroundSetting())
     val designs = mutableStateOf<List<BackgroundDesign>>(emptyList())
-    /** Which page's colours "App colours" uses: "home", "calendar" or "settings" (Home when no page says). */
-    val page = mutableStateOf("home")
+    /** The tone of the page showing, which "App colours" uses (a page sets it with [UsesBackgroundTone]); Indigo when no page says. */
+    val tone = mutableStateOf<Tone?>(null)
 
     private val http by lazy { OkHttpClient() }
     @Volatile private var loading = false
@@ -129,7 +135,7 @@ object LiveBackgrounds {
     fun save(context: Context, api: HaApi, patch: BackgroundSetting) {
         val app = context.applicationContext
         remember(app, patch)
-        val params = JSONObject().put("design", patch.design).put("source", patch.source).put("sample", patch.sample).put("colour", patch.colour).put("strength", patch.strength)
+        val params = JSONObject().put("design", patch.design).put("source", patch.source).put("sample", patch.sample).put("colour", patch.colour).put("strength", patch.strength).put("level", patch.level)
         api.request("church_drive/background/set", params) { r -> (r as? JSONObject)?.let { BackgroundSetting.parse(it) }?.let { remember(app, it) } }
     }
 
@@ -158,7 +164,7 @@ object LiveBackgrounds {
 
     /** For tests. */
     fun useForTest(text: String): Boolean = use(text)
-    fun clearForTest() { designs.value = emptyList(); setting.value = BackgroundSetting(); page.value = "home" }
+    fun clearForTest() { designs.value = emptyList(); setting.value = BackgroundSetting(); tone.value = null }
 }
 
 private val SAMPLE_COLOURS = mapOf(
@@ -166,29 +172,27 @@ private val SAMPLE_COLOURS = mapOf(
     "amber" to 0xFFF59E0B, "orange" to 0xFFF97316, "teal" to 0xFF14B8A6, "lime" to 0xFF84CC16, "coral" to 0xFFFB7185,
 )
 
-/** The page's colours for "App colours": Home green, blue and indigo; Calendar lime, green and amber; Settings indigo, purple and blue. */
-private val PAGE_COLOURS = mapOf(
-    "home" to listOf("green", "blue", "indigo"), "calendar" to listOf("lime", "green", "amber"), "settings" to listOf("indigo", "purple", "blue"),
-)
-
-/** The colours of the wash for a setting: one for a sample or a person, three for the page's own, none for no colour. */
-fun backgroundWash(s: BackgroundSetting, page: String): List<Color> = when (s.source) {
+/**
+ * The colours of the wash for a setting: one for a sample or a person, and for "App colours" the showing page's own tone (so Lights are amber, Security follows the alarm,
+ * Climate follows heating or cooling), as a soft wash of its strong colour and its card colour.
+ */
+fun backgroundWash(s: BackgroundSetting, tone: Tone?): List<Color> = when (s.source) {
     "none" -> emptyList()
     "sample" -> listOf(Color(SAMPLE_COLOURS[s.sample] ?: SAMPLE_COLOURS.getValue("teal")))
     "user" -> toneForKey("person_${s.person}")?.let { listOf(toneColorsFor(it, false).accent) } ?: listOf(Color(SAMPLE_COLOURS.getValue("teal")))
-    else -> (PAGE_COLOURS[page] ?: PAGE_COLOURS.getValue("home")).map { Color(SAMPLE_COLOURS.getValue(it)) }
+    else -> toneColorsFor(tone ?: Tone.Indigo, false).let { listOf(it.accent, it.container, it.accent) }
 }
 
 /** The colour of a sample, for its tile in the Background page. */
 fun backgroundSampleColour(name: String): Color = Color(SAMPLE_COLOURS[name] ?: SAMPLE_COLOURS.getValue("teal"))
 
-/** Tells the layer which page is showing, so "App colours" follows it (Home, Calendar, Settings). */
+/** Tells the layer which tone the showing page has, so "App colours" follows it. Give it the live tone (the alarm's, the heating's) for a page that has one. */
 @Composable
-fun UsesBackgroundPage(page: String) {
-    androidx.compose.runtime.DisposableEffect(page) {
-        val before = LiveBackgrounds.page.value
-        LiveBackgrounds.page.value = page
-        onDispose { if (LiveBackgrounds.page.value == page) LiveBackgrounds.page.value = before }
+fun UsesBackgroundTone(tone: Tone) {
+    androidx.compose.runtime.DisposableEffect(tone) {
+        val before = LiveBackgrounds.tone.value
+        LiveBackgrounds.tone.value = tone
+        onDispose { if (LiveBackgrounds.tone.value == tone) LiveBackgrounds.tone.value = before }
     }
 }
 
@@ -206,10 +210,10 @@ private fun BackgroundArt.paths(): List<Pair<Path, Float>> = shapes.map { (d, o)
 fun BackgroundLayer(modifier: Modifier = Modifier) {
     val s = LiveBackgrounds.setting.value
     if (s.off) return
-    val page = LiveBackgrounds.page.value
+    val tone = LiveBackgrounds.tone.value
     val base = MaterialTheme.colorScheme.background
     val ink = MaterialTheme.colorScheme.onBackground
-    val wash = backgroundWash(s, page)
+    val wash = backgroundWash(s, tone)
     val design = LiveBackgrounds.designs.value.firstOrNull { it.id == s.design }
     val drift = rememberInfiniteTransition(label = "background").animateFloat(0f, 1f, infiniteRepeatable(tween(45_000, easing = LinearEasing), RepeatMode.Reverse), label = "drift")
     // The parsed shapes are kept in a plain holder (not state): writing state while drawing would redraw for ever.
@@ -230,7 +234,7 @@ fun BackgroundLayer(modifier: Modifier = Modifier) {
             val shape = if (size.width > size.height) design.wide else design.phone
             val key = design.id + if (shape === design.wide) "w" else "p"
             val paths = art[0]?.takeIf { it.first == key }?.second ?: shape.paths().also { art[0] = key to it }
-            drawBackgroundArt(shape, paths, ink, s.strength / 100f / 0.16f)
+            drawBackgroundArt(shape, paths, ink, (s.level * 0.005f) / shape.maxOpacity)
         }
     }
 }

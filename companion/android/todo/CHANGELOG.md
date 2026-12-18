@@ -3,6 +3,12 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.5.0
+
+The top bar is now the slim one with its scrolled colour on every screen (it started tall and black before a scroll).
+
+Background: the design's opacity is a level from 1 to 10 (10 is 5%, 1 is 0.5%), and App colours follow each page's own tone and live state (Lights amber, Security and Home the alarm, Climate heating or cooling). Each tab uses its own tone (Tasks, Calendar, Shopping, Cleaning, Projects).
+
 ## 2.4.4
 
 Calendar: previous and next day arrows either side of the date in the agenda, to move between days (a swipe opens the sidebar).

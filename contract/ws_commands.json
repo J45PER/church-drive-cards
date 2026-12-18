@@ -156,6 +156,7 @@
   "optional": [
    "colour",
    "design",
+   "level",
    "sample",
    "source",
    "strength"

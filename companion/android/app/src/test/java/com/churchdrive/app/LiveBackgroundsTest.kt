@@ -3,6 +3,7 @@ package com.churchdrive.app
 import androidx.compose.ui.graphics.Color
 import com.churchdrive.app.ui.BackgroundSetting
 import com.churchdrive.app.ui.LiveBackgrounds
+import com.churchdrive.app.ui.Tone
 import com.churchdrive.app.ui.backgroundWash
 import org.json.JSONObject
 import org.junit.After
@@ -30,9 +31,10 @@ class LiveBackgroundsTest {
     }
 
     @Test fun settingParsesAndClamps() {
-        val s = BackgroundSetting.parse(JSONObject("""{"design":"tide","source":"sample","sample":"red","colour":99,"strength":1,"person":"jamie"}"""))!!
+        val s = BackgroundSetting.parse(JSONObject("""{"design":"tide","source":"sample","sample":"red","colour":99,"strength":1,"level":99,"person":"jamie"}"""))!!
         assertEquals(40, s.colour)
         assertEquals(4, s.strength)
+        assertEquals(10, s.level)
         assertNull(BackgroundSetting.parse(JSONObject("""{"error":1}""")))
     }
 
@@ -43,8 +45,10 @@ class LiveBackgroundsTest {
     }
 
     @Test fun washFollowsTheSource() {
-        assertEquals(emptyList<Color>(), backgroundWash(BackgroundSetting(source = "none"), "home"))
-        assertEquals(1, backgroundWash(BackgroundSetting(source = "sample", sample = "red"), "home").size)
-        assertEquals(3, backgroundWash(BackgroundSetting(source = "page"), "calendar").size)
+        assertEquals(emptyList<Color>(), backgroundWash(BackgroundSetting(source = "none"), null))
+        assertEquals(1, backgroundWash(BackgroundSetting(source = "sample", sample = "red"), null).size)
+        assertEquals(3, backgroundWash(BackgroundSetting(source = "page"), Tone.Agenda).size)
+        // The page colours follow the page's tone: Lights and Agenda are not the same wash.
+        assertTrue(backgroundWash(BackgroundSetting(source = "page"), Tone.Lights) != backgroundWash(BackgroundSetting(source = "page"), Tone.Agenda))
     }
 }

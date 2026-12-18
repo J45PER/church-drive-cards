@@ -125,7 +125,7 @@ fun SatellitesApp(vm: SatelliteModel) {
 @Composable
 private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolean, onSidebar: () -> Unit, onPage: () -> Unit, onPerson: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     // Pressing a page's button shows it from its top; the page scrolls under the acrylic bar.
     val pageScroll = rememberScrollState()
     val toTop = rememberToTop(pageScroll, scroll)
@@ -141,7 +141,7 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            MediumTopAppBar(title = { Text(when (tab) { 0 -> "Satellites"; 1 -> "Add a satellite"; else -> "Panels" }) }, actions = { PersonButton(vm.personName, onPerson) }, scrollBehavior = scroll)
+            androidx.compose.material3.TopAppBar(colors = com.churchdrive.app.ui.cliveBarColors(), title = { Text(when (tab) { 0 -> "Satellites"; 1 -> "Add a satellite"; else -> "Panels" }) }, actions = { PersonButton(vm.personName, onPerson) }, scrollBehavior = scroll)
         },
         bottomBar = {
             AppNavigationBar(acrylic, sidebarOpen = sidebarOpen, onSidebar = onSidebar) {
@@ -312,7 +312,7 @@ private fun PairForm(vm: SatelliteModel, code: PairCode) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DetailPage(vm: SatelliteModel, sat: Satellite, onPerson: () -> Unit) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(sat.slug) { vm.loadRoom(sat) }
     LaunchedEffect(vm.notice) {
@@ -326,7 +326,8 @@ private fun DetailPage(vm: SatelliteModel, sat: Satellite, onPerson: () -> Unit)
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            MediumTopAppBar(
+            androidx.compose.material3.TopAppBar(
+                colors = com.churchdrive.app.ui.cliveBarColors(),
                 title = { Text(sat.name, maxLines = 1) },
                 navigationIcon = { IconButton(onClick = { vm.openSlug = null }) { Icon(painterResource(R.drawable.mdi_arrow_left), "Back") } },
                 actions = { PersonButton(vm.personName, onPerson) },
