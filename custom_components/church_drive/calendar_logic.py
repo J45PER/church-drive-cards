@@ -254,7 +254,23 @@ def clean_prefs(raw: Any) -> dict[str, dict[str, Any]]:
         for cid, p in list(raw.items())[:60]:
             if isinstance(cid, str) and isinstance(p, dict):
                 out[cid[:120]] = {"on": bool(p.get("on", True)), "colour": clean_colour(p.get("colour")) or DEFAULT_COLOUR, "tasks": bool(p.get("tasks", True))}
+                # Which calendar it was (its name and account), so the settings can follow it if the calendar's id changes.
+                for key, size in (("name", 120), ("account", 40)):
+                    if isinstance(p.get(key), str) and p[key]:
+                        out[cid[:120]][key] = p[key][:size]
     return out
+
+
+def adopt_pref(prefs: dict[str, dict[str, Any]], cal_id: str, name: str, account: str, listed_ids: set[str]) -> bool:
+    """A calendar with no settings may be one whose id changed (Outlook's do): when another id of the same account and name has settings
+    and is no longer listed, those settings move to the new id. True when they moved."""
+    if cal_id in prefs or not name:
+        return False
+    for old_id, p in prefs.items():
+        if old_id != cal_id and old_id not in listed_ids and p.get("name") == name and p.get("account") == account:
+            prefs[cal_id] = prefs.pop(old_id)
+            return True
+    return False
 
 
 def visible(events: list[dict[str, Any]], prefs: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:

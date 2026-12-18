@@ -35,6 +35,7 @@ from .const import DOMAIN
 from .calendar_logic import (
     DEFAULT_COLOUR,
     SWATCHES,
+    adopt_pref,
     clean_colour,
     clean_config,
     clean_model,
@@ -306,12 +307,16 @@ class Calendars:
                 cals += [c for c in self._cals.get(person, []) if c.get("account") == acct["id"]]
                 events += [e for e in self._events.get(person, []) if any(c["id"] == e["cal"] and c.get("account") == acct["id"] for c in self._cals.get(person, []))]
                 continue
+            listed_ids = {c["id"] for c in listed}
             for cal in listed:
                 cal["account"] = acct["id"]
-                if cal["id"] not in prefs:
+                if cal["id"] not in prefs and adopt_pref(prefs, cal["id"], cal["name"], acct["id"], listed_ids):
+                    _LOGGER.warning("Calendar %s changed its id, so its settings moved to the new one (%s)", cal["name"], person)
+                elif cal["id"] not in prefs:
                     _LOGGER.warning("Calendar %s (%s) has no saved settings for %s, so it is given the defaults (%d calendars already set)", cal["name"], cal["id"], person, len(prefs))
                     used = {p["colour"] for p in prefs.values()}
                     prefs[cal["id"]] = {"on": True, "tasks": True, "colour": next((s for s in (DEFAULT_COLOUR, *SWATCHES) if s not in used), DEFAULT_COLOUR)}
+                prefs[cal["id"]].update(name=str(cal["name"])[:120], account=str(acct["id"])[:40])
                 cals.append(cal)
                 if not prefs[cal["id"]]["on"]:
                     continue
