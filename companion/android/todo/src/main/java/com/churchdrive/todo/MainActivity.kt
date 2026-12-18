@@ -71,6 +71,11 @@ class MainActivity : ComponentActivity() {
 
     /** The task the Church Drive app's Home page asked to open (its list and uid), if this intent has one. */
     private fun readLink(intent: android.content.Intent?) {
+        // The house's "Google connected" page sends people back here (clivetasks://calendar): show the new account.
+        if (intent?.data?.scheme == "clivetasks") {
+            intent.data = null
+            vm.calendar.load()
+        }
         if (intent?.getBooleanExtra(TodoDeepLink.EXTRA_SHOP, false) == true) {
             intent.removeExtra(TodoDeepLink.EXTRA_SHOP)
             vm.openShoppingMode()
@@ -86,6 +91,12 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         readLink(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back from the browser (Microsoft or Google sign-in): check at once rather than waiting for the next poll.
+        if (vm.signedIn) vm.calendar.checkOutlook()
     }
 
     override fun onStart() {

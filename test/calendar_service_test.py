@@ -355,5 +355,12 @@ class SignIn(unittest.TestCase):
         self.assertEqual(svc.events("person.jamie")["events"], [])
 
 
+class AppLink(unittest.TestCase):
+    def test_google_page_returns_to_the_tasks_app_link_the_manifest_listens_for(self):
+        manifest = (_DIR.parent.parent / "companion/android/todo/src/main/AndroidManifest.xml").read_text()
+        scheme, host = S.APP_LINK.split("://")
+        self.assertIn(f'android:scheme="{scheme}" android:host="{host}"', manifest)
+
+
 if __name__ == "__main__":
     unittest.main()
