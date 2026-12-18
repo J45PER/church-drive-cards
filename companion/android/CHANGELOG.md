@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.1.3
+
+- The Vauxhall logo is the new badge (the circle with the griffin, no lettering), drawn as one of Clive's own logos so it replaces the older one. In the Cars card the car logo now fills the whole circle it sits in instead of a small icon inside it, and the car answer card shows the new badge at its full size.
+
 ## 2.1.2
 
 - Device Health: each group (Needs attention, All fine) now runs from the lowest health score to the highest, and the small icons beside a reading (battery, filter, signal, heard) take the colour of that reading's bar instead of grey.

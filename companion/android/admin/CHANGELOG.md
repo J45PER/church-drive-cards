@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.1.3
+
+- The shared parts changed (a new Vauxhall logo and the car logo size in the phone app); nothing changes in this app.
+
 ## 2.1.2
 
 - Device Health: each group (Needs attention, All fine) now runs from the lowest health score to the highest, and the small icons beside a reading (battery, filter, signal, heard) take the colour of that reading's bar instead of grey.

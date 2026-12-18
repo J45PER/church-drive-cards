@@ -417,10 +417,10 @@ fun CardIcon(card: AssistantCard, tint: Color, size: Dp, play: Boolean = true) {
     }
     val brand = cardBrand(card)
     val key = brand?.let { SimpleIcons.slugFor(it) }
-    // Simple Icons first, then our own logos (the ones it does not have), else the card's own icon.
+    // Our own logos first (they replace a Simple Icons one where we drew a newer one, as for Vauxhall), then Simple Icons, else the card's own icon.
     val icon = when {
-        key != null && SimpleIcons.paths?.containsKey(key) == true -> "si:$key"
         key != null && OwnLogos.paths?.containsKey(key) == true -> "ol:$key"
+        key != null && SimpleIcons.paths?.containsKey(key) == true -> "si:$key"
         else -> cardIcon(card)
     }
     HaIcon(icon, CdVectors.Info, tint, size)
