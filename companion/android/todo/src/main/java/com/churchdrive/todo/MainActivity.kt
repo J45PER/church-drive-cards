@@ -2,6 +2,7 @@ package com.churchdrive.todo
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import com.churchdrive.app.ui.installExitGuard
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -50,8 +51,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         readLink(intent)
+        val exitGuard = installExitGuard()
         setContent {
             ChurchDriveTheme {
+                com.churchdrive.app.ui.ExitGuardDialog(exitGuard, "Clive Tasks")
                 Surface(modifier = Modifier.fillMaxSize(), color = com.churchdrive.app.ui.pageColour(), contentColor = MaterialTheme.colorScheme.onBackground) {
                     if (!vm.signedIn) {
                         SignInForm(
