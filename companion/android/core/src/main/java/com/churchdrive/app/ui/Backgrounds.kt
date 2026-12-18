@@ -38,11 +38,13 @@ data class BackgroundSetting(
     val level: Int = 4,
     /** The person's slug, for "My colour" (their palette `person_<slug>`). */
     val person: String = "",
+    /** The one-time walkthrough has been done or skipped. True until the house says otherwise (an older house doesn't know it, so nothing is shown). */
+    val walkthroughSeen: Boolean = true,
 ) {
     /** Nothing is drawn: no design and no colour. */
     val off: Boolean get() = design == "none" && source == "none"
 
-    fun toJson(): JSONObject = JSONObject().put("design", design).put("source", source).put("sample", sample).put("colour", colour).put("strength", strength).put("level", level).put("person", person)
+    fun toJson(): JSONObject = JSONObject().put("design", design).put("source", source).put("sample", sample).put("colour", colour).put("strength", strength).put("level", level).put("person", person).put("walkthrough_seen", walkthroughSeen)
 
     companion object {
         val COLOUR_RANGE = 10..40
@@ -56,7 +58,7 @@ data class BackgroundSetting(
             if (!o.has("design")) return null
             return BackgroundSetting(
                 design = o.optString("design", "none"), source = o.optString("source", "page"), sample = o.optString("sample", "teal"),
-                colour = o.optInt("colour", 25).coerceIn(COLOUR_RANGE), strength = o.optInt("strength", 16).coerceIn(STRENGTH_RANGE), level = o.optInt("level", 4).coerceIn(LEVEL_RANGE), person = o.optString("person", ""),
+                colour = o.optInt("colour", 25).coerceIn(COLOUR_RANGE), strength = o.optInt("strength", 16).coerceIn(STRENGTH_RANGE), level = o.optInt("level", 4).coerceIn(LEVEL_RANGE), person = o.optString("person", ""), walkthroughSeen = o.optBoolean("walkthrough_seen", true),
             )
         }
     }
@@ -132,10 +134,12 @@ object LiveBackgrounds {
     }
 
     /** Asks the house to change the setting (a field at a time); it shows at once and the house's answer settles it. */
-    fun save(context: Context, api: HaApi, patch: BackgroundSetting) {
+    fun save(context: Context, api: HaApi, patch: BackgroundSetting, markWalkthroughSeen: Boolean = false) {
         val app = context.applicationContext
-        remember(app, patch)
+        val next = if (markWalkthroughSeen) patch.copy(walkthroughSeen = true) else patch
+        remember(app, next)
         val params = JSONObject().put("design", patch.design).put("source", patch.source).put("sample", patch.sample).put("colour", patch.colour).put("strength", patch.strength).put("level", patch.level)
+        if (markWalkthroughSeen) params.put("walkthrough_seen", true)
         api.request("church_drive/background/set", params) { r -> (r as? JSONObject)?.let { BackgroundSetting.parse(it) }?.let { remember(app, it) } }
     }
 

@@ -227,6 +227,11 @@ fun HomeScreen(
     com.churchdrive.app.ui.LinkRefresh(
         com.churchdrive.app.ha.LinkStatus(connection, statesLoaded, refreshing, restarting, integrationLoading, updatePlanned, updateDropped), onRefresh, Modifier.fillMaxSize(), assistPalette(),
     ) {
+    // The one-time Background walkthrough: the first open after the update, once the house has said it is not done and the designs are here.
+    var walkthroughClosed by rememberSaveable { mutableStateOf(false) }
+    if (!walkthroughClosed && !LiveBackgrounds.setting.value.walkthroughSeen && LiveBackgrounds.designs.value.isNotEmpty() && panel == null) {
+        BackgroundWalkthrough(onFinished = { walkthroughClosed = true })
+    }
     Scaffold(
         containerColor = com.churchdrive.app.ui.pageColour(),
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),

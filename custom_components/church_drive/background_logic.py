@@ -15,7 +15,7 @@ SAMPLES = ("indigo", "purple", "green", "blue", "red", "amber", "orange", "teal"
 COLOUR_RANGE = (10, 40)  # percent: how strong the wash of colour is
 STRENGTH_RANGE = (4, 40)  # percent: how strong the design is (older apps; the level below replaces it)
 LEVEL_RANGE = (1, 10)  # the design's opacity as a level: 10 is 5% and 1 is 0.5% (more is too much)
-DEFAULT: dict[str, Any] = {"design": "none", "source": "page", "sample": "teal", "colour": 25, "strength": 16, "level": 4}
+DEFAULT: dict[str, Any] = {"design": "none", "source": "page", "sample": "teal", "colour": 25, "strength": 16, "level": 4, "walkthrough_seen": False}
 
 
 def _int(value: Any, low: int, high: int, default: int) -> int:
@@ -39,6 +39,7 @@ def clean(raw: Any) -> dict[str, Any]:
         "colour": _int(raw.get("colour"), *COLOUR_RANGE, DEFAULT["colour"]),
         "strength": _int(raw.get("strength"), *STRENGTH_RANGE, DEFAULT["strength"]),
         "level": _int(raw.get("level"), *LEVEL_RANGE, DEFAULT["level"]),
+        "walkthrough_seen": raw.get("walkthrough_seen") is True,  # the one-time walkthrough in the phone app has been done or skipped
     }
 
 
@@ -59,4 +60,8 @@ def changed(current: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
             if not low <= number <= high:
                 raise ValueError(f"{key} is a number from {low} to {high}")
             out[key] = number
+    if "walkthrough_seen" in patch and patch["walkthrough_seen"] is not None:
+        if not isinstance(patch["walkthrough_seen"], bool):
+            raise ValueError("walkthrough_seen is true or false")
+        out["walkthrough_seen"] = patch["walkthrough_seen"]
     return out

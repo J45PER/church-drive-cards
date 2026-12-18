@@ -159,7 +159,8 @@
    "level",
    "sample",
    "source",
-   "strength"
+   "strength",
+   "walkthrough_seen"
   ],
   "required": []
  },

@@ -37,6 +37,7 @@ fun BarSheet(
     onDismissRequest: () -> Unit,
     sheetState: SheetState = rememberModalBottomSheetState(),
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    scrimColor: Color = BottomSheetDefaults.ScrimColor,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val system = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
@@ -45,6 +46,7 @@ fun BarSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         containerColor = Color.Transparent,
+        scrimColor = scrimColor,
         tonalElevation = 0.dp,
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
