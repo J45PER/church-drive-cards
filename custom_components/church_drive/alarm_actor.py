@@ -10,7 +10,8 @@ the request is remembered (alarm_actor_logic.py) and the next change of that ala
 - attributes: `alarm` (the alarm entity), `alarm_state` (what it changed to) and `at` (when).
 
 The cards and the app use it when it matches the alarm's current state and is the latest change; otherwise they show
-Ring's name as before. It starts empty after a restart until the next change.
+Ring's name as before. It starts empty after a restart until the next change. The alarm dropping out (unavailable) and coming back to the state it had
+is not a change, so it keeps who did the last real one.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from typing import Any, Callable
 from homeassistant.const import EVENT_CALL_SERVICE, EVENT_STATE_CHANGED
 from homeassistant.core import Event, HomeAssistant, callback
 
-from .alarm_actor_logic import credit, remember
+from .alarm_actor_logic import credit, is_reconnect, remember
 
 ENTITY_ID = "sensor.church_drive_alarm_actor"
 ALARM_STATES = {"disarmed", "armed_home", "armed_away", "armed_night", "armed_vacation", "armed_custom_bypass"}
@@ -66,6 +67,10 @@ class AlarmActor:
     def _on_state(self, event: Event) -> None:
         old, new = event.data.get("old_state"), event.data.get("new_state")
         if new is None or old is None or new.state == old.state or new.state not in ALARM_STATES:
+            return
+        # Ring dropping out and coming back to the state it had is not a change: keep who did the last real one.
+        kept = self.hass.states.get(ENTITY_ID)
+        if is_reconnect(old.state, new.state, dict(kept.attributes) if kept is not None else None, new.entity_id):
             return
         user_id = event.context.user_id or credit(self._calls, new.entity_id, time.time())
         who = self._first_name_for_user(user_id)

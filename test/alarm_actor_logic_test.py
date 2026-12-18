@@ -40,6 +40,19 @@ class AlarmActorLogicTest(unittest.TestCase):
         self.assertEqual(sorted(calls), [ALARM, "alarm_control_panel.other"])
         self.assertEqual(al.entities_of(None), [])
 
+    def test_the_alarm_coming_back_from_unavailable_to_the_same_state_is_not_a_change(self):
+        # 18 Dec: Jamie disarmed it from the app; Ring dropped out and came back disarmed, and the sensor was overwritten with "unknown".
+        kept = {"alarm": ALARM, "alarm_state": "disarmed"}
+        self.assertTrue(al.is_reconnect("unavailable", "disarmed", kept, ALARM))
+        self.assertTrue(al.is_reconnect("unknown", "disarmed", kept, ALARM))
+
+    def test_a_real_change_is_never_a_reconnect(self):
+        kept = {"alarm": ALARM, "alarm_state": "disarmed"}
+        self.assertFalse(al.is_reconnect("armed_away", "disarmed", kept, ALARM))
+        self.assertFalse(al.is_reconnect("unavailable", "armed_away", kept, ALARM))  # it came back different: someone changed it meanwhile
+        self.assertFalse(al.is_reconnect("unavailable", "disarmed", None, ALARM))  # nothing remembered yet
+        self.assertFalse(al.is_reconnect("unavailable", "disarmed", {"alarm": "alarm_control_panel.other", "alarm_state": "disarmed"}, ALARM))
+
 
 if __name__ == "__main__":
     unittest.main()

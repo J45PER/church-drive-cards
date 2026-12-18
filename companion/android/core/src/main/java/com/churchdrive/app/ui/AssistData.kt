@@ -98,12 +98,24 @@ private val COMPETITION_LOGOS = linkedMapOf(
     "scottish premiership" to "scottishpremiership", "european championship" to "europeanchampionship", "championship" to "eflleague", "league one" to "eflleague", "league two" to "eflleague", "efl" to "eflleague",
 )
 
+/** The models that are named without their make ("Astra GSe"), by their first word, so the car shows its maker's logo and not another brand called the same (Simple Icons has an Astra). */
+private val CAR_MODEL_MAKES = mapOf(
+    "astra" to "Vauxhall", "corsa" to "Vauxhall", "mokka" to "Vauxhall", "grandland" to "Vauxhall", "crossland" to "Vauxhall", "frontera" to "Vauxhall",
+    "combo" to "Vauxhall", "vivaro" to "Vauxhall", "insignia" to "Vauxhall",
+)
+
+/** The make whose logo a car shows: the name's first word ("Volkswagen ID.5" is Volkswagen), or the make a model name alone ("Astra GSe") belongs to. */
+fun carMake(name: String): String {
+    val first = name.trim().substringBefore(' ')
+    return CAR_MODEL_MAKES[first.lowercase()] ?: first
+}
+
 /** The name of a logo that stands in for a card's icon, or null: a music card's service (Spotify), a car's make (Vauxhall), a competition's logo. */
 fun cardBrand(card: AssistantCard): String? {
     val f = card.fields
     return when (card.kind) {
         "music" -> f.optString("app").takeIf { it.isNotBlank() }
-        "car" -> f.optString("brand").ifBlank { f.optString("name").trim().substringBefore(' ') }.takeIf { it.isNotBlank() }
+        "car" -> f.optString("brand").ifBlank { carMake(f.optString("name")) }.takeIf { it.isNotBlank() }
         "energy" -> f.optString("brand").takeIf { it.isNotBlank() }
         "score", "scores", "fixture", "fixtures" -> f.optString("comp").ifBlank { f.optString("title") }.trim().lowercase().let { c -> COMPETITION_LOGOS.entries.firstOrNull { c.contains(it.key) }?.value }
         else -> null

@@ -245,7 +245,7 @@ fun CarCard(config: JSONObject, entities: Map<String, EntityState>, registry: Re
                 car.end.takeIf { it.isNotBlank() },
             )
             Box(Modifier.atCentre(1f, y + 0.5f, 1f, 1f).background(tone.accent.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
-                BrandOrIcon(car.name.trim().substringBefore(' '), if (car.charging) "mdi:car-electric" else "mdi:car", tone.accent, 22.dp)
+                BrandOrIcon(carMake(car.name), if (car.charging) "mdi:car-electric" else "mdi:car", tone.accent, 22.dp)
             }
             Column(Modifier.at(2f, y, 4f, 1f), verticalArrangement = Arrangement.Center) {
                 Text(car.name, style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
