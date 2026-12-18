@@ -40,3 +40,19 @@ def credit(calls: dict[str, tuple[str, float]], entity_id: str, now: float, wind
         return None
     user_id, at = found
     return user_id if 0 <= now - at <= window else None
+
+
+REAL_STATES = {"disarmed", "armed_home", "armed_away", "armed_night", "armed_vacation", "armed_custom_bypass"}
+
+
+def is_reconnect(old_state: str | None, new_state: str, remembered: dict[str, Any] | None, entity_id: str) -> bool:
+    """Whether this "change" is only the alarm coming back from unavailable (Ring dropped and reconnected), to the state it already had.
+
+    That is not someone changing the alarm, so it must not wipe who did the last real change (it used to, and the cards then fell back to
+    Ring's own account, Hayley's). A real change always comes from another alarm state.
+    """
+    if old_state in REAL_STATES:
+        return False
+    if not remembered:
+        return False
+    return remembered.get("alarm") == entity_id and remembered.get("alarm_state") == new_state
