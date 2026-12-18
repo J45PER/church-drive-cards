@@ -1177,6 +1177,17 @@
      "#5F305B"
     ]
    },
+   "agenda": {
+    "name": "Calendar page",
+    "group": "Lists and time",
+    "colours": [
+     "#B5DB63",
+     "#2D3B1B",
+     "#7FCB5B",
+     "#DDF0B3",
+     "#44601F"
+    ]
+   },
    "sunny": {
     "name": "Weather: sunny",
     "group": "Weather and sport",

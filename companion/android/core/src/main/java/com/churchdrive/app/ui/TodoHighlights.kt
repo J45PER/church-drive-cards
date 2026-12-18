@@ -41,7 +41,7 @@ val HOUSE_LIST: String get() = com.churchdrive.app.ha.LiveEntities.id("list_hous
 val CLEANING_LIST: String get() = com.churchdrive.app.ha.LiveEntities.id("list_cleaning", "todo.cleaning")
 
 /** One row of the highlights. */
-data class Highlight(val uid: String, val list: String, val text: String, val overdue: Boolean, val auto: Boolean, val icon: String, val shopping: Boolean = false, val steps: Boolean = false, val house: Boolean = false, val kind: String = "")
+data class Highlight(val uid: String, val list: String, val text: String, val overdue: Boolean, val auto: Boolean, val icon: String, val shopping: Boolean = false, val steps: Boolean = false, val house: Boolean = false, val kind: String = "", val at: LocalDateTime? = null)
 
 /**
  * What is waiting, soonest due first (overdue before the rest), then in list order: the person's own, the shared list, the house's.
@@ -82,6 +82,7 @@ fun todoHighlights(lists: Map<String, List<TodoItem>>, first: String?, now: Loca
                 steps = shoppingIdOf(item.description).isNotEmpty() && isStepsTask(item.description),
                 house = task != null,
                 kind = task?.kind.orEmpty(),
+                at = item.due?.let { dueTime(it, zone) },
                 // The house's own icons, by where the task comes from: the person, the group, the cart, the steps list, the house.
                 icon = task?.icon ?: if (shoppingIdOf(item.description).isNotEmpty()) (if (isStepsTask(item.description)) "cd:steps" else "cd:cart") else if (list == CLEANING_LIST) "cd:sparkles" else if (list == SHARED_LIST) "cd:group" else "cd:person",
             )
@@ -128,6 +129,7 @@ internal val HIGHLIGHT_LIST_HEIGHT = HIGHLIGHT_ROW_HEIGHT * HIGHLIGHT_ROWS + HIG
 /** The tone a highlight's pill wears, by what it is: overdue red, steps, shopping, a house job, the shared list's own teal-blue, else the person's Tasks colour. */
 fun highlightTone(h: Highlight): Tone = when {
     h.overdue -> Tone.Red
+    h.kind == "calendar" -> Tone.Agenda
     h.steps -> Tone.Calendar
     h.shopping -> Tone.Shopping
     h.auto -> Tone.TodoHouse

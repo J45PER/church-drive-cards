@@ -56,6 +56,7 @@ enum class TodoSection(val title: String, val tone: Tone, val canAdd: Boolean) {
 /** The pages along the bottom, as in the main app's to-do page: Home, Shopping, Cleaning and Projects. */
 enum class TodoTab(val label: String, val title: String, val tone: Tone, val sections: List<TodoSection>) {
     Home("Home", "Home", Tone.Tasks, listOf(TodoSection.Mine, TodoSection.Shared, TodoSection.House)),
+    Calendar("Calendar", "Calendar", Tone.Agenda, emptyList()),
     Shopping("Shopping", "Shopping", Tone.Shopping, listOf(TodoSection.Shopping)),
     Cleaning("Cleaning", "Cleaning", Tone.Gregg, listOf(TodoSection.Cleaning)),
     Projects("Projects", "Projects", Tone.Lights, emptyList()),
@@ -79,6 +80,8 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
     )
     fun onBackground() = freshness.onBackground()
     val api = client.asApi()
+    /** The Calendar page: the person's Google and Outlook calendars, as the house keeps them. */
+    val calendar = CalendarController(api, viewModelScope)
     /** The house line, for the full-page shopping list the trips open into. */
     val haApi get() = api
 
@@ -432,6 +435,7 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
         loadShopping()
         loadBins()
         loadLeads()
+        calendar.load()
     }
 
     private fun loadItems(id: String) {
