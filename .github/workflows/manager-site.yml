@@ -25,7 +25,7 @@ jobs:
       - name: Copy the house's icon set and shipped cards into the site
         run: |
           mkdir -p web/manager/clive
-          cp custom_components/church_drive/frontend/clive/icons.json custom_components/church_drive/frontend/clive/cards.json web/manager/clive/
+          cp custom_components/church_drive/frontend/clive/icons.json custom_components/church_drive/frontend/clive/cards.json custom_components/church_drive/frontend/clive/backgrounds.json web/manager/clive/
       - name: Copy the reference boards into the site
         run: |
           mkdir -p web/manager/boards
