@@ -66,6 +66,7 @@ from .alarm_lights import AlarmLights
 from .alarm_lights_logic import KINDS as ALARM_LIGHT_TESTS, METHODS as ALARM_LIGHT_METHODS, RULES as ALARM_LIGHT_RULES, WHEN as ALARM_LIGHT_WHEN
 from .apply import async_apply
 from .blind_schedule import BlindSchedule
+from .calendar_service import COMMANDS as CALENDAR_COMMANDS, CalendarGoogleView, Calendars
 from .heating_guard import HeatingGuard
 from .heating_guard_logic import REASONS as GUARD_REASONS
 from .live_logic import for_person as live_for_person, may_follow as live_may_follow, message as live_message
@@ -3564,6 +3565,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_clock, ws_clock_cancel, ws_clock_armed, ws_clock_add, ws_alarm_tests, ws_alarm_tests_set,
         ):
             websocket_api.async_register_command(hass, command)
+        hass.http.register_view(CalendarGoogleView(hass))
+        for command in CALENDAR_COMMANDS:
+            websocket_api.async_register_command(hass, command)
     # The version in the URL makes browsers fetch the new bundle after an
     # update. It's read on every setup, so reloading Church Drive after a
     # card-only update is enough: no Home Assistant restart (restarts are
@@ -3935,6 +3939,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception:  # noqa: BLE001
         _LOGGER.exception("The blind schedule couldn't start; everything else still works")
         data["blind_schedule"] = None
+
+    # Calendar: people's Google and Outlook calendars for the Tasks app.
+    calendars = Calendars(hass)
+    try:
+        await calendars.async_start()
+        entry.async_on_unload(calendars.async_stop)
+        data["calendars"] = calendars
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("The calendars couldn't start; everything else still works")
+        data["calendars"] = None
 
     # Heating guard: who may turn the heating off, why it was changed by hand, and a zone turned off at the Nest put back.
     people_obj = data.get("people")

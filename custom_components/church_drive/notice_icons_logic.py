@@ -63,6 +63,7 @@ DEFAULT_ICONS: dict[str, str] = {
     "todo_summary": "todo",
     "todo_new": "todo",
     "todo_due": "todo",
+    "calendar_event": "calendar-clock",
     "todo_overdue": "todo-clock-logo",
     "alarm_test": "shield-check",
 }
