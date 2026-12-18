@@ -73,6 +73,7 @@ Each name has five colours: Colour (the thing's own), Dark (the ground), Accent 
 | `list_garden` | Garden list | `#E8B572` | `#463520` | `#E5786C` | `#F2DCBF` | `#664C28` |
 | `list_pets` | Pets list | `#E28DA9` | `#42242E` | `#DA77C6` | `#EEC4D2` | `#612E3F` |
 | `calendar` | Calendar and events | `#E198DA` | `#41253E` | `#BA61EF` | `#EEC4EA` | `#5F305B` |
+| `agenda` | Calendar page | `#B5DB63` | `#2D3B1B` | `#7FCB5B` | `#DDF0B3` | `#44601F` |
 | `todo_shared` | Shared to-do | `#2FB2D8` | `#183C4A` | `#5093E3` | `#97D8EC` | `#174E63` |
 | `todo_house` | To-do from the house | `#7E6DB5` | `#2D2A41` | `#8367CC` | `#BEB6DA` | `#383154` |
 
