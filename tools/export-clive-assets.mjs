@@ -3,9 +3,11 @@
 //   custom_components/church_drive/frontend/clive/cards.json   (from design/clive/cards.json)
 //   custom_components/church_drive/frontend/clive/rules.json   (from design/clive/rules.json: device-icon and Device health rules)
 //   custom_components/church_drive/frontend/clive/entities.json (from design/clive/entities.json: the entities the apps look for, by role)
+//   custom_components/church_drive/frontend/clive/logos.json  (from design/clive/logos.json: our own logos and which make a model name belongs to)
 // and the apps' built-in copy of the assistant's data (done-card motions, misheard names):
 //   companion/android/core/src/main/assets/clive-assistant.json
 //   companion/android/core/src/main/assets/clive-rules.json  (the same rules, the apps' fallback)
+//   companion/android/core/src/main/assets/own-logos.json  (the `own` logos of logos.json, the apps' fallback)
 // Served at /church_drive/clive/icons.json and /church_drive/clive/cards.json (the integration already serves that folder).
 // `node tools/export-clive-assets.mjs --check` fails if the served files are out of date (CI), without writing.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -42,7 +44,10 @@ const APP_ASSET = 'companion/android/core/src/main/assets/clive-assistant.json';
 const assistantOut = { motions: cards.done_motions.rules, heard: cards.heard.corrections };
 const entitiesText = JSON.stringify(JSON.parse(readFileSync('design/clive/entities.json', 'utf8')), null, 1);
 const RULES_ASSET = 'companion/android/core/src/main/assets/clive-rules.json';
-const files = { 'icons.json': JSON.stringify(iconsOut), 'cards.json': JSON.stringify(cardsOut, null, 1), 'rules.json': rulesText, 'entities.json': entitiesText, [RULES_ASSET]: rulesText, [APP_ASSET]: JSON.stringify(assistantOut, null, 1) };
+const logos = JSON.parse(readFileSync('design/clive/logos.json', 'utf8'));
+const logosText = JSON.stringify(logos);
+const LOGOS_ASSET = 'companion/android/core/src/main/assets/own-logos.json';
+const files = { 'icons.json': JSON.stringify(iconsOut), 'cards.json': JSON.stringify(cardsOut, null, 1), 'rules.json': rulesText, 'entities.json': entitiesText, 'logos.json': logosText, [LOGOS_ASSET]: JSON.stringify(logos.own), [RULES_ASSET]: rulesText, [APP_ASSET]: JSON.stringify(assistantOut, null, 1) };
 let stale = false;
 for (const [name, text] of Object.entries(files)) {
   const path = name.includes('/') ? name : `${OUT}/${name}`;

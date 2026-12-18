@@ -14,16 +14,16 @@ class Manifest(unittest.TestCase):
     A, B = b'{"icons":1}', b'{"cards":2}'
 
     def test_shape(self):
-        out = m.manifest({"icons.json": self.A, "cards.json": self.B, "rules.json": self.A, "entities.json": self.A})
+        out = m.manifest({"icons.json": self.A, "cards.json": self.B, "rules.json": self.A, "entities.json": self.A, "logos.json": self.A})
         self.assertEqual(out["format"], 1)
         self.assertEqual(out["files"]["icons"], {"url": "/church_drive/clive/icons.json", "bytes": len(self.A), "sha256": hashlib.sha256(self.A).hexdigest()})
         self.assertEqual(len(out["revision"]), 12)
 
     def test_revision_follows_the_bytes_only(self):
-        one = m.manifest({"icons.json": self.A, "cards.json": self.B, "rules.json": self.A, "entities.json": self.A})["revision"]
-        self.assertEqual(one, m.manifest({"rules.json": self.A, "entities.json": self.A, "cards.json": self.B, "icons.json": self.A})["revision"])
-        self.assertNotEqual(one, m.manifest({"icons.json": self.A + b" ", "cards.json": self.B, "rules.json": self.A, "entities.json": self.A})["revision"])
-        self.assertNotEqual(one, m.manifest({"icons.json": self.B, "cards.json": self.A, "rules.json": self.A, "entities.json": self.A})["revision"])
+        one = m.manifest({"icons.json": self.A, "cards.json": self.B, "rules.json": self.A, "entities.json": self.A, "logos.json": self.A})["revision"]
+        self.assertEqual(one, m.manifest({"logos.json": self.A, "rules.json": self.A, "entities.json": self.A, "cards.json": self.B, "icons.json": self.A})["revision"])
+        self.assertNotEqual(one, m.manifest({"icons.json": self.A + b" ", "cards.json": self.B, "rules.json": self.A, "entities.json": self.A, "logos.json": self.A})["revision"])
+        self.assertNotEqual(one, m.manifest({"icons.json": self.B, "cards.json": self.A, "rules.json": self.A, "entities.json": self.A, "logos.json": self.A})["revision"])
 
     def test_rules_ride_along_inline_when_readable(self):
         out = m.manifest({"rules.json": b'{"format": 1}'})
@@ -31,9 +31,9 @@ class Manifest(unittest.TestCase):
         self.assertEqual(m.manifest({"rules.json": b"not json"})["inline"], {})
 
     def test_a_half_readable_design_has_no_revision(self):
-        out = m.manifest({"icons.json": self.A, "cards.json": None, "rules.json": self.A, "entities.json": self.A})
+        out = m.manifest({"icons.json": self.A, "cards.json": None, "rules.json": self.A, "entities.json": self.A, "logos.json": self.A})
         self.assertIsNone(out["revision"])
-        self.assertEqual(list(out["files"]), ["icons", "rules", "entities"])
+        self.assertEqual(list(out["files"]), ["icons", "rules", "entities", "logos"])
         self.assertEqual(m.manifest({}), {"format": 1, "revision": None, "files": {}, "inline": {}})
 
     def test_the_shipped_files_make_a_complete_manifest(self):

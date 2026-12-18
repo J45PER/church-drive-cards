@@ -14,13 +14,17 @@ object OwnLogos {
     private val loaded = mutableStateOf<Map<String, String>?>(null)
     @Volatile private var started = false
 
-    /** Every logo's path by name, or null until the set has been read. Reading it from a composable redraws when it arrives. */
-    val paths: Map<String, String>? get() = loaded.value
+    /**
+     * Every logo's path by name (the ones Home Assistant serves win over the built-in copy: [LiveLogos]), or null until the built-in set has been read. Reading it from a
+     * composable redraws when either arrives.
+     */
+    val paths: Map<String, String>? get() = loaded.value?.let { built -> LiveLogos.own.takeIf { it.isNotEmpty() }?.let { built + it } ?: built }
 
     fun load(context: Context) {
         if (started) return
         started = true
         val app = context.applicationContext
+        LiveLogos.load(app)
         thread(name = "own-logos", isDaemon = true) {
             runCatching {
                 val json = app.assets.open("own-logos.json").bufferedReader().use { JSONObject(it.readText()) }
