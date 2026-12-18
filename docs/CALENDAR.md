@@ -1,0 +1,60 @@
+# Calendar (Clive Tasks)
+
+People's Google and Outlook calendars appear in their own Tasks app, on a Calendar page. The house signs each person in once and keeps the
+tokens (`.storage/church_drive.calendar`); the apps only ever ask the house. Decisions: Jamie, 2026-12-18.
+
+## What it does
+
+- **One view:** a month grid with a slide-up agenda (design: the signed-off mock-up; Calendar's colour is lime `#B5DB63`).
+- **Several calendars per account**, each shown or hidden and given a colour (ten swatches), on a Calendars sheet.
+- **Tasks in calendars.** Clive starts with only the clear to-dos ("Pay…", "Book…", "Deadline…") and learns per person from every *Not a task* and
+  *Task* mark (the first word of the title). Press and hold an event's circle to choose Task / Not a task; tap a task to tick it off.
+  A task takes the event's date and time as its due time and the calendar's own reminder where it has one. Tasks show on the Tasks Home card.
+- **Writing back:** adding an event in the app writes it to the real calendar; ticking a task off puts `✓ ` in front of its title in the real
+  calendar (calendars have no done flag). A read-only calendar keeps the tick in Clive only.
+- **Notifications:** every event in a calendar the person shows gets a push notification (kind `calendar_event`, calendar-clock icon),
+  at the calendar's own reminder, or **30 minutes before** (all-day: **08:00** that day) when it has none. Only to the calendar's owner.
+  A ticked (done) event is not reminded.
+
+## Setting the house up (once)
+
+The keys live in `church_drive_calendar.json` in the Home Assistant config folder (never in chat):
+
+```json
+{
+  "google":    {"client_id": "….apps.googleusercontent.com", "client_secret": "…"},
+  "microsoft": {"client_id": "…"}
+}
+```
+
+A provider with no keys is simply not offered in the app. Reload the Clive integration (or restart) after changing the file.
+
+### Google
+
+1. Google Cloud console: create a project, enable the **Google Calendar API**.
+2. OAuth consent screen: **External**, then publish it (**In production**). Left in *Testing*, sign-ins expire after 7 days. Each person
+   sees an "unverified app" warning once; that is expected for a private app.
+3. Credentials: **OAuth client ID**, type **Web application**, with the authorised redirect URI
+   `https://<your Home Assistant address>/api/church_drive/calendar/google/callback` (the Calendar page shows the exact address to an administrator).
+4. Put the client ID and secret in the file above.
+5. Each person taps *Add Google account* in the app, signs in and allows calendar access.
+
+### Outlook (personal accounts: outlook.com, hotmail)
+
+1. Microsoft Entra: **App registration**, supported account types *Personal Microsoft accounts only*, enable *Allow public client flows*.
+2. API permissions (delegated): `Calendars.ReadWrite`, `offline_access`, `User.Read`. No admin consent is needed.
+3. Put the Application (client) ID in the file above. There is no secret and no redirect.
+4. Each person taps *Add Outlook account*, types the short code at microsoft.com/devicelogin and signs in.
+
+## How it is built
+
+| Piece | Where |
+| --- | --- |
+| Rules: reading events, finding tasks, learning, reminders, the tick | `calendar_logic.py` (`test/calendar_logic_test.py`) |
+| Web calls: sign-in, calendars, events, tick, add | `calendar_providers.py` (`test/calendar_providers_test.py`) |
+| The service, websocket commands, Google callback page | `calendar_service.py` (`test/calendar_service_test.py`) |
+
+Websocket commands (any signed-in person with a linked person entity; each sees only their own): `church_drive/calendar/setup`, `events`, `refresh`,
+`pref`, `mark`, `add`, `google_start`, `microsoft_start`, `microsoft_poll`, `remove_account`. They only ever gain fields.
+The house syncs every 10 minutes (window: 14 days back, 180 ahead) and when a calendar is shown, and checks reminders every minute.
+An account Google or Microsoft signs out shows as *Sign in again* in the Calendars sheet.
