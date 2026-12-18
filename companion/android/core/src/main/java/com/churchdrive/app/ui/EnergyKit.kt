@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
@@ -1150,7 +1151,8 @@ fun SectionPanel(
                 modifier = Modifier.weight(1f),
             )
             if (!summary.isNullOrBlank()) {
-                StatusPill(summary, colors)
+                // A long summary wraps onto a second line in a pill of limited width, so it cannot squeeze the title into a column ("Appr ovals").
+                AccentPill(summary, colors.accent, Modifier.widthIn(max = 150.dp))
             }
             if (onClick != null) {
                 Icon(CdVectors.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.2.9
+
+- Shared parts changed (a long section summary wraps in a narrow pill); nothing else changes here.
+
 ## 2.2.8
 
 - **Top bar icons.** The icon is on the left of the title in the title colour, and each page shows its own icon (Satellites keeps the app icon).
