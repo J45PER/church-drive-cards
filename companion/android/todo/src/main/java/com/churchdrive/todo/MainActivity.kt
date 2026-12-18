@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
         readLink(intent)
         setContent {
             ChurchDriveTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
+                Surface(modifier = Modifier.fillMaxSize(), color = com.churchdrive.app.ui.pageColour(), contentColor = MaterialTheme.colorScheme.onBackground) {
                     if (!vm.signedIn) {
                         SignInForm(
                             title = "Clive Tasks",

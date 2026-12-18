@@ -45,7 +45,7 @@ class MainActivity : FragmentActivity() {
         }
         setContent {
             ChurchDriveTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
+                Surface(modifier = Modifier.fillMaxSize(), color = com.churchdrive.app.ui.pageColour(), contentColor = MaterialTheme.colorScheme.onBackground) {
                     if (!vm.signedIn) {
                         SignInForm(
                             title = "Clive Admin",
@@ -81,7 +81,7 @@ class MainActivity : FragmentActivity() {
 private fun CrashScreen(text: String, tryAgain: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     MaterialTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {
+        Surface(modifier = Modifier.fillMaxSize(), color = com.churchdrive.app.ui.pageColour(), contentColor = MaterialTheme.colorScheme.onBackground) {
             Column(Modifier.statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("The app stopped last time", style = MaterialTheme.typography.titleLarge)
                 Text("Send a screenshot or copy it.", style = MaterialTheme.typography.bodyMedium)
