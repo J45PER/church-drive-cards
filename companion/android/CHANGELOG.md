@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.2.0
+
+- Logos now come from the house. Our own logos (Vauxhall and the others Simple Icons doesn't have) and which make a model name belongs to (the Astra GSe is a Vauxhall) are in a file Home Assistant serves; the app keeps the last copy on the phone and downloads again only when it changes. So a new or changed logo needs no app update any more. The built-in copy stays as the fallback.
+
 ## 2.1.4
 
 - A car named by its model alone (the Astra GSe) now shows its maker's logo, the new Vauxhall badge, in the Cars card and on the car answer card. Before, "Astra" matched another brand's logo.

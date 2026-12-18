@@ -107,7 +107,8 @@ private val CAR_MODEL_MAKES = mapOf(
 /** The make whose logo a car shows: the name's first word ("Volkswagen ID.5" is Volkswagen), or the make a model name alone ("Astra GSe") belongs to. */
 fun carMake(name: String): String {
     val first = name.trim().substringBefore(' ')
-    return CAR_MODEL_MAKES[first.lowercase()] ?: first
+    // What Home Assistant serves (design/clive/logos.json) first, so a new model needs no app update, then the built-in list.
+    return LiveLogos.carMakes[first.lowercase()] ?: CAR_MODEL_MAKES[first.lowercase()] ?: first
 }
 
 /** The name of a logo that stands in for a card's icon, or null: a music card's service (Spotify), a car's make (Vauxhall), a competition's logo. */
