@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.2.3
+
+- The shared Calendar code changed (a Tasks setting on each calendar, thirty colours); nothing else changes in this app.
+
 ## 2.2.2
 
 - The shared parts changed (the Calendar page in the Tasks app, its lime colour and the calendar tasks on the Home highlights); nothing else changes in this app.

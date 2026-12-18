@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.2.2
+
+- The shared Calendar code changed (a Tasks setting on each calendar, thirty colours); nothing else changes in this app.
+
 ## 2.2.1
 
 - The shared parts changed (the Calendar page in the Tasks app); nothing changes in this app.
