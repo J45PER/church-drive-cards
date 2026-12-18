@@ -67,6 +67,8 @@ object CliveColours {
     val ListPets = EntityColours(Color(0xFFE28DA9), Color(0xFF42242E), Color(0xFFDA77C6), Color(0xFFEEC4D2), Color(0xFF612E3F))
     /** Calendar and events. */
     val Calendar = EntityColours(Color(0xFFE198DA), Color(0xFF41253E), Color(0xFFBA61EF), Color(0xFFEEC4EA), Color(0xFF5F305B))
+    /** Calendar page. */
+    val Agenda = EntityColours(Color(0xFFB5DB63), Color(0xFF2D3B1B), Color(0xFF7FCB5B), Color(0xFFDDF0B3), Color(0xFF44601F))
     /** Weather: sunny. */
     val Sunny = EntityColours(Color(0xFFF2DC5F), Color(0xFF49421D), Color(0xFFEF9861), Color(0xFFF7EEBA), Color(0xFF6C6123))
     /** Weather: night. */
@@ -155,6 +157,7 @@ object CliveColours {
         "list_garden" to ListGarden,
         "list_pets" to ListPets,
         "calendar" to Calendar,
+        "agenda" to Agenda,
         "sunny" to Sunny,
         "night" to Night,
         "rain" to Rain,

@@ -1,0 +1,154 @@
+package com.churchdrive.todo
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.churchdrive.app.ui.CalEvent
+import com.churchdrive.app.ui.CalSetup
+import com.churchdrive.app.ui.CalState
+import com.churchdrive.app.ui.HaApi
+import com.churchdrive.app.ui.ask
+import com.churchdrive.app.ui.markMessage
+import com.churchdrive.app.ui.parseCalEvents
+import com.churchdrive.app.ui.parseCalSetup
+import java.time.LocalDate
+import java.time.YearMonth
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** An Outlook sign-in waiting for its code to be typed at the Microsoft page. */
+data class OutlookSignIn(val code: String, val url: String)
+
+/**
+ * The Calendar page's state: the person's accounts and events as the house keeps them (its church_drive/calendar commands), the day and month shown,
+ * and what is open. Marks are shown at once and then confirmed by the house; if it refuses, they go back.
+ */
+class CalendarController(private val api: HaApi, private val scope: CoroutineScope) {
+    var setup by mutableStateOf<CalSetup?>(null)
+        private set
+    var events by mutableStateOf<List<CalEvent>>(emptyList())
+        private set
+    /** True once the house has answered, so the page can say "Loading" before and "Nothing on" after. */
+    var loaded by mutableStateOf(false)
+        private set
+    var month by mutableStateOf(YearMonth.now())
+    var selected by mutableStateOf(LocalDate.now())
+    var calendarsOpen by mutableStateOf(false)
+    var addOpen by mutableStateOf(false)
+    /** The line shown briefly at the foot of the page ("Done. Ticked off in your calendar"). */
+    var note by mutableStateOf<String?>(null)
+    var outlook by mutableStateOf<OutlookSignIn?>(null)
+        private set
+    /** Events just told they are not tasks: their circle flashes coral, then fades to the calendar's colour. */
+    var flashing by mutableStateOf(setOf<String>())
+        private set
+    private var poll: Job? = null
+
+    fun load() {
+        scope.launch {
+            parseCalSetup(api.ask("church_drive/calendar/setup", JSONObject()))?.let { setup = it }
+            val raw = api.ask("church_drive/calendar/events", JSONObject())
+            if (raw != null) { events = parseCalEvents(raw); loaded = true }
+        }
+    }
+
+    /** Asks the providers again (pull to refresh), then reads. */
+    fun refresh() {
+        scope.launch {
+            val raw = api.ask("church_drive/calendar/refresh", JSONObject()) as? JSONObject
+            if (raw != null) { setup = parseCalSetup(raw) ?: setup; events = parseCalEvents(raw); loaded = true }
+        }
+    }
+
+    fun today() { selected = LocalDate.now(); month = YearMonth.now() }
+
+    fun select(day: LocalDate) { selected = day; if (YearMonth.from(day) != month) month = YearMonth.from(day) }
+
+    private fun say(text: String) {
+        note = text
+        scope.launch { delay(3_500); if (note == text) note = null }
+    }
+
+    private fun replace(updated: CalEvent) { events = events.map { if (it.id == updated.id) updated else it } }
+
+    /** Marks an event as a task, done, not a task, or clears it (null). */
+    fun mark(event: CalEvent, state: String?) {
+        val before = event
+        val shown = state ?: CalState.NONE
+        replace(event.copy(state = shown))
+        if (state == CalState.NOT) {
+            flashing = flashing + event.id
+            scope.launch { delay(900); flashing = flashing - event.id }
+        }
+        scope.launch {
+            val r = api.ask("church_drive/calendar/mark", JSONObject().put("event", event.id).put("state", state ?: JSONObject.NULL)) as? JSONObject
+            val back = r?.optJSONObject("event")?.let { parseCalEvents(JSONObject().put("events", JSONArray().put(it))).firstOrNull() }
+            if (back == null) { replace(before); say("Couldn't save that. Try again"); return@launch }
+            replace(back)
+            say(if (state == CalState.DONE && !r.optBoolean("written", true)) "Done in Clive. This calendar is read-only" else markMessage(shown))
+        }
+    }
+
+    /** Shows or hides a calendar, or gives it a colour. */
+    fun pref(calendar: String, on: Boolean? = null, colour: String? = null) {
+        scope.launch {
+            val p = JSONObject().put("calendar", calendar)
+            if (on != null) p.put("on", on)
+            if (colour != null) p.put("colour", colour)
+            val r = api.ask("church_drive/calendar/pref", p)
+            if (r == null) { say("Couldn't change that calendar"); return@launch }
+            setup = parseCalSetup(r)?.let { new -> setup?.copy(accounts = new.accounts, swatches = new.swatches) ?: new } ?: setup
+            delay(if (on == true) 2_500 else 300)
+            load()
+        }
+    }
+
+    /** Adds an event to a calendar (the house writes it to Google or Outlook). [start] and [end] are local ISO date-times, or dates for an all-day event. */
+    fun add(calendar: String, title: String, start: String, end: String, allDay: Boolean, remind: Int?, task: Boolean) {
+        scope.launch {
+            val p = JSONObject().put("calendar", calendar).put("title", title).put("start", start).put("end", end).put("all_day", allDay).put("task", task)
+            if (remind != null) p.put("remind", remind)
+            val r = api.ask("church_drive/calendar/add", p)
+            if (r == null) { say("The calendar wouldn't take that"); return@launch }
+            say("Added to your calendar")
+            load()
+        }
+    }
+
+    fun googleUrl(done: (String?) -> Unit) {
+        scope.launch { done((api.ask("church_drive/calendar/google_start", JSONObject()) as? JSONObject)?.optString("url")?.ifEmpty { null }) }
+    }
+
+    /** Starts an Outlook sign-in: shows its code, then waits for it to be typed. */
+    fun startOutlook() {
+        poll?.cancel()
+        poll = scope.launch {
+            val r = api.ask("church_drive/calendar/microsoft_start", JSONObject()) as? JSONObject
+            if (r == null) { say("Outlook sign-in isn't set up yet"); return@launch }
+            outlook = OutlookSignIn(r.optString("code"), r.optString("url"))
+            val every = (r.optInt("interval", 5).coerceAtLeast(2) * 1000L)
+            val until = System.currentTimeMillis() + r.optInt("expires_in", 900) * 1000L
+            while (System.currentTimeMillis() < until) {
+                delay(every)
+                val s = (api.ask("church_drive/calendar/microsoft_poll", JSONObject()) as? JSONObject)?.optString("state")
+                if (s == "done") { outlook = null; say("Outlook connected"); load(); return@launch }
+                if (s == "failed" || s == "none") break
+            }
+            outlook = null
+            say("The Outlook sign-in didn't finish")
+        }
+    }
+
+    fun cancelOutlook() { poll?.cancel(); outlook = null }
+
+    fun removeAccount(id: String) {
+        scope.launch {
+            val r = api.ask("church_drive/calendar/remove_account", JSONObject().put("account", id))
+            if (r != null) { setup = parseCalSetup(r)?.let { new -> setup?.copy(accounts = new.accounts) ?: new }; load() }
+        }
+    }
+}

@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.3.0
+
+- **A Calendar page.** Your Google and Outlook calendars on a new page on the bar: a month, and the day's agenda sliding up on an acrylic panel (pull it up to see more; the date button goes back to today, the calendar button shows or hides each calendar and gives it a colour). Add an event from the plus in the agenda; it is written to the real calendar. Clive picks out the clear to-dos; press and hold the circle on an event to say it is a task or not a task (he learns from each answer), and tap a task's circle to tick it off, which puts a tick in front of its title in the real calendar. Tasks from your calendar are on the Home card too, due at the event's time. Needs Home Assistant 1.31.0 or newer with the calendars set up (docs/CALENDAR.md).
+
 ## 2.2.0
 
 - The shared parts changed (logos served by the house, used in the phone app); nothing changes in this app.

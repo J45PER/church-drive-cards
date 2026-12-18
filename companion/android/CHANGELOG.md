@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.2.2
+
+- The shared parts changed (the Calendar page in the Tasks app, its lime colour and the calendar tasks on the Home highlights); nothing else changes in this app.
+
 ## 2.2.1
 
 - The Climate card opens complete: the Off button (for the people who may have it) and the temperature graph are there at once when the app opens, from what the phone kept last time, and the live answer replaces them within moments. Before, Off waited for the house every time and the graph was only kept while the app stayed open.

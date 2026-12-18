@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.2.2
+
+- The shared parts changed (the Calendar page in the Tasks app); nothing changes in this app.
+
 ## 2.2.1
 
 - Adding a satellite with no screen: the steps and the "isn't accepting Wi-Fi" message now say to hold its button for 3 seconds until it chimes. The firmware side is `satellite/pairing_button.yaml` (an ESPHome package with `example-screenless.yaml`); the round satellite also says "can't reach the house" in place of the date after a minute without Home Assistant. Satellite firmware is not versioned here.

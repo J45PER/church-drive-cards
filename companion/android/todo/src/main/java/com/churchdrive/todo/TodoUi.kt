@@ -97,6 +97,7 @@ import com.churchdrive.app.ui.toneColors
 private fun TabIcon(tab: TodoTab) {
     when (tab) {
         TodoTab.Home -> Icon(androidx.compose.ui.res.painterResource(com.churchdrive.core.R.drawable.cd_house), contentDescription = null)
+        TodoTab.Calendar -> com.churchdrive.app.ui.CdIcon("cd:calendar", androidx.compose.material3.LocalContentColor.current, 24.dp)
         TodoTab.Shopping -> Icon(CdVectors.Cart, contentDescription = null)
         TodoTab.Cleaning -> com.churchdrive.app.ui.CdIcon("cd:sparkles", androidx.compose.material3.LocalContentColor.current, 24.dp)
         TodoTab.Projects -> com.churchdrive.app.ui.CdIcon("cd:view-dashboard", androidx.compose.material3.LocalContentColor.current, 24.dp)
@@ -166,6 +167,7 @@ fun TodoApp(vm: TodoModel) {
                 // White like the main app's page titles (the page's colour is in the bar, the cards and the summary).
                 title = { Text(tab.title, color = MaterialTheme.colorScheme.onBackground) },
                 actions = {
+                    if (tab == TodoTab.Calendar) CalendarActions(vm.calendar)
                     // A round button with the person's initial opens the account panel, as in the main app.
                     PersonButton(vm.personName) { panel = "account" }
                 },
@@ -173,7 +175,7 @@ fun TodoApp(vm: TodoModel) {
             )
         },
         floatingActionButton = {
-            if (vm.connected) {
+            if (vm.connected && tab != TodoTab.Calendar) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.tourTarget(TourTarget.Camera)) { SnapButton { snapOpen = true } }
                     AssistantButton { assistantOpen = true }
@@ -198,14 +200,19 @@ fun TodoApp(vm: TodoModel) {
     ) { padding ->
         // The page scrolls under the acrylic bar, so the bar's height is padding at the foot of the page, not around it.
         Box(Modifier.fillMaxSize().acrylicBehind(acrylic)) {
+        if (tab == TodoTab.Calendar) {
+            // The calendar lays itself out (a month and a sliding agenda), so it is not inside the scrolling page.
+            Box(Modifier.fillMaxSize().padding(padding.withoutBottom()).padding(bottom = padding.calculateBottomPadding())) { CalendarPage(vm.calendar) }
+        } else
         Column(
             modifier = Modifier.fillMaxSize().imePadding().padding(padding.withoutBottom()).verticalScroll(pageScroll).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             com.churchdrive.app.ui.UpdateNotice(BuildConfig.PLAY, vm.updateAvailable, com.churchdrive.app.UpdateCheck.TODO_APK_URL, "Clive Tasks", appKey = "todo", api = vm.api, appVersion = BuildConfig.VERSION_NAME)
             com.churchdrive.app.ui.CompatNotice(vm.api, BuildConfig.VERSION_NAME, "Clive Tasks")
-            TodoSummary(vm) { panel = null; vm.openTab(TodoTab.Home); toTop() }
+            if (tab != TodoTab.Calendar) TodoSummary(vm) { panel = null; vm.openTab(TodoTab.Home); toTop() }
             when (tab) {
+                TodoTab.Calendar -> {}
                 TodoTab.Home -> {
                     Section(vm, TodoSection.Mine)
                     Section(vm, TodoSection.Shared)
@@ -267,11 +274,15 @@ private fun ShoppingTour(vm: TodoModel, targets: TourTargets) {
 private fun TodoSummary(vm: TodoModel, onOpen: () -> Unit) {
     val first = vm.personName?.trim()?.substringBefore(' ')
     var ticked by remember { mutableStateOf(setOf<String>()) }
-    val all = com.churchdrive.app.ui.todoHighlights(vm.highlightLists(), first).filter { it.uid !in ticked }
+    val all = com.churchdrive.app.ui.mergeHighlights(
+        com.churchdrive.app.ui.todoHighlights(vm.highlightLists(), first),
+        com.churchdrive.app.ui.calendarHighlights(vm.calendar.events),
+    ).filter { it.uid !in ticked }
     val shown = all.take(3)
     com.churchdrive.app.ui.TodoHighlightsView(shown, all.size - shown.size, vm.highlightsLoaded, onOpen, { onOpen() }, showOpen = false, below = { ShoppingModeRow(vm) }) { h ->
         ticked = ticked + h.uid
-        vm.tickByUid(h.list, h.uid)
+        if (h.list == com.churchdrive.app.ui.CALENDAR_LIST) vm.calendar.events.firstOrNull { it.id == h.uid }?.let { vm.calendar.mark(it, com.churchdrive.app.ui.CalState.DONE) }
+        else vm.tickByUid(h.list, h.uid)
     }
 }
 

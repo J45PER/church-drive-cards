@@ -1,0 +1,473 @@
+package com.churchdrive.todo
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.churchdrive.app.ui.AppAlert
+import com.churchdrive.app.ui.AppSwitch
+import com.churchdrive.app.ui.BarSheet
+import com.churchdrive.app.ui.DatePickDialog
+import com.churchdrive.app.ui.TimePickDialog
+import com.churchdrive.app.ui.TitledField
+import com.churchdrive.app.ui.Ui
+import com.churchdrive.app.ui.CalAccount
+import com.churchdrive.app.ui.CalEntry
+import com.churchdrive.app.ui.CalEvent
+import com.churchdrive.app.ui.CalState
+import com.churchdrive.app.ui.CdIcon
+import com.churchdrive.app.ui.Tone
+import com.churchdrive.app.ui.calColour
+import com.churchdrive.app.ui.dayDots
+import com.churchdrive.app.ui.eventTime
+import com.churchdrive.app.ui.eventsOn
+import com.churchdrive.app.ui.monthGrid
+import com.churchdrive.app.ui.tapMark
+import com.churchdrive.app.ui.toneColors
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+
+// The Calendar page (docs/CALENDAR.md): a month with no background of its own, and the agenda for the chosen day on an acrylic panel that
+// slides up. Each row ends in a full-fill circle: tap ticks a task off, press and hold chooses task / not a task.
+
+private val INK = Color(0xFF14181E)
+private val CORAL = Color(0xFFFF9C8A)
+private const val TICK = "✓ "
+
+@Composable
+fun CalendarPage(c: CalendarController) {
+    val zone = remember { ZoneId.systemDefault() }
+    val lime = toneColors(Tone.Agenda)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val full = maxHeight - 56.dp
+        var expanded by remember { mutableStateOf(false) }
+        val peek = 300.dp
+        Column(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
+            MonthHeader(c, lime.accent)
+            MonthGrid(c, zone, lime.accent)
+        }
+        Panel(c, zone, expanded, peek, full, { expanded = it }, Modifier.align(Alignment.BottomCenter))
+        c.note?.let { n ->
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = (if (expanded) 24 else 24).dp).background(Color(0xE6202733), RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text(n, color = Color(0xFFEEF1F5), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+    CalendarSheets(c)
+}
+
+@Composable
+private fun MonthHeader(c: CalendarController, accent: Color) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton({ c.month = c.month.minusMonths(1) }, Modifier.semantics { contentDescription = "Previous month" }) { CdIcon("cd:chevron-left", MaterialTheme.colorScheme.onBackground, 24.dp) }
+        Text(
+            c.month.month.getDisplayName(TextStyle.FULL, Locale.getDefault()) + " " + c.month.year, Modifier.weight(1f), textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground,
+        )
+        IconButton({ c.month = c.month.plusMonths(1) }, Modifier.semantics { contentDescription = "Next month" }) { CdIcon("cd:chevron-right", MaterialTheme.colorScheme.onBackground, 24.dp) }
+    }
+}
+
+@Composable
+private fun MonthGrid(c: CalendarController, zone: ZoneId, accent: Color) {
+    val days = remember(c.month) { monthGrid(c.month) }
+    val today = LocalDate.now()
+    Row(Modifier.fillMaxWidth()) {
+        listOf("M", "T", "W", "T", "F", "S", "S").forEach { Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+    days.chunked(7).forEach { week ->
+        Row(Modifier.fillMaxWidth()) {
+            week.forEach { day ->
+                val inMonth = day.month == c.month.month
+                val chosen = day == c.selected
+                Column(
+                    Modifier.weight(1f).height(52.dp).clickable { c.select(day) }.semantics { contentDescription = day.format(DateTimeFormatter.ofPattern("EEEE d MMMM")) },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                ) {
+                    Box(Modifier.size(34.dp).clip(CircleShape).background(if (chosen) accent else Color.Transparent), contentAlignment = Alignment.Center) {
+                        Text(
+                            day.dayOfMonth.toString(), style = MaterialTheme.typography.bodyMedium, fontWeight = if (day == today) FontWeight.Bold else FontWeight.Normal,
+                            color = when { chosen -> INK; day == today -> accent; inMonth -> MaterialTheme.colorScheme.onBackground; else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) },
+                        )
+                    }
+                    Row(Modifier.height(8.dp).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        dayDots(c.events, day, zone).forEach { Box(Modifier.size(5.dp).clip(CircleShape).background(Color(calColour(it)))) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The acrylic agenda: a peek of the day's events, pulled (or tapped) up to nearly the whole screen. */
+@Composable
+private fun Panel(c: CalendarController, zone: ZoneId, expanded: Boolean, peek: Dp, full: Dp, setExpanded: (Boolean) -> Unit, modifier: Modifier) {
+    val day = c.selected
+    val list = remember(c.events, day) { eventsOn(c.events, day, zone) }
+    var choosing by remember { mutableStateOf<CalEvent?>(null) }
+    Column(
+        modifier.fillMaxWidth().height(if (expanded) full else peek)
+            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f), RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().height(28.dp).clickable { setExpanded(!expanded) }
+                .pointerInput(expanded) {
+                    var total = 0f
+                    detectVerticalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (total < -30f) setExpanded(true) else if (total > 30f) setExpanded(false) }) { _, dy -> total += dy }
+                }
+                .semantics { contentDescription = if (expanded) "Shrink the agenda" else "Expand the agenda" },
+            contentAlignment = Alignment.Center,
+        ) { Box(Modifier.width(40.dp).height(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))) }
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                day.format(DateTimeFormatter.ofPattern("EEEE d MMMM")), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            IconButton({ c.addOpen = true }, Modifier.semantics { contentDescription = "Add an event" }) { CdIcon("cd:plus", toneColors(Tone.Agenda).accent, 26.dp) }
+        }
+        if (list.isEmpty()) {
+            Text(
+                if (c.loaded) "Nothing on" else "Loading your calendar…", Modifier.fillMaxWidth().padding(24.dp), textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+            )
+        } else {
+            LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 12.dp, bottom = 96.dp)) {
+                items(list, key = { it.id }) { e -> EventRow(e, zone, e.id in c.flashing, onTap = {
+                    val next = tapMark(e.state)
+                    if (next != null) c.mark(e, next) else c.note = "Press and hold to mark it as a task or not a task"
+                }, onHold = { choosing = e }) }
+            }
+        }
+    }
+    choosing?.let { e ->
+        ChooseDialog(e, { choosing = null }) { state -> choosing = null; c.mark(e, state) }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun EventRow(e: CalEvent, zone: ZoneId, flash: Boolean, onTap: () -> Unit, onHold: () -> Unit) {
+    val cal = Color(calColour(e.colour.ifEmpty { "#B5DB63" }))
+    val lime = toneColors(Tone.Agenda)
+    val tasks = toneColors(Tone.Tasks)
+    val base = when (e.state) { CalState.TASK -> tasks.accent; CalState.DONE -> lime.accent; else -> cal }
+    val fill by animateColorAsState(if (e.state == CalState.NOT && flash) CORAL else base, tween(if (flash) 150 else 900), label = "circle")
+    val icon = when (e.state) { CalState.TASK -> "cd:checklist"; CalState.DONE -> "cd:check"; CalState.NOT -> "cd:calendar-remove"; else -> "cd:checkbox" }
+    val title = e.title.removePrefix(TICK)
+    val sub = buildString {
+        append(eventTime(e, zone))
+        when (e.state) { CalState.TASK -> append(" · Task"); CalState.DONE -> append(" · Done"); CalState.NOT -> append(" · Not a task") }
+    }
+    Row(
+        Modifier.fillMaxWidth().height(Ui.TallTileHeight).background(cal.copy(alpha = 0.10f), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 32.dp, bottomEnd = 32.dp)).padding(start = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(4.dp).height(28.dp).clip(CircleShape).background(cal))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textDecoration = if (e.state == CalState.DONE) TextDecoration.LineThrough else null,
+            )
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Box(
+            Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(fill)
+                .combinedClickable(onClick = onTap, onLongClick = onHold, onClickLabel = "Tick off a task", onLongClickLabel = "Choose task or not a task"),
+            contentAlignment = Alignment.Center,
+        ) { CdIcon(icon, INK, 28.dp) }
+    }
+}
+
+@Composable
+private fun ChooseDialog(e: CalEvent, onClose: () -> Unit, pick: (String) -> Unit) {
+    val tasks = toneColors(Tone.Tasks)
+    AppAlert(
+        onDismissRequest = onClose, confirmButton = {},
+        title = { Text(e.title.removePrefix(TICK), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (e.why.isNotEmpty()) Text(e.why, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    Choice("Task", "cd:checklist", tasks.accent, e.state == CalState.TASK || e.state == CalState.DONE) { pick(if (e.state == CalState.DONE) CalState.DONE else CalState.TASK) }
+                    Choice("Not a task", "cd:calendar-remove", CORAL, e.state == CalState.NOT) { pick(CalState.NOT) }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun Choice(label: String, icon: String, colour: Color, selected: Boolean, onClick: () -> Unit) {
+    Column(Modifier.clickable(onClick = onClick).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(72.dp).clip(CircleShape).background(if (selected) colour else colour.copy(alpha = 0.25f)), contentAlignment = Alignment.Center) { CdIcon(icon, if (selected) INK else colour, 32.dp) }
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+// ---- the sheets: Calendars, adding an event, the Outlook code -------------------------------------------
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CalendarSheets(c: CalendarController) {
+    if (c.calendarsOpen) CalendarsSheet(c)
+    if (c.addOpen) AddEventSheet(c)
+    c.outlook?.let { o ->
+        val context = LocalContext.current
+        AppAlert(
+            onDismissRequest = { c.cancelOutlook() },
+            title = { Text("Sign in to Outlook") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Go to the Microsoft page, type this code and sign in with your Outlook or Hotmail account.")
+                    Text(o.code, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = toneColors(Tone.Agenda).accent)
+                }
+            },
+            confirmButton = { TextButton({ runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(o.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }) { Text("Open the page") } },
+            dismissButton = { TextButton({ c.cancelOutlook() }) { Text("Cancel") } },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CalendarsSheet(c: CalendarController) {
+    val context = LocalContext.current
+    val setup = c.setup
+    var picking by remember { mutableStateOf<CalEntry?>(null) }
+    BarSheet(onDismissRequest = { c.calendarsOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("Calendars", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+            if (setup == null || setup.accounts.isEmpty()) {
+                Text(
+                    if (setup != null && !setup.google && !setup.microsoft) "The house isn't set up for Google or Outlook calendars yet. An administrator can do that (see docs/CALENDAR.md)." else "No calendar is connected yet.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            setup?.accounts?.groupBy { it.provider }?.forEach { (provider, accounts) ->
+                Text(if (provider == "google") "Google" else "Outlook", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                accounts.forEach { a -> AccountBlock(c, a) { picking = it } }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (setup?.google == true) AddTile("Google", "cd:plus") { c.googleUrl { u -> if (u != null) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } else c.note = "Couldn't start the Google sign-in" } }
+                if (setup?.microsoft == true) AddTile("Outlook", "cd:plus") { c.startOutlook() }
+            }
+        }
+    }
+    picking?.let { cal ->
+        val swatches = c.setup?.swatches.orEmpty()
+        AppAlert(
+            onDismissRequest = { picking = null }, confirmButton = {}, title = { Text(cal.name) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    swatches.chunked(5).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            row.forEach { hex ->
+                                Box(
+                                    Modifier.size(44.dp).clip(CircleShape).background(Color(calColour(hex))).clickable { c.pref(cal.id, colour = hex); picking = null }
+                                        .semantics { contentDescription = "Colour $hex" },
+                                    contentAlignment = Alignment.Center,
+                                ) { if (hex.equals(cal.colour, true)) CdIcon("cd:check", INK, 22.dp) }
+                            }
+                        }
+                    }
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(24.dp)).padding(vertical = 8.dp)) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(a.email.ifEmpty { "Account" }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            IconButton({ c.removeAccount(a.id) }, Modifier.semantics { contentDescription = "Remove this account" }) { CdIcon("cd:close", MaterialTheme.colorScheme.onSurfaceVariant, 20.dp) }
+        }
+        if (a.broken) Text("Sign in again: this account was signed out. Remove it and add it back.", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = CORAL, style = MaterialTheme.typography.bodySmall)
+        a.calendars.forEach { cal ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    Modifier.size(28.dp).clip(CircleShape).background(Color(calColour(cal.colour))).clickable { pick(cal) }.semantics { contentDescription = "Change the colour of ${cal.name}" },
+                )
+                Text(cal.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                AppSwitch(
+                    checked = cal.on, onCheckedChange = { c.pref(cal.id, on = it) }, tone = toneColors(Tone.Agenda),
+                    modifier = Modifier.semantics { contentDescription = (if (cal.on) "Hide " else "Show ") + cal.name },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddTile(label: String, icon: String, onClick: () -> Unit) {
+    val lime = toneColors(Tone.Agenda)
+    Row(
+        Modifier.height(Ui.TileHeight).clip(RoundedCornerShape(24.dp)).background(lime.accent.copy(alpha = 0.22f)).clickable(onClick = onClick).padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        CdIcon(icon, lime.accent, 24.dp)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddEventSheet(c: CalendarController) {
+    val writable = c.setup?.accounts.orEmpty().flatMap { it.calendars }.filter { it.writable }
+    var title by remember { mutableStateOf("") }
+    var calendar by remember { mutableStateOf(writable.firstOrNull { it.on }?.id ?: writable.firstOrNull()?.id) }
+    var allDay by remember { mutableStateOf(false) }
+    var date by remember { mutableStateOf(c.selected) }
+    var from by remember { mutableStateOf(LocalTime.of(LocalTime.now().hour, 0).plusHours(1)) }
+    var to by remember { mutableStateOf(from.plusHours(1)) }
+    var remind by remember { mutableStateOf<Int?>(null) }
+    var task by remember { mutableStateOf(false) }
+    var picker by remember { mutableStateOf<String?>(null) }
+    val lime = toneColors(Tone.Agenda)
+    BarSheet(onDismissRequest = { c.addOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("New event", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+            if (writable.isEmpty()) {
+                Text("Connect a calendar you can write to first (the calendar button).", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                return@Column
+            }
+            TitledField(title, { title = it }, "Title", lime, placeholder = "Enter the event")
+            Row(Modifier.fillMaxWidth().verticalScroll(rememberScrollState(), enabled = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                writable.forEach { cal ->
+                    val on = cal.id == calendar
+                    Row(
+                        Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) Color(calColour(cal.colour)) else Color(calColour(cal.colour)).copy(alpha = 0.18f)).clickable { calendar = cal.id }.padding(horizontal = 14.dp, vertical = 8.dp),
+                    ) { Text(cal.name, color = if (on) INK else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("All day", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+                AppSwitch(allDay, { allDay = it }, tone = lime)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PickTile(date.format(DateTimeFormatter.ofPattern("EEE d MMM")), "cd:calendar") { picker = "date" }
+                if (!allDay) {
+                    PickTile(from.toString(), "cd:clock") { picker = "from" }
+                    PickTile(to.toString(), "cd:clock") { picker = "to" }
+                }
+            }
+            Text("Reminder", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf<Pair<String, Int?>>("Default" to null, "At start" to 0, "10 min" to 10, "1 hour" to 60).forEach { (label, minutes) ->
+                    val on = remind == minutes
+                    Text(
+                        label, Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) lime.accent else lime.accent.copy(alpha = 0.18f)).clickable { remind = minutes }.padding(horizontal = 14.dp, vertical = 8.dp),
+                        color = if (on) INK else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Make it a task", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+                AppSwitch(task, { task = it }, tone = toneColors(Tone.Tasks))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                IconButton(
+                    {
+                        val cal = calendar ?: return@IconButton
+                        if (title.isBlank()) return@IconButton
+                        val start = if (allDay) date.toString() else LocalDateTime.of(date, from).toString()
+                        val endTime = if (to.isAfter(from)) to else from.plusHours(1)
+                        val end = if (allDay) date.plusDays(1).toString() else LocalDateTime.of(date, endTime).toString()
+                        c.add(cal, title.trim(), start, end, allDay, remind, task)
+                        c.addOpen = false
+                    },
+                    Modifier.size(Ui.TileHeight).clip(CircleShape).background(lime.accent).semantics { contentDescription = "Add the event" },
+                ) { CdIcon("cd:check", INK, 28.dp) }
+            }
+        }
+    }
+    when (picker) {
+        "date" -> DatePickDialog(date, { date = it; picker = null }, { picker = null })
+        "from" -> TimePickDialog(from.toString(), { v -> val t = LocalTime.parse(v); from = t; if (!to.isAfter(t)) to = t.plusHours(1); picker = null }, { picker = null })
+        "to" -> TimePickDialog(to.toString(), { v -> to = LocalTime.parse(v); picker = null }, { picker = null })
+    }
+}
+
+@Composable
+private fun PickTile(text: String, icon: String, onClick: () -> Unit) {
+    Row(
+        Modifier.height(Ui.TileHeight).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable(onClick = onClick).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        CdIcon(icon, toneColors(Tone.Agenda).accent, 20.dp)
+        Text(text, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** The two buttons in the top bar: today's date (back to today) and the Calendars sheet. */
+@Composable
+fun CalendarActions(c: CalendarController) {
+    val lime = toneColors(Tone.Agenda)
+    Box(
+        Modifier.padding(horizontal = 2.dp).size(44.dp).clip(CircleShape).background(lime.accent.copy(alpha = 0.25f)).clickable { c.today() }
+            .semantics { contentDescription = "Back to today" },
+        contentAlignment = Alignment.Center,
+    ) { Text(LocalDate.now().dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = lime.accent) }
+    Box(
+        Modifier.padding(horizontal = 2.dp).size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable { c.calendarsOpen = true }
+            .semantics { contentDescription = "Calendars" },
+        contentAlignment = Alignment.Center,
+    ) { CdIcon("cd:calendar", MaterialTheme.colorScheme.onSurface, 24.dp) }
+}

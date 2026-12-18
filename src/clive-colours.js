@@ -30,6 +30,7 @@ export const CLIVE = {
   list_garden: ["#e8b572","#463520","#e5786c","#f2dcbf","#664c28"],
   list_pets: ["#e28da9","#42242e","#da77c6","#eec4d2","#612e3f"],
   calendar: ["#e198da","#41253e","#ba61ef","#eec4ea","#5f305b"],
+  agenda: ["#b5db63","#2d3b1b","#7fcb5b","#ddf0b3","#44601f"],
   sunny: ["#f2dc5f","#49421d","#ef9861","#f7eeba","#6c6123"],
   night: ["#7180d6","#252941","#8e61ef","#c4caee","#30375f"],
   rain: ["#71aad6","#253541","#616fef","#c4dbee","#304a5f"],
