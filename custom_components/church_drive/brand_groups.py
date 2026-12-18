@@ -15,8 +15,9 @@ from homeassistant.helpers.storage import Store
 
 STORE_VERSION = 1
 STORE_KEY = "church_drive.brand_groups"
-LABEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 &'.+-]{0,39}$")
-NAME_RE = re.compile(r"^phu:[a-z0-9][a-z0-9_.-]{0,100}$")
+LABEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 &',.+-]{0,39}$")
+# icon names in the pack are not all lower case or plain ASCII (ARD, TF1, Hydro-Québec), so letters of any case and any language are allowed, never spaces or anything else
+NAME_RE = re.compile(r"^phu:\w[\w.-]{0,100}$")
 MAX_ASSIGNED = 2000
 
 

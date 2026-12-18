@@ -35,11 +35,14 @@ class Labels(unittest.TestCase):
     def test_a_group_name_is_tidied_and_must_be_plain(self):
         self.assertEqual(m.clean_label("  Smart   plugs "), "Smart plugs")
         self.assertEqual(m.clean_label("Ben & Jerry's"), "Ben & Jerry's")
+        self.assertEqual(m.clean_label("Doors, windows & blinds"), "Doors, windows & blinds")
         for bad in ("", "   ", None, 5, "<b>x</b>", "x" * 41, "-start", "a\nb<"):
             self.assertIsNone(m.clean_label(bad), bad)
 
     def test_only_brand_icon_names_are_accepted(self):
         self.assertTrue(m.valid_name("phu:hue-classic-bulb"))
+        for ok in ("phu:ARD", "phu:TF1_Series_Films", "phu:devicesPlug", "phu:Hydro-Québec", "phu:maxxair-fan.delux-open"):
+            self.assertTrue(m.valid_name(ok), ok)
         for bad in ("hue-bulb", "mdi:home", "phu:", "phu:Bad Name", "phu:../x", None, 3):
             self.assertFalse(m.valid_name(bad), bad)
 
