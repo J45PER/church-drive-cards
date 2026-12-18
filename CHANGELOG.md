@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.35.2** (2026-12-18): **Calendar settings log lines show in the log.** The lines added in 1.35.1 were at a level Home Assistant hides, so they are now warnings. Home Assistant needs a restart.
 - **Clive app 2.5.2** (2026-12-18): **Clive Tasks title.** The Tasks app's Home title is "Clive Tasks" (Clive in bold); a long section summary can no longer squeeze a section title into a column. Tasks 2.5.4 and Admin 2.2.9 too.
 - **HA 1.35.1** (2026-12-18): **Calendar settings are logged.** The house now logs what calendar colours and toggles it loaded and every change and default it gives, to trace why they seem to reset after an update. Home Assistant needs a restart.
 - **Clive app 2.5.1** (2026-12-18): **Top bar icons.** The icon is on the left of the title and drawn in the title colour (it was black in dark mode); every page shows its own icon (Home keeps the app icon); page titles in the main app are all bold. Tasks 2.5.3, Satellites 2.2.8 and Admin 2.2.8 too.
