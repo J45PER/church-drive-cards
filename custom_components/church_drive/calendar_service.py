@@ -63,6 +63,7 @@ _LOGGER = logging.getLogger(__name__)
 CONFIG_FILE = "church_drive_calendar.json"
 STORE_VERSION = 1
 KIND = "calendar_event"
+APP_LINK = "clivetasks://calendar"  # opens the Tasks app again after Google sign-in
 SYNC_EVERY = timedelta(minutes=10)
 REMIND_EVERY = timedelta(minutes=1)
 PAST_DAYS = 14  # events kept from this far back
@@ -496,7 +497,14 @@ class CalendarGoogleView(HomeAssistantView):
             "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
             "<title>Clive calendar</title><body style='margin:0;min-height:100vh;display:grid;place-items:center;background:#0B0E13;color:#EEF1F5;"
             "font:18px system-ui,sans-serif;text-align:center;padding:24px'><div><div style='font-size:48px;color:"
-            + ("#B5DB63" if ok else "#FF9C8A") + "'>" + ("✓" if ok else "!") + "</div><p>" + html.escape(text) + "</p></div>"
+            + ("#B5DB63" if ok else "#FF9C8A") + "'>" + ("✓" if ok else "!") + "</div><p>" + html.escape(text) + "</p>"
+            + (
+                f"<p><a href='{APP_LINK}' style='color:#B5DB63;font-weight:600'>Back to Clive</a></p>"
+                f"<script>setTimeout(function(){{location.href='{APP_LINK}'}},600)</script>"
+                if ok
+                else ""
+            )
+            + "</div>"
         )
         return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-store"})
 

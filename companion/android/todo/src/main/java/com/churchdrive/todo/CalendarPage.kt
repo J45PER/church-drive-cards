@@ -1,5 +1,8 @@
 package com.churchdrive.todo
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.animateColorAsState
@@ -36,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +58,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import com.churchdrive.app.ui.AppAlert
 import com.churchdrive.app.ui.AppSwitch
 import com.churchdrive.app.ui.BarSheet
@@ -275,12 +280,35 @@ private fun CalendarSheets(c: CalendarController) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Go to the Microsoft page, type this code and sign in with your Outlook or Hotmail account.")
-                    Text(o.code, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = toneColors(Tone.Agenda).accent)
+                    CopyCodeRow(o.code)
                 }
             },
             confirmButton = { TextButton({ runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(o.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }) { Text("Open the page") } },
             dismissButton = { TextButton({ c.cancelOutlook() }) { Text("Cancel") } },
         )
+    }
+}
+
+/** The Outlook code: the whole row copies it when tapped, and says "Copied" for a moment. */
+@Composable
+private fun CopyCodeRow(code: String) {
+    val context = LocalContext.current
+    val lime = toneColors(Tone.Agenda)
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) { if (copied) { delay(2_000); copied = false } }
+    Row(
+        Modifier.fillMaxWidth().height(Ui.TallTileHeight).clip(RoundedCornerShape(18.dp)).background(lime.accent.copy(alpha = 0.10f))
+            .clickable {
+                runCatching {
+                    (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Outlook code", code))
+                    copied = true
+                }
+            }
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(code, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = lime.accent)
+        Text(if (copied) "Copied" else "Tap to copy", style = MaterialTheme.typography.labelLarge, color = if (copied) lime.accent else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
