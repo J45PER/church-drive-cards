@@ -18,6 +18,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -161,18 +162,21 @@ fun smartText(sm: SmartCharge, rates: List<Rate>, now: Long): String {
     }
 }
 
-/** A brand's one-colour logo (Simple Icons, or our own set) when it is known by [brand], else the plain [icon]. */
+/**
+ * A brand's one-colour logo (our own set first, then Simple Icons) when it is known by [brand], else the plain [icon]. A logo fills the box it is put in
+ * (a car's badge is a circle itself, so it is the circle's full size); the plain [icon] is drawn at [size].
+ */
 @Composable
 fun BrandOrIcon(brand: String?, icon: String, tint: Color, size: androidx.compose.ui.unit.Dp) {
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { SimpleIcons.load(context); OwnLogos.load(context) }
     val key = brand?.takeIf { it.isNotBlank() }?.let { SimpleIcons.slugFor(it) }
     val name = when {
-        key != null && SimpleIcons.paths?.containsKey(key) == true -> "si:$key"
         key != null && OwnLogos.paths?.containsKey(key) == true -> "ol:$key"
+        key != null && SimpleIcons.paths?.containsKey(key) == true -> "si:$key"
         else -> icon
     }
-    HaIcon(name, CdVectors.Info, tint, size)
+    HaIcon(name, CdVectors.Info, tint, size, if (name == icon) Modifier else Modifier.fillMaxSize())
 }
 
 /**
