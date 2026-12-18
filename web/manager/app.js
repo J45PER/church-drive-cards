@@ -6,24 +6,30 @@ import { loadStyle, panel } from './kit.js';
 import { createStatus } from './status.js';
 import { CapsuleView, capsuleHtml } from './capsule.js';
 import { initTheme, mountThemeButton } from './theme.js';
+import { installMenus } from './menus.js';
+import { installTopButton } from './topbutton.js';
 import { TICK_MS, dueOnReturn, duePeriodic, editing, idle } from './freshness.js';
-import { fillIcons, icon, loadIcons } from './icons.js';
+import { fillIcons, icon, loadIcons, refreshFromHouse } from './icons.js';
 
-initTheme();   // a light or dark chosen with the button, before anything is drawn
+initTheme();
+installMenus();   // every drop-down list wears the site's acrylic menu (menus.js)
+installTopButton();   // back to the top of a long page   // a light or dark chosen with the button, before anything is drawn
 import { renderChanges } from './pages/changes.js';
 import { openPaletteEditor } from './pages/palette-editor.js';
 import { renderManager, renderManagerSection } from './pages/manager.js';
-import { LOGO_PATH, LOGO_VIEWBOX } from './logo.js';
+import { LOGO_PATH, LOGO_VIEWBOX } from './logo.js';   // the website wears the Clive Admin app's logo
 import { cleanup } from './kit.js';
 import { h } from './pages/dom.js';
 import { renderHome as renderHomePage } from './pages/home.js';
-import { prettyVersion } from './pages/versions.js';
+import { splitVersion } from './pages/versions.js';
+const footVersion = (v) => { const { main, stage } = splitVersion(v); return `Clive Manager ${esc(main)}${stage ? ` <span class="fpill">${esc(stage)}</span>` : ''}`; };
 import { renderClive, CLIVE_SUBS, subOf } from './pages/clive.js';
 import { renderDesignArea, DESIGN_SUBS } from './pages/design-area.js';
 import { dockAlerts } from './dock.js';
 import { navHtml, bindNav } from './nav.js';
 import { renderVersionsPage } from './pages/versions-page.js';
 import { renderModules } from './pages/modules.js';
+import { renderDeviceHealth } from './pages/device-health.js';
 import { renderReference } from './pages/reference.js';
 import { PALETTE_PARTS, paletteWarnings, slugOk, ACTIONS, BAD, DAYS, OK, TIMES, WARN, activityNote, activityProblem, activityQuery, activityWho, actionLabel, ago, buildRegistry, clock, dayLabel, deviceHealthList, healthSummary, parseActivity } from './pages/logic.js';
 
@@ -62,6 +68,7 @@ const PAGES = [
   { id: 'reference', title: 'Reference', label: 'Reference', icon: 'cd:image-text', group: 'Design', render: (el, c, arg) => renderReference(el, c, arg), ms: true },
   { id: 'clive', title: (arg) => subOf(CLIVE_SUBS, arg)[1], label: 'Clive', icon: 'cd:mic', group: 'Clive', render: (el, c, arg) => renderClive(el, c, arg), ms: true },
   { id: 'manager', title: (arg) => (arg ? decodeURIComponent(arg) : 'Settings'), label: 'Settings', icon: 'cd:sliders', group: 'Manage', render: (el, c, arg) => renderManager(el, c, { glowStyle, go }, arg ? decodeURIComponent(arg) : ''), ms: true },
+  { id: 'health', title: 'Device health', label: 'Device health', icon: 'cd:device-health', group: 'Manage', render: (el, c) => renderDeviceHealth(el, c), live: true, ms: true },
   { id: 'versions', title: 'Versions', label: 'Versions', icon: 'cd:update', group: 'Manage', render: (el, c) => renderVersionsPage(el, c), ms: true },
   { id: 'modules', title: 'Modules and impact', label: 'Modules', icon: 'cd:view-dashboard', group: 'Manage', render: (el, c) => renderModules(el, c), ms: true },
   { id: 'changes', title: 'Edits and history', label: 'Edits', icon: 'cd:checklist', group: 'Manage', render: (el, c) => renderChanges(el, c), ms: true },
@@ -90,7 +97,7 @@ function showShell(user) {
       <button class="menu-btn" type="button" id="menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></button>
     </div></header>
     <div class="body"><div id="nav-host"></div><div class="content"><main><h1 id="title" class="page-title"></h1><div id="page" tabindex="-1"></div></main>
-    <footer class="foot"><span>Clive Manager ${esc(prettyVersion(siteVersion))}</span><span>Church Drive</span></footer></div></div></div>`;
+    <footer class="foot"><span>${footVersion(siteVersion)}</span><span>Church Drive</span></footer></div></div></div>`;
   const who = document.getElementById('who'), menu = document.getElementById('menu');
   status.mount(new CapsuleView(root.querySelector('.cap'), pressManager));
   mountThemeButton(document.getElementById('theme'));
@@ -132,7 +139,7 @@ function drawDock() {
 }
 const refreshDots = () => dockAlerts(ctx).then((d) => { dockDots = d; drawDock(); });
 let siteVersion = '';
-fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => { siteVersion = v.version || ''; const f = document.querySelector('.foot span'); if (f) f.textContent = `Clive Manager ${prettyVersion(siteVersion)}`; }).catch(() => {});
+fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => { siteVersion = v.version || ''; const f = document.querySelector('.foot span'); if (f) f.innerHTML = footVersion(siteVersion); }).catch(() => {});
 window.addEventListener('hashchange', () => { if (!ctx) return; const sub = document.getElementById('subdock'); if (sub) sub.innerHTML = ''; show(); window.scrollTo(0, 0); refreshDots(); });
 
 // ---- Start ----
@@ -271,6 +278,7 @@ async function start() {
     return showSignIn(`${user.name || 'That account'} is not an administrator in Home Assistant, so the Manager has nothing to show. Sign in with an administrator's login.`);
   }
   ctx = { ha, user, house: houseAddress() };
+  refreshFromHouse(ha).then((ok) => { if (ok) fillIcons(document); });   // icons replaced in the Manager show everywhere, not only on the Icons page
   try { await loadStyle(ctx); setTones(ctx.style.colours); } catch { /* the pages fall back to the neutral palette */ }
   keepConnected();
   watchUpdate(ha);

@@ -10,6 +10,10 @@
    }
   ],
   "own_brand_icon_prefix": "phu:",
+  "entity_icon_prefixes": [
+   "phu:",
+   "cd:"
+  ],
   "filter_icon": "cd:air-purifier",
   "kinds": [
    {
@@ -136,6 +140,32 @@
    "warn_severity": 0.45,
    "saturation": 0.7,
    "lightness": 0.62
+  },
+  "score": {
+   "about": "The overall health score of a device, 0 to 100: a weighted average of its readings (battery, filter, signal, how recently it was heard), never more than `cap_above_lowest` points above the weakest of them, and never above `stale_cap` when the house says it stopped responding. A device that is not responding scores 0. `heard_hours`: how long since it was heard for the reading to be full, half and nothing. `no_readings`: the score of a device with no reading, by its level.",
+   "weights": {
+    "battery": 4,
+    "filter": 3,
+    "signal": 2,
+    "heard": 1
+   },
+   "cap_above_lowest": 20,
+   "stale_cap": 50,
+   "heard_hours": {
+    "full": 6,
+    "half": 72,
+    "zero": 336
+   },
+   "no_readings": {
+    "fine": 100,
+    "warn": 60,
+    "bad": 20
+   },
+   "signal": {
+    "dbm_nothing": -95,
+    "dbm_full": -50,
+    "linkquality_max": 255
+   }
   }
  }
 }

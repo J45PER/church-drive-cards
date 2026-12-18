@@ -188,6 +188,16 @@
    "entity"
   ]
  },
+ "church_drive/brand_icons": {
+  "optional": [
+   "limit",
+   "names",
+   "offset",
+   "only",
+   "query"
+  ],
+  "required": []
+ },
  "church_drive/camera/alerts/set": {
   "optional": [],
   "required": [
@@ -253,6 +263,10 @@
   ]
  },
  "church_drive/clive/devices": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/clive/icons": {
   "optional": [],
   "required": []
  },
@@ -434,6 +448,20 @@
    "sensors"
   ]
  },
+ "church_drive/manager/brand_group/set": {
+  "optional": [],
+  "required": [
+   "group",
+   "name"
+  ]
+ },
+ "church_drive/manager/brand_group/set_many": {
+  "optional": [],
+  "required": [
+   "group",
+   "names"
+  ]
+ },
  "church_drive/manager/design": {
   "optional": [],
   "required": []
@@ -442,6 +470,19 @@
   "optional": [],
   "required": [
    "groups"
+  ]
+ },
+ "church_drive/manager/icon/reset": {
+  "optional": [],
+  "required": [
+   "code"
+  ]
+ },
+ "church_drive/manager/icon/set": {
+  "optional": [],
+  "required": [
+   "code",
+   "p"
   ]
  },
  "church_drive/manager/proposals": {

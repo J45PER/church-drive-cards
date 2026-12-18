@@ -4,6 +4,30 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.1.3
+
+- The Vauxhall logo is the new badge (the circle with the griffin, no lettering), drawn as one of Clive's own logos so it replaces the older one. In the Cars card the car logo now fills the whole circle it sits in instead of a small icon inside it, and the car answer card shows the new badge at its full size.
+
+## 2.1.2
+
+- Device Health: each group (Needs attention, All fine) now runs from the lowest health score to the highest, and the small icons beside a reading (battery, filter, signal, heard) take the colour of that reading's bar instead of grey.
+
+## 2.1.1
+
+- An icon set on a device's entity in Home Assistant, in the Manager's device pop-up, is used for that device in Device Health: one of Church Drive's own icons (`cd:`) as well as a brand icon (`phu:`), which was all it read before. Which prefixes count is in the shared rules (`entity_icon_prefixes`).
+
+## 2.1.0
+
+- Device Health shows each device's overall health score (0 to 100: a weighted average of its battery, filter, signal and how recently it was heard, held down by the weakest) instead of the battery percentage: on the Home card, and in the list with the score top right, a wheel round the device's icon and a short bar for each reading. The numbers come from the house's shared rules, so the website shows the same scores.
+
+## 2.0.4
+
+- Fixed the app closing when you open a thermostat card's Clive settings (also the room range and heating guard pop-ups).
+
+## 2.0.3
+
+- "Jarvis" is gone from the app: the assistant answers to Clive (and the house's own name), and the what's-new note about his rename no longer says he can still be woken with "Hey Jarvis". The two old what's-new entries that still carried his old name (on your watch, and the bottom bar) are gone. Nothing else changes.
+
 ## 2.0.2
 
 - The status pill says **Refreshing** instead of Updating when the page or screen you are on is reloading, so it is not mistaken for a Home Assistant update. Nothing else changes.

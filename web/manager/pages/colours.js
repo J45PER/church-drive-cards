@@ -1,6 +1,7 @@
 // Colour palettes, as signed off on the example site: three header pills, every palette as a tone card (its five colours with their roles, and a sample of how the
 // apps use it), and the editor as a floating frosted-glass window you can drag, showing the original and the new colours side by side with a way back.
 import { HEX, PALETTE_PARTS, contrast, paletteWarnings, slugOk } from './logic.js';
+import { cardHtml } from './home.js';
 import { circ, dragWindow, esc, ic, pill, readableOn, slug, toneVars } from '../ui.js';
 import { fillIcons } from '../icons.js';
 import { cleanup } from '../kit.js';
@@ -15,7 +16,7 @@ export async function renderColours(el, ctx) {
   let data, shipped = {}, mine = {}, openKey = null, find = '', isNew = false, newKey = '', newName = '';
   try { data = await ctx.ha.call('church_drive/colours'); } catch (e) { el.innerHTML = `<p class="err" role="alert">Could not read the palettes: ${esc(e.message)}</p>`; return; }
   try { mine = (await ctx.ha.call('church_drive/manager/design')).groups || {}; } catch { /* groupings are optional: the palettes' own groups are used */ }
-  for (const url of ['clive/cards.json', `${houseAddress()}/church_drive/clive/cards.json`]) { try { const r = await fetch(url); if (r.ok) { shipped = (await r.json()).entity_colours?.types || {}; break; } } catch { /* try the next place */ } }
+  for (const url of ['clive/cards.json', `${houseAddress()}/church_drive/clive/cards.json`]) { try { const r = await fetch(url, { cache: 'no-cache' }); if (r.ok) { shipped = (await r.json()).entity_colours?.types || {}; break; } } catch { /* try the next place */ } }
   const palettes = () => Object.entries(data.palettes || {});
   const groupOf = ([key, p]) => mine[key] || p.group || 'Other';
   const changedFrom = (key, p) => !p.custom && shipped[key]?.colours && shipped[key].colours.join().toLowerCase() !== p.colours.join().toLowerCase();
@@ -47,10 +48,10 @@ export async function renderColours(el, ctx) {
   function draw() {
     const groups = new Map(); palettes().forEach((e) => { const g = groupOf(e); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(e); });
     const names = [...groups.keys()], f = find.toLowerCase(), nChanged = palettes().filter(([k, p]) => changedFrom(k, p)).length;
-    const pills = pill(ctx, 'palette', `<b>${palettes().length}</b> ${palettes().length === 1 ? 'palette' : 'palettes'}`, circ(ctx, 'tasks')) + pill(ctx, 'update', data.revision != null ? `Revision <b>${esc(data.revision)}</b>` : 'Revision not available', data.revision != null ? circ(ctx, 'ok') : circ(ctx, 'warn'))
-      + pill(ctx, 'pencil', nChanged ? `<b>${nChanged}</b> changed from shipped` : 'None changed', nChanged ? circ(ctx, 'warn') : circ(ctx, 'ok'));
+    const pills = [cardHtml({ title: 'Palettes', stat: { n: palettes().length, label: palettes().length === 1 ? 'palette' : 'palettes' }, line1: `${names.length} ${names.length === 1 ? "group" : "groups"}`, line2: 'Five colours each', rows: [] }, true),
+      cardHtml({ title: 'Changes', ring: { level: nChanged ? 'warn' : 'ok', icon: nChanged ? 'pencil' : 'check', fraction: 1 }, line1: nChanged ? `${nChanged} changed from shipped` : 'None changed', line2: data.revision != null ? `Revision ${data.revision}` : 'Revision not available', rows: [] }, true)].join('');
     const body = [...groups].map(([g, list]) => { const l = list.filter(([k, p]) => !f || `${p.name} ${k}`.toLowerCase().includes(f)); return l.length ? `<section class="stack" style="gap:8px" id="grp-${slug(g)}"><div class="ph"><h2 class="sh">${esc(g)}</h2><span class="sub">${l.length}</span><button class="btn s q" type="button" data-rename="${esc(g)}">Rename group</button></div><div class="hdg pgrid">${l.map((e) => card(e, names)).join('')}</div></section>` : ''; }).join('');
-    el.innerHTML = `<div class="stack"><div class="hls">${pills}</div><div class="filters"><input class="field" id="pfind" type="search" placeholder="Find a palette" value="${esc(find)}" aria-label="Find a palette"><button class="btn" type="button" data-new>New palette</button></div><p class="err" id="group-msg" role="status"></p>${body || '<p class="sub">Nothing matches.</p>'}</div>${winHtml()}`;
+    el.innerHTML = `<div class="stack"><div class="hcols">${pills}</div><div class="filters"><input class="field" id="pfind" type="search" placeholder="Find a palette" value="${esc(find)}" aria-label="Find a palette"><button class="btn" type="button" data-new>New palette</button></div><p class="err" id="group-msg" role="status"></p>${body || '<p class="sub">Nothing matches.</p>'}</div>${winHtml()}`;
     ctx.setSub?.(`<nav class="subdock" aria-label="Palette groups">${names.map((g) => `<button type="button" class="si2" data-gjump="${slug(g)}">${esc(g)}</button>`).join('')}</nav>`);
     fillIcons(el); bind();
   }

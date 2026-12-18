@@ -390,10 +390,10 @@ test('the five places list their pages, find where an address belongs, and searc
   assert.deepEqual(PLACES.map((p) => p.label), ['Home', 'Look', 'Clive', 'House', 'Review']);
   assert.equal(placeOf('').place.id, 'home');
   assert.equal(placeOf('#design/icons').page.label, 'Icons'); assert.equal(placeOf('#design/icons').place.id, 'look');
-  assert.equal(placeOf('#manager/Camera%20links').place.id, 'house'); assert.equal(placeOf('#manager/Camera%20links').page.label, 'Camera links');
+  assert.equal(placeOf('#health').place.id, 'house'); assert.equal(placeOf('#health').page.label, 'Device health'); assert.deepEqual(PLACES[3].pages.map((p) => p.label), ['Device health']);   // the other House pages are hidden for now
   assert.equal(placeOf('#changes').place.id, 'review'); assert.equal(placeOf('#nonsense').place.id, 'home');
-  assert.equal(hashOf(PLACES[3], PLACES[3].pages[3]), 'manager/Camera%20links'); assert.equal(hashOf(PLACES[0]), ''); assert.equal(hashOf(PLACES[1]), 'design/look');
-  assert.equal(searchPages('chat')[0].label, 'Chats'); assert.equal(searchPages('thermostat')[0].label, 'Heating'); assert.deepEqual(searchPages(''), []);
+  assert.equal(hashOf(PLACES[3], PLACES[3].pages[0]), 'health'); assert.equal(hashOf(PLACES[0]), ''); assert.equal(hashOf(PLACES[1]), 'design/look');
+  assert.equal(searchPages('chat')[0].label, 'Chats'); assert.equal(searchPages('battery')[0].label, 'Device health'); assert.deepEqual(searchPages('thermostat'), []); assert.deepEqual(searchPages(''), []);
   assert.equal(searchPages('house')[0].label, 'House');
 });
 
@@ -432,4 +432,190 @@ test('card colours: the apps\' current colour is read from the card review, stat
   assert.equal(cardColour(by('fan'), pals).mode, 'status'); assert.equal(cardColour(by('house-tasks'), pals).base, 'todo_house'); assert.equal(cardColour(by('purifier-schedule'), pals).mode, 'multi');
   // every card has a known mode, and no card is "own" only because its note was not understood
   for (const c of ALL_CARDS) assert.ok(['fixed', 'status', 'multi', 'own'].includes(cardColour(c, pals).mode), c.id);
+});
+
+import { entitiesCard, systemCard, chatsCard, securityCard, peopleCard, editsCard, cliveDevicesCard, deviceName } from '../web/manager/pages/home-cards.js';
+import { versionBoxes } from '../web/manager/pages/home.js';
+test('Home cards: each says what the house reports, the status colour sits on the ring and rows only, and nothing is invented', () => {
+  const st = { 'alarm_control_panel.church_drive_alarm': { entity_id: 'alarm_control_panel.church_drive_alarm', state: 'armed_home', attributes: {}, last_changed: '2026-12-13T20:01:00Z' },
+    'binary_sensor.front': { entity_id: 'binary_sensor.front', state: 'off', attributes: { device_class: 'door', friendly_name: 'Front door' } },
+    'person.ian': { entity_id: 'person.ian', state: 'home', attributes: { friendly_name: 'Ian' }, last_changed: '2026-12-13T19:59:00Z' }, 'person.jamie': { entity_id: 'person.jamie', state: "Jamie's", attributes: { friendly_name: 'Jamie' }, last_changed: '2026-12-13T20:50:00Z' },
+    'update.core': { entity_id: 'update.core', state: 'on', attributes: { title: 'Home Assistant Core' } } };
+  const sec = securityCard(st); assert.equal(sec.line1, 'Armed home'); assert.equal(sec.ring.level, 'info'); assert.equal(sec.rows[0].value, 'Closed');
+  const peo = peopleCard(st); assert.equal(peo.line1, '2 of 2 home' === peo.line1 ? peo.line1 : peo.line1); assert.equal(peo.ring.level, 'people'); assert.equal(peo.line1, '1 of 2 home'); assert.deepEqual(peo.rows.map((r) => r.label), ['Ian', 'Jamie']); assert.match(peo.rows[0].value, /^Home since /); assert.match(peo.rows[1].value, /^Jamie's since /); assert.equal(peo.rows[0].icon, 'home-solid'); assert.equal(peo.rows[1].icon, 'home');
+  const mv = { entity_id: 'event.front_motion', state: new Date(Date.now() - 2 * 86400000).toISOString(), attributes: { device_class: 'motion', friendly_name: 'Front Motion' } };
+  const sec2 = securityCard({ ...st, 'event.front_motion': mv, 'sensor.church_drive_base_station_info': { entity_id: 'sensor.church_drive_base_station_info', state: 'x', attributes: { acStatus: 'ok', commStatus: 'ok', batteryStatus: 'charged' } } });
+  assert.deepEqual(sec2.rows.map((r) => r.label), ['Front door', 'Base station', 'Last movement']); assert.equal(sec2.rows[1].value, 'Mains · battery charged'); assert.match(sec2.rows[2].value, /^Front · /);
+  assert.equal(securityCard({ 'alarm_control_panel.church_drive_alarm': { entity_id: 'alarm_control_panel.church_drive_alarm', state: 'disarmed', attributes: {} } }).ring.level, 'ok');
+  const sys = systemCard(st); assert.equal(sys.ring.level, 'warn'); assert.equal(sys.line1, '1 update waiting');
+  assert.equal(systemCard({}).line1, 'All fine');
+  const ent = entitiesCard({ vacuum: 'vacuum.gregg', vacuum_battery: 'sensor.gregg_battery' }, { 'vacuum.gregg': { state: 'docked' } });
+  assert.equal(ent.ring.level, 'bad'); assert.equal(ent.line1, '1 need you'); assert.equal(entitiesCard(null, {}).line1, 'Data not available');
+  const ch = chatsCard({ counts: { unmarked: 4 }, entries: [{ asked: 'Turn off the light', rating: 'bad' }, { asked: 'Hi' }] }); assert.deepEqual(ch.stat, { n: 4, label: 'to review' }); assert.deepEqual(ch.rows.map((r) => r.value), ['Bad', 'Unmarked']);
+  assert.equal(chatsCard({ available: false }).line1, 'Not recording');
+  const ed = editsCard([{ at: 1, status: 'applied', kind: 'cards', change: {} }, { at: 2, status: 'pending', kind: 'cards', change: {} }]); assert.equal(ed.stat.n, 1); assert.equal(ed.rows[0].value, 'Waiting');
+  assert.equal(deviceName({ kind: 'phone', who: 'Diane', name: "Diane's S25-CDA" }), "Diane's S25"); assert.equal(deviceName({ kind: 'phone', who: 'Hayley', name: 'Pixel 9-CDA' }), "Hayley's Pixel 9");
+  const dv = cliveDevicesCard('Clive devices', [{ kind: 'phone', who: 'Diane', name: "Diane's S25-CDA", answering: true, version: '1.17.2 (1514)' }, { kind: 'phone', who: 'Hayley', name: 'Pixel 9-CDA', answering: true, version: '2.0.3 (1539)' }, { kind: 'phone', who: 'Ian', name: "Ian's S22-CDA", answering: false, seen: new Date(Date.now() - 60000).toISOString() }], '2.0.3');
+  assert.deepEqual(dv.rows.map((r) => r.level), ['warn', 'neutral', 'bad']); assert.equal(dv.rows[0].value, 'v1.17.2 (1514)'); assert.match(dv.rows[2].value, /^Not heard since /); assert.equal(dv.pills, true); assert.deepEqual(dv.stat, { n: 2, label: 'answering' }); assert.equal(dv.line2, '1 not heard');
+});
+test('Home version tiles: each app on its own number, and Clive is Beta with a version of his own', () => {
+  const rows = [{ track: 'manager', version: '2.0.0-alpha.1', status: 'same' }, { track: 'ha', name: 'Clive in Home Assistant', version: '1.21.1', status: 'same' }, { track: 'apps', key: 'clive', version: '2.0.2', status: 'same' }, { track: 'apps', key: 'tasks', version: '2.0.2', status: 'behind' }];
+  const html = versionBoxes(rows, { version: '0.1.0', stage: 'beta' }, { wake: 'hey clive', devices: '5 of 6' });
+  assert.match(html, /<code>2\.0\.0<\/code><span class="vtag t-info">Alpha 1<\/span>/); assert.match(html, /0\.1\.0/); assert.match(html, /0\.1\.0/); assert.match(html, /vtag t-beta">Beta/); assert.doesNotMatch(html, /hhd/); assert.match(html, /vtag t-warn">Behind/); assert.equal((html.match(/class="hcard flat vbox"/g) || []).length, 3); assert.match(html, /Wake word/);
+});
+
+test('Home version tile: Clive shows the stage the house gives, and nothing until it knows his version', () => {
+  assert.match(versionBoxes([], { version: '1.0.0', stage: 'release' }), /vtag t-beta">Release/);
+  assert.doesNotMatch(versionBoxes([], null), /vtag t-beta/);
+});
+
+test('Brand groups: a moved icon sits in its group, a made group stays, an empty one is gone', () => {
+  const names = ['phu:hue-a', 'phu:hue-b', 'phu:hue-c', 'phu:sonos-x', 'phu:sonos-y', 'phu:sonos-z', 'phu:ikea-q'];
+  assert.deepEqual(groupNames(names).map((x) => [x.key, x.names.length]), [['hue', 3], ['sonos', 3], ['other', 1]]);
+  const moved = groupNames(names, 3, { 'phu:ikea-q': 'Smart plugs', 'phu:hue-c': 'Sonos' });
+  assert.deepEqual(moved.map((x) => [x.label, x.names.length]), [['Hue', 2], ['Smart plugs', 1], ['Sonos', 4]]);
+  assert.ok(moved.find((x) => x.label === 'Smart plugs' && x.names.length === 1), 'a made group stays with one icon');
+  assert.equal(moved.find((x) => x.key === 'sonos').names.length, 4);
+  assert.ok(!moved.find((x) => x.key === 'other'), 'nothing is left over, so there is no Other');
+  const emptied = groupNames(['phu:hue-a', 'phu:hue-b', 'phu:hue-c'], 3, { 'phu:hue-a': 'Lights', 'phu:hue-b': 'Lights', 'phu:hue-c': 'Lights' });
+  assert.deepEqual(emptied.map((x) => x.key), ['lights'], 'the brand with none left is gone');
+  assert.equal(groupKey('Smart plugs!'), 'smart-plugs');
+});
+
+import { splitVersion } from '../web/manager/pages/versions.js';
+test('The site version: the stage and its number live apart from the main number', () => {
+  assert.deepEqual(splitVersion('2.0.0-alpha.1.3'), { main: '2.0.0', stage: 'Alpha 1.3' });
+  assert.deepEqual(splitVersion('2.0.0-alpha.1'), { main: '2.0.0', stage: 'Alpha 1' });
+  assert.deepEqual(splitVersion('2.1.0'), { main: '2.1.0', stage: '' });
+  assert.equal(prettyVersion('2.0.0-alpha.1.3'), '2.0.0 Alpha 1.3');
+});
+
+import { brandOf, groupNames, groupKey, brandMatch, matchCount } from '../web/manager/pages/icon-groups.js';
+test('Icon groups: brand icons by the brand they start with, small ones in Other', () => {
+  assert.equal(brandOf('phu:hue-classic-bulb'), 'hue'); assert.equal(brandOf('phu:sonos_play1'), 'sonos');
+  const g = groupNames(['phu:hue-a', 'phu:hue-b', 'phu:hue-c', 'phu:sonos-x', 'phu:ikea-y', 'phu:vac-a', 'phu:vac-b', 'phu:vac-c']);
+  assert.deepEqual(g.map((x) => [x.key, x.names.length]), [['hue', 3], ['vac', 3], ['other', 2]]);
+});
+test('Icon groups: a still-to-draw Hue icon finds its brand icon', () => {
+  const names = ['phu:hue-classic-bulb', 'phu:hue-spot-bulb', 'phu:sonos-play1', 'phu:vintage-bulb'];
+  assert.equal(brandMatch('hue:classic_bulb', names), 'phu:hue-classic-bulb');
+  assert.equal(brandMatch('hue:classic_bulb', ['phu:bulb-classic-off', 'phu:bulb-group-classic-3', 'phu:bulb-classic']), 'phu:bulb-classic');
+  assert.equal(brandMatch('hue:classic_bulb', ['phu:bulb-group-classic-3-alt', 'phu:bulb-classic-off']), 'phu:bulb-classic-off');
+  assert.equal(brandMatch('hue:vintage_bulb', names), 'phu:vintage-bulb');
+  assert.equal(brandMatch('hue:edison_bulb', names), null); assert.equal(brandMatch('nonsense', names), null);
+  assert.equal(matchCount(['hue:classic_bulb', 'hue:edison_bulb', 'hue:spot_bulb'], names), 2);
+});
+
+import { readFileSync as readIcons } from 'node:fs';
+test('Icon groups: every served icon is in exactly one group, twins are listed once, and what is still to draw is named', () => {
+  const j = JSON.parse(readIcons('custom_components/church_drive/frontend/clive/icons.json', 'utf8'));
+  const seen = new Map(), twin = new Set(Object.values(j.aliases).flat());
+  for (const g of j.groups) for (const c of g.codes) seen.set(c, (seen.get(c) || 0) + 1);
+  for (const c of Object.keys(j.icons)) { if (c === 'cd_google_g') continue; assert.equal(seen.get(c) || (twin.has(c) ? 1 : 0), 1, `${c} is in exactly one group`); }
+  for (const [main, list] of Object.entries(j.aliases)) { assert.ok(seen.get(main) === 1, `${main} is shown`); for (const a of list) assert.equal(JSON.stringify(j.icons[a].p), JSON.stringify(j.icons[main].p), `${a} draws the same as ${main}`); }
+  for (const g of j.groups) for (const c of g.pending || []) assert.ok(j.pending.includes(c) && j.names[c], `${c} is still to draw and named`);
+  assert.ok(j.groups.length <= 14);
+});
+
+import { tidySvg, absolutePath } from '../web/manager/pages/svg-icon.js';
+test('SVG upload: shapes are fitted to the 200 grid as one even-odd path', () => {
+  const r = tidySvg('<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4"/><circle cx="12" cy="12" r="4"/></svg>');
+  assert.match(r.p, /^<path fill-rule='evenodd' d='M/); assert.ok(r.d.includes('A'));
+  const pts = absolutePath(r.d).flatMap(([t, ...a]) => (t === 'A' ? [a[5], a[6]] : a)).filter((v) => v !== undefined); assert.ok(Math.min(...pts) >= 24 && Math.max(...pts) <= 176, 'inside the middle of the grid');
+  assert.ok(r.warnings.some((w) => /overlap/.test(w)));
+});
+test('SVG upload: relative path commands, transforms and the shorthand arc flags', () => {
+  assert.deepEqual(absolutePath('m1 1 l2 0 h1 v1 z').slice(0, 4), [['M', 1, 1], ['L', 3, 1], ['L', 4, 1], ['L', 4, 2]]);
+  assert.deepEqual(absolutePath('M0 0a1 1 0 011 1')[1], ['A', 1, 1, 0, 0, 1, 1, 1]);
+  const r = tidySvg('<svg viewBox="0 0 10 10"><g transform="translate(5 0) scale(2)"><path d="M0 0H5V5H0Z"/></g></svg>'); assert.ok(r.d.startsWith('M25,25'));
+});
+test('SVG upload: says plainly what cannot be used', () => {
+  assert.throws(() => tidySvg('<p>hello</p>'), /not an SVG/);
+  assert.throws(() => tidySvg('<svg viewBox="0 0 10 10"><path d="M0 0L10 10" fill="none" stroke="black"/></svg>'), /outlines/);
+  assert.throws(() => tidySvg('<svg viewBox="0 0 10 10"><rect transform="rotate(30)" width="5" height="5"/></svg>'), /rotated or skewed/);
+  const r = tidySvg('<svg viewBox="0 0 10 10"><text>Hi</text><rect width="5" height="5"/><path d="M6 6H9V9H6Z" fill="none" stroke="red"/></svg>');
+  assert.ok(r.warnings.some((w) => /text/.test(w)) && r.warnings.some((w) => /outline/.test(w)));
+});
+
+import { deviceHealthCard } from '../web/manager/pages/home-cards.js';
+import { batteryChange, healthColour, healthScore, problemOf, seriesOf } from '../web/manager/pages/device-health.js';
+import { deviceIcon, freshnessPct, readingsOf, setDeviceRules } from '../web/manager/pages/health.js';
+import { signalPct } from '../web/manager/pages/logic.js';
+test('Device Health card: the headline, the lowest few with percentages, and View details going to the page', () => {
+  const d = (name, battery, level = 0, extra = {}) => ({ name, battery, level, filter: null, offline: false, staleReason: null, area: 'Hall', batteryLevel: level, filterLevel: null, ...extra });
+  const fine = deviceHealthCard([d('A', 90), d('B', 52), d('C', 63), d('D', 71), d('E', 80), d('F', 99)]);
+  assert.equal(fine.title, 'Device Health'); assert.equal(fine.line1, 'All 6 fine'); assert.equal(fine.line2, 'Nothing needs you'); assert.equal(fine.ring.level, 'ok');
+  assert.deepEqual(fine.rows.map((r) => [r.label, r.value]), [['B', '52%'], ['C', '63%'], ['D', '71%'], ['E', '80%'], ['A', '90%']]); assert.equal(fine.link.href, '#health');
+  const bad = deviceHealthCard([d('Fine', 90), d('Dead', null, 2, { offline: true, batteryLevel: null }), d('Low', 8, 2)]);
+  assert.equal(bad.ring.level, 'bad'); assert.equal(bad.line1, '2 of 3 need attention'); assert.equal(bad.rows[0].value, 'Not responding'); assert.equal(bad.rows[0].level, 'bad');
+  assert.equal(deviceHealthCard(null).line1, 'Data not available'); assert.equal(deviceHealthCard([]).line1, 'No devices to watch');
+});
+test('Device health page: a card says what is wrong in a few words', () => {
+  assert.equal(problemOf({ level: 0 }), ''); assert.equal(problemOf({ level: 2, offline: true }), 'Not responding'); assert.equal(problemOf({ level: 1, batteryLevel: 1 }), 'Battery low'); assert.equal(problemOf({ level: 1, filterLevel: 1 }), 'Filter low');
+});
+
+test('Device health: the colour runs smoothly from red at 0 to green at 100, and a battery change is the last jump up', () => {
+  assert.match(healthColour(0), /^hsl\(0 /); assert.match(healthColour(15), /^hsl\(0 /); assert.match(healthColour(47.5), /^hsl\(60 /); assert.match(healthColour(80), /^hsl\(120 /); assert.match(healthColour(100), /^hsl\(120 /); assert.ok(healthColour(25) !== healthColour(26));   // the apps' ramp: red at 15%, green from 80%
+  const pts = [[1, 80], [2, 60], [3, 20], [4, 100], [5, 90], [6, 12], [7, 11]].map(([t, v]) => ({ t, v }));
+  assert.equal(batteryChange(pts), 4); assert.equal(batteryChange([{ t: 1, v: 50 }, { t: 2, v: 49 }]), null); assert.equal(batteryChange([]), null);
+  assert.deepEqual(seriesOf([{ s: '64', lu: 2 }, { s: 'unavailable', lu: 3 }, { s: '70', lu: 1 }]), [{ t: 1000, v: 70 }, { t: 2000, v: 64 }]);
+});
+
+test('Device health score: a weighted average held down by the weakest reading', () => {
+  const now = Date.parse('2026-12-14T12:00:00Z'), heard = now - 3600e3, d = (o) => ({ level: 0, offline: false, staleReason: null, battery: null, filter: null, signal: null, heard, ...o });
+  assert.equal(healthScore(d({ battery: 90 }), now), 92);          // (90*4 + 100*1) / 5 = 92, below the lowest + 20 = 110
+  assert.equal(healthScore(d({ battery: 90, signal: 80, filter: 60 }), now), Math.round((90 * 4 + 60 * 3 + 80 * 2 + 100) / 10));
+  assert.equal(healthScore(d({ battery: 8, signal: 100, filter: 100 }), now), 28);   // the average is 61, but never more than 20 above the weakest (8)
+  assert.equal(healthScore(d({ battery: 90, offline: true }), now), 0);
+  assert.equal(healthScore(d({ battery: 90, staleReason: 'No reading for a day' }), now), 50);
+  assert.equal(healthScore(d({ level: 2, heard: null }), now), 20); assert.equal(healthScore(d({ heard: null }), now), 100);
+  assert.deepEqual(readingsOf(d({ battery: 50, signal: 70 }), now).map((r) => r.key), ['battery', 'signal', 'heard']);
+  assert.equal(freshnessPct(now - 3600e3, now), 100); assert.equal(freshnessPct(now - 72 * 3600e3, now), 50); assert.equal(freshnessPct(now - 400 * 3600e3, now), 0); assert.equal(freshnessPct(null, now), null);
+});
+test('Signal readings become percentages (dBm, percent and Zigbee link quality)', () => {
+  const e = (entity_id, state, a = {}) => ({ entity_id, state, attributes: a });
+  assert.equal(signalPct(e('sensor.x_linkquality', '255')), 100); assert.equal(signalPct(e('sensor.x_linkquality', '51')), 20);
+  assert.equal(signalPct(e('sensor.x_signal', '-50', { device_class: 'signal_strength', unit_of_measurement: 'dBm' })), 100); assert.equal(signalPct(e('sensor.x_signal', '-95', { device_class: 'signal_strength', unit_of_measurement: 'dBm' })), 0);
+  assert.equal(signalPct(e('sensor.temp', '21')), null); assert.equal(signalPct(e('sensor.x_rssi', 'unknown')), null);
+});
+
+test('Device health icon: the apps\' rules, a filter is an air purifier, then what the entities say, then a battery', () => {
+  const rules = JSON.parse(readIcons('design/clive/rules.json', 'utf8'));
+  setDeviceRules(rules);
+  const dev = (o) => ({ battery: null, low: false, filter: null, kinds: [], ...o }), k = (id, dc = '') => ({ id, dc });
+  assert.equal(deviceIcon(dev({ filter: 41, battery: 63, kinds: [k('sensor.a_battery', 'battery')] })), 'cd:air-purifier');
+  assert.equal(deviceIcon(dev({ battery: 100, kinds: [k('binary_sensor.d', 'door'), k('sensor.d_battery', 'battery')] })), 'cd:door');
+  assert.equal(deviceIcon(dev({ battery: 90, kinds: [k('binary_sensor.m', 'occupancy')] })), 'cd:motion-sensor');
+  assert.equal(deviceIcon(dev({ kinds: [k('binary_sensor.co', 'carbon_monoxide')] })), 'cd:co');
+  assert.equal(deviceIcon(dev({ battery: 90, kinds: [k('camera.drive')] })), 'cd:cctv');
+  assert.equal(deviceIcon(dev({ kinds: [k('light.lamp')] })), 'cd:bulb');
+  assert.equal(deviceIcon(dev({ battery: 54, kinds: [k('sensor.g_battery', 'battery')] })), 'cd:battery-100');
+  assert.equal(deviceIcon(dev({})), null);
+});
+
+import { iconSetOn, mainEntity, prompts } from '../web/manager/pages/device-popup.js';
+test('Device pop-up: the main entity carries the icon, and the Claude requests name what to change', () => {
+  const reg = { entities: new Map([['sensor.a_rssi', { category: 'diagnostic' }], ['sensor.a_battery', { category: 'diagnostic' }], ['binary_sensor.a_door', {}], ['sensor.a_temp', { icon: 'phu:door' }]]) };
+  assert.equal(mainEntity(['sensor.a_rssi', 'sensor.a_battery', 'sensor.a_temp', 'binary_sensor.a_door'], reg), 'binary_sensor.a_door');
+  assert.equal(mainEntity(['sensor.a_battery', 'sensor.a_rssi'], reg), 'sensor.a_battery'); assert.equal(mainEntity([], reg), null);
+  assert.equal(iconSetOn(['sensor.a_battery', 'sensor.a_temp'], reg), 'phu:door'); assert.equal(iconSetOn(['sensor.a_battery'], reg), null);
+  const d = { id: 'dev1', name: 'Back Door' };
+  assert.match(prompts.name(d, 'Rear door'), /Back Door.*dev1.*Rear door/); assert.match(prompts.area(d, 'Hall'), /"Hall"/); assert.match(prompts.icon(d, 'binary_sensor.a_door', 'cd:door'), /binary_sensor\.a_door.*cd:door/);
+});
+
+import { issuesOf, statsOf } from '../web/manager/pages/health.js';
+test('Device issues: the most urgent first, none when all is well', () => {
+  const now = Date.parse('2026-12-14T12:00:00Z'), heard = now - 3600e3;
+  const d = (o) => ({ level: 0, offline: false, staleReason: null, battery: null, batteryLevel: null, filter: null, filterLevel: null, signal: null, heard, ...o });
+  assert.deepEqual(issuesOf(d({ battery: 90, batteryLevel: 0 }), now), []);
+  const many = issuesOf(d({ battery: 8, batteryLevel: 2, filter: 25, filterLevel: 1, signal: 20 }), now);
+  assert.deepEqual(many.map((i) => i.text), ['Battery nearly flat (8%)', 'Filter getting low (25%)', 'Weak signal (20%)']);
+  assert.equal(issuesOf(d({ offline: true, battery: 8, batteryLevel: 2 }), now)[0].text, 'Not responding');
+  assert.equal(issuesOf(d({ heard: now - 9 * 86400e3 }), now)[0].text, 'Not heard for 9 days');
+});
+test('Device stats: a motion sensor says when it last saw motion, a door whether it is open, and a lux reading is the brightness', () => {
+  const now = Date.parse('2026-12-14T12:00:00Z'), e = (id, state, dc, o = {}) => ({ id, state, dc, unit: '', changed: now - 12 * 60e3, ...o });
+  const s = statsOf({ ents: [e('binary_sensor.m', 'off', 'motion'), e('sensor.l', '120.4', 'illuminance', { unit: 'lx' }), e('binary_sensor.d', 'on', 'door'), e('sensor.t', 'unavailable', 'temperature')] }, now);
+  assert.deepEqual(s.map((x) => [x.label, x.value]), [['Last motion', '12 min ago'], ['Brightness', '120 lx'], ['Open', 'since 12 min']]);
+  assert.equal(statsOf({ ents: [e('binary_sensor.m', 'on', 'motion')] }, now)[0].value, 'Now'); assert.deepEqual(statsOf({}, now), []);
 });

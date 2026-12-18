@@ -55,11 +55,13 @@ export function newestAppsRelease(releases) {
   return best;
 }
 
-/** "2.0.0-alpha.1" is shown as "2.0.0 Alpha 1"; a plain version stays as it is. */
-export function prettyVersion(v) {
-  const m = /^(\d+\.\d+\.\d+)-([a-z]+)\.(\d+)$/i.exec(v || '');
-  return m ? `${m[1]} ${m[2][0].toUpperCase()}${m[2].slice(1).toLowerCase()} ${m[3]}` : v;
+/** The site's version in two parts: "2.0.0-alpha.1.3" is the main version "2.0.0" and the stage "Alpha 1.3" (the stage lives in a pill, not after the number). A plain version has no stage. */
+export function splitVersion(v) {
+  const m = /^(\d+\.\d+\.\d+)-([a-z]+)\.(\d+(?:\.\d+)?)$/i.exec(v || '');
+  return m ? { main: m[1], stage: `${m[2][0].toUpperCase()}${m[2].slice(1).toLowerCase()} ${m[3]}` } : { main: v || '', stage: '' };
 }
+/** The same as one line of text ("2.0.0 Alpha 1.3"), for the places that have no pill. */
+export function prettyVersion(v) { const { main, stage } = splitVersion(v); return stage ? `${main} ${stage}` : main; }
 
 /** Rows to show. This website has its own version (its own track, decided 2026-12-13): it is not compared with anything.
  *  The Home Assistant side (the integration and the release HACS offers) is compared with the newest release.

@@ -91,6 +91,19 @@ def _by_app(tracks_text: Any) -> dict[str, str | None]:
         return {k: None for k in APP_KEYS}
 
 
+STAGES = ("alpha", "beta", "release")
+
+
+def _clive(tracks_text: Any) -> dict[str, str | None]:
+    """Clive himself (his logic and what he can do) has his own version and stage, in tracks.json: `{"clive": {"version": "0.1.0", "stage": "beta"}}`. Nulls when unreadable."""
+    try:
+        raw = json.loads(tracks_text).get("clive") or {}
+        stage = str(raw.get("stage") or "").lower()
+        return {"version": _text(_semver(raw.get("version"))), "stage": stage if stage in STAGES else None}
+    except (ValueError, TypeError, AttributeError):
+        return {"version": None, "stage": None}
+
+
 def _min_for(compat_text: Any, key: str) -> str | None:
     if key == "clive":
         return _text(_key(compat_text, "min_apps"))
@@ -118,6 +131,8 @@ def build(tracks_text: Any, compat_text: Any, github_latest: Any = None) -> dict
         apps_tracks[key] = {"latest": text, "min": _min_for(compat_text, key), "url": f"https://github.com/{REPO}/releases/tag/{tag}" if text else None}
     return {
         "format": FORMAT,
+        # Clive's own version and stage (shown on the Manager's Home page); an addition, older readers ignore it.
+        "clive": _clive(tracks_text),
         "tracks": {
             # `apps` is the phone app's entry as it always was (older apps read it); the four below are each app's own.
             "apps": dict(apps_tracks["clive"]),

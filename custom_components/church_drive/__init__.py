@@ -40,9 +40,10 @@ from typing import Any
 import aiohttp
 import voluptuous as vol
 
+from aiohttp import web
 from homeassistant.components import websocket_api
 from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
-from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.components.http.auth import async_sign_path
 from homeassistant.components.lovelace.const import LOVELACE_DATA
 from homeassistant.config_entries import ConfigEntry
@@ -214,6 +215,11 @@ from .const import (
     WS_COMPAT,
     WS_TRACKS,
     WS_BRAND_ICONS,
+    WS_ICON_REPLACE,
+    WS_ICON_REPLACE_RESET,
+    WS_BRAND_GROUP_SET,
+    WS_BRAND_GROUP_SET_MANY,
+    WS_ICONS_MERGED,
     WS_DESIGN,
     WS_SATELLITE_ADD,
     WS_SATELLITE_ROOM,
@@ -3085,7 +3091,7 @@ async def ws_tracks(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     connection.send_result(msg["id"], await async_tracks(hass))
 
 
-def _read_design() -> dict[str, bytes | None]:
+def _read_design(icon_overrides: dict[str, Any] | None = None) -> dict[str, bytes | None]:
     base = Path(__file__).parent / "frontend" / "clive"
     out: dict[str, bytes | None] = {}
     for name in ("icons.json", "cards.json", "rules.json", "entities.json"):
@@ -3093,6 +3099,10 @@ def _read_design() -> dict[str, bytes | None]:
             out[name] = (base / name).read_bytes()
         except OSError:
             out[name] = None
+    if icon_overrides and out.get("icons.json") is not None:
+        from .icon_overrides import merge  # noqa: PLC0415
+
+        out["icons.json"] = merge(out["icons.json"], icon_overrides)
     return out
 
 
@@ -3141,7 +3151,8 @@ async def ws_design(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     """Where the shared design files are and their revision, so an app only downloads them when they changed (any signed-in user)."""
     from .design_logic import manifest
 
-    connection.send_result(msg["id"], manifest(await hass.async_add_executor_job(_read_design)))
+    overrides = hass.data.get(DOMAIN, {}).get("icon_overrides")
+    connection.send_result(msg["id"], manifest(await hass.async_add_executor_job(_read_design, dict(overrides.data) if overrides else None)))
 
 
 @websocket_api.websocket_command({
@@ -3149,6 +3160,8 @@ async def ws_design(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     vol.Optional("query", default=""): vol.All(str, vol.Length(max=60)),
     vol.Optional("offset", default=0): vol.All(int, vol.Range(min=0)),
     vol.Optional("limit", default=60): vol.All(int, vol.Range(min=1, max=120)),
+    vol.Optional("names", default=False): bool,
+    vol.Optional("only", default=list): vol.All([vol.All(str, vol.Length(max=120))], vol.Length(max=500)),
 })
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -3173,9 +3186,140 @@ async def ws_brand_icons(hass: HomeAssistant, connection: websocket_api.ActiveCo
             except (OSError, IndexError):
                 return None
 
-        return {"available": True, **pack.page(manifest, read, msg["query"], msg["offset"], msg["limit"])}
+        if msg["names"]:
+            return {"available": True, **pack.names(manifest, msg["query"])}
+        return {"available": True, **pack.page(manifest, read, msg["query"], msg["offset"], msg["limit"], msg["only"] or None)}
 
-    connection.send_result(msg["id"], await hass.async_add_executor_job(work))
+    result = await hass.async_add_executor_job(work)
+    if msg["names"]:
+        # how the Manager has arranged the pack: which group each moved icon is in (an addition; empty until something is moved)
+        groups = hass.data.get(DOMAIN, {}).get("brand_groups")
+        result["assignments"] = dict(groups.data) if groups else {}
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_BRAND_GROUP_SET, vol.Required("name"): vol.All(str, vol.Length(min=1, max=120)), vol.Required("group"): vol.Any(None, vol.All(str, vol.Length(max=80)))})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_brand_group_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Move a brand icon to a brand or group (a new name makes a new group), or put it back (group null). A group with no icons is gone. Administrators only."""
+    from .brand_groups import clean_label, valid_name  # noqa: PLC0415
+
+    store = hass.data.get(DOMAIN, {}).get("brand_groups")
+    if store is None:
+        connection.send_error(msg["id"], "not_ready", "Brand icons can't be arranged yet")
+        return
+    if not valid_name(msg["name"]):
+        connection.send_error(msg["id"], "invalid_icon", "That is not a brand icon name")
+        return
+    group = None if msg["group"] is None else clean_label(msg["group"])
+    if msg["group"] is not None and group is None:
+        connection.send_error(msg["id"], "invalid_group", "A group name is 1 to 40 letters, numbers, spaces or - & ' , . +")
+        return
+    try:
+        await store.async_set(msg["name"], group)
+    except ValueError as err:
+        connection.send_error(msg["id"], "too_many", str(err))
+        return
+    connection.send_result(msg["id"], {"ok": True, "moved": len(store.data)})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_BRAND_GROUP_SET_MANY, vol.Required("names"): vol.All([vol.All(str, vol.Length(min=1, max=120))], vol.Length(min=1, max=600)), vol.Required("group"): vol.Any(None, vol.All(str, vol.Length(max=80)))})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_brand_group_set_many(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Move several brand icons to one brand or group in one go (group null puts them all back). Administrators only."""
+    from .brand_groups import clean_label, valid_name  # noqa: PLC0415
+
+    store = hass.data.get(DOMAIN, {}).get("brand_groups")
+    if store is None:
+        connection.send_error(msg["id"], "not_ready", "Brand icons can't be arranged yet")
+        return
+    if not all(valid_name(n) for n in msg["names"]):
+        connection.send_error(msg["id"], "invalid_icon", "One of those is not a brand icon name")
+        return
+    group = None if msg["group"] is None else clean_label(msg["group"])
+    if msg["group"] is not None and group is None:
+        connection.send_error(msg["id"], "invalid_group", "A group name is 1 to 40 letters, numbers, spaces or - & ' , . +")
+        return
+    try:
+        moved = await store.async_set_many(msg["names"], group)
+    except ValueError as err:
+        connection.send_error(msg["id"], "too_many", str(err))
+        return
+    connection.send_result(msg["id"], {"ok": True, "moved": moved, "arranged": len(store.data)})
+
+
+def _shipped_icons() -> bytes:
+    return (Path(__file__).parent / "frontend" / "clive" / "icons.json").read_bytes()
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_ICONS_MERGED})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_icons_read(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The icon set as the apps get it (the shipped icons with any replaced in the Manager laid over), so the website shows what the apps draw. Administrators only."""
+    from .icon_overrides import merge  # noqa: PLC0415
+
+    store = hass.data.get(DOMAIN, {}).get("icon_overrides")
+    text = merge(await hass.async_add_executor_job(_shipped_icons), dict(store.data) if store else {})
+    connection.send_result(msg["id"], json.loads(text))
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_ICON_REPLACE, vol.Required("code"): vol.All(str, vol.Length(min=1, max=60)), vol.Required("p"): vol.All(str, vol.Length(max=41000))})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_icon_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Replace one icon with a drawing the Manager tidied (one filled even-odd path); it is served at once to the apps and dashboards. Administrators only."""
+    from .icon_overrides import check_path, known_codes  # noqa: PLC0415
+
+    store = hass.data.get(DOMAIN, {}).get("icon_overrides")
+    if store is None:
+        connection.send_error(msg["id"], "not_ready", "Icons can't be replaced yet")
+        return
+    if (why := check_path(msg["p"])) is not None:
+        connection.send_error(msg["id"], "invalid_icon", why)
+        return
+    if msg["code"] not in known_codes(json.loads(await hass.async_add_executor_job(_shipped_icons))):
+        connection.send_error(msg["id"], "unknown_icon", "That is not an icon in the set")
+        return
+    try:
+        await store.async_set(msg["code"], msg["p"])
+    except ValueError as err:
+        connection.send_error(msg["id"], "too_many", str(err))
+        return
+    connection.send_result(msg["id"], {"ok": True, "replaced": len(store.data)})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_ICON_REPLACE_RESET, vol.Required("code"): vol.All(str, vol.Length(min=1, max=60))})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_icon_reset(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Put an icon back to the drawing the set shipped with. Administrators only."""
+    store = hass.data.get(DOMAIN, {}).get("icon_overrides")
+    if store is None:
+        connection.send_error(msg["id"], "not_ready", "Icons can't be put back yet")
+        return
+    connection.send_result(msg["id"], {"ok": True, "was_replaced": await store.async_reset(msg["code"])})
+
+
+class CliveIconsView(HomeAssistantView):
+    """`/church_drive/clive/icons.json` with the Manager's replacements laid over the shipped file. Registered before the static folder, so it is the one answered; the
+    other design files still come from the folder. Public like the folder is (the apps read it before they sign in)."""
+
+    url = "/church_drive/clive/icons.json"
+    name = "church_drive:clive:icons"
+    requires_auth = False
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+
+    async def get(self, request: web.Request) -> web.Response:
+        from .icon_overrides import merge  # noqa: PLC0415
+
+        store = self.hass.data.get(DOMAIN, {}).get("icon_overrides")
+        body = merge(await self.hass.async_add_executor_job(_shipped_icons), dict(store.data) if store else {})
+        return web.Response(body=body, content_type="application/json", headers={"Cache-Control": "no-cache"})
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_COMPAT})
@@ -3343,7 +3487,7 @@ async def ws_clive_devices(hass: HomeAssistant, connection: websocket_api.Active
 async def ws_assist_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """The preferred Assist pipeline's wake word, for anyone signed in (Home Assistant's own pipeline list is administrators only).
 
-    The app names the assistant after it ("hey_jarvis" is Clive) and listens for it."""
+    The app names the assistant after it ("hey_clive" is Clive) and listens for it."""
     wake_word = None
     try:
         from homeassistant.components import assist_pipeline
@@ -3405,6 +3549,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if "cards_url" not in data:
         # Static paths and websocket commands can't be unregistered, so do
         # them once per run.
+        hass.http.register_view(CliveIconsView(hass))   # before the folder, so it answers icons.json with the Manager's replacements laid over
         await hass.http.async_register_static_paths(
             [StaticPathConfig(URL_BASE, str(FRONTEND_DIR), cache_headers=False)]
         )
@@ -3415,7 +3560,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_shopping_split, ws_shopping_found, ws_shopping_substitute, ws_shopping_use_substitute, ws_shopping_step_reminder, ws_shopping_overdue_ok, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_aisles, ws_shopping_forget_aisle, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_lookup, ws_snap_apply, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
-            ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design, ws_brand_icons, ws_satellite_add, ws_satellite_room, ws_satellite_place,
+            ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design, ws_brand_icons, ws_icons_read, ws_icon_set, ws_icon_reset, ws_brand_group_set, ws_brand_group_set_many, ws_satellite_add, ws_satellite_room, ws_satellite_place,
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_clock, ws_clock_cancel, ws_clock_armed, ws_clock_add, ws_alarm_tests, ws_alarm_tests_set,
         ):
             websocket_api.async_register_command(hass, command)
@@ -3443,6 +3588,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     light_scenes = LightScenes(hass)
     await light_scenes.async_load()
     data["light_scenes"] = light_scenes
+    from .icon_overrides import IconOverrides  # noqa: PLC0415
+
+    icon_overrides = IconOverrides(hass)
+    await icon_overrides.async_load()
+    data["icon_overrides"] = icon_overrides
+    from .brand_groups import BrandGroups  # noqa: PLC0415
+
+    brand_groups = BrandGroups(hass)
+    await brand_groups.async_load()
+    data["brand_groups"] = brand_groups
     approvals = Approvals(hass, lambda: hass.data.get(DOMAIN, {}).get("people"))
     await approvals.async_load()
     approvals.async_start()

@@ -136,7 +136,7 @@ class AssistCardsTest {
         val si = JSONObject(File("../core/src/main/assets/si-icons.json").readText())
         val own = JSONObject(File("../core/src/main/assets/own-logos.json").readText())
         for (slug in listOf("primevideo", "bbciplayer", "amazonmusic", "landrover", "mercedes", "premierleague", "fifa", "vauxhall", "airplayvideo")) assertEquals(slug, true, si.optString(slug).isNotBlank())
-        for (slug in listOf("championsleague", "europaleague", "conferenceleague", "facup", "eflleague", "carabaocup", "scottishpremiership", "nationsleague", "disneyplus", "cupra", "octopusenergy")) {
+        for (slug in listOf("championsleague", "europaleague", "conferenceleague", "facup", "eflleague", "carabaocup", "scottishpremiership", "nationsleague", "disneyplus", "cupra", "octopusenergy", "vauxhall")) {
             assertEquals(slug, true, own.optString(slug).startsWith("M"))
         }
     }

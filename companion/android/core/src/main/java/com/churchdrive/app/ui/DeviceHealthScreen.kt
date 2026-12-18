@@ -1,6 +1,7 @@
 package com.churchdrive.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import com.churchdrive.app.ha.EntityState
 import com.churchdrive.app.ha.Registry
@@ -97,7 +104,9 @@ private fun HealthList(items: List<DeviceHealthItem>, onClose: () -> Unit, embed
         if (embedded) Text(deviceHealthSummary(items), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else HealthHeader("Device health", deviceHealthSummary(items), onClose)
         if (items.isEmpty()) Text("No batteries, filters or devices to show yet.", style = MaterialTheme.typography.bodyMedium)
-        val (attention, fine) = items.partition { it.needsAttention }
+        // Each group runs from the lowest health score to the highest, so the worst device is always first.
+        val now = System.currentTimeMillis()
+        val (attention, fine) = items.sortedBy { it.score(now) }.partition { it.needsAttention }
         if (attention.isNotEmpty()) {
             Text("Needs attention", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             attention.forEach { HealthRow(it, iconFor(it)) { onOpen(it) } }
@@ -109,27 +118,6 @@ private fun HealthList(items: List<DeviceHealthItem>, onClose: () -> Unit, embed
     }
 }
 
-/** A full-width bar showing [percent], in the colour of its level on a faint track of the same colour. */
-@Composable
-private fun HealthBar(percent: Int, level: HealthLevel, thin: Boolean = false) {
-    val tone = toneColors(level.tone())
-    Box(Modifier.fillMaxWidth().height(if (thin) 6.dp else 10.dp).clip(RoundedCornerShape(5.dp)).background(tone.accent.copy(alpha = 0.22f))) {
-        Box(Modifier.fillMaxWidth(percent.coerceIn(2, 100) / 100f).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(tone.accent))
-    }
-}
-
-/** One reading with its bar: "Battery" and its percent above a coloured bar. */
-@Composable
-private fun HealthReading(label: String, percent: Int, level: HealthLevel) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, style = MaterialTheme.typography.bodySmall)
-            Text("$percent%", style = MaterialTheme.typography.labelLarge)
-        }
-        HealthBar(percent, level)
-    }
-}
-
 /** What to say about a device that isn't simply "fine", or null. */
 private fun DeviceHealthItem.problem(): String? = when {
     offline -> "Not responding"
@@ -138,26 +126,67 @@ private fun DeviceHealthItem.problem(): String? = when {
     else -> null
 }
 
+/** The colour of a percent on the green to red scale (the same ramp as everything else on Device health). */
+private fun percentColour(percent: Int): Color = HealthRamp.colour(HealthRamp.levelSeverity(percent))
+
+/** The icon for a reading, by its kind and how much is left. */
+private fun HealthReading.icon(): String = when (key) {
+    "battery" -> if (percent >= 75) "cd:battery-100" else if (percent >= 35) "cd:battery-50" else "cd:battery-low"
+    "filter" -> "cd:air-filter"
+    "signal" -> if (percent >= 80) "cd:wifi-4" else if (percent >= 55) "cd:wifi-3" else if (percent >= 30) "cd:wifi-2" else if (percent > 0) "cd:wifi-1" else "cd:wifi-0"
+    else -> "cd:clock"
+}
+
+/** The device's icon with a wheel round it that fills with its overall health score, in the colour of that score. */
+@Composable
+private fun ScoreWheel(icon: String?, fallback: String, score: Int, tone: ToneColors, size: Int = 48) {
+    val colour = percentColour(score)
+    Box(Modifier.size(size.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size.dp)) {
+            val stroke = 3.5.dp.toPx()
+            val inset = stroke / 2
+            val arc = Size(this.size.width - stroke, this.size.height - stroke)
+            drawArc(colour.copy(alpha = 0.22f), 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
+            if (score > 0) drawArc(colour, -90f, 360f * score.coerceIn(0, 100) / 100f, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
+        }
+        HaIcon(icon ?: fallback, CdVectors.Info, colour, (size * 0.42f).dp)
+    }
+}
+
+/** One reading as a short bar, right-aligned: a small icon and its name on the left, the bar and its percent on the right. */
+@Composable
+private fun ReadingBar(r: HealthReading, now: Long, heard: String?) {
+    val colour = percentColour(r.percent)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        HaIcon(r.icon(), CdVectors.Info, colour, 15.dp)
+        Text(if (r.key == "heard" && heard != null) "Heard ${heardAgo(heard, now)}" else r.label, style = MaterialTheme.typography.bodySmall, maxLines = 1, modifier = Modifier.weight(1f))
+        Box(Modifier.width(96.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(colour.copy(alpha = 0.22f))) {
+            Box(Modifier.fillMaxWidth(r.percent.coerceIn(3, 100) / 100f).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(colour))
+        }
+        Text("${r.percent}%", style = MaterialTheme.typography.labelMedium, color = colour, modifier = Modifier.width(40.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+    }
+}
+
 @Composable
 private fun HealthRow(item: DeviceHealthItem, icon: String?, onClick: () -> Unit) {
     val tone = toneColors(item.level.tone())
-    // One short row: the icon, the name and area, and on the right the percent with a thin bar (the lowest of its battery and filter).
+    val now = System.currentTimeMillis()
+    val score = item.score(now)
+    // The device's icon in a wheel that fills with its overall health score, its name and area, the score on the right, then a short bar for each reading it has.
     EntityCard(tone.container, tone.onContainer, Modifier.clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ToneIconName(icon ?: item.icon(), CdVectors.Info, tone, 36)
+            ScoreWheel(icon, item.icon(), score, tone)
             Column(Modifier.weight(1f)) {
                 Text(item.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                 listOfNotNull(item.area, item.problem()).joinToString(" · ").takeIf { it.isNotBlank() }
                     ?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
             }
-            val readings = listOfNotNull(item.battery?.let { it to (item.batteryLevel ?: HealthLevel.Ok) }, item.filter?.let { it to (item.filterLevel ?: HealthLevel.Ok) })
-            readings.minByOrNull { it.first }?.let { (percent, level) ->
-                Column(Modifier.width(96.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("$percent%", style = MaterialTheme.typography.labelLarge)
-                    HealthBar(percent, level, thin = true)
-                }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("$score", style = MaterialTheme.typography.headlineSmall, color = percentColour(score))
+                Text("health", style = MaterialTheme.typography.labelSmall)
             }
         }
+        item.readings(now).forEach { ReadingBar(it, now, item.heard) }
     }
 }
 
@@ -177,9 +206,13 @@ private fun DevicePage(item: DeviceHealthItem, onBack: () -> Unit, embedded: Boo
         HealthHeader(item.name, item.area, onBack)
         val tone = toneColors(item.level.tone())
         EntityCard(tone.container, tone.onContainer) {
-            item.battery?.let { HealthReading("Battery", it, item.batteryLevel ?: HealthLevel.Ok) }
-            item.filter?.let { HealthReading("Filter", it, item.filterLevel ?: HealthLevel.Ok) }
-            if (item.battery == null && item.filter == null) {
+            val score = item.score()
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ScoreWheel(icon, item.icon(), score, tone, 56)
+                Column(Modifier.weight(1f)) { Text("Health", style = MaterialTheme.typography.bodySmall); Text("$score", style = MaterialTheme.typography.headlineMedium, color = percentColour(score)) }
+            }
+            item.readings().filter { it.key != "heard" }.forEach { ReadingBar(it, System.currentTimeMillis(), item.heard) }
+            if (item.readings().none { it.key != "heard" }) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ToneIconName(icon ?: item.icon(), CdVectors.Info, tone)
                     Text(item.problem() ?: "No battery or filter to report", style = MaterialTheme.typography.titleMedium)

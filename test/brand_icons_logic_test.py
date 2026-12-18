@@ -21,6 +21,18 @@ class Pack(unittest.TestCase):
         text = 'export default {\n  "a":[0,0,24,24,"M1 1"],\n  "b":[0,0,24,24,"M2 2"],\n};\n'
         self.assertEqual(sorted(m.parse_chunk(text)), ["a", "b"])
 
+    def test_names_lists_every_icon_without_drawings(self):
+        manifest = {"bulb": 0, "vac": 1, "vac-dock": 1}
+        self.assertEqual(m.names(manifest), {"total": 3, "names": ["phu:bulb", "phu:vac", "phu:vac-dock"]})
+        self.assertEqual(m.names(manifest, "VAC")["names"], ["phu:vac", "phu:vac-dock"])
+        self.assertEqual(m.names({}), {"total": 0, "names": []})
+
+    def test_page_of_exactly_the_names_asked_for(self):
+        read = lambda n: CHUNKS.get(n)
+        got = m.page({"bulb": 0, "vac": 1, "vac-dock": 1}, read, only=["phu:vac-dock", "bulb", "nope"])
+        self.assertEqual([i["name"] for i in got["icons"]], ["phu:bulb", "phu:vac-dock"])
+        self.assertEqual(got["total"], 2)
+
     def test_chunk(self):
         self.assertEqual(m.parse_chunk(CHUNKS[1])["vac-dock"], [0, 0, 32, 32, "M3 3"])
         self.assertEqual(m.parse_chunk("nonsense"), {})

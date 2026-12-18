@@ -12,7 +12,8 @@
 //   node tools/versions.mjs                  check that each track agrees with itself (CI runs this); exits 1 if not
 //   node tools/versions.mjs --base origin/main   also check a pull request against its base: an app needs a new version when something in the app changed, and only then (tools/release-rules.mjs)
 //   node tools/versions.mjs set ha 1.2.0     set the Home Assistant track, then rebuild the bundles (npm run build) so the manifest and bundles follow
-//   node tools/versions.mjs set manager 2.0.0-alpha.2   set the Manager website's own version (x.y.z or x.y.z-alpha.n)
+//   node tools/versions.mjs set manager 2.0.0-alpha.1.4   set the Manager website's own version (x.y.z, or x.y.z-alpha.a.b: shown as 2.0.0 with an "Alpha a.b" pill); every merged site change bumps b
+//   node tools/versions.mjs set brain 0.2.0 beta   set Clive himself (his version and stage: alpha, beta or release) in tracks.json; shown on the Manager's Home page
 //   node tools/versions.mjs set tasks 1.14.0 set one app (clive | tasks | satellites | admin), and tracks.json (the newest of each app the house knows)
 //   node tools/versions.mjs set apps 1.14.0   set every app to the same version (for a change in the shared `core`)
 //
@@ -20,7 +21,7 @@
 // what Android and Play compare (versionCode), so a version does not have to be bumped for a new build.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
-import { releaseProblems } from './release-rules.mjs';
+import { releaseProblems, siteProblems } from './release-rules.mjs';
 import { changesBetween } from './changed-apps.mjs';
 
 const PROPS = [
@@ -37,7 +38,7 @@ const SITE = 'web/manager/version.json';
 // The oldest apps version the integration still talks to (min_apps); each app's version.properties says the oldest integration it works with (min_integration).
 const COMPAT = 'custom_components/church_drive/compat.json';
 const SEMVER = /^\d+\.\d+\.\d+$/;
-const SITE_SEMVER = /^\d+\.\d+\.\d+(-[a-z]+\.\d+)?$/;
+const SITE_SEMVER = /^\d+\.\d+\.\d+(-[a-z]+\.\d+(\.\d+)?)?$/;
 
 const propVersion = (file) => (readFileSync(file, 'utf8').match(/^version=(.*)$/m) || [])[1]?.trim();
 const readTracks = () => { try { return JSON.parse(readFileSync(TRACKS, 'utf8')); } catch { return {}; } };
@@ -74,8 +75,8 @@ const baseAt = process.argv.indexOf('--base');
 const base = baseAt > -1 ? process.argv[baseAt + 1] : null;
 const [cmd, track, arg] = process.argv.slice(2);
 if (cmd === 'set') {
-  if (!['ha', 'manager', 'apps', ...PROPS.map((p) => p[2])].includes(track) || !(track === 'manager' ? SITE_SEMVER : SEMVER).test(arg || '')) {
-    console.error('Usage: node tools/versions.mjs set <ha|apps|clive|tasks|satellites|admin> <x.y.z>, or set manager <x.y.z[-alpha.n]>');
+  if (!['ha', 'manager', 'brain', 'apps', ...PROPS.map((p) => p[2])].includes(track) || !(track === 'manager' ? SITE_SEMVER : SEMVER).test(arg || '')) {
+    console.error('Usage: node tools/versions.mjs set <ha|apps|clive|tasks|satellites|admin> <x.y.z>, or set manager <x.y.z[-alpha.a.b]>, or set brain <x.y.z> [alpha|beta|release]');
     process.exit(2);
   }
   if (track === 'ha') {
@@ -84,6 +85,12 @@ if (cmd === 'set') {
     writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
     execSync('npm run build', { stdio: 'inherit' });
     console.log(`\nHome Assistant track set to ${arg}. Add a line to CHANGELOG.md.`);
+  } else if (track === 'brain') {
+    const stage = (process.argv[5] || readTracks().clive?.stage || 'beta').toLowerCase();
+    if (!['alpha', 'beta', 'release'].includes(stage)) { console.error('The stage must be alpha, beta or release.'); process.exit(1); }
+    const tracks = readTracks(); tracks.clive = { version: arg, stage };
+    writeFileSync(TRACKS, JSON.stringify(tracks) + '\n');
+    console.log(`\nClive set to ${arg} ${stage}. Add a line to CHANGELOG.md.`);
   } else if (track === 'manager') {
     writeFileSync(SITE, JSON.stringify({ version: arg }) + '\n');
     console.log(`\nManager website set to ${arg}. Add a line to CHANGELOG.md.`);
@@ -119,7 +126,10 @@ if (cmd === 'set') {
   }
   let site = null; try { site = JSON.parse(readFileSync(SITE, 'utf8')).version; } catch { /* reported below */ }
   console.log(`${(site || '(missing)').padEnd(10)} Clive Manager website (version.json, its own track)`);
-  if (!SITE_SEMVER.test(site || '')) { console.error('  Manager website: version is missing or not x.y.z (or x.y.z-alpha.n)'); bad = true; }
+  if (!SITE_SEMVER.test(site || '')) { console.error('  Manager website: version is missing or not x.y.z (or x.y.z-alpha.a.b)'); bad = true; }
+  const brain = readTracks().clive || {};
+  console.log(`${(brain.version || '(missing)').padEnd(10)} Clive himself (tracks.json, ${brain.stage || 'no stage'})`);
+  if (!SEMVER.test(brain.version || '') || !['alpha', 'beta', 'release'].includes(brain.stage)) { console.error('  Clive: tracks.json needs "clive": {"version": "x.y.z", "stage": "alpha|beta|release"}. Run: node tools/versions.mjs set brain <x.y.z> <stage>'); bad = true; }
   console.log('');
   const problems = compatProblems();
   if (problems.length) { console.error(`Compatibility:\n  ${problems.join('\n  ')}`); bad = true; } else console.log('Compatibility: min_apps and every min_integration are valid and not above what they constrain.');
@@ -129,7 +139,8 @@ if (cmd === 'set') {
     try {
       const { files, tree } = changesBetween(git(`git merge-base ${base} HEAD`).trim(), 'HEAD');
       const bumped = PROPS.filter(([, file]) => { let was = null; try { was = (git(`git show ${base}:${file}`).match(/^version=(.*)$/m) || [])[1]?.trim(); } catch { return false; } return was !== propVersion(file); }).map((p) => p[2]);
-      const problems = releaseProblems(files, bumped, tree);
+      let siteWas = null; try { siteWas = JSON.parse(git(`git show ${base}:${SITE}`)).version; } catch { /* no site file on the base */ }
+      const problems = [...releaseProblems(files, bumped, tree), ...siteProblems(files, siteWas !== JSON.parse(readFileSync(SITE, 'utf8')).version)];
       if (problems.length) { console.error(`Releases against ${base}:\n  ${problems.join('\n  ')}`); bad = true; } else console.log(`Releases against ${base}: the apps' versions match what changed (${bumped.length ? bumped.join(', ') + ' bumped' : 'no app bumped'}).`);
     } catch { console.log(`Releases: no base ${base} to compare with, skipped.`); }
   }

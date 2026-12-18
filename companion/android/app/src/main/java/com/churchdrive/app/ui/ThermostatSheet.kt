@@ -157,7 +157,6 @@ fun ThermostatSheet(title: String, zone: ZoneControl, tone: ToneColors, call: Ca
     // An acrylic pop-up in the middle of the screen, like every other dialog, not a sheet sliding up from the bottom.
     AppDialog(onDismiss = onDismiss, maxWidth = 420.dp, inset = 20.dp) {
         Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column {
@@ -220,7 +219,6 @@ fun RoomRangeSheet(title: String, low: EntityState, high: EntityState, tone: Ton
     // An acrylic pop-up in the middle of the screen, like every other dialog, not a sheet sliding up from the bottom.
     AppDialog(onDismiss = onDismiss, maxWidth = 420.dp, inset = 20.dp) {
         Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column {

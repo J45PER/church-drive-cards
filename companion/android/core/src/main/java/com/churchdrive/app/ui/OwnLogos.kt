@@ -6,7 +6,7 @@ import org.json.JSONObject
 import kotlin.concurrent.thread
 
 /**
- * Logos that Simple Icons does not have (the competitions, Disney+, Cupra, Octopus Energy), flattened to one colour from the originals and kept in
+ * Logos that Simple Icons does not have (the competitions, Disney+, Cupra, Octopus Energy) and newer drawings of ones it has (Vauxhall: the current badge, which wins over its Simple Icons one), flattened to one colour from the originals and kept in
  * assets/own-logos.json on a 24 x 24 grid, named the way [SimpleIcons.slugFor] names things ("Champions League" is championsleague). They are drawn
  * with the even-odd rule, so holes stay holes. For our own use only; the logos belong to their owners.
  */

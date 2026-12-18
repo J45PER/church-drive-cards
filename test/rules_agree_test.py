@@ -46,6 +46,24 @@ class KotlinAgrees(unittest.TestCase):
         self.assertEqual(int(re.search(r"var fineFromPercent = (\d+)", src).group(1)), r["fine_from_percent"])
         self.assertEqual(int(re.search(r"var worstAtPercent = (\d+)", src).group(1)), r["worst_at_percent"])
 
+    def test_score(self):
+        src, sc = kt("LiveRules.kt"), RULES["device_health"]["score"]
+        for name, key in (("scoreCapAboveLowest", "cap_above_lowest"), ("scoreStaleCap", "stale_cap")):
+            self.assertEqual(int(re.search(rf"var {name} = (\d+)", src).group(1)), sc[key], name)
+        for name, key in (("heardFullHours", "full"), ("heardHalfHours", "half"), ("heardZeroHours", "zero")):
+            self.assertEqual(int(re.search(rf"var {name} = (\d+)", src).group(1)), sc["heard_hours"][key], name)
+        for name, key in (("noReadingsFine", "fine"), ("noReadingsWarn", "warn"), ("noReadingsBad", "bad")):
+            self.assertEqual(int(re.search(rf"var {name} = (\d+)", src).group(1)), sc["no_readings"][key], name)
+        for name, key in (("dbmNothing", "dbm_nothing"), ("dbmFull", "dbm_full"), ("linkQualityMax", "linkquality_max")):
+            self.assertEqual(int(re.search(rf"var {name} = (-?\d+)", src).group(1)), sc["signal"][key], name)
+        weights = re.search(r"var scoreWeights: Map<String, Int> = mapOf\(([^)]*)\)", src).group(1)
+        self.assertEqual({k: int(v) for k, v in re.findall(r'"(\w+)" to (\d+)', weights)}, sc["weights"])
+
+    def test_entity_icon_prefixes(self):
+        src = kt("LiveRules.kt")
+        listed = re.search(r"var entityIconPrefixes: List<String> = listOf\(([^)]*)\)", src).group(1)
+        self.assertEqual(re.findall(r'"([^"]+)"', listed), RULES["device_icons"]["entity_icon_prefixes"])
+
     def test_car_platforms(self):
         cars = re.search(r"var carPlatforms: Set<String> = setOf\(([^)]*)\)", kt("LiveRules.kt")).group(1)
         self.assertEqual(re.findall(r'"([^"]+)"', cars), RULES["device_health"]["car_platforms"])

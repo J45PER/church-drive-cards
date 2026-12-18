@@ -3,8 +3,9 @@
 import { CARDS, CARD_GROUPS } from './cards-data.js';
 import { cardColour, colourLine, needsTheme, stateChips, startingPalette } from './card-colour.js';
 import { chips, h } from './manager.js';
-import { icon, iconNames, loadIcons } from '../icons.js';
-import { circ, ic, palette, pill, readableOn, toneVars } from '../ui.js';
+import { fillIcons, icon, iconNames, loadIcons } from '../icons.js';
+import { cardHtml } from './home.js';
+import { circ, esc, ic, palette, pill, readableOn, toneVars } from '../ui.js';
 
 const card_ = (...kids) => h('article', { class: 'card plain' }, ...kids);
 const note = (t) => h('p', { class: 'sub' }, t);
@@ -14,80 +15,6 @@ async function propose(ctx, kind, change, noteText) {
 }
 const sentNote = (sent) => `Sent for checking${sent.checks?.length ? ` (the check noted: ${sent.checks.join(' ')})` : ''}. Follow it under Edits.`;
 const oldHouse = (e) => (e.code === 'unknown_command' ? 'Home Assistant is running an older Church Drive without these editors. Update Church Drive in HACS, then restart Home Assistant.' : e.message);
-
-// ---- Look: which palette each card uses (a tone card per card, in its own colours) ----
-
-const HEX = /^#[0-9a-f]{6}$/i;
-const pillsFor = (ctx, items) => items.map(([icon, html, key]) => pill(ctx, icon, html, key ? circ(ctx, key) : null)).join('');
-
-export async function renderCards(el, ctx) {
-  el.replaceChildren(h('p', { class: 'note' }, 'Reading the palettes and picks from the house…'));
-  let palettes, design;
-  try { [palettes, design] = await Promise.all([ctx.ha.call('church_drive/colours'), ctx.ha.call('church_drive/manager/design')]); }
-  catch (e) { el.replaceChildren(h('p', { class: 'err', role: 'alert' }, `Could not read the picks: ${oldHouse(e)}`)); return; }
-  const pals = palettes.palettes || {}, keys = Object.entries(pals).sort((a, b) => a[1].name.localeCompare(b[1].name));
-  const picks = design.cards || {}; const edits = {}; let filter = ''; const openGroups = new Set([CARD_GROUPS[0]]);
-  const msg = h('p', { class: 'note', role: 'status' }), send = h('button', { class: 'btn', type: 'button' }, 'Send changes'), hls = h('div', { class: 'hls' });
-  // What a card shows is what the apps use now (card-colour.js), not only what has been picked on the site; nothing is sent for a card until a different palette is chosen.
-  const byId = Object.fromEntries(CARDS.map((c) => [c.id, c]));
-  const startOf = (c) => startingPalette(c, picks, pals);
-  const paletteOf = (c) => edits[c.id]?.palette ?? startOf(c);
-  const modeCount = (m) => CARDS.filter((c) => cardColour(c, pals).mode === m).length;
-  const count = () => {
-    const n = Object.keys(edits).length, unset = CARDS.filter((c) => !edits[c.id]?.palette && needsTheme(c, picks, pals)).length;
-    send.disabled = !n; send.textContent = n ? `Send ${n} change${n === 1 ? '' : 's'}` : 'Send changes';
-    const kinds = `<b>${modeCount('fixed')}</b> fixed colours, <b>${modeCount('status')}</b> change with status, <b>${modeCount('own')}</b> keep their own colours${modeCount('multi') ? `, <b>${modeCount('multi')}</b> use two` : ''}`;
-    hls.innerHTML = pillsFor(ctx, [['palette', `<b>${CARDS.length}</b> cards in ${CARD_GROUPS.length} groups`, 'tasks'], unset ? ['exclamation', `<b>${unset}</b> without a colour theme`, 'warn'] : ['check', kinds, 'ok'], ['pencil', n ? `<b>${n}</b> change${n === 1 ? '' : 's'} to send` : 'Nothing to send', n ? 'warn' : 'ok']]);
-  };
-  const dot = (key, soft) => { const col = pals[key]?.colours?.[0]; return h('i', { style: `background:${HEX.test(col || '') ? col : '#9AA4B2'};${soft ? 'opacity:.5' : ''}` }); };
-  const build = (c) => {
-    const have = picks[c.id] || {}, now = edits[c.id] || {}, info = cardColour(c, pals), chosen = now.palette || '', comment = now.comment ?? have.comment ?? '';
-    const shown = chosen || (info.mode === 'fixed' ? startOf(c) : info.mode === 'status' ? info.base || '' : info.mode === 'multi' ? info.palettes[0] : '');
-    const pal = pals[shown];
-    const ac = pal && HEX.test(pal.colours[0]) ? readableOn(pal.colours[0], pal.colours[3], pal.colours[1]) : '#9AA4B2';
-    const keep = { status: 'Keep as it is (changes with status)', own: 'Keep as it is (own colours)', multi: `Keep as it is (${info.palettes?.map((k) => pals[k]?.name || k).join(' and ')})` }[info.mode];
-    const sel = h('select', { class: 'sel2', 'aria-label': `Palette for ${c.name}`, onchange: (e) => { setEdit(c.id, 'palette', e.target.value); art.replaceWith(build(c)); count(); } },
-      h('option', { value: '' }, keep || `Not set${c.suggested ? ` (suggested: ${c.suggested})` : ''}`), keys.map(([k, p]) => h('option', { value: k, selected: k === (chosen || (info.mode === 'fixed' ? startOf(c) : '')) }, `${p.name}${k === c.suggested ? ' · suggested' : ''}`)));
-    const inp = h('input', { class: 'field', value: comment, placeholder: 'A note for Clive (optional)', 'aria-label': `Note on ${c.name}`, hidden: !comment, oninput: (e) => { setEdit(c.id, 'comment', e.target.value); count(); } });
-    const addNote = comment ? null : h('button', { class: 'btn s q on-tone', type: 'button', onclick: (e) => { inp.hidden = false; e.currentTarget.remove(); inp.focus(); } }, 'Add a note');
-    const badgeText = chosen ? 'Changed' : { fixed: 'Fixed colour', status: 'Changes with status', multi: 'Two colours', own: 'Own colours' }[info.mode];
-    const toned = pal && (chosen || info.mode !== 'own');
-    const chips = !chosen && (info.mode === 'status' || info.mode === 'multi') ? (info.mode === 'multi' ? info.palettes.map((k) => ({ key: k, label: pals[k]?.name || k })) : stateChips(c, pals)) : [];
-    const art = h('article', { class: `tcard glow lk${chosen ? ' chg' : ''}`, style: toneVars(ctx, pal ? shown : 'neutral') },
-      h('div', { class: 'wc-h' }, h('h2', {}, c.name), toned ? h('span', { class: 'wc-p', style: `color:${ac};background:${ac}2e` }, badgeText) : h('span', { class: 'wc-p' }, info.mode === 'own' && !chosen ? badgeText : 'No theme')),
-      h('p', { class: 'sub' }, `${c.pages}${c.status === 'available' ? ' · Available' : ''}`),
-      h('p', { class: 'now' }, chosen ? `Will use: ${pals[chosen]?.name || chosen}` : colourLine(c, pals)),
-      info.gradient && chips.length ? h('div', { class: 'grad', style: `background:linear-gradient(90deg,${chips.filter((x) => x.key !== 'neutral').map((x) => pals[x.key]?.colours?.[0]).filter((x) => HEX.test(x || '')).join(',')})` }) : null,
-      chips.length ? h('div', { class: 'strip' }, chips.map((x) => h('span', { class: 'sw' }, dot(x.key, x.soft), x.label))) : null,
-      h('div', { class: 'use' }, h('span', { class: 'use-btn', style: `background:${ac};color:${pal ? pal.colours[1] : '#14181F'}` }, 'Selected'), h('span', { class: 'use-btn off' }, 'Not selected'), h('span', { class: 'use-bar' }, h('i', { style: `background:${ac}` }))),
-      sel, info.mode === 'status' ? h('p', { class: 'warnl' }, 'Choosing a palette here replaces the status colours for this card.') : null, addNote, inp);
-    return art;
-  };
-  const list = h('div', { class: 'stack' });
-  const draw = () => {
-    list.replaceChildren(...CARD_GROUPS.map((g) => {
-      const cards = CARDS.filter((c) => c.group === g && (!filter || `${c.name} ${c.pages} ${c.ha} ${c.app}`.toLowerCase().includes(filter)));
-      if (!cards.length) return null;
-      return h('details', { class: 'cfold lkg', open: !!filter || openGroups.has(g), ontoggle: (e) => { e.target.open ? openGroups.add(g) : openGroups.delete(g); } },
-        h('summary', { class: 'ph', style: 'cursor:pointer' }, h('h2', { class: 'sh' }, g), h('span', { class: 'sub' }, `${cards.length} cards`)), h('div', { class: 'hdg lkgrid' }, cards.map(build)));
-    }).filter(Boolean));
-  };
-  function setEdit(id, field, value) {
-    const e = (edits[id] ||= {}), base = field === 'palette' ? startOf(byId[id]) : (picks[id] || {})[field] || '';
-    if (value === base || (field === 'palette' && value === '')) delete e[field]; else e[field] = value;   // clearing a pick is not sent: a pick is changed to another, not removed
-    if (!Object.keys(e).length) delete edits[id];
-  }
-  send.addEventListener('click', async () => {
-    send.disabled = true; msg.textContent = 'Sending…';
-    const cards = Object.fromEntries(Object.entries(edits).map(([id, e]) => [id, { ...(e.palette ? { palette: e.palette } : {}), ...(e.comment?.trim() ? { comment: e.comment.trim() } : {}) }]).filter(([, v]) => Object.keys(v).length));
-    if (!Object.keys(cards).length) { msg.textContent = 'Nothing to send.'; count(); return; }
-    try { const sent = await propose(ctx, 'cards', { cards }); Object.keys(edits).forEach((k) => delete edits[k]); msg.textContent = sentNote(sent); draw(); count(); }
-    catch (e) { msg.textContent = oldHouse(e); count(); }
-  });
-  const find = h('input', { class: 'field', type: 'search', placeholder: 'Find a card, page or file', 'aria-label': 'Find a card', oninput: (e) => { filter = e.target.value.trim().toLowerCase(); draw(); } });
-  el.replaceChildren(h('div', { class: 'stack' }, hls, h('p', { class: 'sub' }, 'Each card on the dashboards and in the apps has a colour theme. Pick a different one here and send it.'), h('div', { class: 'filters' }, find, send), msg, list));
-  draw(); count();
-}
 
 // ---- Dashboards: read a view's panels ----
 
@@ -119,39 +46,6 @@ async function pickView(ctx, box, onView) {
 }
 
 // ---- Icons: each panel's icon, a row per section drawn as a tone card ----
-
-export async function renderIcons(el, ctx) {
-  await loadIcons(ctx.house);
-  const body = h('div', { class: 'stack' }), msg = h('p', { class: 'note', role: 'status' });
-  const draw = (d, view) => {
-    const panels = panelsOf(view);
-    body.replaceChildren(...(panels.length ? panels.map((p) => {
-      const slot = h('div', { style: 'flex:1 1 100%' });
-      const shown = (p.icon || '').startsWith('cd:') ? p.icon : 'cd:circle';
-      const row = h('article', { class: 'tcard glow irowc', style: toneVars(ctx, 'tasks') }, h('span', { class: 'wc-i', style: 'width:34px;height:34px' }), h('div', { class: 'rt2c' }, h('b', {}, p.title), h('small', {}, p.icon || 'No icon set')),
-        h('div', { class: 'btnrow' }, h('button', { class: 'btn s q on-tone', type: 'button', onclick: () => picker(slot, p, d, view) }, 'Change')), slot);
-      row.querySelector('.wc-i').innerHTML = icon(shown, 26);
-      return row;
-    }) : [h('p', { class: 'note' }, 'This view has no panels with titles.')]));
-  };
-  const picker = (slot, p, d, view) => {
-    const names = iconNames(); let q = '';
-    const grid = h('div', { class: 'icon-grid' });
-    const fill = () => grid.replaceChildren(...names.filter((n) => n.includes(q)).slice(0, 120).map((n) => {
-      const b = h('button', { type: 'button', class: 'icon-pick', title: n, 'aria-label': n, onclick: async () => {
-        msg.textContent = 'Sending…';
-        try { const sent = await propose(ctx, 'icons', { dashboard: d.path === 'lovelace' ? 'lovelace' : d.url, view: view.path, panel: p.title, icon: n, before: p.icon || undefined }); msg.textContent = `${p.title}: ${sentNote(sent)}`; slot.replaceChildren(); }
-        catch (e) { msg.textContent = oldHouse(e); }
-      } }); b.innerHTML = icon(n, 28); return b;
-    }));
-    slot.replaceChildren(h('input', { class: 'field', type: 'search', placeholder: names.length ? 'Find an icon' : 'The icon set is still loading', 'aria-label': 'Find an icon', oninput: (e) => { q = e.target.value.trim().toLowerCase(); fill(); } }), grid);
-    fill();
-  };
-  const picked = await pickView(ctx, body, draw);
-  el.replaceChildren(h('div', { class: 'stack' }, h('p', { class: 'sub' }, 'Every section of a dashboard has a small icon. Choose a dashboard page, then Change on a section to pick another from the house icon set.'), picked, msg, body));
-}
-
-// ---- Layout: drag a view's panels into order, or hide them ----
 
 export async function renderLayouts(el, ctx) {
   const body = h('div', { class: 'stack' }), msg = h('p', { class: 'note', role: 'status' });

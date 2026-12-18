@@ -5,7 +5,7 @@ Two tracks have a version here (the plan for all four is `docs/RELEASE-TRACKS.md
 | Track | What is in it | Version file(s) | Release |
 |---|---|---|---|
 | **Clive for Home Assistant** (`ha`) | The integration and its cards bundle | `package.json` (`build.mjs` copies it into `custom_components/church_drive/manifest.json` and both bundles) | `v<version>` |
-| **Clive Manager website** (`manager`) | The website in `web/manager` | `web/manager/version.json`, which may be a pre-release (`2.0.0-alpha.1`, shown as "2.0.0 Alpha 1"); set with `node tools/versions.mjs set manager <v>` | none: it deploys when `web/manager` is merged |
+| **Clive Manager website** (`manager`) | The website in `web/manager` | `web/manager/version.json`, which may be a pre-release (`2.0.0-alpha.1.3`, shown as `2.0.0` with an "Alpha 1.3" pill); **every merged change to the site bumps the last number** (checked by `versions.mjs --base`); set with `node tools/versions.mjs set manager <v>` | none: it deploys when `web/manager` is merged |
 | **Clive Android phone apps** (`apps`), one version **per app** | Phone app and watch app (`clive`), Tasks (`tasks`), Satellites (`satellites`), Clive Admin (`admin`) | each app's `companion/android/**/version.properties`, and `custom_components/church_drive/tracks.json` (`apps` is the phone app's, `by_app` has all four) | `clive-v<version>`, `tasks-v<version>`, `satellites-v<version>`, `admin-v<version>` (pre-releases) |
 
 The satellite devices and the panel app are not versioned here yet (the satellite firmware is flashed by hand or over the air from ESPHome; the panel app is its own repo).
@@ -17,6 +17,7 @@ node tools/versions.mjs                 # shows every version and fails if a tra
 node tools/versions.mjs set ha 1.1.0    # Home Assistant track, then rebuilds the bundles so the manifest and cards bundle follow
 node tools/versions.mjs set tasks 1.14.0  # one app: clive | tasks | satellites | admin (and tracks.json)
 node tools/versions.mjs set apps 1.14.0   # every app, for a change in the shared `core`
+node tools/versions.mjs set brain 0.2.0 beta   # Clive himself: his own version and stage (alpha, beta, release), kept in tracks.json and served as `clive` by church_drive/tracks
 ```
 
 Then add a line to `CHANGELOG.md` (say which track and app) and a `## 1.1.0` section to the changelog of each app you set (`companion/android/CHANGELOG.md`, `todo/CHANGELOG.md`, `satellites/CHANGELOG.md`, `admin/CHANGELOG.md`). **Bump only the apps that changed.** Bump the apps `node tools/changed-apps.mjs origin/main` lists (a change in `core` or `link` bumps only the apps that use what changed; the build files bump all four, `set apps`); a change in one app's own folder bumps just that app. The release notes of each app come from its own section, and fall back to "Version 1.1.0." if it is missing. Bump a track only when its own files changed: a Clive feature in the integration is an `ha` release and needs no app release.
