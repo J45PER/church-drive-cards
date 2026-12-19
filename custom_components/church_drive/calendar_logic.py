@@ -257,11 +257,11 @@ def clean_prefs(raw: Any) -> dict[str, dict[str, Any]]:
     if isinstance(raw, dict):
         for cid, p in list(raw.items())[:60]:
             if isinstance(cid, str) and isinstance(p, dict):
-                out[cid[:120]] = {"on": bool(p.get("on", True)), "colour": clean_colour(p.get("colour")) or DEFAULT_COLOUR, "tasks": bool(p.get("tasks", True))}
+                out[cid[:600]] = {"on": bool(p.get("on", True)), "colour": clean_colour(p.get("colour")) or DEFAULT_COLOUR, "tasks": bool(p.get("tasks", True))}
                 # Which calendar it was (its name and account), so the settings can follow it if the calendar's id changes.
                 for key, size in (("name", 120), ("account", 40)):
                     if isinstance(p.get(key), str) and p[key]:
-                        out[cid[:120]][key] = p[key][:size]
+                        out[cid[:600]][key] = p[key][:size]
     return out
 
 
