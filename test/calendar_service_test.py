@@ -508,6 +508,42 @@ async def _none():
     return None
 
 
+class HouseCalendar(unittest.TestCase):
+    def house(self):
+        return {"id": S.HOUSE_ID, "provider": "microsoft", "email": "church-drive-63@outlook.com", "broken": False, "tokens": {"access": "t", "refresh": "r", "expires": 9e12}}
+
+    def test_the_house_account_is_every_persons(self):
+        hass, svc = make(Web())
+        svc._house = self.house()
+        self.assertEqual([a["id"] for a in svc._accts("person.jamie")], ["a1", S.HOUSE_ID])
+        self.assertEqual([a["id"] for a in svc._accts("person.nobody")], [S.HOUSE_ID])
+
+    def test_status_says_when_signed_in(self):
+        hass, svc = make(Web())
+        self.assertFalse(svc.house_status()["signed_in"])
+        svc._house = self.house()
+        st = svc.house_status()
+        self.assertTrue(st["signed_in"])
+        self.assertEqual(st["email"], "church-drive-63@outlook.com")
+        self.assertEqual(st["name"], "Church Drive")
+
+    def test_signing_out_takes_it_from_everyones_calendars(self):
+        hass, svc = make(Web())
+        svc._house = self.house()
+        svc._cals["person.jamie"] = [{"id": "m:house", "account": S.HOUSE_ID, "name": "Church Drive"}, {"id": "g:primary", "account": "a1", "name": "Jamie"}]
+        svc._events["person.jamie"] = [{"id": "x", "cal": "m:house"}, {"id": "y", "cal": "g:primary"}]
+        run(svc.async_house_remove())
+        self.assertIsNone(svc._house)
+        self.assertEqual([c["id"] for c in svc._cals["person.jamie"]], ["g:primary"])
+        self.assertEqual([e["id"] for e in svc._events["person.jamie"]], ["y"])
+
+    def test_the_house_account_cannot_be_removed_by_a_person(self):
+        hass, svc = make(Web())
+        svc._house = self.house()
+        with self.assertRaises(ValueError):
+            run(svc.async_remove_account("person.jamie", S.HOUSE_ID))
+
+
 class AppLink(unittest.TestCase):
     def test_google_page_returns_to_the_tasks_app_link_the_manifest_listens_for(self):
         manifest = (_DIR.parent.parent / "companion/android/todo/src/main/AndroidManifest.xml").read_text()

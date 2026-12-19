@@ -20,6 +20,9 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Someone in the house who has a calendar account: the name to show and the email an invite goes to. */
+data class HousePerson(val name: String, val email: String)
+
 /** An Outlook sign-in waiting for its code to be typed at the Microsoft page. */
 data class OutlookSignIn(val code: String, val url: String)
 
@@ -56,6 +59,11 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
     var selected by mutableStateOf(LocalDate.now())
     var calendarsOpen by mutableStateOf(false)
     var addOpen by mutableStateOf(false)
+    /** The event whose Manage event sheet is open (press and hold on its card). */
+    var managing by mutableStateOf<CalEvent?>(null)
+    /** The people in the house who can be invited, read once when a form needs them. */
+    var people by mutableStateOf<List<HousePerson>>(emptyList())
+        private set
     /** The line shown briefly at the foot of the page ("Done. Ticked off in your calendar"). */
     var note by mutableStateOf<String?>(null)
     var outlook by mutableStateOf<OutlookSignIn?>(null)
@@ -141,14 +149,50 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
     }
 
     /** Adds an event to a calendar (the house writes it to Google or Outlook). [start] and [end] are local ISO date-times, or dates for an all-day event. */
-    fun add(calendar: String, title: String, start: String, end: String, allDay: Boolean, remind: Int?, task: Boolean) {
+    fun add(calendar: String, title: String, start: String, end: String, allDay: Boolean, remind: Int?, task: Boolean, invite: List<String> = emptyList(), noRemind: Boolean = false) {
         scope.launch {
             val p = JSONObject().put("calendar", calendar).put("title", title).put("start", start).put("end", end).put("all_day", allDay).put("task", task)
             if (remind != null) p.put("remind", remind)
+            if (noRemind) p.put("no_remind", true)
+            if (invite.isNotEmpty()) p.put("people", JSONArray(invite))
             val r = api.ask("church_drive/calendar/add", p)
             if (r == null) { say("The calendar wouldn't take that"); return@launch }
             say("Added to your calendar")
             load()
+        }
+    }
+
+    /** Reads who in the house can be invited to an event (once). */
+    fun loadPeople() {
+        if (people.isNotEmpty()) return
+        scope.launch {
+            val arr = (api.ask("church_drive/calendar/people", JSONObject()) as? JSONObject)?.optJSONArray("people") ?: return@launch
+            people = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { o -> o.optString("email").takeIf { it.isNotEmpty() }?.let { HousePerson(o.optString("name").ifEmpty { it }, it) } } }
+        }
+    }
+
+    /** Saves changes to an event (its calendar, title, time, reminder and people); the house writes them to the real calendar. */
+    fun update(event: CalEvent, calendar: String, title: String, start: String, end: String, allDay: Boolean, remind: Int?, noRemind: Boolean, invite: List<String>) {
+        scope.launch {
+            val p = JSONObject().put("event", event.id).put("calendar", calendar).put("title", title).put("start", start).put("end", end).put("all_day", allDay).put("people", JSONArray(invite))
+            if (remind != null) p.put("remind", remind)
+            if (noRemind) p.put("no_remind", true)
+            val r = api.ask("church_drive/calendar/update", p) as? JSONObject
+            if (r == null) { say("The calendar wouldn't take that change"); return@launch }
+            events = parseCalEvents(r)
+            say("Event saved")
+        }
+    }
+
+    /** Deletes an event from its real calendar (the card goes at once and comes back if the house cannot). */
+    fun deleteEvent(event: CalEvent) {
+        val before = events
+        events = events.filter { it.id != event.id }
+        scope.launch {
+            val r = api.ask("church_drive/calendar/delete", JSONObject().put("event", event.id)) as? JSONObject
+            if (r == null) { events = before; say("Couldn't delete that event"); return@launch }
+            events = parseCalEvents(r)
+            say("Event deleted")
         }
     }
 

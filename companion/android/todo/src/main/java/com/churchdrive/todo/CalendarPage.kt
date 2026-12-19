@@ -225,7 +225,6 @@ private fun MonthGrid(c: CalendarController, zone: ZoneId, accent: Color) {
 private fun Panel(c: CalendarController, zone: ZoneId, peek: Dp, full: Dp, haze: HazeState, modifier: Modifier) {
     val day = c.selected
     val list = remember(c.events, day) { eventsOn(c.events, day, zone) }
-    var choosing by remember { mutableStateOf<CalEvent?>(null) }
     val density = LocalDensity.current
     val peekPx = with(density) { peek.toPx() }
     val fullPx = with(density) { full.toPx() }
@@ -278,12 +277,9 @@ private fun Panel(c: CalendarController, zone: ZoneId, peek: Dp, full: Dp, haze:
                 items(list, key = { it.id }) { e -> EventRow(e, zone, c.setup?.accounts.orEmpty().flatMap { it.calendars }.firstOrNull { it.id == e.cal }?.let { c.nameOf(it) }.orEmpty(), e.id in c.flashing, onTap = {
                     val next = tapMark(e.state)
                     if (next != null) c.mark(e, next) else c.note = "Press and hold to mark it as a task or not a task"
-                }, onHold = { choosing = e }) }
+                }, onHold = { if (e.clive.isEmpty()) c.managing = e else c.note = "That's one of Clive's tasks: change the task" }) }
             }
         }
-    }
-    choosing?.let { e ->
-        ChooseDialog(e, { choosing = null }) { state -> choosing = null; c.mark(e, state) }
     }
 }
 
@@ -305,7 +301,8 @@ private fun EventRow(e: CalEvent, zone: ZoneId, calName: String, flash: Boolean,
     val time = eventTime(e, zone).let { if (e.allDay) "All Day" else it }
     val suffix = when (e.state) { CalState.TASK -> " · Task"; CalState.DONE -> " · Done"; CalState.NOT -> " · Not a task"; else -> "" }
     Row(
-        Modifier.fillMaxWidth().height(Ui.TallTileHeight).background(cal.copy(alpha = 0.10f), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 32.dp, bottomEnd = 32.dp)).padding(start = 16.dp),
+        Modifier.fillMaxWidth().height(Ui.TallTileHeight).background(cal.copy(alpha = 0.10f), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 32.dp, bottomEnd = 32.dp))
+            .combinedClickable(onClick = {}, onLongClick = onHold, onLongClickLabel = "Manage event").padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(4.dp).height(28.dp).clip(CircleShape).background(cal))
@@ -339,14 +336,14 @@ private fun EventRow(e: CalEvent, zone: ZoneId, calName: String, flash: Boolean,
             Box(Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(tone), contentAlignment = Alignment.Center) { AssistantLogo(INK, 30.dp) }
         } else if (e.tasks) Box(
             Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(fill)
-                .combinedClickable(onClick = onTap, onLongClick = onHold, onClickLabel = "Tick off a task", onLongClickLabel = "Choose task or not a task"),
+                .combinedClickable(onClick = onTap, onLongClick = onHold, onClickLabel = "Tick off a task", onLongClickLabel = "Manage event"),
             contentAlignment = Alignment.Center,
         ) { CdIcon(icon, INK, 28.dp) }
     }
 }
 
 @Composable
-private fun ChooseDialog(e: CalEvent, onClose: () -> Unit, pick: (String) -> Unit) {
+internal fun ChooseDialog(e: CalEvent, onClose: () -> Unit, pick: (String) -> Unit) {
     val tasks = toneColors(Tone.Tasks)
     AppAlert(
         onDismissRequest = onClose, confirmButton = {},
@@ -378,6 +375,7 @@ private fun Choice(label: String, icon: String, colour: Color, selected: Boolean
 private fun CalendarSheets(c: CalendarController) {
     if (c.calendarsOpen) CalendarsSheet(c)
     if (c.addOpen) AddEventSheet(c)
+    c.managing?.let { ManageEventSheet(c, it) }
     c.outlook?.let { o ->
         val context = LocalContext.current
         AppAlert(
@@ -502,16 +500,16 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
             val haptic = LocalHapticFeedback.current
             Box(Modifier.weight(1f)) {
                 Text(
-                    a.email.ifEmpty { "Account" },
+                    if (a.house) "Church Drive (shared with the house)" else a.email.ifEmpty { "Account" },
                     Modifier.fillMaxWidth().pointerInput(a.id) { detectTapGestures(onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); accountMenu = true }) }
                         .padding(vertical = 10.dp),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 AppMenu(expanded = accountMenu, onDismiss = { accountMenu = false }) {
-                    AppMenuItem("cd:bin", "Remove account", { accountMenu = false; removing = true })
+                    if (a.house) AppMenuItem("cd:lock", "Signed out in the Admin app", { accountMenu = false }) else AppMenuItem("cd:bin", "Remove account", { accountMenu = false; removing = true })
                 }
             }
-            if (!a.broken) {
+            if (!a.broken && !a.house) {
                 if (a.primary) Row(
                     Modifier.clip(RoundedCornerShape(20.dp)).background(lime.accent).padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -651,96 +649,6 @@ private fun AddTile(label: String, icon: String, onClick: () -> Unit) {
     ) {
         CdIcon(icon, lime.accent, 24.dp)
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AddEventSheet(c: CalendarController) {
-    val writable = c.setup?.accounts.orEmpty().flatMap { it.calendars }.filter { it.writable && it.id !in c.hidden }
-    var title by remember { mutableStateOf("") }
-    var calendar by remember { mutableStateOf(writable.firstOrNull { it.on }?.id ?: writable.firstOrNull()?.id) }
-    var allDay by remember { mutableStateOf(false) }
-    var date by remember { mutableStateOf(c.selected) }
-    var from by remember { mutableStateOf(LocalTime.of(LocalTime.now().hour, 0).plusHours(1)) }
-    var to by remember { mutableStateOf(from.plusHours(1)) }
-    var remind by remember { mutableStateOf<Int?>(null) }
-    var task by remember { mutableStateOf(false) }
-    var picker by remember { mutableStateOf<String?>(null) }
-    val lime = toneColors(Tone.Agenda)
-    BarSheet(onDismissRequest = { c.addOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().heightIn(max = sheetMaxHeight()).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("New event", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-            if (writable.isEmpty()) {
-                Text("Connect a calendar you can write to first (the calendar button).", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                return@Column
-            }
-            TitledField(title, { title = it }, "Title", lime, placeholder = "Enter the event")
-            // Sideways, not up and down: a vertical scroll here sits inside the sheet's own and crashed the app (infinite height).
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                writable.forEach { cal ->
-                    val on = cal.id == calendar
-                    Row(
-                        Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) Color(calColour(cal.colour)) else Color(calColour(cal.colour)).copy(alpha = 0.18f)).clickable { calendar = cal.id }.padding(horizontal = 14.dp, vertical = 8.dp),
-                    ) { Text(c.nameOf(cal), color = if (on) INK else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("All day", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
-                AppSwitch(allDay, { allDay = it }, tone = lime)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PickTile(date.format(DateTimeFormatter.ofPattern("EEE d MMM")), "cd:calendar") { picker = "date" }
-                if (!allDay) {
-                    PickTile(from.toString(), "cd:clock") { picker = "from" }
-                    PickTile(to.toString(), "cd:clock") { picker = "to" }
-                }
-            }
-            Text("Reminder", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf<Pair<String, Int?>>("Default" to null, "At start" to 0, "10 min" to 10, "1 hour" to 60).forEach { (label, minutes) ->
-                    val on = remind == minutes
-                    Text(
-                        label, Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) lime.accent else lime.accent.copy(alpha = 0.18f)).clickable { remind = minutes }.padding(horizontal = 14.dp, vertical = 8.dp),
-                        color = if (on) INK else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Make it a task", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
-                AppSwitch(task, { task = it }, tone = toneColors(Tone.Tasks))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                IconButton(
-                    {
-                        val cal = calendar ?: return@IconButton
-                        if (title.isBlank()) return@IconButton
-                        val start = if (allDay) date.toString() else LocalDateTime.of(date, from).toString()
-                        val endTime = if (to.isAfter(from)) to else from.plusHours(1)
-                        val end = if (allDay) date.plusDays(1).toString() else LocalDateTime.of(date, endTime).toString()
-                        c.add(cal, title.trim(), start, end, allDay, remind, task)
-                        c.addOpen = false
-                    },
-                    Modifier.size(Ui.TileHeight).clip(CircleShape).background(lime.accent).semantics { contentDescription = "Add the event" },
-                ) { CdIcon("cd:check", INK, 28.dp) }
-            }
-        }
-    }
-    when (picker) {
-        "date" -> DatePickDialog(date, { date = it; picker = null }, { picker = null })
-        "from" -> TimePickDialog(from.toString(), { v -> val t = LocalTime.parse(v); from = t; if (!to.isAfter(t)) to = t.plusHours(1); picker = null }, { picker = null })
-        "to" -> TimePickDialog(to.toString(), { v -> to = LocalTime.parse(v); picker = null }, { picker = null })
-    }
-}
-
-@Composable
-private fun PickTile(text: String, icon: String, onClick: () -> Unit) {
-    Row(
-        Modifier.height(Ui.TileHeight).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable(onClick = onClick).padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        CdIcon(icon, toneColors(Tone.Agenda).accent, 20.dp)
-        Text(text, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

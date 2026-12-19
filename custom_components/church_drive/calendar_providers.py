@@ -132,7 +132,7 @@ def device_poll_state(resp: dict[str, Any]) -> str:
 # ---- what to send for an event ---------------------------------------------------------------------
 
 
-def google_create_body(title: str, start: str, end: str, all_day: bool, tz: str, remind: int | None = None) -> dict[str, Any]:
+def google_create_body(title: str, start: str, end: str, all_day: bool, tz: str, remind: int | None = None, people: list[str] | None = None, no_remind: bool = False) -> dict[str, Any]:
     body: dict[str, Any] = {"summary": str(title)[:200]}
     if all_day:
         body["start"], body["end"] = {"date": start[:10]}, {"date": end[:10]}
@@ -140,16 +140,24 @@ def google_create_body(title: str, start: str, end: str, all_day: bool, tz: str,
         body["start"], body["end"] = {"dateTime": start, "timeZone": tz}, {"dateTime": end, "timeZone": tz}
     if remind is not None:
         body["reminders"] = {"useDefault": False, "overrides": [{"method": "popup", "minutes": int(remind)}]}
+    elif no_remind:
+        body["reminders"] = {"useDefault": False, "overrides": []}
+    if people is not None:
+        body["attendees"] = [{"email": e} for e in people]
     return body
 
 
-def ms_create_body(title: str, start: str, end: str, all_day: bool, tz: str, remind: int | None = None) -> dict[str, Any]:
+def ms_create_body(title: str, start: str, end: str, all_day: bool, tz: str, remind: int | None = None, people: list[str] | None = None, no_remind: bool = False) -> dict[str, Any]:
     def at(value: str) -> dict[str, str]:
         return {"dateTime": (value[:10] + "T00:00:00") if all_day else value.replace("Z", "")[:19], "timeZone": tz if not all_day else "UTC"}
 
     body: dict[str, Any] = {"subject": str(title)[:200], "start": at(start), "end": at(end), "isAllDay": bool(all_day)}
     if remind is not None:
         body["isReminderOn"], body["reminderMinutesBeforeStart"] = True, int(remind)
+    elif no_remind:
+        body["isReminderOn"] = False
+    if people is not None:
+        body["attendees"] = [{"emailAddress": {"address": e}, "type": "required"} for e in people]
     return body
 
 

@@ -26,6 +26,11 @@ class Google(unittest.TestCase):
         self.assertFalse(e["all_day"])
         self.assertEqual(e["remind"], 30)  # the popup one; the e-mail reminder is not ours
 
+    def test_people_are_the_other_attendees(self):
+        item = {"id": "a", "summary": "Parents evening", "start": {"dateTime": "2026-12-18T12:00:00Z"}, "end": {"dateTime": "2026-12-18T13:00:00Z"},
+                "attendees": [{"email": "me@x.com", "self": True}, {"email": "sam@x.com"}, {"email": "room@x.com", "resource": True}]}
+        self.assertEqual(cl.from_google(item, "c")["people"], ["sam@x.com"])
+
     def test_default_reminders_come_from_the_calendar(self):
         item = {"id": "a", "summary": "x", "start": {"dateTime": "2026-12-18T12:00:00+00:00"}, "end": {"dateTime": "2026-12-18T13:00:00+00:00"}, "reminders": {"useDefault": True}}
         self.assertEqual(cl.from_google(item, "c", [{"method": "popup", "minutes": 10}])["remind"], 10)
@@ -49,6 +54,11 @@ class Microsoft(unittest.TestCase):
         self.assertEqual(e["id"], "m:AAA")
         self.assertEqual(e["start"], "2026-12-18T14:30:00+00:00")
         self.assertEqual(e["remind"], 15)
+
+    def test_people_are_the_attendees(self):
+        item = {"id": "A", "subject": "Catch-up", "start": {"dateTime": "2026-12-18T14:30:00.0000000"}, "end": {"dateTime": "2026-12-18T15:00:00.0000000"},
+                "attendees": [{"emailAddress": {"address": "sam@x.com", "name": "Sam"}, "type": "required"}, {"emailAddress": {}}]}
+        self.assertEqual(cl.from_microsoft(item, "c")["people"], ["sam@x.com"])
 
     def test_reminder_off_and_all_day_and_cancelled(self):
         item = {"id": "A", "subject": "Birthday", "start": {"dateTime": "2026-12-22T00:00:00.0000000"}, "end": {"dateTime": "2026-12-23T00:00:00.0000000"}, "isAllDay": True, "isReminderOn": False, "reminderMinutesBeforeStart": 1080}

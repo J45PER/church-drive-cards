@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.4.0
+
+- **House calendar page** (administrators): sign the house's Outlook account in (church-drive-63@outlook.com) or out. It gives everyone one shared Church Drive calendar. Needs HA 1.43.0.
+
 ## 2.3.1
 
 - **Four more avatars:** Missile Toad, Spark, Robot and Ghost join the premade pictures on the Personalisation page (sixteen now). Needs HA 1.41.1 to be chosen.
