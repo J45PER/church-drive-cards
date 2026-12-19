@@ -60,6 +60,17 @@ class Plan(unittest.TestCase):
         again = cc.plan(w, mapping, [{"id": "E1", "title": "Pay water bill", "start": "2026-12-19T10:00:00"}])
         self.assertEqual((again["create"], again["update"], again["delete"]), ([], [], []))
 
+    def test_entries_left_in_the_calendar_are_adopted_and_copies_removed(self):
+        # The account was removed and added again: nothing is remembered, but the calendar still holds the old entries (and a copy from a later sync).
+        w = self.wanted()
+        old = {"id": "OLD", "title": "Pay water bill", "start": "2026-12-19T10:00:00"}
+        copy = {"id": "COPY", "title": "Pay water bill", "start": "2026-12-19T10:00:00"}
+        first = cc.plan(w, {}, [old])
+        self.assertEqual((first["create"], first["mapping"]["t|todo.jamie|1"]["id"]), ([], "OLD"))
+        mapping = {"t|todo.jamie|1": {**first["mapping"]["t|todo.jamie|1"], "id": "COPY"}}
+        again = cc.plan(w, mapping, [old, copy])
+        self.assertEqual((again["create"], again["delete"]), ([], ["OLD"]))
+
     def test_a_task_done_before_it_was_written_is_still_created(self):
         self.assertEqual(cc.plan(self.wanted(done=True), {}, [])["create"], ["t|todo.jamie|1"])
 

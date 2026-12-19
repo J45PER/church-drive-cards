@@ -165,6 +165,11 @@ class Prefs(unittest.TestCase):
         self.assertFalse(cl.adopt_pref(prefs, "m:x", "Nothing", "a1", {"m:x"}))
         self.assertFalse(cl.adopt_pref(prefs, "m:new", "Family Calendar", "a1", {"m:new"}))  # already has settings
         self.assertTrue(cl.adopt_pref({"m:o": {"name": "Family Calendar", "account": "a2"}}, "m:n", "Family Calendar", "a1", {"m:n"}))  # the account was signed in again
+        # Two signed-in accounts each have a "Calendar": one never takes the other's settings (they used to swap at every sync).
+        both = {"m:a": {"name": "Calendar", "account": "a1", "colour": "#111111"}}
+        self.assertFalse(cl.adopt_pref(both, "m:b", "Calendar", "a2", {"m:b"}, {"a1", "a2"}))
+        self.assertIn("m:a", both)
+        self.assertTrue(cl.adopt_pref(both, "m:b", "Calendar", "a2", {"m:b"}, {"a2"}))  # its account was removed: the settings follow
         two = {"m:o": {"name": "Calendar", "account": "a2"}, "m:p": {"name": "Calendar", "account": "a3"}}
         self.assertFalse(cl.adopt_pref(two, "m:n", "Calendar", "a1", {"m:n"}))  # two could be it: leave both
 
