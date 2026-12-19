@@ -25,6 +25,9 @@ tokens (`.storage/church_drive.calendar`); the apps only ever ask the house. Dec
   Never shopping lists, house jobs or anything without a date. The task's reminder is copied onto the event.
 - **In step both ways:** editing, moving, ticking off (`✓ ` prefix) or deleting a task updates its event. Deleting the event by hand does not
   delete the task (it stays gone until the task changes). Logic: `clive_calendar_logic.py`; sync: `calendar_service.py` (`_sync_clive`).
+- **Cleaning and bins too (Jamie, 2026-12-19).** Dated cleaning tasks (`todo.cleaning`) go on the calendar of the person they are for, or everyone's
+  ("for everyone", or no "for"), reminded when they start (not at all when "no reminders"). Each bin day is an all-day event "Bins: General Waste, …"
+  reminded at the bin reminder hour (7pm) the evening before; the app draws a round chip per bin in its council colour on the right.
 - In the app agenda these events keep Clive's logo as the dot, in the colour of the task's list (indigo mine/steps, cyan shared).
 - Swatches: eight clear look-alikes of those colours were swapped in the picker (`SWATCHES`); calendars already wearing a retired one keep it.
 - Websocket: `church_drive/calendar/primary` {account}.

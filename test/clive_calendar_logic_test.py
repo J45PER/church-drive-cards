@@ -103,3 +103,33 @@ class Plan(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CleaningAndBins(unittest.TestCase):
+    def test_cleaning_for_the_person_or_everyone(self):
+        from datetime import date
+        tasks = [
+            {"todo": "todo.cleaning", "uid": "1", "summary": "Bedding", "due": "2026-12-27T10:00:00+00:00", "done": False, "description": "Every 2 weeks: Sun 10:00 · for Jamie"},
+            {"todo": "todo.cleaning", "uid": "2", "summary": "Hoover", "due": "2026-12-28T09:00:00", "done": False, "description": "Every week · for everyone"},
+            {"todo": "todo.cleaning", "uid": "3", "summary": "Oven", "due": "2026-12-29T09:00:00", "done": False, "description": "Once · for Hayley"},
+            {"todo": "todo.cleaning", "uid": "4", "summary": "Quiet", "due": "2026-12-30T09:00:00", "done": False, "description": "Once · no reminders"},
+            {"todo": "todo.cleaning", "uid": "5", "summary": "Nodate", "due": "", "done": False, "description": ""},
+        ]
+        got = cc.wanted_cleaning(tasks, "Jamie")
+        self.assertEqual(sorted(k.split("|")[2] for k in got), ["1", "2", "4"])
+        self.assertEqual(got["c|todo.cleaning|1"]["remind"], 0)
+        self.assertIsNone(got["c|todo.cleaning|4"]["remind"])
+        self.assertEqual(got["c|todo.cleaning|1"]["tone"], "cleaning")
+
+    def test_bins_all_day_with_evening_reminder(self):
+        from datetime import date
+        labels = {"general": "General Waste", "garden": "Garden Waste"}
+        got = cc.wanted_bins([{"date": "2026-12-24", "bins": ["general", "garden", "x"]}, {"date": "2026-11-01", "bins": ["general"]}, {"date": "2026-12-25", "bins": []}], labels, 19, date(2026, 12, 19))
+        self.assertEqual(list(got), ["b|2026-12-24"])
+        ev = got["b|2026-12-24"]
+        self.assertTrue(ev["all_day"])
+        self.assertEqual(ev["remind"], 300)
+        self.assertEqual(ev["title"], "Bins: General Waste, Garden Waste")
+        self.assertEqual(ev["bins"], ["general", "garden"])
+        plan = cc.plan(got, {}, [])
+        self.assertEqual(cc.bins_of({"b|2026-12-24": {**plan["mapping"]["b|2026-12-24"], "id": "e1"}}, "e1"), ["general", "garden"])

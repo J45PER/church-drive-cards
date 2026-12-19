@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.5.5
+
+- Shared calendar code learned about bin days (no change you can see here).
+
 ## 2.5.4
 
 - Shared calendar code learned about the Clive calendar (no change you can see here). Needs HA 1.36.0 for the Tasks app feature.

@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.2.12
+
+- Shared calendar code learned about bin days (no change you can see here).
+
 ## 2.2.11
 
 - Shared calendar code learned about the Clive calendar (no change you can see here). Needs HA 1.36.0 for the Tasks app feature.

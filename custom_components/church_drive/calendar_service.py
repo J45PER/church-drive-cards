@@ -51,6 +51,7 @@ from .calendar_logic import (
     TICK,
     visible,
 )
+from . import bins_logic as bl
 from . import clive_calendar_logic as cc
 from .calendar_providers import (
     CalendarClient,
@@ -74,7 +75,7 @@ AHEAD_DAYS = 180
 CATCH_UP = 10 * 60  # seconds: a reminder missed by more than this (Home Assistant was off) is not sent late
 CALLBACK_URL = "/api/church_drive/calendar/google"
 # The colour each kind of task wears (My list and steps are the Tasks colour, Shared the to-do cyan), as in the apps.
-CLIVE_COLOURS = {cc.MINE: "#8498F5", cc.STEPS: "#8498F5", cc.SHARED: "#2FB2D8"}
+CLIVE_COLOURS = {"cleaning": "#5991F2", "bins": "#43A047", cc.MINE: "#8498F5", cc.STEPS: "#8498F5", cc.SHARED: "#2FB2D8"}
 SIGN_IN_WAIT = 600  # seconds a Google sign-in page stays valid
 
 
@@ -442,6 +443,14 @@ class Calendars:
         wanted = cc.wanted_tasks(tasks, alerts.leads(), alerts.shared_list)
         if shopping is not None:
             wanted.update(cc.wanted_steps(shopping.lists(first)))
+        cleaning = await alerts.async_cleaning()
+        if cleaning is None:
+            return None
+        wanted.update(cc.wanted_cleaning(cleaning, first))
+        bins = data.get("bins")
+        if bins is not None:
+            collections, hour = bins.schedule()
+            wanted.update(cc.wanted_bins(collections, {b["key"]: b["label"] for b in bl.BINS}, hour, dt_util.now().date()))
         # A task or step already done is only kept (ticked) when it was written before.
         return {k: v for k, v in wanted.items() if not v["done"] or k in mapping}
 
@@ -482,7 +491,7 @@ class Calendars:
             if e.get("cal") in clive_ids:
                 # The Clive calendar's events are tasks already: never offered or marked as tasks, and each wears its kind of task.
                 tone = cc.tone_of(mapping, e["id"]) or cc.MINE
-                out.append((at, {**e, "tasks": False, "state": "none", "why": "", "due": "", "colour": CLIVE_COLOURS.get(tone, CLIVE_COLOURS[cc.MINE]), "clive": tone}))
+                out.append((at, {**e, "tasks": False, "state": "none", "why": "", "due": "", "colour": CLIVE_COLOURS.get(tone, CLIVE_COLOURS[cc.MINE]), "clive": tone, "bins": cc.bins_of(mapping, e["id"])}))
                 continue
             out.append((at, for_app(e, marks, model, prefs, tz)))
         return {"events": [e for _, e in sorted(out, key=lambda p: p[0])], "synced": self._synced.get(person)}
