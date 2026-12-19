@@ -236,8 +236,8 @@ fun HomeScreen(
         containerColor = com.churchdrive.app.ui.pageColour(),
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            // The slim acrylic bar on every screen, as the bottom bar; "Clive" and the person's name in bold, and the app's icon beside the title.
-            CliveTopBar(acrylic, title, scrollBehavior, boldAll = true, logo = com.churchdrive.core.R.drawable.cd_logo_church_drive, leading = if (page == Page.Home) null else ({ navIcon(page, false, MaterialTheme.colorScheme.onSurface) }), actions = barActions)
+            // The slim acrylic bar on every screen, as the bottom bar; the page name in regular weight, and the app's icon beside the title.
+            CliveTopBar(acrylic, title, scrollBehavior, logo = com.churchdrive.core.R.drawable.cd_logo_church_drive, leading = if (page == Page.Home) null else ({ navIcon(page, false, MaterialTheme.colorScheme.onSurface) }), actions = barActions)
         },
         bottomBar = {
             val ctl0 = LocalAssistant.current

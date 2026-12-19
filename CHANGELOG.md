@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Clive app 2.5.8** (2026-12-19): Page titles in the top bar are regular weight, not all bold.
 - **Clive 2.5.7, Tasks 2.6.4, Admin 2.2.14, Satellites 2.2.9** (2026-12-19): **Updates download in the background.** Tap Update, carry on using the app, then press Relaunch when it says "Update complete". Required updates stay full-screen.
 - **Clive app 2.5.6, Tasks 2.6.3** (2026-12-19): **Task notices open the Tasks app.** Notices about tasks, bins, shopping and calendar events are labelled "Clive Tasks" and a tap opens the Tasks app on the task, the Shopping tab or the Calendar tab. (The Tasks app does not receive pushes itself yet.)
 - **HA 1.38.0** (2026-12-19): **Past and repeating tasks in the Clive calendar; silent weekend updates.** Finished tasks stay on the calendar for 12 weeks (ticked); repeating tasks (e.g. Change bedding, every 2 weeks) are written for the next 12 weeks and all move together when the next one changes. Update notices are held from 6pm Friday to 8am Monday, with one summary on Monday at 8am. Home Assistant needs a restart.
