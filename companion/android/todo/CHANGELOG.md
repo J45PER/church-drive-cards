@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.9.2
+
+- **Outlook sign-in never shows the code box behind your back.** Tapping Outlook opens Microsoft's page and returns you to the app; if the house is slow to answer it says so instead of starting the old code sign-in, and any code sign-in left waiting is dropped. (The calendar switches and colours that did not respond are fixed in the house, HA 1.42.1.)
+
 ## 2.9.1
 
 - **Removing a calendar account takes a press and hold.** The X on each account is gone. Press and hold the account's email for "Remove account", then confirm "Remove this account?". Nothing is removed by one tap.

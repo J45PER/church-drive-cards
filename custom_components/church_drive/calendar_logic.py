@@ -265,9 +265,10 @@ def clean_prefs(raw: Any) -> dict[str, dict[str, Any]]:
     return out
 
 
-def adopt_pref(prefs: dict[str, dict[str, Any]], cal_id: str, name: str, account: str, listed_ids: set[str]) -> bool:
+def adopt_pref(prefs: dict[str, dict[str, Any]], cal_id: str, name: str, account: str, listed_ids: set[str], live_accounts: set[str] | None = None) -> bool:
     """A calendar with no settings may be one whose id changed (Outlook's do): when another id of the same account and name has settings
-    and is no longer listed, those settings move to the new id. True when they moved."""
+    and is no longer listed, those settings move to the new id. True when they moved. Settings of an account that is still signed in are never taken
+    (two accounts each have a "Calendar": they would swap settings at every sync); only those of an account that is gone are."""
     if cal_id in prefs or not name:
         return False
     gone = [(old_id, p) for old_id, p in prefs.items() if old_id != cal_id and old_id not in listed_ids and p.get("name") == name]
@@ -276,6 +277,8 @@ def adopt_pref(prefs: dict[str, dict[str, Any]], cal_id: str, name: str, account
         if p.get("account") == account:
             prefs[cal_id] = prefs.pop(old_id)
             return True
+    if live_accounts is not None:
+        gone = [(i, p) for i, p in gone if p.get("account") not in live_accounts]
     if len(gone) == 1:
         prefs[cal_id] = prefs.pop(gone[0][0])
         return True

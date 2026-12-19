@@ -381,6 +381,7 @@ class Calendars:
         start, end = (now - timedelta(days=PAST_DAYS)).isoformat(), (now + timedelta(days=AHEAD_DAYS)).isoformat()
         prefs = self._prefs.setdefault(person, {})
         primary = self._primary.get(person)
+        live = {a["id"] for a in self._accounts.get(person, [])}
         cals: list[dict[str, Any]] = []
         events: list[dict[str, Any]] = []
         for acct in list(self._accounts.get(person, [])):
@@ -401,7 +402,7 @@ class Calendars:
                 if acct["id"] == primary and cal["name"] == CLIVE_NAME and clive_cal is None:
                     clive_cal = cal  # the Clive calendar: no settings of its own, never hidden, never read for tasks
                     continue
-                if cal["id"] not in prefs and adopt_pref(prefs, cal["id"], cal["name"], acct["id"], listed_ids):
+                if cal["id"] not in prefs and adopt_pref(prefs, cal["id"], cal["name"], acct["id"], listed_ids, live):
                     _LOGGER.warning("Calendar %s changed its id, so its settings moved to the new one (%s)", cal["name"], person)
                 elif cal["id"] not in prefs:
                     _LOGGER.warning("Calendar %s (%s) has no saved settings for %s, so it is given the defaults (%d calendars already set: %s)", cal["name"], cal["id"], person, len(prefs), [(p.get("name"), p.get("account"), i in listed_ids) for i, p in prefs.items()])

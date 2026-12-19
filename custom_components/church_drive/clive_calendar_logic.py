@@ -278,6 +278,15 @@ def plan(wanted: dict[str, dict[str, Any]], mapping: dict[str, dict[str, Any]], 
         sig = signature(ev)
         was = mapping.get(key)
         if was is None:
+            # Nothing is remembered for it: an entry already in the calendar with the same title and start (left when the account was removed and added
+            # again, or by an older sync) is taken over rather than written a second time.
+            twin = next((e for e in existing if e["id"] not in claimed and _unticked(str(e.get("title", ""))) == _unticked(ev["title"]) and str(e.get("start", ""))[:16] == ev["start"][:16]), None)
+            if twin is not None:
+                claimed.add(twin["id"])
+                out[key] = _entry(twin["id"], sig, ev)
+                if _unticked(str(twin.get("title", ""))) != _unticked(ev["title"]) or str(twin.get("title", "")).startswith(TICK) != ev["done"]:
+                    update.append((key, twin["id"]))
+                continue
             create.append(key)
             out[key] = _entry("", sig, ev)
             continue
@@ -298,6 +307,10 @@ def plan(wanted: dict[str, dict[str, Any]], mapping: dict[str, dict[str, Any]], 
         if was.get("sig") != sig or _unticked(str(ids[eid].get("title", ""))) != _unticked(ev["title"]) or (ids[eid].get("title", "").startswith(TICK)) != ev["done"]:
             update.append((key, eid))
     delete = [m["id"] for key, m in mapping.items() if key not in wanted and m.get("id") in ids]
+    # Copies nobody remembers (same title and start as a task that is kept, but not the one that is) are duplicates: removed.
+    kept = {(_unticked(str(ids[m["id"]].get("title", ""))), str(ids[m["id"]].get("start", ""))[:16]) for m in out.values() if m.get("id") in ids}
+    taken = {m["id"] for m in out.values() if m.get("id")}
+    delete += [e["id"] for e in existing if e["id"] not in taken and e["id"] not in delete and (_unticked(str(e.get("title", ""))), str(e.get("start", ""))[:16]) in kept]
     return {"create": create, "update": update, "delete": delete, "mapping": out}
 
 
