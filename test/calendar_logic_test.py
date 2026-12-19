@@ -164,7 +164,9 @@ class Prefs(unittest.TestCase):
         self.assertFalse(cl.adopt_pref(prefs, "m:other", "Calendar", "a1", {"m:other", "m:keep"}))  # m:keep is still listed
         self.assertFalse(cl.adopt_pref(prefs, "m:x", "Nothing", "a1", {"m:x"}))
         self.assertFalse(cl.adopt_pref(prefs, "m:new", "Family Calendar", "a1", {"m:new"}))  # already has settings
-        self.assertFalse(cl.adopt_pref({"m:o": {"name": "Family Calendar", "account": "a2"}}, "m:n", "Family Calendar", "a1", {"m:n"}))  # another account
+        self.assertTrue(cl.adopt_pref({"m:o": {"name": "Family Calendar", "account": "a2"}}, "m:n", "Family Calendar", "a1", {"m:n"}))  # the account was signed in again
+        two = {"m:o": {"name": "Calendar", "account": "a2"}, "m:p": {"name": "Calendar", "account": "a3"}}
+        self.assertFalse(cl.adopt_pref(two, "m:n", "Calendar", "a1", {"m:n"}))  # two could be it: leave both
 
     def test_for_app(self):
         prefs = cl.clean_prefs({"gp": {"on": True, "colour": "#8AB4F8"}})
