@@ -12,6 +12,7 @@ What people chose is kept in .storage/church_drive.calendar. Everything here is 
 
 from __future__ import annotations
 
+import asyncio
 import html
 import json
 import logging
@@ -78,6 +79,8 @@ CALLBACK_URL = "/api/church_drive/calendar/google"
 MS_CALLBACK_URL = "/api/church_drive/calendar/microsoft"  # register this address (with the house's web address in front) as a Mobile and desktop redirect in the Entra app
 # The colour each kind of task wears (My list and steps are the Tasks colour, Shared the to-do cyan), as in the apps.
 CLIVE_COLOURS = {"cleaning": "#5991F2", "bins": "#71BBD6", cc.MINE: "#8498F5", cc.STEPS: "#8498F5", cc.SHARED: "#2FB2D8"}
+HOUSE_ID = "house"
+HOUSE_NAME = "Church Drive"  # the shared calendar everyone in the house sees, kept in one Microsoft account an administrator signs in
 SIGN_IN_WAIT = 600  # seconds a Google sign-in page stays valid
 
 
@@ -90,6 +93,8 @@ class Calendars:
         self._config: dict[str, dict[str, str]] = {}
         self._accounts: dict[str, list[dict[str, Any]]] = {}  # person -> [{"id", "provider", "email", "tokens", "broken"}]
         self._prefs: dict[str, dict[str, dict[str, Any]]] = {}
+        self._house: dict[str, Any] | None = None  # the shared house account: {"id": "house", "provider": "microsoft", "email", "tokens", "broken"}
+        self._house_lock = asyncio.Lock()
         self._primary: dict[str, str] = {}  # person -> the account that holds the Clive calendar
         self._clive: dict[str, dict[str, dict[str, Any]]] = {}  # person -> {task key: {"id", "sig", "tone"}} for the events written to it
         self._marks: dict[str, dict[str, str]] = {}
@@ -108,6 +113,8 @@ class Calendars:
     async def async_start(self) -> None:
         data = await self._store.async_load() or {}
         self._accounts = {p: [a for a in lst if isinstance(a, dict) and a.get("id")] for p, lst in (data.get("accounts") or {}).items() if isinstance(lst, list)}
+        house = data.get("house")
+        self._house = {**house, "id": HOUSE_ID, "provider": "microsoft"} if isinstance(house, dict) and isinstance(house.get("tokens"), dict) else None
         self._prefs = {p: clean_prefs(v) for p, v in (data.get("prefs") or {}).items()}
         self._primary = {p: str(a) for p, a in (data.get("primary") or {}).items() if isinstance(a, str) and a}
         self._clive = {p: {k: dict(v) for k, v in m.items() if isinstance(v, dict)} for p, m in (data.get("clive") or {}).items() if isinstance(m, dict)}
@@ -123,7 +130,7 @@ class Calendars:
         await self.hass.async_add_executor_job(self._load_config)
         self._unsub.append(async_track_time_interval(self.hass, self._on_sync, SYNC_EVERY))
         self._unsub.append(async_track_time_interval(self.hass, self._on_minute, REMIND_EVERY))
-        if any(self._accounts.values()):
+        if any(self._accounts.values()) or self._house:
             self.hass.async_create_task(self.async_sync())
 
     @callback
@@ -147,7 +154,7 @@ class Calendars:
         cutoff = time.time() - 3 * 86400
         self._sent = {k: v for k, v in self._sent.items() if _stamp(v) > cutoff}
         await self._store.async_save({
-            "accounts": self._accounts, "prefs": self._prefs, "primary": self._primary, "clive": self._clive, "marks": self._marks, "model": self._model,
+            "accounts": self._accounts, "house": self._house, "prefs": self._prefs, "primary": self._primary, "clive": self._clive, "marks": self._marks, "model": self._model,
             "sent": self._sent, "last_check": self._last_check,
         })
 
@@ -174,12 +181,16 @@ class Calendars:
             base = ""
         return base.rstrip("/") + MS_CALLBACK_URL + "/callback" if base else ""
 
+    def _accts(self, person: str) -> list[dict[str, Any]]:
+        """The person's own accounts, then the shared house account (every person sees the house calendar)."""
+        return [*self._accounts.get(person, []), *([self._house] if self._house else [])]
+
     def _account(self, person: str, account_id: str) -> dict[str, Any] | None:
-        return next((a for a in self._accounts.get(person, []) if a["id"] == account_id), None)
+        return next((a for a in self._accts(person) if a["id"] == account_id), None)
 
     def _account_for_cal(self, person: str, cal_id: str) -> dict[str, Any] | None:
         prefix = "g" if cal_id.startswith("g:") else "m"
-        for a in self._accounts.get(person, []):
+        for a in self._accts(person):
             if a["provider"][0] == prefix and any(c["id"] == cal_id and c.get("account") == a["id"] for c in self._cals.get(person, [])):
                 return a
         return None
@@ -246,7 +257,7 @@ class Calendars:
         await self._keep_account(info["person"], "google", email, tokens)
         return True, f"{email} is connected. You can close this page and go back to the app."
 
-    def ms_link(self, person: str) -> dict[str, Any]:
+    def ms_link(self, person: str, house: bool = False) -> dict[str, Any]:
         """Outlook sign-in that sends the person back to the app: Microsoft's own page, then the house's callback page, then the app (PKCE, no secret)."""
         cfg = self._config.get("microsoft")
         if not cfg:
@@ -257,7 +268,7 @@ class Calendars:
         now = time.time()
         self._states = {k: v for k, v in self._states.items() if v["until"] > now}
         state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(48)
-        self._states[state] = {"person": person, "redirect": redirect, "verifier": verifier, "provider": "microsoft", "until": now + SIGN_IN_WAIT}
+        self._states[state] = {"person": person, "redirect": redirect, "verifier": verifier, "provider": "microsoft", "house": house, "until": now + SIGN_IN_WAIT}
         return {"url": ms_sign_in_url(cfg["client_id"], redirect, state, verifier)}
 
     async def async_ms_callback(self, state: str, code: str) -> tuple[bool, str]:
@@ -273,6 +284,11 @@ class Calendars:
         except ProviderError as err:
             _LOGGER.warning("Outlook calendar sign-in failed: %s", err)
             return False, "Microsoft would not finish the sign-in. Start again in the app."
+        if info.get("house"):
+            self._house = {"id": HOUSE_ID, "provider": "microsoft", "email": email, "tokens": tokens, "broken": False}
+            await self._async_save()
+            self.hass.async_create_task(self.async_sync())
+            return True, f"{email or 'The house account'} is now the house calendar. You can close this page and go back to the app."
         await self._keep_account(info["person"], "microsoft", email, tokens)
         return True, f"{email or 'Your account'} is connected. You can close this page and go back to the app."
 
@@ -321,6 +337,8 @@ class Calendars:
         self.hass.async_create_task(self.async_sync(person))
 
     async def async_remove_account(self, person: str, account_id: str) -> None:
+        if account_id == HOUSE_ID:
+            raise ValueError("Only an administrator can sign the house calendar out (Admin app)")
         self._accounts[person] = [a for a in self._accounts.get(person, []) if a["id"] != account_id]
         self._cals[person] = [c for c in self._cals.get(person, []) if c.get("account") != account_id]
         self._events[person] = [e for e in self._events.get(person, []) if any(c["id"] == e["cal"] for c in self._cals[person])]
@@ -328,6 +346,30 @@ class Calendars:
             self._primary.pop(person, None)  # the Clive calendar stays in that account, but nothing is written to it any more
             self._clive.pop(person, None)
         await self._async_save()
+
+    def house_status(self) -> dict[str, Any]:
+        h = self._house
+        return {"signed_in": bool(h), "email": (h or {}).get("email", ""), "broken": bool((h or {}).get("broken")), "name": HOUSE_NAME, "can_link": "microsoft" in self._config and bool(self._ms_redirect())}
+
+    async def async_house_remove(self) -> dict[str, Any]:
+        """Sign the house calendar out: it leaves everyone's Calendars (the calendar itself stays in the Outlook account)."""
+        self._house = None
+        for person in list(self._cals):
+            self._cals[person] = [c for c in self._cals[person] if c.get("account") != HOUSE_ID]
+            self._events[person] = [e for e in self._events.get(person, []) if any(c["id"] == e["cal"] for c in self._cals[person])]
+        await self._async_save()
+        return self.house_status()
+
+    def house_people(self) -> list[dict[str, str]]:
+        """The people in the house who have a calendar account, with the email an invite goes to (their primary account first)."""
+        people = self.hass.data.get(DOMAIN, {}).get("people")
+        out: list[dict[str, str]] = []
+        for p in (people.people() if people is not None else []):
+            accts = [a for a in self._accounts.get(p["entity_id"], []) if a.get("email") and not a.get("broken")]
+            accts.sort(key=lambda a: a["id"] != self._primary.get(p["entity_id"]))
+            if accts:
+                out.append({"name": str(p.get("first") or p["entity_id"]), "email": str(accts[0]["email"])})
+        return out
 
     async def async_set_primary(self, person: str, account_id: str) -> dict[str, Any]:
         """Make one of the person's accounts the primary: it gets the Clive calendar (tasks with a day, a time and a reminder are written to it). Moving the
@@ -369,7 +411,11 @@ class Calendars:
         await self.async_sync()
 
     async def async_sync(self, only: str | None = None) -> None:
-        for person in [only] if only else list(self._accounts):
+        persons = [only] if only else list(self._accounts)
+        if not only and self._house:
+            people = self.hass.data.get(DOMAIN, {}).get("people")
+            persons += [p["entity_id"] for p in (people.people() if people is not None else []) if p["entity_id"] not in persons]
+        for person in persons:
             try:
                 await self._sync_person(person)
             except Exception:  # noqa: BLE001 - one person's calendar failing must not stop the others
@@ -381,13 +427,20 @@ class Calendars:
         start, end = (now - timedelta(days=PAST_DAYS)).isoformat(), (now + timedelta(days=AHEAD_DAYS)).isoformat()
         prefs = self._prefs.setdefault(person, {})
         primary = self._primary.get(person)
-        live = {a["id"] for a in self._accounts.get(person, [])}
+        live = {a["id"] for a in self._accts(person)}
         cals: list[dict[str, Any]] = []
         events: list[dict[str, Any]] = []
-        for acct in list(self._accounts.get(person, [])):
+        for acct in self._accts(person):
             try:
                 token = await self._access(acct)
                 listed = await (client.google_calendars(token) if acct["provider"] == "google" else client.ms_calendars(token))
+                if acct["id"] == HOUSE_ID:
+                    # Only the house calendar of that account is used (made once if it is not there yet).
+                    listed = [c for c in listed if c["name"] == HOUSE_NAME]
+                    if not listed:
+                        async with self._house_lock:
+                            again = [c for c in await client.ms_calendars(token) if c["name"] == HOUSE_NAME]
+                            listed = again or [await client.ms_create_calendar(token, HOUSE_NAME)]
             except ProviderError as err:
                 _LOGGER.info("Calendar account %s for %s could not be read: %s", acct.get("email"), person, err)
                 acct["broken"] = acct.get("broken") or err.status in (400, 401)
@@ -505,10 +558,10 @@ class Calendars:
         prefs = self._prefs.get(person, {})
         out = []
         primary = self._primary.get(person)
-        for acct in self._accounts.get(person, []):
+        for acct in self._accts(person):
             entry: dict[str, Any] = {
                 "id": acct["id"], "provider": acct["provider"], "email": acct.get("email", ""), "broken": bool(acct.get("broken")),
-                "primary": acct["id"] == primary,
+                "primary": acct["id"] == primary, "house": acct["id"] == HOUSE_ID,
                 "calendars": [
                     {"id": c["id"], "name": c["name"], "on": prefs.get(c["id"], {}).get("on", True), "colour": prefs.get(c["id"], {}).get("colour", DEFAULT_COLOUR), "tasks": prefs.get(c["id"], {}).get("tasks", True), "writable": c.get("writable", False)}
                     for c in self._cals.get(person, []) if c.get("account") == acct["id"] and not c.get("clive")
@@ -605,7 +658,10 @@ class Calendars:
         ev["title"] = (TICK + ev["title"].removeprefix(TICK)) if done else ev["title"].removeprefix(TICK)
         return True
 
-    async def async_add(self, person: str, cal_id: str, title: str, start: str, end: str, all_day: bool, remind: int | None, task: bool) -> dict[str, Any]:
+    async def async_add(
+        self, person: str, cal_id: str, title: str, start: str, end: str, all_day: bool, remind: int | None, task: bool,
+        people: list[str] | None = None, no_remind: bool = False,
+    ) -> dict[str, Any]:
         acct = self._account_for_cal(person, cal_id)
         cal = next((c for c in self._cals.get(person, []) if c["id"] == cal_id), None)
         if acct is None or cal is None:
@@ -620,18 +676,101 @@ class Calendars:
             token = await self._access(acct)
             client = self._client()
             if acct["provider"] == "google":
-                created = await client.google_add(token, cal_id, google_create_body(title, start, end, all_day, tz, remind))
+                created = await client.google_add(token, cal_id, google_create_body(title, start, end, all_day, tz, remind, people, no_remind))
             else:
-                created = await client.ms_add(token, cal_id, ms_create_body(title, start, end, all_day, tz, remind))
+                created = await client.ms_add(token, cal_id, ms_create_body(title, start, end, all_day, tz, remind, people, no_remind))
         except ProviderError as err:
             raise ValueError(f"The calendar would not take it: {err}") from err
         if created is None:
             raise ValueError("The calendar would not take it")
-        self._events.setdefault(person, []).append(created)
+        self._share_event(person, cal_id, created)
         if task:
             self._marks[person] = mark_event(self._marks.setdefault(person, {}), created["id"], "task")
         await self._async_save()
         return for_app(created, self._marks.get(person, {}), self._model.get(person, {}), self._prefs.get(person, {}), self._tz)
+
+    def _share_event(self, person: str, cal_id: str, event: dict[str, Any]) -> None:
+        """Keep an event that was just written: for the person, and for everyone else too when it is in the shared house calendar."""
+        house = any(c["id"] == cal_id and c.get("account") == HOUSE_ID for c in self._cals.get(person, []))
+        for who in ({*self._events, person} if house else {person}):
+            self._events.setdefault(who, []).append(dict(event))
+
+    def _utc(self, value: str, all_day: bool) -> str:
+        """A time from the app (local, or with an offset) as the cached events keep it: UTC, or just the day for an all-day event."""
+        if all_day:
+            return value[:10]
+        moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return (moment if moment.tzinfo else moment.replace(tzinfo=self._tz)).astimezone(dt_util.UTC).isoformat()
+
+    def _writable_event(self, person: str, event_id: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+        """The event, its calendar and the account that holds it, or an error sentence for the person."""
+        ev = self._find(person, event_id)
+        if ev is None:
+            raise ValueError("That event isn't in your calendar any more")
+        cal = next((c for c in self._cals.get(person, []) if c["id"] == ev["cal"]), None)
+        acct = self._account_for_cal(person, ev["cal"])
+        if cal is None or acct is None:
+            raise ValueError("That event's calendar isn't one of yours")
+        if cal.get("clive"):
+            raise ValueError("That is one of Clive's tasks: change the task instead")
+        if not cal.get("writable"):
+            raise ValueError("That calendar is read-only")
+        return ev, cal, acct
+
+    async def async_update_event(
+        self, person: str, event_id: str, cal_id: str, title: str, start: str, end: str, all_day: bool, remind: int | None, no_remind: bool, people: list[str],
+    ) -> dict[str, Any]:
+        """Change an event: its title, time, reminder, people, and the calendar it is in (it is made again in the new one and the old one removed)."""
+        ev, cal, acct = self._writable_event(person, event_id)
+        title = title.strip()
+        if not title:
+            raise ValueError("Give the event a title")
+        if cal_id != ev["cal"]:
+            await self._write_new(person, cal_id, title, start, end, all_day, remind, no_remind, people)
+            await self.async_delete_event(person, event_id)
+            return self.events(person)
+        tz = self._tz.key if hasattr(self._tz, "key") else "UTC"
+        try:
+            token = await self._access(acct)
+            client = self._client()
+            if acct["provider"] == "google":
+                await client.google_update(token, ev["cal"], ev["id"], google_create_body(title, start, end, all_day, tz, remind, people, no_remind))
+            else:
+                await client.ms_update(token, ev["id"], ms_create_body(title, start, end, all_day, tz, remind, people, no_remind))
+        except ProviderError as err:
+            raise ValueError(f"The calendar would not take that change: {err}") from err
+        new = {"title": title, "start": self._utc(start, all_day), "end": self._utc(end, all_day), "all_day": bool(all_day), "people": list(people)}
+        if remind is not None or no_remind:
+            new["remind"] = None if no_remind else remind
+        for events in self._events.values():
+            for e in events:
+                if e["id"] == ev["id"]:
+                    e.update(new)
+        await self._async_save()
+        self.hass.async_create_task(self.async_sync(person))
+        return self.events(person)
+
+    async def _write_new(self, person: str, cal_id: str, title: str, start: str, end: str, all_day: bool, remind: int | None, no_remind: bool, people: list[str]) -> None:
+        await self.async_add(person, cal_id, title, start, end, all_day, remind, False, people, no_remind)
+
+    async def async_delete_event(self, person: str, event_id: str) -> dict[str, Any]:
+        """Delete an event from its real calendar (and from everyone's view when it is in the house calendar)."""
+        ev, cal, acct = self._writable_event(person, event_id)
+        try:
+            token = await self._access(acct)
+            client = self._client()
+            if acct["provider"] == "google":
+                await client.google_delete(token, ev["cal"], ev["id"])
+            else:
+                await client.ms_delete(token, ev["id"])
+        except ProviderError as err:
+            raise ValueError(f"The calendar would not delete it: {err}") from err
+        for who, events in self._events.items():
+            self._events[who] = [e for e in events if e["id"] != ev["id"]]
+        for marks in self._marks.values():
+            marks.pop(ev["id"], None)
+        await self._async_save()
+        return self.events(person)
 
     # ---- reminders ---------------------------------------------------------------
 
@@ -808,7 +947,45 @@ async def _mark(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> di
 
 
 async def _add(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
-    return await s.async_add(person, msg["calendar"], msg["title"], msg["start"], msg["end"], msg.get("all_day", False), msg.get("remind"), msg.get("task", False))
+    return await s.async_add(
+        person, msg["calendar"], msg["title"], msg["start"], msg["end"], msg.get("all_day", False), msg.get("remind"), msg.get("task", False),
+        msg.get("people"), bool(msg.get("no_remind")),
+    )
+
+
+async def _update(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
+    return await s.async_update_event(
+        person, msg["event"], msg["calendar"], msg["title"], msg["start"], msg["end"], msg.get("all_day", False), msg.get("remind"),
+        bool(msg.get("no_remind")), msg.get("people") or [],
+    )
+
+
+async def _delete(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
+    return await s.async_delete_event(person, msg["event"])
+
+
+async def _people(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
+    return {"people": s.house_people()}
+
+
+def _admin(conn: Any) -> None:
+    if not (conn.user and conn.user.is_admin):
+        raise ValueError("Only an administrator can do that")
+
+
+async def _house(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
+    _admin(conn)
+    return s.house_status()
+
+
+async def _house_link(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
+    _admin(conn)
+    return s.ms_link(person, house=True)
+
+
+async def _house_remove(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
+    _admin(conn)
+    return await s.async_house_remove()
 
 
 async def _google_start(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
@@ -843,7 +1020,19 @@ COMMANDS = [
         "type": f"{WS}/add", vol.Required("calendar"): cv.string, vol.Required("title"): vol.All(cv.string, vol.Length(max=200)),
         vol.Required("start"): cv.string, vol.Required("end"): cv.string, vol.Optional("all_day"): bool,
         vol.Optional("remind"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=40320))), vol.Optional("task"): bool,
+        vol.Optional("no_remind"): bool, vol.Optional("people"): [vol.All(cv.string, vol.Length(max=254))],
     }, _add),
+    _command({
+        "type": f"{WS}/update", vol.Required("event"): cv.string, vol.Required("calendar"): cv.string, vol.Required("title"): vol.All(cv.string, vol.Length(max=200)),
+        vol.Required("start"): cv.string, vol.Required("end"): cv.string, vol.Optional("all_day"): bool,
+        vol.Optional("remind"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=40320))), vol.Optional("no_remind"): bool,
+        vol.Optional("people"): [vol.All(cv.string, vol.Length(max=254))],
+    }, _update),
+    _command({"type": f"{WS}/delete", vol.Required("event"): cv.string}, _delete),
+    _command({"type": f"{WS}/people"}, _people),
+    _command({"type": f"{WS}/house"}, _house),
+    _command({"type": f"{WS}/house_link"}, _house_link),
+    _command({"type": f"{WS}/house_remove"}, _house_remove),
     _command({"type": f"{WS}/google_start"}, _google_start),
     _command({"type": f"{WS}/microsoft_link"}, _ms_link),
     _command({"type": f"{WS}/microsoft_start"}, _ms_start),

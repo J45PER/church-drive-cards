@@ -81,7 +81,8 @@ def from_google(item: dict[str, Any], cal: str, default_reminders: list[dict[str
     popups = [int(r.get("minutes")) for r in pool if isinstance(r, dict) and r.get("method") in ("popup", None) and isinstance(r.get("minutes"), (int, float))]
     if popups:
         minutes = min(popups)
-    return {"id": f"g:{item['id']}", "cal": cal, "title": _plain(item.get("summary")) or "(No title)", "start": s, "end": e, "all_day": all_day, "remind": minutes}
+    people = [str(a.get("email")) for a in item.get("attendees") or [] if isinstance(a, dict) and a.get("email") and not a.get("self") and not a.get("resource")]
+    return {"id": f"g:{item['id']}", "cal": cal, "title": _plain(item.get("summary")) or "(No title)", "start": s, "end": e, "all_day": all_day, "remind": minutes, "people": people}
 
 
 def from_microsoft(item: dict[str, Any], cal: str) -> dict[str, Any] | None:
@@ -96,7 +97,8 @@ def from_microsoft(item: dict[str, Any], cal: str) -> dict[str, Any] | None:
     s, e = (sd.date().isoformat(), ed.date().isoformat()) if all_day else (sd.isoformat(), ed.isoformat())
     minutes = item.get("reminderMinutesBeforeStart") if item.get("isReminderOn") else None
     minutes = int(minutes) if isinstance(minutes, (int, float)) else None
-    return {"id": f"m:{item['id']}", "cal": cal, "title": _plain(item.get("subject")) or "(No title)", "start": s, "end": e, "all_day": all_day, "remind": minutes}
+    people = [str((a.get("emailAddress") or {}).get("address")) for a in item.get("attendees") or [] if isinstance(a, dict) and (a.get("emailAddress") or {}).get("address")]
+    return {"id": f"m:{item['id']}", "cal": cal, "title": _plain(item.get("subject")) or "(No title)", "start": s, "end": e, "all_day": all_day, "remind": minutes, "people": people}
 
 
 # ---- finding tasks ---------------------------------------------------------------------------------

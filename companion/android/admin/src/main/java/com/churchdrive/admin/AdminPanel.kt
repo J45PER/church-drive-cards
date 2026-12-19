@@ -97,6 +97,9 @@ fun AdminPanel(panel: String?, onPanel: (String?) -> Unit, vm: AdminModel, acryl
                 // Only an administrator gets here (Clive Admin is for them), and the helper's value is only ever a hash.
                 if (vm.isAdmin) HousePinPage(vm.entities, vm.call, vm.api)
             }
+            "housecalendar" -> SidebarSubPage("House calendar", { onPanel(back(which)) }) {
+                if (vm.isAdmin) HouseCalendarPage(vm.api)
+            }
             "heating" -> SidebarSubPage("Heating access", { onPanel(back(which)) }) {
                 com.churchdrive.app.ui.HeatingAccessPage()
             }
@@ -156,6 +159,10 @@ private fun AccountPage(vm: AdminModel, onClose: () -> Unit, onOpen: (String) ->
             if (vm.isAdmin) PanelRow(
                 CdVectors.Info, "Entrance PIN",
                 onClick = { onOpen("housepin") }, leading = { com.churchdrive.app.ui.HaIcon("cd:lock", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
+            )
+            if (vm.isAdmin) PanelRow(
+                CdVectors.Info, "House calendar", "The shared Church Drive calendar",
+                onClick = { onOpen("housecalendar") }, leading = { com.churchdrive.app.ui.HaIcon("cd:calendar", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 24.dp) },
             )
             PanelRow(
                 CdVectors.Info, "Colour palettes", "View only",

@@ -3,6 +3,11 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.10.0
+
+- **Church Drive calendar and Manage event.** Press and hold an event card to manage it: change its calendar, title, date and times, reminder and people, mark it a task or not a task, or delete it (with a confirmation). The house's shared **Church Drive** calendar appears for everyone once an administrator signs it in (Clive Admin → House calendar); it cannot be removed or made primary here.
+- **New event** picks the calendar from a drop-down (colour dot and name, Church Drive first), the reminder from hours and minutes wheels (with Default and No reminder), and can invite people (house people or any email).
+
 ## 2.9.2
 
 - **Outlook sign-in never shows the code box behind your back.** Tapping Outlook opens Microsoft's page and returns you to the app; if the house is slow to answer it says so instead of starting the old code sign-in, and any code sign-in left waiting is dropped. (The calendar switches and colours that did not respond are fixed in the house, HA 1.42.1.)
