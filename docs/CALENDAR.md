@@ -28,6 +28,10 @@ tokens (`.storage/church_drive.calendar`); the apps only ever ask the house. Dec
 - **Cleaning and bins too (Jamie, 2026-12-19).** Dated cleaning tasks (`todo.cleaning`) go on the calendar of the person they are for, or everyone's
   ("for everyone", or no "for"), reminded when they start (not at all when "no reminders"). Each bin day is an all-day event "Bins: General Waste, …"
   reminded at the bin reminder hour (7pm) the evening before; the app draws a round chip per bin in its council colour on the right.
+- **Past and repeating (Jamie, 2026-12-19).** Finished tasks stay on the calendar for 12 weeks (ticked, with "✓ "). A repeating task (its words, e.g.
+  "Every 2 weeks: Sun 10:00") is written for every time in the next 12 weeks, counted from its current due, so moving or changing the next one moves them
+  all. The times that pass stay, ticked, for 12 weeks after the task moves on (`kept_past`). "Once" and "after done" repeats have no dates ahead, so only
+  their next time is written.
 - In the app agenda these events keep Clive's logo as the dot, in the colour of the task's list (indigo mine/steps, cyan shared).
 - Swatches: eight clear look-alikes of those colours were swapped in the picker (`SWATCHES`); calendars already wearing a retired one keep it.
 - Websocket: `church_drive/calendar/primary` {account}.

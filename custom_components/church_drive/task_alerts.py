@@ -172,7 +172,7 @@ class TaskAlerts:
                     continue
                 out.append({
                     "todo": todo, "uid": i["uid"], "summary": i.get("summary", ""), "due": i["due"], "done": i.get("status") == "completed",
-                    "skip": sl.parse_marker(i.get("description")) is not None,
+                    "skip": sl.parse_marker(i.get("description")) is not None, "description": i.get("description", ""),
                 })
         return out
 

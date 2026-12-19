@@ -44,7 +44,7 @@ class UpdatePlanTest(unittest.TestCase):
         self.assertEqual(m.starting_text(), "Home Assistant is updating the Clive Integration")
         self.assertEqual(m.restarting_text(), "Home Assistant is restarting, back soon")
         self.assertEqual(m.back_text("1.9.0"), "Home Assistant back online, Clive Integration version 1.9.0")
-        self.assertEqual(m.overnight_text(["1.8.0", "1.9.0"]), "Clive Integration in Home Assistant updated to 1.9.0 overnight.")
+        self.assertEqual(m.overnight_text(["1.8.0", "1.9.0"]), "Clive Integration in Home Assistant updated to 1.9.0 while notices were held.")
 
     def test_held_versions_are_cleaned(self):
         self.assertEqual(m.clean_held(["1.9.0", "<b>", 5]), ["1.9.0"])
@@ -75,3 +75,27 @@ class UpdatePlanTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Weekend(unittest.TestCase):
+    def test_friday_evening_to_monday_morning_is_quiet(self):
+
+        self.assertFalse(m.is_quiet(17, 59, 4))
+        self.assertTrue(m.is_quiet(18, 0, 4))
+        self.assertTrue(m.is_quiet(12, 0, 5))
+        self.assertTrue(m.is_quiet(12, 0, 6))
+        self.assertTrue(m.is_quiet(7, 59, 0))
+        self.assertFalse(m.is_quiet(8, 0, 0))
+        self.assertFalse(m.is_quiet(12, 0, 2))
+
+    def test_the_summary_waits_for_monday_morning(self):
+        from datetime import datetime
+
+        self.assertEqual(m.quiet_ends(datetime(2026, 12, 19, 12, 0)), datetime(2026, 12, 21, 8, 0))  # Saturday
+        self.assertEqual(m.quiet_ends(datetime(2026, 12, 18, 19, 0)), datetime(2026, 12, 21, 8, 0))  # Friday evening
+        self.assertEqual(m.quiet_ends(datetime(2026, 12, 16, 23, 45)), datetime(2026, 12, 17, 8, 0))  # a weekday night
+
+    def test_the_airer_only_blocks_at_night(self):
+
+        self.assertEqual(m.update_blocked(12, 0, True), "")
+        self.assertNotEqual(m.update_blocked(2, 0, True), "")
