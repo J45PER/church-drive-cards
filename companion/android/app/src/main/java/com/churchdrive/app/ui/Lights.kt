@@ -460,11 +460,16 @@ fun LightingPage(layout: LightLayout, entities: Map<String, EntityState>, areaNa
         }
     }
     // What lights do on their own (administrators): routines at a set time (Clive makes them when asked), and what a sensor does when it sees someone.
-    if (LocalIsAdmin.current) {
-        SectionPanel("Automations", iconName = "cd:calendar-clock", tone = Tone.Lights) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                LightRoutinesCard(entities)
-                SensorActionsCard(entities, call)
+    // The panel keeps its place while the house is still saying who this is (the last answer is remembered).
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val admin = LocalIsAdmin.current || remember { KeptCards.admin(context) }
+    if (admin) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalIsAdmin provides true) {
+            SectionPanel("Automations", iconName = "cd:calendar-clock", tone = Tone.Lights) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LightRoutinesCard(entities)
+                    SensorActionsCard(entities, call)
+                }
             }
         }
     }

@@ -188,6 +188,9 @@ class MainActivity : ComponentActivity() {
                         val entities by vm.entities.collectAsStateWithLifecycle()
                         val userName by vm.userName.collectAsStateWithLifecycle()
                         val isAdmin by vm.isAdmin.collectAsStateWithLifecycle()
+                        // Remember whether the house last said this person is an administrator, so admin-only panels keep their place while it is asked again.
+                        val keepContext = androidx.compose.ui.platform.LocalContext.current
+                        androidx.compose.runtime.LaunchedEffect(isAdmin, userName) { if (userName != null) com.churchdrive.app.ui.KeptCards.keepAdmin(keepContext, isAdmin) }
                         val statesLoaded by vm.statesLoaded.collectAsStateWithLifecycle()
                         val refreshing by vm.refreshing.collectAsStateWithLifecycle()
                         val restarting by vm.restarting.collectAsStateWithLifecycle()

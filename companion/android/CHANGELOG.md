@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.6.3
+
+- **The Lights page's Automations cards no longer go missing while the house answers.** The Automations title, Light routines and Sensor actions are remembered from the last time and shown at once (a "Loading…" card stands in until the first ever answer); the live answer replaces them. They used to wait for the house to say you are an administrator and then to answer each list, so on a slow load the whole panel could be absent.
+
 ## 2.6.2
 
 - Calendar events carry who was invited, and calendar accounts say whether they are the house's (shared code, used by Tasks). Nothing changes on screen.
