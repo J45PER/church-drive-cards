@@ -424,6 +424,10 @@ private fun CopyCodeRow(code: String) {
     }
 }
 
+/** A sheet never goes higher than this: the top bar stays in view, and the dimmed page above it can be tapped (or the handle dragged down) to close. */
+@Composable
+private fun sheetMaxHeight() = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.8f).dp
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CalendarsSheet(c: CalendarController) {
@@ -432,7 +436,7 @@ private fun CalendarsSheet(c: CalendarController) {
     var picking by remember { mutableStateOf<CalEntry?>(null) }
     var showHidden by remember { mutableStateOf(false) }
     BarSheet(onDismissRequest = { c.calendarsOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxWidth().heightIn(max = sheetMaxHeight()).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Calendars", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             if (setup == null || setup.accounts.isEmpty()) {
                 Text(
@@ -665,7 +669,7 @@ private fun AddEventSheet(c: CalendarController) {
     var picker by remember { mutableStateOf<String?>(null) }
     val lime = toneColors(Tone.Agenda)
     BarSheet(onDismissRequest = { c.addOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxWidth().heightIn(max = sheetMaxHeight()).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("New event", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             if (writable.isEmpty()) {
                 Text("Connect a calendar you can write to first (the calendar button).", color = MaterialTheme.colorScheme.onSurfaceVariant)
