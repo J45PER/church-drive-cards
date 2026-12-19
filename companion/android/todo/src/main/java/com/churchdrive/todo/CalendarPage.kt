@@ -237,7 +237,9 @@ private fun Panel(c: CalendarController, zone: ZoneId, peek: Dp, full: Dp, haze:
         val up = towardsFull ?: (height.value > (peekPx + fullPx) / 2)
         scope.launch { height.animateTo(if (up) fullPx else peekPx, spring(stiffness = Spring.StiffnessMediumLow)) }
     }
-    Column(modifier.fillMaxWidth().height(with(density) { height.value.toDp() }).clip(shape).hazeChild(haze, style)) {
+    Column(modifier.fillMaxWidth().height(with(density) { height.value.toDp() }).clip(shape).hazeChild(haze, style)
+        // The whole panel takes touches (even where nothing in it does), so a swipe on it never reaches the month dates behind.
+        .pointerInput(Unit) {}) {
         var lastDy = 0f
         Box(
             Modifier.fillMaxWidth().height(28.dp)
