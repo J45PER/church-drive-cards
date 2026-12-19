@@ -108,6 +108,16 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
         }
     }
 
+    /** Makes this account the primary: it gets the Clive calendar, and the old one is removed. */
+    fun setPrimary(account: String) {
+        scope.launch {
+            val r = api.ask("church_drive/calendar/primary", JSONObject().put("account", account))
+            if (r == null) { say("Couldn't change the primary account"); return@launch }
+            setup = parseCalSetup(r)?.let { new -> setup?.copy(accounts = new.accounts, swatches = new.swatches) ?: new } ?: setup
+            load()
+        }
+    }
+
     /** Adds an event to a calendar (the house writes it to Google or Outlook). [start] and [end] are local ISO date-times, or dates for an all-day event. */
     fun add(calendar: String, title: String, start: String, end: String, allDay: Boolean, remind: Int?, task: Boolean) {
         scope.launch {

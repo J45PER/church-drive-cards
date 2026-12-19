@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.36.0** (2026-12-19): **Clive calendar.** A primary calendar account gets a "Clive" calendar with your dated tasks (with a reminder) and dated steps, kept in step both ways. Eight look-alike colours in the calendar colour picker were swapped. Home Assistant needs a restart. Tasks 2.6.0 shows it.
 - **HA 1.35.3** (2026-12-18): **Fix: calendar colours and toggles no longer reset.** Outlook gives its calendars new ids after a restart, so the house saw them as new calendars and gave them the defaults. Settings are now saved with the calendar's name and account, and move to the new id when it changes. Calendars already reset need setting once more. Home Assistant needs a restart.
 - **HA 1.35.2** (2026-12-18): **Calendar settings log lines show in the log.** The lines added in 1.35.1 were at a level Home Assistant hides, so they are now warnings. Home Assistant needs a restart.
 - **Clive app 2.5.3** (2026-12-19): **Back.** Back on a main page goes to Home instead of retracing the pages you visited. Tasks 2.5.5 and Admin 2.2.10 too; in Admin, Device health opened from the sidebar goes back to the sidebar.

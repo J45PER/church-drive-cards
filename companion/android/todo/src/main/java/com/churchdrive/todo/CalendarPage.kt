@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import com.churchdrive.app.ui.AppAlert
 import com.churchdrive.app.ui.AppSwitch
+import com.churchdrive.app.ui.AssistantLogo
 import com.churchdrive.app.ui.BarSheet
 import com.churchdrive.app.ui.DatePickDialog
 import com.churchdrive.app.ui.TimePickDialog
@@ -263,7 +264,11 @@ private fun EventRow(e: CalEvent, zone: ZoneId, flash: Boolean, onTap: () -> Uni
             )
             Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (e.tasks) Box(
+        if (e.clive.isNotEmpty()) {
+            // Written by Clive from a task: his logo, in the colour of the task's list.
+            val tone = toneColors(if (e.clive == "shared") Tone.TodoShared else Tone.Tasks).accent
+            Box(Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(tone), contentAlignment = Alignment.Center) { AssistantLogo(INK, 30.dp) }
+        } else if (e.tasks) Box(
             Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(fill)
                 .combinedClickable(onClick = onTap, onLongClick = onHold, onClickLabel = "Tick off a task", onLongClickLabel = "Choose task or not a task"),
             contentAlignment = Alignment.Center,
@@ -395,12 +400,38 @@ private fun CalendarsSheet(c: CalendarController) {
 
 @Composable
 private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) -> Unit) {
+    val lime = toneColors(Tone.Agenda)
+    var confirm by remember { mutableStateOf(false) }
+    val anyPrimary = c.setup?.accounts.orEmpty().any { it.primary }
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(24.dp)).padding(vertical = 8.dp)) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(a.email.ifEmpty { "Account" }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!a.broken) {
+                if (a.primary) Row(
+                    Modifier.clip(RoundedCornerShape(20.dp)).background(lime.accent).padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) { CdIcon("cd:star", INK, 16.dp); Text("Primary", color = INK, style = MaterialTheme.typography.labelLarge) }
+                else Text(
+                    "Make primary", Modifier.clip(RoundedCornerShape(20.dp)).background(lime.accent.copy(alpha = 0.18f))
+                        .clickable { if (anyPrimary) confirm = true else c.setPrimary(a.id) }.padding(horizontal = 12.dp, vertical = 6.dp),
+                    color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge,
+                )
+            }
             IconButton({ c.removeAccount(a.id) }, Modifier.semantics { contentDescription = "Remove this account" }) { CdIcon("cd:close", MaterialTheme.colorScheme.onSurfaceVariant, 20.dp) }
         }
         if (a.broken) Text("Sign in again: this account was signed out. Remove it and add it back.", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = CORAL, style = MaterialTheme.typography.bodySmall)
+        if (a.primary && a.clive.isNotEmpty()) {
+            // Clive's own calendar: his logo as the dot, always on, so no colour and no switches.
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface), contentAlignment = Alignment.Center) {
+                    AssistantLogo(MaterialTheme.colorScheme.surfaceContainerHigh, 15.dp)
+                }
+                Text(a.clive, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                CdIcon("cd:lock", MaterialTheme.colorScheme.onSurfaceVariant, 18.dp)
+                Text("Always on", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(1.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)))
+        }
         a.calendars.forEach { cal ->
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
@@ -420,6 +451,18 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
             }
         }
     }
+    if (confirm) MakePrimaryDialog(a, { confirm = false }) { confirm = false; c.setPrimary(a.id) }
+}
+
+@Composable
+private fun MakePrimaryDialog(a: CalAccount, onClose: () -> Unit, onYes: () -> Unit) {
+    AppAlert(
+        onDismissRequest = onClose,
+        title = { Text("Make ${a.email.ifEmpty { "this account" }} the primary?") },
+        text = { Text("The Clive calendar moves to this account. The old Clive calendar is emptied and removed.", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        dismissButton = { TextButton(onClose) { Text("Cancel") } },
+        confirmButton = { TextButton(onYes) { Text("Make primary") } },
+    )
 }
 
 @Composable

@@ -21,11 +21,15 @@ data class CalEvent(
     val state: String, val why: String, val due: String, val colour: String,
     /** False when its calendar is set to "no tasks": the event has no circle and is never offered or marked as a task. */
     val tasks: Boolean = true,
+    /** Set on an event Clive wrote from a task: "mine", "shared" or "steps" (the task's list). Empty for every other event. */
+    val clive: String = "",
 )
 
 data class CalEntry(val id: String, val name: String, val on: Boolean, val colour: String, val writable: Boolean, val tasks: Boolean = true)
 
-data class CalAccount(val id: String, val provider: String, val email: String, val broken: Boolean, val calendars: List<CalEntry>)
+data class CalAccount(val id: String, val provider: String, val email: String, val broken: Boolean, val calendars: List<CalEntry>,
+    /** The primary account holds the Clive calendar ([clive] is its name), which is always on and has no switches. */
+    val primary: Boolean = false, val clive: String = "")
 
 /** What can be signed in, the accounts and their calendars, and the colours a calendar can wear. */
 data class CalSetup(val google: Boolean, val microsoft: Boolean, val accounts: List<CalAccount>, val swatches: List<String>, val redirect: String = "")
@@ -39,6 +43,7 @@ fun parseCalEvents(raw: Any?): List<CalEvent> {
             id, o.optString("cal"), o.optString("title"), o.optString("start"), o.optString("end"), o.optBoolean("all_day"),
             if (o.has("remind") && !o.isNull("remind")) o.optInt("remind") else null,
             o.optString("state", CalState.NONE), o.optString("why"), o.optString("due"), o.optString("colour"), o.optBoolean("tasks", true),
+            o.optString("clive"),
         )
     }
 }
@@ -54,7 +59,7 @@ fun parseCalSetup(raw: Any?): CalSetup? {
                     CalEntry(y.optString("id"), y.optString("name"), y.optBoolean("on", true), y.optString("colour"), y.optBoolean("writable"), y.optBoolean("tasks", true))
                 }
             }.orEmpty()
-            CalAccount(x.optString("id"), x.optString("provider"), x.optString("email"), x.optBoolean("broken"), cals)
+            CalAccount(x.optString("id"), x.optString("provider"), x.optString("email"), x.optBoolean("broken"), cals, x.optBoolean("primary"), x.optJSONObject("clive")?.optString("name").orEmpty())
         }
     }.orEmpty()
     val swatches = o.optJSONArray("swatches")?.let { s -> (0 until s.length()).map { s.optString(it) } }.orEmpty()

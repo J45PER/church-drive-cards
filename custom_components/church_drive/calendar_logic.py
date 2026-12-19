@@ -20,7 +20,11 @@ TICK = "✓ "
 STATES = ("task", "done", "not")
 # The ten tones a calendar can wear (the app's tone palette, light end).
 # The ten calendar colours, each with a lighter and a darker shade (30 in all).
-SWATCHES = ("#81C995", "#8AB4F8", "#F28B82", "#C58AF9", "#FDD663", "#FFAB70", "#4DD0E1", "#9FA8DA", "#9AA0A6", "#FF9C8A", "#BAE1C5", "#BFD6FB", "#F8BFBA", "#DFBFFC", "#FEE8A9", "#FFD1B0", "#9DE5EE", "#CACFEB", "#C7CBCE", "#FFC9BF", "#507D5C", "#56709A", "#965651", "#7A569A", "#9D853D", "#9E6A45", "#30818C", "#636887", "#5F6367", "#9E6156")
+# Eight look-alikes of the task colours (My list indigo, Shared cyan, Shopping coral, Cleaning blue) were swapped for others on 2026-12-19, so a calendar is never
+# mistaken for a kind of task. A calendar already wearing one of the old ones keeps it (RETIRED_SWATCHES are accepted, no longer offered).
+SWATCHES = ("#81C995", "#8AB4F8", "#A1887F", "#C58AF9", "#FDD663", "#FFAB70", "#E6B8D0", "#F48FB1", "#9AA0A6", "#AED581", "#BAE1C5", "#BFD6FB", "#DCC6A0", "#DFBFFC", "#FEE8A9", "#FFD1B0", "#D7B07A", "#F06292", "#C7CBCE", "#C5E1A5", "#507D5C", "#56709A", "#965651", "#7A569A", "#9D853D", "#9E6A45", "#30818C", "#636887", "#5F6367", "#9E6156")
+RETIRED_SWATCHES = ("#F28B82", "#4DD0E1", "#9FA8DA", "#FF9C8A", "#F8BFBA", "#9DE5EE", "#CACFEB", "#FFC9BF")
+CLIVE_NAME = "Clive"  # the calendar the primary account gets (clive_calendar_logic.py)
 DEFAULT_LEAD = 30  # minutes before a timed event with no reminder of its own (Jamie, 2026-12-18); an all-day one is at 08:00
 DEFAULT_COLOUR = "#B5DB63"  # lime: the Calendar's own colour, for a calendar that has not been given one
 
@@ -244,7 +248,7 @@ def reminders_due(events: list[dict[str, Any]], after: datetime, upto: datetime,
 def clean_colour(value: Any) -> str | None:
     """A calendar's colour: one of the ten swatches, or the Calendar lime."""
     text = str(value or "").strip().upper()
-    return text if text in SWATCHES or text == DEFAULT_COLOUR else None
+    return text if text in SWATCHES or text in RETIRED_SWATCHES or text == DEFAULT_COLOUR else None
 
 
 def clean_prefs(raw: Any) -> dict[str, dict[str, Any]]:
