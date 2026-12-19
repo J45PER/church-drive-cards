@@ -201,3 +201,14 @@ class Nudges(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BinsClassMethods(unittest.TestCase):
+    def test_no_method_is_defined_twice(self):
+        # A second `schedule` once replaced the one the app reads, and the Bins card sat on "Loading the bin days".
+        import ast
+        import pathlib
+        tree = ast.parse((pathlib.Path(__file__).resolve().parent.parent / "custom_components" / "church_drive" / "bins.py").read_text())
+        cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Bins")
+        names = [n.name for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        self.assertEqual([n for n in set(names) if names.count(n) > 1], [])
