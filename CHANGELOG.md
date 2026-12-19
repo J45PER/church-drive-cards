@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Tasks 2.9.0** (2026-12-19): **Rename and hide calendars** (press and hold; app-only, kept on the phone).
 - **HA 1.42.0, Tasks 2.8.0** (2026-12-19): **Outlook sign-in returns to the app.** New command `church_drive/calendar/microsoft_link` (authorization code with PKCE, no secret) and the callback page `/api/church_drive/calendar/microsoft/callback`; the code sign-in stays as the fallback. The Microsoft app needs that address added as a Mobile and desktop redirect.
 - **Tasks 2.7.2, Manager 2.0.0 Alpha 1.7** (2026-12-19): The calendar swipe moves only the dates grid (the month name and arrows stay). The Manager website shows your avatar (or uploaded photo) in the round profile button instead of the initial.
 - **HA 1.41.1, Clive app 2.6.1, Tasks 2.7.1, Admin 2.3.1, Satellites 2.2.11** (2026-12-19): **Four more avatars.** Missile Toad, Spark, Robot and Ghost (sixteen premade in all); the house accepts the new ids.
