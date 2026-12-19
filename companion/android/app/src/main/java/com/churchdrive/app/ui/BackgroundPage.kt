@@ -120,7 +120,7 @@ fun BackgroundPage(onBack: () -> Unit) {
 }
 
 /**
- * The profile picture: the person's initial, their own photo, or one of the twelve premade avatars drawn in their own colours. It shows in the round
+ * The profile picture: the person's initial, their own photo, or one of the sixteen premade avatars drawn in their own colours. It shows in the round
  * button at the top of every app, and is kept in the house against the person.
  */
 @Composable

@@ -41,7 +41,7 @@ class AvatarShape(
 class AvatarDrawing(val id: String, val name: String, val group: String, val shapes: List<AvatarShape>)
 
 /**
- * The twelve premade avatars (the Personalisation page): drawn on a badge from a person's own five palette colours (Colour, Dark, Accent, Light, Deep),
+ * The sixteen premade avatars (the Personalisation page): drawn on a badge from a person's own five palette colours (Colour, Dark, Accent, Light, Deep),
  * so every person's set looks like theirs. The drawings are read once from the app's assets.
  */
 object AvatarArt {
