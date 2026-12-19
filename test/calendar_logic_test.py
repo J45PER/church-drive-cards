@@ -199,3 +199,13 @@ class Config(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LongIds(unittest.TestCase):
+    def test_outlook_ids_that_share_a_long_start_are_kept_apart(self):
+        # Outlook ids are 150 characters and differ only at the end: cutting them short made every calendar one entry, so settings were lost on restart.
+        base = "m:AQMk" + "A" * 140
+        raw = {base + "1": {"on": False, "colour": "#30818C"}, base + "2": {"on": True, "colour": "#FDD663"}}
+        out = cl.clean_prefs(raw)
+        self.assertEqual(set(out), set(raw))
+        self.assertFalse(out[base + "1"]["on"])
