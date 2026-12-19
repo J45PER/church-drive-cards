@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.2.11
+
+- Shared calendar code learned about the Clive calendar (no change you can see here). Needs HA 1.36.0 for the Tasks app feature.
+
 ## 2.2.10
 
 - **Back.** Back on any page goes to Home, and Device health opened from the sidebar goes back to the sidebar (from Home's card it still goes to Home).
