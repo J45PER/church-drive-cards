@@ -27,7 +27,24 @@ data class OutlookSignIn(val code: String, val url: String)
  * The Calendar page's state: the person's accounts and events as the house keeps them (its church_drive/calendar commands), the day and month shown,
  * and what is open. Marks are shown at once and then confirmed by the house; if it refuses, they go back.
  */
-class CalendarController(private val api: HaApi, private val scope: CoroutineScope) {
+class CalendarController(private val api: HaApi, private val scope: CoroutineScope, private val local: CalendarLocal? = null) {
+    /** Names of your own for calendars, and the calendars hidden from the sheet and the New event form (kept on this phone only). */
+    var aliases by mutableStateOf(local?.aliases() ?: emptyMap())
+        private set
+    var hidden by mutableStateOf(local?.hidden() ?: emptySet())
+        private set
+
+    /** The name to show for a calendar: your own if you gave it one, else the account's. */
+    fun nameOf(cal: com.churchdrive.app.ui.CalEntry): String = aliases[cal.id]?.takeIf { it.isNotBlank() } ?: cal.name
+    /** An account's calendars that are not hidden. */
+    fun visible(a: com.churchdrive.app.ui.CalAccount) = a.calendars.filter { it.id !in hidden }
+    fun rename(id: String, name: String) {
+        aliases = if (name.isBlank()) aliases - id else aliases + (id to name.trim())
+        local?.saveAliases(aliases)
+    }
+    fun hide(id: String) { hidden = hidden + id; local?.saveHidden(hidden) }
+    fun show(ids: Set<String>) { hidden = hidden - ids; local?.saveHidden(hidden) }
+
     var setup by mutableStateOf<CalSetup?>(null)
         private set
     var events by mutableStateOf<List<CalEvent>>(emptyList())

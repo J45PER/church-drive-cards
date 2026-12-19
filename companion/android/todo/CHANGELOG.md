@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.9.0
+
+- **Rename and hide calendars.** Press and hold a calendar in the Calendars sheet for Rename or Hide. A name of your own (to tell two accounts' "Calendar" apart) shows everywhere in the app and stays on this phone only. Hidden calendars leave the sheet and the New event form; the "Hidden calendars" row at the foot of the sheet shows them again. Their events still follow their switches.
+
 ## 2.8.0
 
 - **Outlook sign-in sends you back to the app.** Tapping Outlook opens Microsoft's page and, once you have signed in, returns you to Tasks with the account already added (like Google). Needs HA 1.42.0 and the house's address added as a redirect in the Microsoft app (docs/CALENDAR.md); an older house still uses the code.

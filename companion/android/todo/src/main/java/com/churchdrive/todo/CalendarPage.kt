@@ -85,6 +85,12 @@ import com.churchdrive.app.ui.BarSheet
 import com.churchdrive.app.ui.DatePickDialog
 import com.churchdrive.app.ui.TimePickDialog
 import com.churchdrive.app.ui.TitledField
+import com.churchdrive.app.ui.AppMenuItem
+import com.churchdrive.app.ui.AppMenu
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.foundation.gestures.detectTapGestures
 import com.churchdrive.app.ui.Ui
 import com.churchdrive.app.ui.CalAccount
 import com.churchdrive.app.ui.CalEntry
@@ -267,7 +273,7 @@ private fun Panel(c: CalendarController, zone: ZoneId, peek: Dp, full: Dp, haze:
             )
         } else {
             LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 12.dp, bottom = 96.dp)) {
-                items(list, key = { it.id }) { e -> EventRow(e, zone, c.setup?.accounts.orEmpty().flatMap { it.calendars }.firstOrNull { it.id == e.cal }?.name.orEmpty(), e.id in c.flashing, onTap = {
+                items(list, key = { it.id }) { e -> EventRow(e, zone, c.setup?.accounts.orEmpty().flatMap { it.calendars }.firstOrNull { it.id == e.cal }?.let { c.nameOf(it) }.orEmpty(), e.id in c.flashing, onTap = {
                     val next = tapMark(e.state)
                     if (next != null) c.mark(e, next) else c.note = "Press and hold to mark it as a task or not a task"
                 }, onHold = { choosing = e }) }
@@ -422,6 +428,7 @@ private fun CalendarsSheet(c: CalendarController) {
     val context = LocalContext.current
     val setup = c.setup
     var picking by remember { mutableStateOf<CalEntry?>(null) }
+    var showHidden by remember { mutableStateOf(false) }
     BarSheet(onDismissRequest = { c.calendarsOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Calendars", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
@@ -435,16 +442,28 @@ private fun CalendarsSheet(c: CalendarController) {
                 Text(if (provider == "google") "Google" else "Outlook", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 accounts.forEach { a -> AccountBlock(c, a) { picking = it } }
             }
+            val hiddenCount = setup?.accounts.orEmpty().sumOf { a -> a.calendars.count { it.id in c.hidden } }
+            if (hiddenCount > 0) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = Ui.TileHeight).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)).clickable { showHidden = true }.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    CdIcon("cd:eye-off", MaterialTheme.colorScheme.onSurface, 24.dp)
+                    Text("Hidden calendars \u00B7 $hiddenCount", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Show", style = MaterialTheme.typography.labelLarge, color = toneColors(Tone.Agenda).accent)
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (setup?.google == true) AddTile("Google", "cd:plus") { c.googleUrl { u -> if (u != null) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } else c.note = "Couldn't start the Google sign-in" } }
                 if (setup?.microsoft == true) AddTile("Outlook", "cd:plus") { c.addOutlook { u -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
             }
         }
     }
+    if (showHidden) HiddenCalendarsDialog(c) { showHidden = false }
     picking?.let { cal ->
         val swatches = c.setup?.swatches.orEmpty()
         AppAlert(
-            onDismissRequest = { picking = null }, confirmButton = {}, title = { Text(cal.name) },
+            onDismissRequest = { picking = null }, confirmButton = {}, title = { Text(c.nameOf(cal)) },
             text = {
                 Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     swatches.chunked(5).forEach { row ->
@@ -498,26 +517,92 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(1.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)))
         }
-        a.calendars.forEach { cal ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(
-                    Modifier.size(28.dp).clip(CircleShape).background(Color(calColour(cal.colour))).clickable { pick(cal) }.semantics { contentDescription = "Change the colour of ${cal.name}" },
-                )
-                Text(cal.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                // Whether Clive may find tasks in this calendar (off for Holidays, a family calendar and the like).
-                CdIcon("cd:checklist", toneColors(Tone.Tasks).accent.copy(alpha = if (cal.tasks) 1f else 0.4f), 22.dp)
-                AppSwitch(
-                    checked = cal.tasks, onCheckedChange = { c.pref(cal.id, tasks = it) }, tone = toneColors(Tone.Tasks),
-                    modifier = Modifier.semantics { contentDescription = (if (cal.tasks) "Stop finding tasks in " else "Find tasks in ") + cal.name },
-                )
-                AppSwitch(
-                    checked = cal.on, onCheckedChange = { c.pref(cal.id, on = it) }, tone = toneColors(Tone.Agenda),
-                    modifier = Modifier.semantics { contentDescription = (if (cal.on) "Hide " else "Show ") + cal.name },
-                )
+        c.visible(a).forEach { cal ->
+            var menu by remember { mutableStateOf(false) }
+            var renaming by remember { mutableStateOf(false) }
+            val haptic = LocalHapticFeedback.current
+            Box {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).pointerInput(cal.id) { detectTapGestures(onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true }) }
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        Modifier.size(28.dp).clip(CircleShape).background(Color(calColour(cal.colour))).clickable { pick(cal) }.semantics { contentDescription = "Change the colour of ${c.nameOf(cal)}" },
+                    )
+                    Text(c.nameOf(cal), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // Whether Clive may find tasks in this calendar (off for Holidays, a family calendar and the like).
+                    CdIcon("cd:checklist", toneColors(Tone.Tasks).accent.copy(alpha = if (cal.tasks) 1f else 0.4f), 22.dp)
+                    AppSwitch(
+                        checked = cal.tasks, onCheckedChange = { c.pref(cal.id, tasks = it) }, tone = toneColors(Tone.Tasks),
+                        modifier = Modifier.semantics { contentDescription = (if (cal.tasks) "Stop finding tasks in " else "Find tasks in ") + c.nameOf(cal) },
+                    )
+                    AppSwitch(
+                        checked = cal.on, onCheckedChange = { c.pref(cal.id, on = it) }, tone = toneColors(Tone.Agenda),
+                        modifier = Modifier.semantics { contentDescription = (if (cal.on) "Hide " else "Show ") + c.nameOf(cal) },
+                    )
+                }
+                AppMenu(expanded = menu, onDismiss = { menu = false }) {
+                    AppMenuItem("cd:pencil", "Rename", { menu = false; renaming = true })
+                    AppMenuItem("cd:eye-off", "Hide", { menu = false; c.hide(cal.id); c.note = "${c.nameOf(cal)} hidden" })
+                }
             }
+            if (renaming) RenameCalendarDialog(c, cal, a.email) { renaming = false }
         }
     }
     if (confirm) MakePrimaryDialog(a, { confirm = false }) { confirm = false; c.setPrimary(a.id) }
+}
+
+/** Gives a calendar a name of your own (app only): empty goes back to the account's. */
+@Composable
+private fun RenameCalendarDialog(c: CalendarController, cal: CalEntry, email: String, onClose: () -> Unit) {
+    var text by remember { mutableStateOf(c.aliases[cal.id].orEmpty()) }
+    val lime = toneColors(Tone.Agenda)
+    AppAlert(
+        onDismissRequest = onClose,
+        title = { Text("Rename calendar") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Only shown in this app. ${email.ifEmpty { "Account" }} \u00B7 ${cal.name}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                TitledField(text, { text = it.take(40) }, "Name", lime, placeholder = cal.name, imeAction = ImeAction.Done, onImeAction = { c.rename(cal.id, text); onClose() })
+                Text("Leave it empty to use the original name.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        dismissButton = { TextButton(onClose) { Text("Cancel") } },
+        confirmButton = { TextButton({ c.rename(cal.id, text); onClose() }) { Text("Save") } },
+    )
+}
+
+/** The calendars hidden from the sheet and the New event form, with a tick on each to show again. */
+@Composable
+private fun HiddenCalendarsDialog(c: CalendarController, onClose: () -> Unit) {
+    val list = c.setup?.accounts.orEmpty().flatMap { a -> a.calendars.filter { it.id in c.hidden }.map { it to a.email } }
+    var ticked by remember { mutableStateOf(setOf<String>()) }
+    AppAlert(
+        onDismissRequest = onClose,
+        title = { Text("Hidden calendars") },
+        text = {
+            Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Tick the ones to show again.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                list.forEach { (cal, email) ->
+                    val on = cal.id in ticked
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp)).clickable { ticked = if (on) ticked - cal.id else ticked + cal.id },
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        CdIcon(if (on) "cd:checkbox-checked" else "cd:checkbox", toneColors(Tone.Agenda).accent, 24.dp)
+                        Box(Modifier.size(20.dp).clip(CircleShape).background(Color(calColour(cal.colour))))
+                        Column(Modifier.weight(1f)) {
+                            Text(c.nameOf(cal), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        },
+        dismissButton = { TextButton(onClose) { Text("Cancel") } },
+        confirmButton = { TextButton({ c.show(ticked); onClose() }) { Text("Show") } },
+    )
 }
 
 @Composable
@@ -546,7 +631,7 @@ private fun AddTile(label: String, icon: String, onClick: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddEventSheet(c: CalendarController) {
-    val writable = c.setup?.accounts.orEmpty().flatMap { it.calendars }.filter { it.writable }
+    val writable = c.setup?.accounts.orEmpty().flatMap { it.calendars }.filter { it.writable && it.id !in c.hidden }
     var title by remember { mutableStateOf("") }
     var calendar by remember { mutableStateOf(writable.firstOrNull { it.on }?.id ?: writable.firstOrNull()?.id) }
     var allDay by remember { mutableStateOf(false) }
@@ -571,7 +656,7 @@ private fun AddEventSheet(c: CalendarController) {
                     val on = cal.id == calendar
                     Row(
                         Modifier.clip(RoundedCornerShape(20.dp)).background(if (on) Color(calColour(cal.colour)) else Color(calColour(cal.colour)).copy(alpha = 0.18f)).clickable { calendar = cal.id }.padding(horizontal = 14.dp, vertical = 8.dp),
-                    ) { Text(cal.name, color = if (on) INK else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    ) { Text(c.nameOf(cal), color = if (on) INK else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {

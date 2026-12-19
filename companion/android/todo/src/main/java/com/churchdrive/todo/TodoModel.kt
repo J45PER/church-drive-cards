@@ -81,7 +81,7 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
     fun onBackground() = freshness.onBackground()
     val api = client.asApi()
     /** The Calendar page: the person's Google and Outlook calendars, as the house keeps them. */
-    val calendar = CalendarController(api, viewModelScope)
+    val calendar = CalendarController(api, viewModelScope, CalendarLocal(app))
     /** The house line, for the full-page shopping list the trips open into. */
     val haApi get() = api
 

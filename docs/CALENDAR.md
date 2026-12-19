@@ -80,3 +80,7 @@ Websocket commands (any signed-in person with a linked person entity; each sees 
 `pref`, `mark`, `add`, `google_start`, `microsoft_start`, `microsoft_poll`, `remove_account`. They only ever gain fields.
 The house syncs every 10 minutes (window: 14 days back, 180 ahead) and when a calendar is shown, and checks reminders every minute.
 An account Google or Microsoft signs out shows as *Sign in again* in the Calendars sheet.
+
+## Renaming and hiding calendars (Tasks 2.9.0)
+
+Press and hold a calendar in the Calendars sheet: **Rename** gives it a name of your own (shown everywhere in the app) and **Hide** takes it out of the sheet and the New event form. Both are kept on the phone only (`CalendarLocal`, preferences `church_drive_calendar_local`), never sent to the house or to Google or Outlook, so another phone shows the original names. The "Hidden calendars · N" row at the foot of the sheet lists the hidden ones with a tick each to show again. Hiding does not turn the calendar off: its events still follow its two switches.
