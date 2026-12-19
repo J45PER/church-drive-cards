@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.2.13
+
+- Shared code for the new Tasks-app notice deep link (no change to what Admin does).
+
 ## 2.2.12
 
 - Shared calendar code learned about bin days (no change you can see here).
