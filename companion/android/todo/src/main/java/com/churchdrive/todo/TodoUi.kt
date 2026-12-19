@@ -141,9 +141,9 @@ fun TodoApp(vm: TodoModel) {
     androidx.compose.runtime.LaunchedEffect(Unit) { AssistantBrand.load(context) }
     androidx.compose.runtime.LaunchedEffect(vm.connected) { if (vm.connected) vm.refreshAssistantName(context) }
     val tab = vm.tab
-    // Back goes to the page before, not straight to the first one; on the first page the activity asks before leaving.
+    // Back from any page goes to Home; on Home the activity asks before leaving.
     com.churchdrive.app.ui.UsesBackgroundTone(tab.tone)
-    com.churchdrive.app.ui.PageHistory(tab, enabled = panel == null) { vm.openTab(it) }
+    com.churchdrive.app.ui.BackToFirstPage(tab, TodoTab.Home, enabled = panel == null) { vm.openTab(it) }
     val tourTargets = remember { TourTargets() }
     // The number of tasks due on the app icon, when the person has asked for it.
     val due = vm.dueCount()

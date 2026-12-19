@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.5.5
+
+- **Back.** Back on any page goes to Home (then asks before leaving), not to the page before.
+
 ## 2.5.4
 
 - **Clive Tasks.** The Home title is "Clive Tasks", with Clive in bold.

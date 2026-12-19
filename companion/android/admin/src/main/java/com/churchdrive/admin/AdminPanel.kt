@@ -76,12 +76,13 @@ import com.churchdrive.app.ui.DeviceHealthTab
  */
 @Composable
 fun AdminPanel(panel: String?, onPanel: (String?) -> Unit, vm: AdminModel, acrylic: HazeState? = null, bottomInset: Dp = 0.dp) {
-    // Device health opens from Home's card, not from the sidebar's list, so Back from it shuts the panel; every other page goes back to the list.
+    // Device health opens from Home's card ("health": Back shuts the panel) or from the sidebar's list ("health:list": Back returns to the list);
+    // every other page goes back to the list.
     val back: (String?) -> String? = { if (it == "health") null else sidebarParent(it) }
     SidebarHost(panel, onPanel, acrylic, bottomInset, back = back) { which ->
         when (which) {
             "about" -> AboutPage { onPanel(back(which)) }
-            "health" -> Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            "health", "health:list" -> Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 // Device health scrolls itself (its devices open pages in place), so it is not put in the scrolling page column.
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { PanelTitle("Device health", { onPanel(back(which)) }) }
                 Box(Modifier.weight(1f).fillMaxWidth()) { DeviceHealthTab(vm.entities, vm.registry, vm.areaNames) }
@@ -128,7 +129,7 @@ private fun AccountPage(vm: AdminModel, onClose: () -> Unit, onOpen: (String) ->
             }
             PanelRow(
                 CdVectors.BatteryCharging, "Device health", "Batteries, filters and devices that stopped answering",
-                onClick = { onOpen("health") },
+                onClick = { onOpen("health:list") },
             )
             if (ManagerSections.forPage(vm.managerSections, "notifications") != null) PanelRow(
                 CdVectors.Info, "Notifications Manager",
