@@ -82,6 +82,7 @@ import com.churchdrive.app.ui.CalAccount
 import com.churchdrive.app.ui.CalEntry
 import com.churchdrive.app.ui.CalEvent
 import com.churchdrive.app.ui.CalState
+import com.churchdrive.app.ui.binKind
 import com.churchdrive.app.ui.CdIcon
 import com.churchdrive.app.ui.Tone
 import com.churchdrive.app.ui.calColour
@@ -264,9 +265,18 @@ private fun EventRow(e: CalEvent, zone: ZoneId, flash: Boolean, onTap: () -> Uni
             )
             Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (e.clive.isNotEmpty()) {
-            // Written by Clive from a task: his logo, in the colour of the task's list.
-            val tone = toneColors(if (e.clive == "shared") Tone.TodoShared else Tone.Tasks).accent
+        if (e.clive == "bins") {
+            // A bin day written by Clive: a circle for each bin going out, in the council's colour with its icon.
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                e.bins.mapNotNull { binKind(it) }.forEach { k ->
+                    Box(Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(k.tint), contentAlignment = Alignment.Center) {
+                        CdIcon(if (k.key == "food") "cd:food-caddy" else "cd:wheelie-bin", Color.White, 28.dp)
+                    }
+                }
+            }
+        } else if (e.clive.isNotEmpty()) {
+            // Written by Clive from a task: his logo, in the colour of the task's list (cleaning wears the Cleaning colour).
+            val tone = toneColors(when (e.clive) { "shared" -> Tone.TodoShared; "cleaning" -> Tone.Gregg; else -> Tone.Tasks }).accent
             Box(Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(tone), contentAlignment = Alignment.Center) { AssistantLogo(INK, 30.dp) }
         } else if (e.tasks) Box(
             Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(fill)

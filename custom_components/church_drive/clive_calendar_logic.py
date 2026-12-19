@@ -19,8 +19,8 @@ from typing import Any
 
 TICK = "✓ "
 LENGTH = timedelta(minutes=30)  # how long a timed task's event is
-MINE, SHARED, STEPS = "mine", "shared", "steps"
-TONES = (MINE, SHARED, STEPS)
+MINE, SHARED, STEPS, CLEANING, BINS = "mine", "shared", "steps", "cleaning", "bins"
+TONES = (MINE, SHARED, STEPS, CLEANING, BINS)
 
 
 def parse_due(due: Any) -> tuple[datetime, bool] | None:
@@ -36,13 +36,13 @@ def parse_due(due: Any) -> tuple[datetime, bool] | None:
         return None
 
 
-def _event(title: str, due: tuple[datetime, bool], remind: int | None, done: bool, tone: str) -> dict[str, Any]:
+def _event(title: str, due: tuple[datetime, bool], remind: int | None, done: bool, tone: str, all_day_remind: bool = False) -> dict[str, Any]:
     at, timed = due
     if timed:
         start, end, all_day = at.strftime("%Y-%m-%dT%H:%M:%S"), (at + LENGTH).strftime("%Y-%m-%dT%H:%M:%S"), False
     else:
         start, end, all_day = at.strftime("%Y-%m-%d"), (at.date() + timedelta(days=1)).isoformat(), True
-    return {"title": (TICK if done else "") + str(title).strip()[:200], "start": start, "end": end, "all_day": all_day, "remind": None if all_day else remind, "done": done, "tone": tone}
+    return {"title": (TICK if done else "") + str(title).strip()[:200], "start": start, "end": end, "all_day": all_day, "remind": remind if (all_day_remind or not all_day) else None, "done": done, "tone": tone}
 
 
 def task_key(todo: str, uid: str) -> str:
@@ -82,9 +82,57 @@ def wanted_steps(lists: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     return out
 
 
+def _who_of(description: Any) -> str | None:
+    """The "for Jamie" / "for everyone" / "no reminders" part of a chore's words ("Every 2 weeks: Sun 10:00 · for Jamie"), or None."""
+    for part in str(description or "").split(" · ")[1:]:
+        part = part.strip()
+        if part.lower().startswith("for ") or part.lower() == "no reminders":
+            return part
+    return None
+
+
+def wanted_cleaning(tasks: list[dict[str, Any]], first: str) -> dict[str, dict[str, Any]]:
+    """The events for cleaning tasks ({"todo", "uid", "summary", "due", "done", "description"}) that are for [first] or for everyone: each at its time,
+    reminded when it starts (not at all when it says "no reminders")."""
+    out: dict[str, dict[str, Any]] = {}
+    for t in tasks:
+        due = parse_due(t.get("due"))
+        who = _who_of(t.get("description"))
+        mine = who is None or who.lower() in ("for everyone", "no reminders") or who.lower() == f"for {first}".lower()
+        if due is None or not mine or not str(t.get("summary", "")).strip():
+            continue
+        out[f"c|{t['todo']}|{t['uid']}"] = _event(t["summary"], due, None if who and who.lower() == "no reminders" else 0, bool(t.get("done")), CLEANING)
+    return out
+
+
+def wanted_bins(collections: list[dict[str, Any]], labels: dict[str, str], hour: int, today: date) -> dict[str, dict[str, Any]]:
+    """One all-day event for each bin day from a week ago on: "Bins: General Waste, Recycling Bin", reminded at [hour] the evening before.
+    [labels] is {bin key: its name}; the event carries the bin keys so the app can draw each bin."""
+    out: dict[str, dict[str, Any]] = {}
+    for c in collections:
+        try:
+            day = date.fromisoformat(str(c.get("date"))[:10])
+        except ValueError:
+            continue
+        keys = [k for k in (c.get("bins") or []) if k in labels]
+        if not keys or day < today - timedelta(days=7):
+            continue
+        ev = _event("Bins: " + ", ".join(labels[k] for k in keys), (datetime(day.year, day.month, day.day), False), (24 - int(hour)) * 60, False, BINS, all_day_remind=True)
+        ev["bins"] = keys
+        out[f"b|{day.isoformat()}"] = ev
+    return out
+
+
 def signature(event: dict[str, Any]) -> str:
     keep = {k: event.get(k) for k in ("title", "start", "end", "all_day", "remind")}
     return hashlib.sha1(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def _entry(event_id: str, sig: str, ev: dict[str, Any]) -> dict[str, Any]:
+    out = {"id": event_id, "sig": sig, "tone": ev["tone"]}
+    if ev.get("bins"):
+        out["bins"] = list(ev["bins"])
+    return out
 
 
 def _unticked(title: str) -> str:
@@ -108,7 +156,7 @@ def plan(wanted: dict[str, dict[str, Any]], mapping: dict[str, dict[str, Any]], 
             if ev["done"]:
                 continue  # a task already done before it was ever written is not worth an event
             create.append(key)
-            out[key] = {"id": "", "sig": sig, "tone": ev["tone"]}
+            out[key] = _entry("", sig, ev)
             continue
         eid = was.get("id", "")
         if eid not in ids:
@@ -117,13 +165,13 @@ def plan(wanted: dict[str, dict[str, Any]], mapping: dict[str, dict[str, Any]], 
                 eid = twin["id"]
                 claimed.add(eid)
             elif was.get("sig") == sig:
-                out[key] = {"id": "", "sig": sig, "tone": ev["tone"], "gone": True}  # deleted by hand: left alone
+                out[key] = {**_entry("", sig, ev), "gone": True}  # deleted by hand: left alone
                 continue
             else:
                 create.append(key)
-                out[key] = {"id": "", "sig": sig, "tone": ev["tone"]}
+                out[key] = _entry("", sig, ev)
                 continue
-        out[key] = {"id": eid, "sig": sig, "tone": ev["tone"]}
+        out[key] = _entry(eid, sig, ev)
         if was.get("sig") != sig or _unticked(str(ids[eid].get("title", ""))) != _unticked(ev["title"]) or (ids[eid].get("title", "").startswith(TICK)) != ev["done"]:
             update.append((key, eid))
     delete = [m["id"] for key, m in mapping.items() if key not in wanted and m.get("id") in ids]
@@ -136,3 +184,11 @@ def tone_of(mapping: dict[str, dict[str, Any]], event_id: str) -> str | None:
         if m.get("id") == event_id and m.get("tone") in TONES:
             return str(m["tone"])
     return None
+
+
+def bins_of(mapping: dict[str, dict[str, Any]], event_id: str) -> list[str]:
+    """The bins a bin-day event of the Clive calendar is for (their keys), else an empty list."""
+    for m in mapping.values():
+        if m.get("id") == event_id and m.get("bins"):
+            return [str(k) for k in m["bins"]]
+    return []

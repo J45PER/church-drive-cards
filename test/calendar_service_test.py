@@ -382,6 +382,9 @@ class FakeAlerts:
     async def async_tasks_for(self, first):
         return self._tasks
 
+    async def async_cleaning(self):
+        return []
+
     def leads(self):
         return self._leads
 

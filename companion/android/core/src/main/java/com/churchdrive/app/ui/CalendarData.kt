@@ -21,8 +21,10 @@ data class CalEvent(
     val state: String, val why: String, val due: String, val colour: String,
     /** False when its calendar is set to "no tasks": the event has no circle and is never offered or marked as a task. */
     val tasks: Boolean = true,
-    /** Set on an event Clive wrote from a task: "mine", "shared" or "steps" (the task's list). Empty for every other event. */
+    /** Set on an event Clive wrote from a task: "mine", "shared", "steps", "cleaning" or "bins" (what it is for). Empty for every other event. */
     val clive: String = "",
+    /** For a bin day written by Clive ([clive] is "bins"): the kinds of bin that go out (general, recycling, garden, food). */
+    val bins: List<String> = emptyList(),
 )
 
 data class CalEntry(val id: String, val name: String, val on: Boolean, val colour: String, val writable: Boolean, val tasks: Boolean = true)
@@ -44,6 +46,7 @@ fun parseCalEvents(raw: Any?): List<CalEvent> {
             if (o.has("remind") && !o.isNull("remind")) o.optInt("remind") else null,
             o.optString("state", CalState.NONE), o.optString("why"), o.optString("due"), o.optString("colour"), o.optBoolean("tasks", true),
             o.optString("clive"),
+            o.optJSONArray("bins")?.let { b -> (0 until b.length()).map { b.optString(it) } }.orEmpty(),
         )
     }
 }

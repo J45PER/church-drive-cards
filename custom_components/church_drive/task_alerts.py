@@ -29,6 +29,7 @@ _LOGGER = logging.getLogger(__name__)
 STORE_VERSION = 1
 SIGNAL_TASK_ALERTS = "church_drive_task_alerts"
 SHARED_LIST = "todo.priorities_everyone"
+CLEANING_LIST = "todo.cleaning"
 
 
 class TaskAlerts:
@@ -129,6 +130,21 @@ class TaskAlerts:
                 if i.get("due") and i.get("uid"):
                     out.append({"todo": todo, "uid": i["uid"], "summary": i.get("summary", ""), "due": i["due"], "description": i.get("description", ""), "owner": owners.get(todo)})
         return out
+
+    async def async_cleaning(self) -> list[dict[str, Any]] | None:
+        """The dated cleaning tasks, open and done: {"todo", "uid", "summary", "due", "done", "description"}. None when the list cannot be read."""
+        if self.hass.states.get(CLEANING_LIST) is None:
+            return []
+        try:
+            result = await self.hass.services.async_call(
+                "todo", "get_items", {"entity_id": [CLEANING_LIST], "status": ["needs_action", "completed"]}, blocking=True, return_response=True
+            )
+        except Exception:  # noqa: BLE001
+            return None
+        return [
+            {"todo": CLEANING_LIST, "uid": i["uid"], "summary": i.get("summary", ""), "due": i["due"], "done": i.get("status") == "completed", "description": i.get("description", "")}
+            for i in ((result or {}).get(CLEANING_LIST) or {}).get("items") or [] if i.get("due") and i.get("uid")
+        ]
 
     @property
     def shared_list(self) -> str:
