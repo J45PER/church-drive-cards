@@ -3,6 +3,11 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.7.0
+
+- **Calendar: swipe up or down to change month.** The month follows your finger, then slides out and the next slides in.
+- **Profile picture** in the round profile button, the colour fix and the more reliable background cache (shared with the Clive app 2.6.0). Needs HA 1.41.0 for avatars.
+
 ## 2.6.4
 
 - **Updates download in the background.** Tapping Update on a Play update now downloads it while you carry on (a blue "Downloading update..." card), then a pop-up says "Update complete, press to relaunch app" with only a Relaunch button. A required update still uses Play's full-screen update; if Play refuses a background update the app falls back to that, then to the Play page.

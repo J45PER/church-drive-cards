@@ -23,6 +23,13 @@ fun ChurchDriveTheme(content: @Composable () -> Unit) {
     // The palettes Home Assistant last sent, ready before the first screen is drawn.
     val context = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.remember { LiveColours.load(context); LiveRules.load(context); LiveBackgrounds.load(context) }
+    // Each time the app comes to the front the house is asked again for the Personalisation, so a change made in another app shows at once.
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event -> if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) com.churchdrive.app.ha.BackgroundHook.refresh?.invoke() }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) cliveDarkScheme else cliveLightScheme, typography = BrandTypography) {
         // The shared kit (cd-ui-kit: BarSlider, PresenceBar) draws with these tokens, never with Material itself.
         ProvideCdTheme(materialCdTheme()) {

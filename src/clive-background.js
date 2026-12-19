@@ -11,7 +11,7 @@ export function washColour(s) {
   if (!s || s.source === 'none') return null;
   if (s.source === 'sample') return SAMPLE[s.sample] || SAMPLE.teal;
   if (s.source === 'user') {
-    const p = CLIVE[`person_${s.person}`];
+    const p = CLIVE[`person_${String(s.person).replace(/^person\./, "")}`];
     if (p && p[0]) return p[0];
   }
   return CLIVE.alarm ? CLIVE.alarm[0] : SAMPLE.teal;

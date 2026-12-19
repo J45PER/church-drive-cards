@@ -14,7 +14,7 @@ export function buildRegistry(entityReg, deviceReg, areaReg) {
     entities.set(id, { device: e.di || null, area: e.ai || null, platform: e.pl || null, labels: e.lb || [], icon: e.ic || null, name: e.en || null, category: e.ec || null });
     if (e.di) { if (!byDevice.has(e.di)) byDevice.set(e.di, []); byDevice.get(e.di).push(id); }
   }
-  const devices = new Map((deviceReg || []).map((d) => [d.id, { name: d.name_by_user || d.name || null, area: d.area_id || null, manufacturer: d.manufacturer || null, model: d.model || null, firmware: d.sw_version || null, own: d.name_by_user || null, areaId: d.area_id || null }]));
+  const devices = new Map((deviceReg || []).map((d) => [d.id, { labels: d.labels || [], name: d.name_by_user || d.name || null, area: d.area_id || null, manufacturer: d.manufacturer || null, model: d.model || null, firmware: d.sw_version || null, own: d.name_by_user || null, areaId: d.area_id || null }]));
   const areas = new Map((areaReg || []).map((a) => [a.area_id, a.name]));
   return { entities, byDevice, devices, areas };
 }
@@ -58,25 +58,32 @@ export function healthOfDevice(deviceId, states, reg, stale) {
     if (id.startsWith('sensor.') && e.state !== 'unavailable' && e.state !== 'unknown') { const sg = signalPct(e); if (sg != null && (signal == null || sg < signal)) signal = sg; }
     const at = Date.parse(e.last_changed); if (Number.isFinite(at) && (heard == null || at > heard)) heard = at;
   }
-  const offline = present.length > 0 && present.every((e) => e.state === 'unavailable');
-  const staleReason = stale[deviceId] || null;
+  // A device that is only a media player (a PC, a TV, a speaker, a personal cast device) is unavailable whenever it is switched off, which is not a fault.
+  const comesAndGoes = present.length > 0 && present.every((e) => e.entity_id.startsWith('media_player.'));
+  const notAnswering = present.length > 0 && present.every((e) => e.state === 'unavailable') && !comesAndGoes;
+  const confirmedOff = (reg.devices.get(deviceId)?.labels || []).includes(CONFIRMED_OFF_LABEL) || ids.some((i) => reg.entities.get(i)?.labels?.includes(CONFIRMED_OFF_LABEL));
+  const offline = notAnswering && !confirmedOff;
+  const off = confirmedOff && (notAnswering || !!stale[deviceId]);
+  const staleReason = confirmedOff ? null : stale[deviceId] || null;
   let batteryLevel = null;
   if (battery != null) { batteryLevel = percentLevel(battery, BATTERY_LOW, BATTERY_CRITICAL); if (low && batteryLevel === OK) batteryLevel = WARN; } else if (low) batteryLevel = BAD;
   const filterLevel = filter != null ? percentLevel(filter, FILTER_LOW, FILTER_CRITICAL) : null;
   const level = offline || batteryLevel === BAD || filterLevel === BAD ? BAD : staleReason || batteryLevel === WARN || filterLevel === WARN ? WARN : OK;
-  const summary = [...new Set([offline ? 'Not responding' : staleReason, battery != null ? `Battery ${battery}%` : low ? 'Battery low' : null, filter != null ? `Filter ${filter}%` : null].filter(Boolean))].join(' · ') || 'All fine';
+  const summary = [...new Set([off ? 'Off' : offline ? 'Not responding' : staleReason, battery != null ? `Battery ${battery}%` : low ? 'Battery low' : null, filter != null ? `Filter ${filter}%` : null].filter(Boolean))].join(' · ') || 'All fine';
   return {
     id: deviceId, name: reg.devices.get(deviceId)?.name || present[0]?.attributes?.friendly_name || deviceId, area: areaOfDevice(reg, deviceId, ids),
-    battery, low, filter, signal, offline, staleReason, heard, level, summary, batteryLevel, filterLevel, batteryId, filterId, extras: extras.slice(0, 3), kinds: present.map((e) => ({ id: e.entity_id, dc: e.attributes?.device_class || '' })),
+    battery, low, filter, signal, offline, off, staleReason, heard, level, summary, batteryLevel, filterLevel, batteryId, filterId, extras: extras.slice(0, 3), kinds: present.map((e) => ({ id: e.entity_id, dc: e.attributes?.device_class || '' })),
     entityIcon: ids.map((i) => reg.entities.get(i)?.icon).find(Boolean) || null,
     ents: present.map((e) => ({ id: e.entity_id, state: e.state, dc: e.attributes?.device_class || '', unit: e.attributes?.unit_of_measurement || '', changed: Date.parse(e.last_changed) || null })),
     manufacturer: reg.devices.get(deviceId)?.manufacturer || null, model: reg.devices.get(deviceId)?.model || null,
-    tracked: battery != null || low || filter != null || offline || !!staleReason,
+    tracked: battery != null || low || filter != null || offline || !!staleReason || off,
   };
 }
 
 /** The label (its id in Home Assistant) that keeps a device out of the list: put it on any one of the device's entities (a Ring device that shows twice, say). */
 export const HIDE_FROM_HEALTH_LABEL = 'hide_from_device_health';
+/** The label the house puts on a device somebody said is off, until it has been back for a couple of minutes. */
+export const CONFIRMED_OFF_LABEL = 'ignore_in_to_dos';
 
 // The integrations that make cars, and the charge sensors that are not the car's main battery (the same rule as the Cars card).
 const CAR_PLATFORMS = ['stellantis_vehicles', 'vag_connect', 'volkswagencarnet', 'volkswagen_we_connect_id', 'octopus_energy'];

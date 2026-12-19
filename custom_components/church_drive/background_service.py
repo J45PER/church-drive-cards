@@ -14,10 +14,14 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
+import base64
+import binascii
+
 from .background_logic import DEFAULT, DESIGNS, clean, changed
 from .const import DOMAIN
 
 STORE_VERSION = 1
+MAX_PHOTO_BYTES = 150_000  # the app sends a 256 px square JPEG (about 20 KB); anything bigger is refused
 
 
 class Backgrounds:
@@ -27,10 +31,35 @@ class Backgrounds:
         self.hass = hass
         self._store: Store = Store(hass, STORE_VERSION, f"{DOMAIN}.background")
         self._people: dict[str, dict[str, Any]] = {}
+        self._photo_store: Store = Store(hass, STORE_VERSION, f"{DOMAIN}.avatars")
+        self._photos: dict[str, str] = {}
 
     async def async_start(self) -> None:
         data = await self._store.async_load() or {}
         self._people = {p: clean(v) for p, v in (data.get("people") or {}).items() if isinstance(p, str)}
+        await self.async_load_photos()
+
+    async def async_load_photos(self) -> None:
+        data = await self._photo_store.async_load() or {}
+        self._photos = {p: v for p, v in (data.get("photos") or {}).items() if isinstance(p, str) and isinstance(v, str)}
+
+    def photo(self, person: str) -> str:
+        """The person's own photo as base64 JPEG, or "" when they have none."""
+        return self._photos.get(person, "")
+
+    async def async_set_photo(self, person: str, image: str) -> dict[str, Any]:
+        """Keeps a photo (a base64 JPEG) and makes it the person's avatar."""
+        try:
+            raw = base64.b64decode(image, validate=True)
+        except (binascii.Error, ValueError) as err:
+            raise ValueError("the photo is not base64") from err
+        if not raw.startswith(b"\xff\xd8"):
+            raise ValueError("the photo is a JPEG")
+        if len(raw) > MAX_PHOTO_BYTES:
+            raise ValueError("the photo is too big")
+        self._photos[person] = image
+        await self._photo_store.async_save({"photos": self._photos})
+        return await self.async_set(person, {"avatar": "upload"})
 
     def get(self, person: str) -> dict[str, Any]:
         return dict(self._people.get(person) or DEFAULT)
@@ -66,6 +95,7 @@ async def ws_background_get(hass: HomeAssistant, connection: Any, msg: dict[str,
         vol.Optional("strength"): vol.Coerce(float),
         vol.Optional("level"): vol.Coerce(float),
         vol.Optional("walkthrough_seen"): bool,
+        vol.Optional("avatar"): str,
     }
 )
 @websocket_api.async_response
@@ -86,4 +116,33 @@ async def ws_background_set(hass: HomeAssistant, connection: Any, msg: dict[str,
     connection.send_result(msg["id"], {**setting, "person": person, "designs": list(DESIGNS)})
 
 
-COMMANDS = (ws_background_get, ws_background_set)
+@websocket_api.websocket_command({vol.Required("type"): "church_drive/avatar/get"})
+@websocket_api.async_response
+async def ws_avatar_get(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -> None:
+    """The signed-in person's own photo (base64 JPEG), or "" when they have none."""
+    service = hass.data.get(DOMAIN, {}).get("backgrounds")
+    person = _person(hass, connection)
+    connection.send_result(msg["id"], {"image": service.photo(person) if service is not None and person else ""})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "church_drive/avatar/set", vol.Required("image"): str})
+@websocket_api.async_response
+async def ws_avatar_set(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -> None:
+    """Keeps the person's own photo and makes it their avatar."""
+    service = hass.data.get(DOMAIN, {}).get("backgrounds")
+    if service is None:
+        connection.send_error(msg["id"], "not_ready", "Backgrounds aren't running")
+        return
+    person = _person(hass, connection)
+    if not person:
+        connection.send_error(msg["id"], "no_person", "Your login isn't linked to a person in the house")
+        return
+    try:
+        setting = await service.async_set_photo(person, msg["image"])
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_format", str(err))
+        return
+    connection.send_result(msg["id"], {**setting, "person": person, "designs": list(DESIGNS)})
+
+
+COMMANDS = (ws_background_get, ws_background_set, ws_avatar_get, ws_avatar_set)

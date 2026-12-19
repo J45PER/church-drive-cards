@@ -1,10 +1,7 @@
 package com.churchdrive.admin
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,9 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.churchdrive.app.ui.AssistPalette
@@ -36,6 +31,7 @@ import com.churchdrive.app.ui.Tone
 import com.churchdrive.app.ui.TileItem
 import com.churchdrive.app.ui.TitledField
 import com.churchdrive.app.ui.Ui
+import com.churchdrive.app.ui.ask
 import com.churchdrive.app.ui.WashField
 import com.churchdrive.app.ui.toneColors
 import org.json.JSONArray
@@ -48,9 +44,6 @@ fun MessageButton(onClick: () -> Unit) {
         CdIcon("cd:message-plus", Color.White, 28.dp)
     }
 }
-
-/** Ready-made starts for a message: tap one to fill the box, then finish it. */
-private val Starters = listOf("Please change the batteries in ", "Please put the bins out", "Please close the gate")
 
 /**
  * Write a message and send it to chosen people as a notice "from Home Manager" (so it is not mistaken for Clive's). Nobody chosen means
@@ -66,15 +59,24 @@ fun MessageSheet(api: HaApi, onClose: () -> Unit) {
     var message by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
+    var loaded by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        api.request("church_drive/people", JSONObject()) { r ->
-            val list: JSONArray = (r as? JSONObject)?.optJSONArray("people") ?: return@request
-            people.clear()
-            for (i in 0 until list.length()) {
-                val p = list.optJSONObject(i) ?: continue
-                people.add(p.optString("entity_id") to p.optString("first").ifBlank { p.optString("name") })
+        // The line may not be up yet when the sheet opens, so the people are asked for a few times before giving up.
+        repeat(4) { attempt ->
+            val list: JSONArray? = (api.ask("church_drive/people", JSONObject()) as? JSONObject)?.optJSONArray("people")
+            if (list != null) {
+                people.clear()
+                for (i in 0 until list.length()) {
+                    val p = list.optJSONObject(i) ?: continue
+                    people.add(p.optString("entity_id") to p.optString("first").ifBlank { p.optString("name") })
+                }
+                loaded = true
+                return@LaunchedEffect
             }
+            kotlinx.coroutines.delay(1_500L * (attempt + 1))
         }
+        failed = true
     }
     BarSheet(onDismissRequest = onClose) {
         Column(
@@ -83,19 +85,13 @@ fun MessageSheet(api: HaApi, onClose: () -> Unit) {
         ) {
             Text("Send a message", style = MaterialTheme.typography.titleLarge)
             Text("To", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
+            if (!loaded && !failed) Text("Loading people…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
+            if (failed) Text("The people could not be loaded, so this goes to everyone. Close this and open it again to choose.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(start = 4.dp))
             Choices(
                 listOf(TileItem("mdi:account-group", "Everyone", chosen.isEmpty()) { chosen.clear() }) +
                     people.map { (id, name) -> TileItem("mdi:account", name, id in chosen) { if (id in chosen) chosen.remove(id) else chosen.add(id) } },
                 tone,
             )
-            Text("Quick start", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
-            Starters.forEach { s ->
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
-                        .clickable(onClickLabel = "Use this start") { message = s }.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) { Text(s.trim(), style = MaterialTheme.typography.bodyMedium) }
-            }
             TitledField(title, { title = it }, "Title", tone, placeholder = "Home Manager")
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Message", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))

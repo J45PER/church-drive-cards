@@ -14,7 +14,7 @@ import { svg as brandSvg } from './phu-icons.js';
 const GROUPS = [[BAD, 'Needs you'], [WARN, 'Check soon'], [OK, 'All fine']];
 
 /** What a card says is wrong, in a few words (nothing when it is fine). */
-export const problemOf = (d) => (d.offline ? 'Not responding' : d.staleReason || (d.level !== OK ? (d.filterLevel != null && d.filterLevel !== OK ? 'Filter low' : 'Battery low') : ''));
+export const problemOf = (d) => (d.off ? 'Off' : d.offline ? 'Not responding' : d.staleReason || (d.level !== OK ? (d.filterLevel != null && d.filterLevel !== OK ? 'Filter low' : 'Battery low') : ''));
 
 /** When a battery last went up: the last reading that is [jump] points or more above the one before it (a new battery, or a charge). [points] is [{t, v}] in time order. */
 export function batteryChange(points, jump = 15) {

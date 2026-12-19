@@ -7,6 +7,13 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.animateColorAsState
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import kotlin.math.abs
+import kotlin.math.sign
 import dev.chrisbanes.haze.hazeChild
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.HazeState
@@ -117,8 +124,10 @@ fun CalendarPage(c: CalendarController) {
         val peek = 300.dp
         val haze = remember { HazeState() }
         Column(Modifier.fillMaxSize().haze(haze).padding(horizontal = 8.dp)) {
-            MonthHeader(c, lime.accent)
-            MonthGrid(c, zone, lime.accent)
+            MonthSwipe(c) {
+                MonthHeader(c, lime.accent)
+                MonthGrid(c, zone, lime.accent)
+            }
         }
         Panel(c, zone, peek, full, haze, Modifier.align(Alignment.BottomCenter))
         c.note?.let { n ->
@@ -128,6 +137,34 @@ fun CalendarPage(c: CalendarController) {
         }
     }
     CalendarSheets(c)
+}
+
+/**
+ * Swipe the month up for the next one and down for the one before: it follows your finger, and on letting go it either slides away (and the new
+ * month slides in from the other side) or springs back.
+ */
+@Composable
+private fun MonthSwipe(c: CalendarController, content: @Composable () -> Unit) {
+    val off = remember { Animatable(0f) }
+    var h by remember { mutableStateOf(1f) }
+    val scope = rememberCoroutineScope()
+    Column(
+        Modifier.fillMaxWidth().onSizeChanged { h = it.height.toFloat().coerceAtLeast(1f) }
+            .draggable(
+                orientation = Orientation.Vertical,
+                state = rememberDraggableState { d -> scope.launch { off.snapTo((off.value + d).coerceIn(-h, h)) } },
+                onDragStopped = { v ->
+                    val dir = if (off.value != 0f) sign(off.value) else sign(v)
+                    if (dir != 0f && (abs(off.value) > h * 0.18f || abs(v) > 1200f)) {
+                        off.animateTo(dir * h, tween(160))
+                        c.month = if (dir < 0f) c.month.plusMonths(1) else c.month.minusMonths(1)
+                        off.snapTo(-dir * h)
+                        off.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
+                    } else off.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
+                },
+            )
+            .graphicsLayer { translationY = off.value * 0.6f; alpha = (1f - abs(off.value) / h).coerceIn(0f, 1f) },
+    ) { content() }
 }
 
 @Composable

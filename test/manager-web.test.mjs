@@ -619,3 +619,12 @@ test('Device stats: a motion sensor says when it last saw motion, a door whether
   assert.deepEqual(s.map((x) => [x.label, x.value]), [['Last motion', '12 min ago'], ['Brightness', '120 lx'], ['Open', 'since 12 min']]);
   assert.equal(statsOf({ ents: [e('binary_sensor.m', 'on', 'motion')] }, now)[0].value, 'Now'); assert.deepEqual(statsOf({}, now), []);
 });
+
+test('Security leaves out car doors, trims names and says since when a door is open', () => {
+  const mk = (id, cls, state, extra = {}) => [id, { entity_id: id, state, last_changed: '2026-12-19T08:00:00Z', attributes: { device_class: cls, friendly_name: id.split('.')[1], ...extra } }];
+  const st = Object.fromEntries([mk('binary_sensor.front', 'door', 'off'), mk('binary_sensor.astra_trunk', 'door', 'on'), mk('event.porch', 'doorbell', '2026-12-19T07:00:00Z', { friendly_name: 'Porch Doorbell' })]);
+  const reg = { entities: new Map([['binary_sensor.astra_trunk', { platform: 'stellantis_vehicles' }]]) };
+  const sec = securityCard(st, Date.parse('2026-12-19T12:00:00Z'), reg);
+  assert.equal(sec.rows[0].value, 'Closed'); assert.ok(!JSON.stringify(sec.rows).includes('astra_trunk'));
+  assert.ok(sec.rows.some((r) => r.label === 'Last doorbell' && r.value.startsWith('Porch ·')));
+});

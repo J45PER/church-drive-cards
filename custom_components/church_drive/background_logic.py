@@ -10,12 +10,13 @@ from __future__ import annotations
 from typing import Any
 
 DESIGNS = ("none", "drift", "tide", "dune", "cove", "groove", "ripple", "facet", "ribbon", "melt", "prism", "quilt")
+AVATARS = ("none", "upload", "tux", "ginger", "pearl", "nap", "clive", "house", "shield", "bulb", "plant", "doorbell", "gamepad", "game-tablet")  # the picture in the profile button: the initial, their own photo, or one of the twelve premade (design/clive/avatars.json)
 SOURCES = ("none", "page", "user", "sample")  # no colour, each page's own colours, the person's own colour, one sample colour
 SAMPLES = ("indigo", "purple", "green", "blue", "red", "amber", "orange", "teal", "lime", "coral")
 COLOUR_RANGE = (10, 40)  # percent: how strong the wash of colour is
 STRENGTH_RANGE = (4, 40)  # percent: how strong the design is (older apps; the level below replaces it)
 LEVEL_RANGE = (1, 10)  # the design's opacity as a level: 10 is 5% and 1 is 0.5% (more is too much)
-DEFAULT: dict[str, Any] = {"design": "none", "source": "page", "sample": "teal", "colour": 25, "strength": 16, "level": 4, "walkthrough_seen": False}
+DEFAULT: dict[str, Any] = {"design": "none", "source": "page", "sample": "teal", "colour": 25, "strength": 16, "level": 4, "walkthrough_seen": False, "avatar": "none"}
 
 
 def _int(value: Any, low: int, high: int, default: int) -> int:
@@ -39,6 +40,7 @@ def clean(raw: Any) -> dict[str, Any]:
         "colour": _int(raw.get("colour"), *COLOUR_RANGE, DEFAULT["colour"]),
         "strength": _int(raw.get("strength"), *STRENGTH_RANGE, DEFAULT["strength"]),
         "level": _int(raw.get("level"), *LEVEL_RANGE, DEFAULT["level"]),
+        "avatar": raw.get("avatar") if raw.get("avatar") in AVATARS else DEFAULT["avatar"],
         "walkthrough_seen": raw.get("walkthrough_seen") is True,  # the one-time walkthrough in the phone app has been done or skipped
     }
 
@@ -46,7 +48,7 @@ def clean(raw: Any) -> dict[str, Any]:
 def changed(current: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
     """The setting with the fields in `patch` changed. A field that is present but not allowed is an error (ValueError), so a typo is not saved."""
     out = dict(clean(current))
-    for key, allowed in (("design", DESIGNS), ("source", SOURCES), ("sample", SAMPLES)):
+    for key, allowed in (("design", DESIGNS), ("source", SOURCES), ("sample", SAMPLES), ("avatar", AVATARS)):
         if key in patch and patch[key] is not None:
             if patch[key] not in allowed:
                 raise ValueError(f"{key} is one of {', '.join(allowed)}")

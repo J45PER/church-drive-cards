@@ -8,6 +8,7 @@
 // and the apps' built-in copy of the assistant's data (done-card motions, misheard names):
 //   companion/android/core/src/main/assets/clive-assistant.json
 //   companion/android/core/src/main/assets/clive-rules.json  (the same rules, the apps' fallback)
+//   companion/android/core/src/main/assets/avatars.json  (the premade avatars of design/clive/avatars.json, made by tools/gen-avatars.mjs)
 //   companion/android/core/src/main/assets/own-logos.json  (the `own` logos of logos.json, the apps' fallback)
 // Served at /church_drive/clive/icons.json and /church_drive/clive/cards.json (the integration already serves that folder).
 // `node tools/export-clive-assets.mjs --check` fails if the served files are out of date (CI), without writing.
@@ -48,8 +49,10 @@ const RULES_ASSET = 'companion/android/core/src/main/assets/clive-rules.json';
 const logos = JSON.parse(readFileSync('design/clive/logos.json', 'utf8'));
 const logosText = JSON.stringify(logos);
 const backgroundsText = readFileSync('design/clive/backgrounds.json', 'utf8').trimEnd();
+const AVATARS_ASSET = 'companion/android/core/src/main/assets/avatars.json';
+const avatarsText = readFileSync('design/clive/avatars.json', 'utf8').trimEnd();
 const LOGOS_ASSET = 'companion/android/core/src/main/assets/own-logos.json';
-const files = { 'icons.json': JSON.stringify(iconsOut), 'cards.json': JSON.stringify(cardsOut, null, 1), 'rules.json': rulesText, 'entities.json': entitiesText, 'logos.json': logosText, 'backgrounds.json': backgroundsText, [LOGOS_ASSET]: JSON.stringify(logos.own), [RULES_ASSET]: rulesText, [APP_ASSET]: JSON.stringify(assistantOut, null, 1) };
+const files = { 'icons.json': JSON.stringify(iconsOut), 'cards.json': JSON.stringify(cardsOut, null, 1), 'rules.json': rulesText, 'entities.json': entitiesText, 'logos.json': logosText, 'backgrounds.json': backgroundsText, [LOGOS_ASSET]: JSON.stringify(logos.own), [AVATARS_ASSET]: avatarsText, [RULES_ASSET]: rulesText, [APP_ASSET]: JSON.stringify(assistantOut, null, 1) };
 let stale = false;
 for (const [name, text] of Object.entries(files)) {
   const path = name.includes('/') ? name : `${OUT}/${name}`;

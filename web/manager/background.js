@@ -5,7 +5,8 @@ const SAMPLE = { indigo: '#6366f1', purple: '#a855f7', green: '#22c55e', blue: '
 const SITE_PAGE = ['indigo', 'purple', 'blue'];   // "App colours" on the website: the Manager's own indigo, purple and blue
 const ID = 'cd-background';
 
-const hexAlpha = (a) => Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0');
+// Any CSS colour (hex, rgb(), hsl(), a name) at a given strength: color-mix works with all of them, where adding hex digits to the end only worked for hex.
+const fade = (c, a) => `color-mix(in srgb, ${c} ${Math.round(Math.max(0, Math.min(1, a)) * 100)}%, transparent)`;
 
 /** True when nothing is drawn: no design and no colour. */
 export const isOff = (s) => !s || (s.design === 'none' && s.source === 'none');
@@ -25,7 +26,7 @@ export function backgroundCss(s, design, personColour, wide = true) {
   const spots = [[15, 10], [85, 55], [50, 95]];
   const wash = washColours(s, personColour).map((c, i, all) => {
     const [x, y] = spots[(all.length === 1 ? i + 1 : i) % 3];
-    return `radial-gradient(ellipse 60% 70% at ${x}% ${y}%, ${c}${hexAlpha(colour)}, transparent 70%)`;
+    return `radial-gradient(ellipse 60% 70% at ${x}% ${y}%, ${fade(c, colour)}, transparent 70%)`;
   });
   let mask = '';
   const art = design && (wide ? design.wide : design.phone);
@@ -73,6 +74,6 @@ export async function showBackground(ctx) {
   try {
     const s = await ctx.ha.call('church_drive/background/get');
     const design = s.design !== 'none' ? (await loadDesigns(ctx.house)).find((d) => d.id === s.design) : null;
-    paintBackground(s, design, s.person ? ctx.style?.colours(`person_${s.person}`)?.[0] : null);
+    paintBackground(s, design, s.person ? ctx.style?.colours(`person_${String(s.person).replace(/^person\./, '')}`)?.[0] : null);
   } catch { /* nothing to show */ }
 }

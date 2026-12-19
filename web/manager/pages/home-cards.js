@@ -57,24 +57,25 @@ export function dayWord(ms, now = Date.now()) {
 }
 
 /** Security, as in the Admin app: the alarm with its ring, then the doors, the smoke and CO alarms, any tamper, the base station and the last movement and doorbell. */
-export function securityCard(states, now = Date.now()) {
+export function securityCard(states, now = Date.now(), reg = null) {
   const alarm = states['alarm_control_panel.church_drive_alarm'], state = alarm?.state || 'unavailable', all = Object.values(states).filter((s) => s.entity_id.startsWith('binary_sensor.') && s.state !== 'unavailable');
   const name = (s) => s.attributes?.friendly_name || s.entity_id;
-  const doors = all.filter((s) => DOORS.has(s.attributes?.device_class)), open = doors.filter((s) => s.state === 'on');
+  const CARS = ['stellantis_vehicles', 'vag_connect', 'volkswagencarnet', 'volkswagen_we_connect_id'], notCar = (s) => !CARS.includes(reg?.entities?.get(s.entity_id)?.platform);
+  const doors = all.filter((s) => DOORS.has(s.attributes?.device_class) && notCar(s)), open = doors.filter((s) => s.state === 'on');
   const alarms = all.filter((s) => ALARMS.has(s.attributes?.device_class)), sounding = alarms.filter((s) => s.state === 'on'), tamper = all.filter((s) => s.attributes?.device_class === 'tamper' && s.state === 'on');
   const base = states['sensor.church_drive_base_station_info']?.attributes || null;
   const level = state === 'triggered' || sounding.length ? 'bad' : state === 'disarmed' ? 'ok' : state === 'armed_away' ? 'away' : state === 'arming' || state === 'pending' ? 'warn' : state === 'unavailable' ? 'neutral' : 'info';
   const since = alarm?.last_changed ? Date.parse(alarm.last_changed) : NaN;
   const rows = [];
-  if (doors.length) rows.push(...(open.length ? open.map((d) => row('door-open', name(d), 'Open', 'warn')) : [row('door', doors.map(name).join(', '), 'Closed')]));
+  if (doors.length) rows.push(...(open.length ? open.map((d) => row('door-open', name(d), `Open since ${dayWord(Date.parse(d.last_changed), now)}`, 'warn')) : [row('door', doors.map(name).join(', '), 'Closed')]));
   if (alarms.length) rows.push(sounding.length ? row('smoke-detector-alert', 'Smoke and CO alarms', `${sounding.length} sounding`, 'bad') : row('smoke-detector', 'Smoke and CO alarms', `${alarms.length} clear`));
   if (tamper.length) rows.push(row('alert-circle', 'Tamper', `${tamper.length} open`, 'bad'));
   if (base) { const ok = (base.commStatus ?? 'ok') === 'ok', mains = (base.acStatus ?? 'ok') === 'ok';
     rows.push(row('plug', 'Base station', ok ? `${mains ? 'Mains' : 'Battery power'}${base.batteryStatus ? ` · battery ${base.batteryStatus}` : ''}` : 'Not answering', ok && mains ? 'neutral' : 'warn')); }
   const latest = (cls) => Object.values(states).filter((s) => s.entity_id.startsWith('event.') && s.attributes?.device_class === cls).map((s) => ({ s, ms: Date.parse(s.state) })).filter((x) => Number.isFinite(x.ms)).sort((a, b) => b.ms - a.ms)[0];
   const mv = latest('motion'), bell = latest('doorbell');
-  if (mv) rows.push(row('cctv', 'Last movement', `${name(mv.s).replace(/ Motion$/, '')} · ${dayWord(mv.ms, now)}`));
-  if (bell) rows.push(row('doorbell', 'Last doorbell', `${name(bell.s).replace(/ Doorbell$/, '')} · ${dayWord(bell.ms, now)}`));
+  if (mv) rows.push(row('cctv', 'Last movement', `${name(mv.s).replace(/ (Motion|Doorbell)$/i, '')} · ${dayWord(mv.ms, now)}`));
+  if (bell) rows.push(row('doorbell', 'Last doorbell', `${name(bell.s).replace(/ (Motion|Doorbell)$/i, '')} · ${dayWord(bell.ms, now)}`));
   const line2 = sounding.length ? `${names(sounding.map(name))} sounding` : open.length ? `${names(open.map(name))} open` : tamper.length ? `Tamper: ${names(tamper.map(name))}` : `${Number.isFinite(since) ? `Since ${hhmm(since)} · ` : ''}${doors.length ? 'doors closed' : 'no door sensors'}`;
   return { title: 'Security', ring: { level, icon: level === 'bad' ? 'shield-alert' : state === 'disarmed' ? 'shield-off' : state === 'armed_away' ? 'shield-lock' : state === 'unavailable' ? 'shield-outline' : 'shield-home', fraction: 1 }, line1: ALARM_WORDS[state] || 'Alarm not available', line2, rows };
 }
@@ -122,7 +123,7 @@ export function deviceHealthCard(items) {
   const worst = crit.length ? 'bad' : attn.length ? 'warn' : 'ok';
   // Those that need you come first, then the lowest percentages.
   const order = [...items].sort((a, b) => b.level - a.level || healthScore(a) - healthScore(b) || a.name.localeCompare(b.name));
-  const rows = order.slice(0, 5).map((d) => row(iconFor(d).replace(/^cd:/, ''), d.name, d.offline ? 'Not responding' : `${healthScore(d)}%`, LEVEL_OF[d.level], colourOf(d)));
+  const rows = order.slice(0, 5).map((d) => row(iconFor(d).replace(/^cd:/, ''), d.name, d.off ? 'Off' : d.offline ? 'Not responding' : `${healthScore(d)}%`, LEVEL_OF[d.level], colourOf(d)));
   return { title: 'Device Health', ring: { level: worst, icon: 'device-health', fraction: (items.length - attn.length) / items.length },
     line1: attn.length ? `${attn.length} of ${items.length} need attention` : `All ${items.length} fine`, line2: attn.length ? names(attn.map((d) => d.name)) : 'Nothing needs you', rows, link };
 }

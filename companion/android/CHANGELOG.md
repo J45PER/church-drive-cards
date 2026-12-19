@@ -4,6 +4,12 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.6.0
+
+- **Personalisation (was Background).** The page now also holds your profile picture: twelve premade avatars drawn in your own five colours (four cats, six home, two gaming), a photo from your phone, or just your initial. It shows in the round profile button and the sidebar card. The design tiles show the chosen design as a soft wash with a clearer pattern. Needs HA 1.41.0 (older houses keep the initial).
+- **My colour is your colour.** The colour bar and wash used the wrong person key, so everyone got the same teal; fixed.
+- **Backgrounds no longer go missing.** The design and your setting are kept and replayed to pages that open late, the design download retries, and everything refreshes when the app comes back to the front.
+
 ## 2.5.10
 
 - **Air purifier mode stays lit.** When the purifier is on but reports no mode for a long time, the card lights the last mode it reported or was given (the house remembers it), instead of no button. Needs HA 1.40.0.
