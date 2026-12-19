@@ -6,13 +6,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
-import androidx.compose.runtime.mutableStateListOf
 
 /**
  * Back on an app's first page used to close the app (or go to the Android home screen) at once. The guard sits underneath every other Back handler, so it only hears Back
@@ -55,24 +51,10 @@ fun ExitGuardDialog(guard: ExitGuard, appName: String = "Clive") {
 }
 
 /**
- * Remembers the pages [current] has been through so Back returns to the one before, not straight to the first page. [enabled] is false while something else (an open
- * sidebar, a sub page) has its own Back. A page reached by Back is not added again.
+ * Back on any main page other than the first ([first]) goes to the first one, not to the page visited before; on the first page nothing here
+ * answers, so the exit question ([ExitGuard]) does. [enabled] is false while something else (an open sidebar, a sub page) has its own Back.
  */
 @Composable
-fun <T> PageHistory(current: T, enabled: Boolean = true, onBack: (T) -> Unit) {
-    val stack: SnapshotStateList<T> = remember { mutableStateListOf() }
-    var last by remember { mutableStateOf(current) }
-    var popping by remember { mutableStateOf(false) }
-    LaunchedEffect(current) {
-        if (current != last) {
-            if (!popping) { stack.add(last); while (stack.size > 20) stack.removeAt(0) }
-            popping = false
-            last = current
-        }
-    }
-    BackHandler(enabled = enabled && stack.isNotEmpty()) {
-        popping = true
-        val to = stack.removeAt(stack.size - 1)
-        onBack(to)
-    }
+fun <T> BackToFirstPage(current: T, first: T, enabled: Boolean = true, onBack: (T) -> Unit) {
+    BackHandler(enabled = enabled && current != first) { onBack(first) }
 }

@@ -145,7 +145,7 @@ fun HomeScreen(
     androidx.compose.runtime.LaunchedEffect(panel) { if (panel != "todo") todoBack = null }
     fun go(to: Page) { upcomingReturn = null; panel = null; page = to; toTop() }
     fun goFromUpcoming(to: Page) { upcomingReturn = page; panel = null; page = to; toTop() }
-    // Back goes to the page before, not straight to Home (Upcoming has its own return below).
+    // Back from any page goes to Home (Upcoming has its own return below).
     // The Background's "App colours" follow the page: the alarm's colour on Home and Security, heating or cooling on Climate, and so on.
     UsesBackgroundTone(when (page) {
         Page.Home, Page.Security -> alarmTone(entities[ALARM_ENTITY]?.state)
@@ -155,7 +155,7 @@ fun HomeScreen(
         Page.Devices -> Tone.Media
         else -> Tone.Indigo
     })
-    com.churchdrive.app.ui.PageHistory(page, enabled = upcomingReturn == null && panel == null) { page = it }
+    com.churchdrive.app.ui.BackToFirstPage(page, Page.Home, enabled = upcomingReturn == null && panel == null) { page = it }
     androidx.activity.compose.BackHandler(enabled = upcomingReturn != null && panel == null) {
         upcomingReturn?.let { page = it }
         upcomingReturn = null

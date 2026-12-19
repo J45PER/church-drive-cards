@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.2.10
+
+- **Back.** Back on any page goes to Home, and Device health opened from the sidebar goes back to the sidebar (from Home's card it still goes to Home).
+
 ## 2.2.9
 
 - A section's long summary wraps in a narrow pill so it cannot squeeze the title.

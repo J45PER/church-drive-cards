@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.5.3
+
+- **Back.** Back on a main page now goes to Home (then asks before leaving), not to the page you looked at before.
+
 ## 2.5.2
 
 - A section's long summary wraps in a narrow pill so it cannot squeeze the title (the Manager's "Approvals").
