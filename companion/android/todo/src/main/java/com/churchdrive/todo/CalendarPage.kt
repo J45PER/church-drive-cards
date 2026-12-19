@@ -487,10 +487,24 @@ private fun CalendarsSheet(c: CalendarController) {
 private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) -> Unit) {
     val lime = toneColors(Tone.Agenda)
     var confirm by remember { mutableStateOf(false) }
+    var accountMenu by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
     val anyPrimary = c.setup?.accounts.orEmpty().any { it.primary }
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(24.dp)).padding(vertical = 8.dp)) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(a.email.ifEmpty { "Account" }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Hold the email to remove the account (a menu, then a confirmation): never one tap away.
+            val haptic = LocalHapticFeedback.current
+            Box(Modifier.weight(1f)) {
+                Text(
+                    a.email.ifEmpty { "Account" },
+                    Modifier.fillMaxWidth().pointerInput(a.id) { detectTapGestures(onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); accountMenu = true }) }
+                        .padding(vertical = 10.dp),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                AppMenu(expanded = accountMenu, onDismiss = { accountMenu = false }) {
+                    AppMenuItem("cd:bin", "Remove account", { accountMenu = false; removing = true })
+                }
+            }
             if (!a.broken) {
                 if (a.primary) Row(
                     Modifier.clip(RoundedCornerShape(20.dp)).background(lime.accent).padding(horizontal = 12.dp, vertical = 6.dp),
@@ -502,7 +516,6 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
                     color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge,
                 )
             }
-            IconButton({ c.removeAccount(a.id) }, Modifier.semantics { contentDescription = "Remove this account" }) { CdIcon("cd:close", MaterialTheme.colorScheme.onSurfaceVariant, 20.dp) }
         }
         if (a.broken) Text("Sign in again: this account was signed out. Remove it and add it back.", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = CORAL, style = MaterialTheme.typography.bodySmall)
         if (a.primary && a.clive.isNotEmpty()) {
@@ -551,6 +564,13 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
         }
     }
     if (confirm) MakePrimaryDialog(a, { confirm = false }) { confirm = false; c.setPrimary(a.id) }
+    if (removing) AppAlert(
+        onDismissRequest = { removing = false },
+        title = { Text("Remove this account?") },
+        text = { Text("${a.email.ifEmpty { "This account" }} and its calendars go from the house and this app. Clive stops using them. You can sign in again to add it back.", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        dismissButton = { TextButton({ removing = false }) { Text("Cancel") } },
+        confirmButton = { TextButton({ removing = false; c.removeAccount(a.id) }) { Text("Remove", color = CORAL) } },
+    )
 }
 
 /** Gives a calendar a name of your own (app only): empty goes back to the account's. */
