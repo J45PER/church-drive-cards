@@ -41,7 +41,7 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, STATE_UNAVAILABLE, 
 from homeassistant.core import CoreState, Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -55,6 +55,7 @@ OFF_STATES = {"off", "idle", "closed", "standby"}
 SKIP_ATTRS = {"friendly_name", "icon", "entity_picture", "supported_features", "restored"}
 MIN_SILENT = 600  # seconds
 UNAVAILABLE_AFTER = 300
+PRESS_WAIT_S = 90  # a fan or purifier that reports nothing this long after a button was pressed did not answer
 RESYNC_AFTER = 0  # re-sync as soon as a device looks stale
 # If re-sending the same setting doesn't wake it (the device already "has"
 # it, so nothing changes), nudge it: a brief real change, then back. Tried
@@ -117,6 +118,7 @@ class DeviceHealth:
             self.live[entity_id] = {"heard": None, "gaps": [], "status": "ok", "reason": "", "since": None, "fixes": [], "step": 0}
         self._unsubs.append(async_track_state_change_event(self.hass, self.entity_ids, self._changed))
         self._unsubs.append(async_track_time_interval(self.hass, self._tick, timedelta(minutes=1)))
+        self._unsubs.append(self.hass.bus.async_listen("call_service", self._on_call))
         # Devices whose state is already in place get checked now; the rest
         # as soon as they report (see _changed), so there's no wait.
         self._startup_check()
@@ -137,6 +139,26 @@ class DeviceHealth:
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
+
+    @callback
+    def _on_call(self, event: Event) -> None:
+        """A button pressed on a fan or purifier: if it has not reported anything a minute and a half later, it did not answer."""
+        d = event.data or {}
+        if d.get("domain") != "fan" or d.get("service") not in ("turn_on", "turn_off", "set_preset_mode", "set_percentage"):
+            return
+        ids = (d.get("service_data") or {}).get("entity_id")
+        for entity_id in ([ids] if isinstance(ids, str) else (ids or [])):
+            if entity_id in self.entity_ids:
+                at = dt_util.utcnow()
+                self._unsubs.append(async_call_later(self.hass, PRESS_WAIT_S, callback(lambda _now, e=entity_id, t=at: self._press_answered(e, t))))
+
+    @callback
+    def _press_answered(self, entity_id: str, pressed: Any) -> None:
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state == STATE_UNAVAILABLE:
+            return
+        if state.last_reported < pressed:
+            self._set_stale(entity_id, "Did not answer a button")
 
     def _save(self) -> None:
         self._store.async_delay_save(lambda: self.saved, 10)
@@ -204,6 +226,13 @@ class DeviceHealth:
         else:
             # Went backwards: old readings, or a real reset. A reset keeps
             # counting up from the new value; stale readings don't.
+            if entity_id.startswith("fan."):
+                # A fan (and a purifier) restarts its counter and goes quiet after a restart: silence is not a fault. It is only judged
+                # by whether it answers a button (see _watch_press).
+                self._remember_real(entity_id, new)
+                saved["counter"] = value
+                self._set_ok(entity_id)
+                return
             candidate = saved.get("candidate")
             if candidate is not None and value > candidate:
                 saved["candidate_moves"] = saved.get("candidate_moves", 0) + 1
@@ -227,7 +256,7 @@ class DeviceHealth:
     @callback
     def _startup_check(self, _now=None) -> None:
         for entity_id in self.entity_ids:
-            if self._went_backwards(entity_id, self.hass.states.get(entity_id)):
+            if not entity_id.startswith("fan.") and self._went_backwards(entity_id, self.hass.states.get(entity_id)):
                 self._set_stale(entity_id, "Came back with old readings after a restart")
         self._tick()
 
@@ -253,14 +282,14 @@ class DeviceHealth:
                 live.pop("unavailable_since", None)
                 if live["status"] != "ok" and live["reason"] == "Unavailable":
                     self._set_ok(entity_id)
-                if live["status"] == "ok" and self._went_backwards(entity_id, state):
+                if live["status"] == "ok" and not entity_id.startswith("fan.") and self._went_backwards(entity_id, state):
                     self._set_stale(entity_id, "Came back with old readings")
             gap = usual_gap(live["gaps"])
             limit = max(3 * gap, MIN_SILENT) if gap else None
             heard = live["heard"] or dt_util.as_timestamp(state.last_updated)
             # Only devices with a heartbeat counter report regularly; others
             # (e.g. thermostats) can be quiet for hours without a fault.
-            if limit and self._counter(state.attributes) and is_active(state.state) and now - heard > limit and live["status"] == "ok":
+            if limit and not entity_id.startswith("fan.") and self._counter(state.attributes) and is_active(state.state) and now - heard > limit and live["status"] == "ok":
                 self._set_stale(entity_id, "Stopped updating")
             if live["status"] != "ok":
                 self._advance_fix(entity_id, now)

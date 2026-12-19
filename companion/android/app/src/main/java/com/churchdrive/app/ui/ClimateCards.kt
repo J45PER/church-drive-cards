@@ -235,7 +235,10 @@ fun AirPurifierCard(config: JSONObject, entities: Map<String, EntityState>, call
             kotlinx.coroutines.delay(30_000)
         }
     }
+    // After the ten minutes, or when the app has not seen it report yet, the house's own record of the last mode it reported or was given.
+    val houseState = rememberPurifierSchedule().value
     val heldPreset = preset ?: lastPreset?.takeIf { silent && nowMs - it.second <= FAN_SPEED_HOLD_MS }?.first
+        ?: houseState?.takeIf { silent && (it.entity.isBlank() || it.entity == id) }?.knownMode?.takeIf { it in presets }
     val shownPreset = if (wanted != null && wanted != "__off") wanted else heldPreset
     // The display (its backlight light): Off and a button for each step the display has (see PurifierDisplayData.kt; the dashboard card has the same row).
     val displayId = if (config.optBoolean("show_display", true)) displayEntityFor(config, id, entities) else null
@@ -271,7 +274,7 @@ fun AirPurifierCard(config: JSONObject, entities: Map<String, EntityState>, call
     val ink = tone.onContainer
     val fold = rememberFold("grid-fold|$id")
     // The purifier's schedule, on its card ("Every day Auto: 07:00-22:30 · Next: Sleep Tue 22:30"); it's changed on the device page.
-    val schedule = rememberPurifierSchedule().value?.takeIf { (it.entity.isBlank() || it.entity == id) && it.schedules.isNotEmpty() }
+    val schedule = houseState?.takeIf { (it.entity.isBlank() || it.entity == id) && it.schedules.isNotEmpty() }
     val scheduleLine = schedule?.let { s ->
         if (!s.enabled) "Schedule off" else listOfNotNull(s.schedules.joinToString(" · ") { purifierSummary(it) }, s.next?.let { "Next: $it" }).joinToString(" · ")
     }

@@ -53,3 +53,10 @@ everyone, title "Clive update", tag `ha-update`:
 Quiet hours are 23:30 to 08:00 (local time) and, since 1.38.0 (Jamie, 2026-12-19), all of the weekend from 18:00 Friday to 08:00 Monday: nothing is sent (the airer guard still only applies at night). If the update finished in quiet hours, one summary goes at 08:00: "Clive Integration in
 Home Assistant updated to x overnight." (the held versions are kept in the store, so they survive a restart). So the chat no longer calls
 `church_drive.notify` for updates. Rules: `update_plan_logic.py`; the sending: `update_plan.py`.
+
+
+## Silent updates in one call (2026-12-19)
+
+`church_drive.update_now` takes `silent: true`: the plan is still made (the apps say "Home Assistant updating"), but no notice is sent
+(not "updating", not "restarting", not "back online", and no summary afterwards). Use it for weekend and quiet-hour updates, so it is
+still one approval, not the manual update-entity route.

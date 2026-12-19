@@ -22,10 +22,14 @@ def clean_minutes(value: Any) -> int:
         return DEFAULT_MINUTES
 
 
-def new_plan(version: Any, minutes: Any, now: float) -> dict[str, Any]:
-    """The plan to keep: the version being installed (blank when not said) and the time (seconds since 1970) it lapses."""
+def new_plan(version: Any, minutes: Any, now: float, silent: bool = False) -> dict[str, Any]:
+    """The plan to keep: the version being installed (blank when not said), the time (seconds since 1970) it lapses, and `silent` when
+    the update is to send no notices at all (not even the summary afterwards)."""
     v = version.strip() if isinstance(version, str) else ""
-    return {"version": v if _VERSION.match(v) else "", "until": now + 60 * clean_minutes(minutes)}
+    plan: dict[str, Any] = {"version": v if _VERSION.match(v) else "", "until": now + 60 * clean_minutes(minutes)}
+    if silent:
+        plan["silent"] = True
+    return plan
 
 
 def live(plan: Any, now: float) -> dict[str, Any] | None:
@@ -39,7 +43,10 @@ def live(plan: Any, now: float) -> dict[str, Any] | None:
     if until <= now:
         return None
     version = plan.get("version")
-    return {"version": version if isinstance(version, str) and _VERSION.match(version) else "", "until": until}
+    kept: dict[str, Any] = {"version": version if isinstance(version, str) and _VERSION.match(version) else "", "until": until}
+    if plan.get("silent") is True:
+        kept["silent"] = True
+    return kept
 
 
 # The announcements (Jamie, 2026-12-12): the integration sends them itself, to everyone, and holds them in quiet hours.

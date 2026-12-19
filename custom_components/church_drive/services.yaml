@@ -376,4 +376,8 @@ update_now:
       example: "19:00"
       selector:
         text:
+    silent:
+      example: false
+      selector:
+        boolean:
 update_done:

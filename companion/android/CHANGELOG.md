@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.5.10
+
+- **Air purifier mode stays lit.** When the purifier is on but reports no mode for a long time, the card lights the last mode it reported or was given (the house remembers it), instead of no button. Needs HA 1.40.0.
+
 ## 2.5.9
 
 - **Home Manager notices** carry Clive Admin's shield as their icon. Needs HA 1.39.0 to receive them.

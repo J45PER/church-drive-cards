@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.40.0, Clive app 2.5.10** (2026-12-19): **One-call silent updates; finished jobs clear at once; fans judged by their buttons; purifier mode stays lit.** `church_drive.update_now` takes `silent: true` (no notices at all, one approval). A battery changed or an update installed now sweeps the automatic to-do tasks within seconds, not at the next quarter-hour. A fan or purifier is no longer called "not responding" for going quiet after a restart: only when a button press gets no answer in 90 seconds. The house remembers the purifier's last mode (`known_mode`) so the app has a button to light when it reports none.
 - **HA 1.39.0, Admin 2.2.15, Clive app 2.5.9** (2026-12-19): **Messages from Home Manager.** Administrators can type a message in Clive Admin (round button on every page) and send it to chosen people or everyone; it arrives as "Home Manager" with the Admin shield, whatever their notification ticks. New command `church_drive/message`, new kind `admin_message`.
 - **Clive app 2.5.8** (2026-12-19): Page titles in the top bar are regular weight, not all bold.
 - **Clive 2.5.7, Tasks 2.6.4, Admin 2.2.14, Satellites 2.2.9** (2026-12-19): **Updates download in the background.** Tap Update, carry on using the app, then press Relaunch when it says "Update complete". Required updates stay full-screen.
