@@ -83,6 +83,10 @@ class MainActivity : ComponentActivity() {
             intent.removeExtra(TodoDeepLink.EXTRA_SHOP)
             vm.openShoppingMode()
         }
+        intent?.getStringExtra(TodoDeepLink.EXTRA_TAB)?.let { name ->
+            intent.removeExtra(TodoDeepLink.EXTRA_TAB)
+            vm.openTab(name)
+        }
         val list = intent?.getStringExtra(TodoDeepLink.EXTRA_LIST) ?: return
         val uid = intent.getStringExtra(TodoDeepLink.EXTRA_UID) ?: return
         vm.openFromLink(list, uid)

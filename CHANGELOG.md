@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Clive app 2.5.6, Tasks 2.6.3** (2026-12-19): **Task notices open the Tasks app.** Notices about tasks, bins, shopping and calendar events are labelled "Clive Tasks" and a tap opens the Tasks app on the task, the Shopping tab or the Calendar tab. (The Tasks app does not receive pushes itself yet.)
 - **HA 1.38.0** (2026-12-19): **Past and repeating tasks in the Clive calendar; silent weekend updates.** Finished tasks stay on the calendar for 12 weeks (ticked); repeating tasks (e.g. Change bedding, every 2 weeks) are written for the next 12 weeks and all move together when the next one changes. Update notices are held from 6pm Friday to 8am Monday, with one summary on Monday at 8am. Home Assistant needs a restart.
 - **HA 1.37.3** (2026-12-19): **Fix: the Bins card loads again.** 1.37.0 added a second method with the same name as the one that sends the bin days to the apps, so the Bins card stayed on "Loading the bin days". Home Assistant needs a restart.
 - **HA 1.37.2** (2026-12-19): **Bins and cleaning in the calendar, as asked.** Each bin on a collection day is its own event; the app draws it in the Bins colour with the bin's own coloured circle and icon, cleaning tasks in the Cleaning colour with the sparkles; every event says where it is from ("All Day | From Clive", "09:00 | From Family Calendar"). Tasks 2.6.2. Home Assistant needs a restart.

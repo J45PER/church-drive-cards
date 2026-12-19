@@ -210,12 +210,13 @@ class HouseService : Service() {
                 .setCategory(if (style == NoticeStyle.Alert) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_MESSAGE)
                 // The assistant's own notices carry his mark (small, and large in colour); everyone else's keep the Manager's.
                 .setSmallIcon(if (isAssistantNotice(push.kind)) R.drawable.ic_notification_assistant else R.drawable.ic_notification)
-                .setColor(0xFF6B6BBF.toInt())
+                .setColor(if (TaskNotices.isTask(push.kind)) TaskNotices.COLOUR else 0xFF6B6BBF.toInt())
                 .setContentTitle(push.title)
                 .setContentText(push.message)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(push.message))
                 .setAutoCancel(true)
-                .setContentIntent(openApp(context, push.url))
+                .setContentIntent(TaskNotices.tapIntent(context, push.kind, push.url, noticeId) ?: openApp(context, push.url))
+            if (TaskNotices.isTask(push.kind)) builder.setSubText(TaskNotices.LABEL)
             // The icon chosen for the kind (the house sends it; Manager can change it), in place of the Manager's mark; the titles carry no emoji.
             // Clive's own notices wear his badge on it; his bare mark is only the fallback when no icon could be drawn.
             val small = NoticeIcons.smallIcon(context, push.kind, push.tag, push.icon)
@@ -242,7 +243,7 @@ class HouseService : Service() {
                     return@forEach
                 }
                 when (val action = parseNoticeButton(button.id, button.uri)) {
-                    is NoticeButton.Link -> builder.addAction(0, button.title, linkIntent(context, action.uri, code))
+                    is NoticeButton.Link -> builder.addAction(0, button.title, TaskNotices.tapIntent(context, push.kind, action.uri, code) ?: linkIntent(context, action.uri, code))
                     is NoticeButton.House -> builder.addAction(
                         NotificationCompat.Action.Builder(
                             0, button.title,

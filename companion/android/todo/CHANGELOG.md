@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.6.3
+
+- **Notices open the Tasks app.** Tapping a notice about a task, a bin day, shopping or a calendar event opens this app on it (the task, the Shopping tab, the Calendar tab). Needs Clive 2.5.6.
+
 ## 2.6.2
 
 - **Calendar rows.** Bin days wear the Bins colour with the bin's own circle and icon (one row per bin); cleaning tasks the Cleaning colour and icon. Each row says "09:00 | From Family Calendar" or "All Day | From (Clive's logo) Clive". Needs HA 1.37.2.

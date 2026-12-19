@@ -131,6 +131,11 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
         pendingUid = uid
     }
 
+    /** A tapped notice asked for one tab (a [TodoTab] name); an unknown name changes nothing. */
+    fun openTab(name: String) {
+        TodoTab.entries.firstOrNull { it.name == name }?.let { tab = it }
+    }
+
     fun clearPending() {
         pendingUid = null
     }
