@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.9.1
+
+- **Removing a calendar account takes a press and hold.** The X on each account is gone. Press and hold the account's email for "Remove account", then confirm "Remove this account?". Nothing is removed by one tap.
+
 ## 2.9.0
 
 - **Rename and hide calendars.** Press and hold a calendar in the Calendars sheet for Rename or Hide. A name of your own (to tell two accounts' "Calendar" apart) shows everywhere in the app and stays on this phone only. Hidden calendars leave the sheet and the New event form; the "Hidden calendars" row at the foot of the sheet shows them again. Their events still follow their switches.
