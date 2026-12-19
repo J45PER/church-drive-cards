@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import kotlin.math.abs
@@ -124,10 +125,8 @@ fun CalendarPage(c: CalendarController) {
         val peek = 300.dp
         val haze = remember { HazeState() }
         Column(Modifier.fillMaxSize().haze(haze).padding(horizontal = 8.dp)) {
-            MonthSwipe(c) {
-                MonthHeader(c, lime.accent)
-                MonthGrid(c, zone, lime.accent)
-            }
+            MonthHeader(c, lime.accent)
+            MonthSwipe(c) { MonthGrid(c, zone, lime.accent) }
         }
         Panel(c, zone, peek, full, haze, Modifier.align(Alignment.BottomCenter))
         c.note?.let { n ->
@@ -140,7 +139,7 @@ fun CalendarPage(c: CalendarController) {
 }
 
 /**
- * Swipe the month up for the next one and down for the one before: it follows your finger, and on letting go it either slides away (and the new
+ * Swipe the dates up for the next month and down for the one before (the month name and arrows stay put): they follow your finger, and on letting go it either slides away (and the new
  * month slides in from the other side) or springs back.
  */
 @Composable
@@ -148,8 +147,8 @@ private fun MonthSwipe(c: CalendarController, content: @Composable () -> Unit) {
     val off = remember { Animatable(0f) }
     var h by remember { mutableStateOf(1f) }
     val scope = rememberCoroutineScope()
-    Column(
-        Modifier.fillMaxWidth().onSizeChanged { h = it.height.toFloat().coerceAtLeast(1f) }
+    Box(
+        Modifier.fillMaxWidth().clipToBounds()
             .draggable(
                 orientation = Orientation.Vertical,
                 state = rememberDraggableState { d -> scope.launch { off.snapTo((off.value + d).coerceIn(-h, h)) } },
@@ -162,9 +161,14 @@ private fun MonthSwipe(c: CalendarController, content: @Composable () -> Unit) {
                         off.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
                     } else off.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
                 },
-            )
-            .graphicsLayer { translationY = off.value * 0.6f; alpha = (1f - abs(off.value) / h).coerceIn(0f, 1f) },
-    ) { content() }
+            ),
+    ) {
+        // Only the dates move; the month name and the arrows above stay where they are.
+        Column(
+            Modifier.fillMaxWidth().onSizeChanged { h = it.height.toFloat().coerceAtLeast(1f) }
+                .graphicsLayer { translationY = off.value * 0.6f; alpha = (1f - abs(off.value) / h).coerceIn(0f, 1f) },
+        ) { content() }
+    }
 }
 
 @Composable

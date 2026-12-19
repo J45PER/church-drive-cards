@@ -32,6 +32,8 @@ button { font: inherit; color: inherit; }
 .drop-list { position: absolute; left: 0; top: calc(100% + 6px); min-width: 230px; padding: 8px; border-radius: 20px; background: var(--card); box-shadow: 0 8px 30px rgba(0,0,0,.25); display: grid; gap: 2px; z-index: 30; }
 .drop-list[hidden] { display: none; }
 .drop-list a { border-radius: 14px; }
+.person.has-avatar { padding: 0; overflow: hidden; background: none; display: grid; place-items: center; }
+.person.has-avatar svg, .person.has-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 50%; }
 .person { width: 40px; height: 40px; border-radius: 50%; border: 0; background: color-mix(in srgb, var(--primary) 28%, var(--bar)); color: var(--ink); font-size: 1rem; font-weight: 600; cursor: pointer; }
 .menu-wrap { margin-left: auto; }
 .burger { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: none; color: var(--ink); cursor: pointer; }
