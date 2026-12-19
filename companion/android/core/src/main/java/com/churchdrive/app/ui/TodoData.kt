@@ -139,6 +139,8 @@ object TodoDeepLink {
     const val EXTRA_UID = "todo_uid"
     /** Open Shopping mode (a shop-arrival notification, tapped in the Church Drive app, hands over to the To-Do app with this). */
     const val EXTRA_SHOP = "todo_shop"
+    /** Open one tab of the To-Do app (a `TodoTab` name such as Calendar or Shopping): a notice about it was tapped. */
+    const val EXTRA_TAB = "todo_tab"
 }
 
 /**
