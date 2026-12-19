@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.39.0, Admin 2.2.15, Clive app 2.5.9** (2026-12-19): **Messages from Home Manager.** Administrators can type a message in Clive Admin (round button on every page) and send it to chosen people or everyone; it arrives as "Home Manager" with the Admin shield, whatever their notification ticks. New command `church_drive/message`, new kind `admin_message`.
 - **Clive app 2.5.8** (2026-12-19): Page titles in the top bar are regular weight, not all bold.
 - **Clive 2.5.7, Tasks 2.6.4, Admin 2.2.14, Satellites 2.2.9** (2026-12-19): **Updates download in the background.** Tap Update, carry on using the app, then press Relaunch when it says "Update complete". Required updates stay full-screen.
 - **Clive app 2.5.6, Tasks 2.6.3** (2026-12-19): **Task notices open the Tasks app.** Notices about tasks, bins, shopping and calendar events are labelled "Clive Tasks" and a tap opens the Tasks app on the task, the Shopping tab or the Calendar tab. (The Tasks app does not receive pushes itself yet.)

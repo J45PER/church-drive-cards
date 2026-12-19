@@ -24,6 +24,7 @@ class NoticeIconsTest {
         assertEquals("network-off", NoticeIcons.iconNameFor("internet", null))
         assertEquals("todo-clock-logo", NoticeIcons.iconNameFor("todo_overdue", null))
         assertEquals("cart+clive", NoticeIcons.iconNameFor("shopping_offer", null))
+        assertEquals("admin-logo", NoticeIcons.iconNameFor("admin_message", null))
     }
 
     @Test

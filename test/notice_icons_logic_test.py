@@ -50,6 +50,7 @@ class NoticeIconsLogic(unittest.TestCase):
         self.assertEqual(ni.default_icon("clive_actions", title="Heating: Manual", message="Upstairs changed by Jamie."), "thermostat")
 
     def test_reminders_and_lists_by_tag(self):
+        self.assertEqual(ni.default_icon("admin_message"), "admin-logo")
         self.assertEqual(ni.default_icon(None, tag="church-drive-task-bins"), "todo-logo+pin")
         self.assertEqual(ni.default_icon(None, tag="inbox-3"), "todo-logo+alert-circle-solid")
         self.assertEqual(ni.default_icon(None, tag="shopping-today"), "cart")

@@ -118,6 +118,7 @@ private const val DEVICES = 4
 @Composable
 private fun AdminPages(vm: AdminModel, acrylic: HazeState, sidebarOpen: Boolean, onSidebar: () -> Unit, onPage: () -> Unit, onPerson: () -> Unit, onPanel: (String) -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(HOME) }
+    var messageOpen by rememberSaveable { mutableStateOf(false) }
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val pageScroll = rememberScrollState()
     val toTop = rememberToTop(pageScroll, scroll)
@@ -140,6 +141,7 @@ private fun AdminPages(vm: AdminModel, acrylic: HazeState, sidebarOpen: Boolean,
                 leading = when (tab) { HOME -> null; MANAGER -> ({ Icon(CdVectors.Cog, null) }); ENERGY -> ({ Icon(CdVectors.Bolt, null) }); DEVICES -> ({ Icon(CdVectors.DeviceServer, null) }); else -> ({ Icon(CdVectors.History, null) }) }, actions = { PersonButton(vm.personName, onPerson) },
             )
         },
+        floatingActionButton = { if (vm.connected && vm.isAdmin) MessageButton { messageOpen = true } },
         bottomBar = {
             AppNavigationBar(acrylic, sidebarOpen = sidebarOpen, onSidebar = onSidebar) {
                 NavigationBarItem(
@@ -199,10 +201,12 @@ private fun AdminPages(vm: AdminModel, acrylic: HazeState, sidebarOpen: Boolean,
                     openTodo = { list, uid -> if (!ChurchDriveLink.openTodo(context, list, uid)) go(MANAGER) },
                 )
             }
-            Spacer(Modifier.height(padding.calculateBottomPadding()))
+            // Room under the last row for the round message button, so it never covers it at the foot of a page.
+            Spacer(Modifier.height(padding.calculateBottomPadding() + 72.dp))
         }
         }
     }
+    if (messageOpen) MessageSheet(vm.api) { messageOpen = false }
     }
     }
 }

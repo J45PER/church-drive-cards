@@ -45,6 +45,7 @@ SAMPLES: dict[str, tuple[str, str, str]] = {
     "approval_result": ("Approved", "Upstairs heating to 23° is done.", ""),
     "device_stale": ("A device is unresponsive", "Living Room Fan hasn't answered for 6 hours.", ""),
     "app_update": ("Update the Church Drive app", "A newer version (0.99.0) is ready. Open the app to update it: it keeps location and notifications working properly.", ""),
+    "admin_message": ("Home Manager", "Please change the batteries in the hall sensor.", ""),
     "battery_report": ("Weekly battery report", "2 batteries are low: Front Door Sensor, Garden Sensor.", ""),
 }
 
