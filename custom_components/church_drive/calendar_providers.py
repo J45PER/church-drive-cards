@@ -10,6 +10,8 @@ A person's tokens are kept as {"access", "refresh", "expires"} (expires is a uni
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import time
 from typing import Any
 from urllib.parse import urlencode
@@ -21,6 +23,7 @@ GOOGLE_TOKEN = "https://oauth2.googleapis.com/token"
 GOOGLE_API = "https://www.googleapis.com/calendar/v3"
 GOOGLE_SCOPES = ("https://www.googleapis.com/auth/calendar", "https://www.googleapis.com/auth/userinfo.email")
 MS_BASE = "https://login.microsoftonline.com/common/oauth2/v2.0"  # work or school and personal accounts (outlook.com, hotmail); the app registration says which are allowed
+MS_AUTH = f"{MS_BASE}/authorize"
 MS_DEVICE = f"{MS_BASE}/devicecode"
 MS_TOKEN = f"{MS_BASE}/token"
 MS_API = "https://graph.microsoft.com/v1.0"
@@ -86,6 +89,23 @@ def ms_device_form(client_id: str) -> dict[str, str]:
 
 def ms_poll_form(client_id: str, device_code: str) -> dict[str, str]:
     return {"client_id": client_id, "grant_type": "urn:ietf:params:oauth:grant-type:device_code", "device_code": device_code}
+
+
+def pkce_challenge(verifier: str) -> str:
+    """The S256 challenge for a PKCE verifier (RFC 7636): base64url of the SHA-256, no padding."""
+    return base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest()).rstrip(b"=").decode("ascii")
+
+
+def ms_sign_in_url(client_id: str, redirect: str, state: str, verifier: str) -> str:
+    """The Microsoft page a person signs in on, which sends them back to [redirect] (no secret: PKCE proves it is the same app)."""
+    return MS_AUTH + "?" + urlencode({
+        "client_id": client_id, "redirect_uri": redirect, "response_type": "code", "response_mode": "query", "scope": " ".join(MS_SCOPES),
+        "state": state, "code_challenge": pkce_challenge(verifier), "code_challenge_method": "S256", "prompt": "select_account",
+    })
+
+
+def ms_code_form(client_id: str, redirect: str, code: str, verifier: str) -> dict[str, str]:
+    return {"client_id": client_id, "grant_type": "authorization_code", "code": code, "redirect_uri": redirect, "code_verifier": verifier, "scope": " ".join(MS_SCOPES)}
 
 
 def ms_refresh_form(client_id: str, refresh: str) -> dict[str, str]:
@@ -182,6 +202,9 @@ class CalendarClient:
     async def google_renew(self, client_id: str, secret: str, tokens: dict[str, Any], now: float | None = None) -> dict[str, Any]:
         resp = await self._call("POST", GOOGLE_TOKEN, form=google_refresh_form(client_id, secret, str(tokens.get("refresh") or "")))
         return tokens_from(resp, now, str(tokens.get("refresh") or ""))
+
+    async def ms_exchange(self, client_id: str, redirect: str, code: str, verifier: str, now: float | None = None) -> dict[str, Any]:
+        return tokens_from(await self._call("POST", MS_TOKEN, form=ms_code_form(client_id, redirect, code, verifier)), now)
 
     async def ms_start(self, client_id: str) -> dict[str, Any]:
         return device_sign_in(await self._call("POST", MS_DEVICE, form=ms_device_form(client_id)))

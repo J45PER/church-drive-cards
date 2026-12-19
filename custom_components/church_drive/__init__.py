@@ -67,7 +67,7 @@ from .alarm_lights_logic import KINDS as ALARM_LIGHT_TESTS, METHODS as ALARM_LIG
 from .apply import async_apply
 from .blind_schedule import BlindSchedule
 from .background_service import COMMANDS as BACKGROUND_COMMANDS, Backgrounds
-from .calendar_service import COMMANDS as CALENDAR_COMMANDS, CalendarGoogleView, Calendars
+from .calendar_service import COMMANDS as CALENDAR_COMMANDS, CalendarGoogleView, CalendarMicrosoftView, Calendars
 from .heating_guard import HeatingGuard
 from .heating_guard_logic import REASONS as GUARD_REASONS
 from .live_logic import for_person as live_for_person, may_follow as live_may_follow, message as live_message
@@ -3601,6 +3601,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         ):
             websocket_api.async_register_command(hass, command)
         hass.http.register_view(CalendarGoogleView(hass))
+        hass.http.register_view(CalendarMicrosoftView(hass))
         for command in CALENDAR_COMMANDS:
             websocket_api.async_register_command(hass, command)
         for command in BACKGROUND_COMMANDS:

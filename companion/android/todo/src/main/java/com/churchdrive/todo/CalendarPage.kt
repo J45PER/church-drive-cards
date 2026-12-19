@@ -379,11 +379,16 @@ private fun CalendarSheets(c: CalendarController) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Go to the Microsoft page, type this code and sign in with your Outlook or Hotmail account.")
                     CopyCodeRow(o.code)
-                    AddTile("I've signed in", "cd:check") { c.checkOutlook() }
                 }
             },
-            confirmButton = { TextButton({ runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(o.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }) { Text("Open the page") } },
-            dismissButton = { TextButton({ c.cancelOutlook() }) { Text("Cancel") } },
+            confirmButton = {
+                // All three on one row: Cancel, Open the page, I've signed in.
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton({ c.cancelOutlook() }) { Text("Cancel") }
+                    TextButton({ runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(o.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }) { Text("Open the page") }
+                    TextButton({ c.checkOutlook() }) { Text("I've signed in") }
+                }
+            },
         )
     }
 }
@@ -432,7 +437,7 @@ private fun CalendarsSheet(c: CalendarController) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (setup?.google == true) AddTile("Google", "cd:plus") { c.googleUrl { u -> if (u != null) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } else c.note = "Couldn't start the Google sign-in" } }
-                if (setup?.microsoft == true) AddTile("Outlook", "cd:plus") { c.startOutlook() }
+                if (setup?.microsoft == true) AddTile("Outlook", "cd:plus") { c.addOutlook { u -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
             }
         }
     }

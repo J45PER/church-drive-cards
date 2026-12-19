@@ -134,7 +134,16 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
         scope.launch { done((api.ask("church_drive/calendar/google_start", JSONObject()) as? JSONObject)?.optString("url")?.ifEmpty { null }) }
     }
 
-    /** Starts an Outlook sign-in: shows its code, then waits for it to be typed. */
+    /** Adds an Outlook account. A house that can send Microsoft's page back to the app opens it straight away (like Google); an older one, or one whose
+     *  Microsoft app has no redirect address yet, falls back to the code. */
+    fun addOutlook(open: (String) -> Unit) {
+        scope.launch {
+            val url = (api.ask("church_drive/calendar/microsoft_link", JSONObject()) as? JSONObject)?.optString("url")?.ifEmpty { null }
+            if (url != null) open(url) else startOutlook()
+        }
+    }
+
+    /** Starts an Outlook sign-in by code: shows its code, then waits for it to be typed. */
     fun startOutlook() {
         poll?.cancel()
         poll = scope.launch {

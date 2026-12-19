@@ -3,6 +3,11 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.8.0
+
+- **Outlook sign-in sends you back to the app.** Tapping Outlook opens Microsoft's page and, once you have signed in, returns you to Tasks with the account already added (like Google). Needs HA 1.42.0 and the house's address added as a redirect in the Microsoft app (docs/CALENDAR.md); an older house still uses the code.
+- The code sign-in's three buttons (Cancel, Open the page, I've signed in) are on one row.
+
 ## 2.7.2
 
 - **Calendar swipe moves only the dates.** The month name and the arrows stay still while the grid slides.

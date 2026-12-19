@@ -58,6 +58,7 @@ from .calendar_providers import (
     ProviderError,
     google_create_body,
     google_sign_in_url,
+    ms_sign_in_url,
     ms_create_body,
     token_fresh,
 )
@@ -74,6 +75,7 @@ PAST_DAYS = 14  # events kept from this far back
 AHEAD_DAYS = 180
 CATCH_UP = 10 * 60  # seconds: a reminder missed by more than this (Home Assistant was off) is not sent late
 CALLBACK_URL = "/api/church_drive/calendar/google"
+MS_CALLBACK_URL = "/api/church_drive/calendar/microsoft"  # register this address (with the house's web address in front) as a Mobile and desktop redirect in the Entra app
 # The colour each kind of task wears (My list and steps are the Tasks colour, Shared the to-do cyan), as in the apps.
 CLIVE_COLOURS = {"cleaning": "#5991F2", "bins": "#71BBD6", cc.MINE: "#8498F5", cc.STEPS: "#8498F5", cc.SHARED: "#2FB2D8"}
 SIGN_IN_WAIT = 600  # seconds a Google sign-in page stays valid
@@ -165,6 +167,13 @@ class Calendars:
             base = ""
         return base.rstrip("/") + CALLBACK_URL + "/callback" if base else ""
 
+    def _ms_redirect(self) -> str:
+        try:
+            base = get_url(self.hass, prefer_external=True)
+        except NoURLAvailableError:
+            base = ""
+        return base.rstrip("/") + MS_CALLBACK_URL + "/callback" if base else ""
+
     def _account(self, person: str, account_id: str) -> dict[str, Any] | None:
         return next((a for a in self._accounts.get(person, []) if a["id"] == account_id), None)
 
@@ -203,7 +212,8 @@ class Calendars:
         return {
             "google": "google" in self._config,
             "microsoft": "microsoft" in self._config,
-            **({"redirect": self._redirect()} if admin else {}),
+            "microsoft_link": bool(self._ms_redirect()),
+            **({"redirect": self._redirect(), "microsoft_redirect": self._ms_redirect()} if admin else {}),
             "person": person,
         }
 
@@ -224,7 +234,7 @@ class Calendars:
         """Google sent the person back with a code: keep their tokens. (ok, a sentence for the page)"""
         info = self._states.pop(state, None)
         cfg = self._config.get("google")
-        if not info or info["until"] < time.time() or not cfg:
+        if not info or info.get("provider") == "microsoft" or info["until"] < time.time() or not cfg:
             return False, "That sign-in took too long or was already used. Start again in the app."
         client = self._client()
         try:
@@ -235,6 +245,36 @@ class Calendars:
             return False, "Google would not finish the sign-in. Start again in the app."
         await self._keep_account(info["person"], "google", email, tokens)
         return True, f"{email} is connected. You can close this page and go back to the app."
+
+    def ms_link(self, person: str) -> dict[str, Any]:
+        """Outlook sign-in that sends the person back to the app: Microsoft's own page, then the house's callback page, then the app (PKCE, no secret)."""
+        cfg = self._config.get("microsoft")
+        if not cfg:
+            raise ValueError("Outlook calendars aren't set up in the house yet")
+        redirect = self._ms_redirect()
+        if not redirect:
+            raise ValueError("The house has no address Microsoft can come back to (set the external or internal URL)")
+        now = time.time()
+        self._states = {k: v for k, v in self._states.items() if v["until"] > now}
+        state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(48)
+        self._states[state] = {"person": person, "redirect": redirect, "verifier": verifier, "provider": "microsoft", "until": now + SIGN_IN_WAIT}
+        return {"url": ms_sign_in_url(cfg["client_id"], redirect, state, verifier)}
+
+    async def async_ms_callback(self, state: str, code: str) -> tuple[bool, str]:
+        """Microsoft sent the person back with a code: keep their tokens. (ok, a sentence for the page)"""
+        info = self._states.pop(state, None)
+        cfg = self._config.get("microsoft")
+        if not info or info.get("provider") != "microsoft" or info["until"] < time.time() or not cfg:
+            return False, "That sign-in took too long or was already used. Start again in the app."
+        client = self._client()
+        try:
+            tokens = await client.ms_exchange(cfg["client_id"], info["redirect"], code, info["verifier"])
+            email = await client.ms_account(tokens["access"])
+        except ProviderError as err:
+            _LOGGER.warning("Outlook calendar sign-in failed: %s", err)
+            return False, "Microsoft would not finish the sign-in. Start again in the app."
+        await self._keep_account(info["person"], "microsoft", email, tokens)
+        return True, f"{email or 'Your account'} is connected. You can close this page and go back to the app."
 
     async def ms_start(self, person: str) -> dict[str, Any]:
         cfg = self._config.get("microsoft")
@@ -634,6 +674,23 @@ def _stamp(value: str) -> float:
         return 0.0
 
 
+def _callback_page(ok: bool, text: str) -> web.Response:
+    page = (
+        "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+        "<title>Clive calendar</title><body style='margin:0;min-height:100vh;display:grid;place-items:center;background:#0B0E13;color:#EEF1F5;"
+        "font:18px system-ui,sans-serif;text-align:center;padding:24px'><div><div style='font-size:48px;color:"
+        + ("#B5DB63" if ok else "#FF9C8A") + "'>" + ("✓" if ok else "!") + "</div><p>" + html.escape(text) + "</p>"
+        + (
+            f"<p><a href='{APP_LINK}' style='color:#B5DB63;font-weight:600'>Back to Clive</a></p>"
+            f"<script>setTimeout(function(){{location.href='{APP_LINK}'}},600)</script>"
+            if ok
+            else ""
+        )
+        + "</div>"
+    )
+    return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-store"})
+
+
 class CalendarGoogleView(HomeAssistantView):
     """Where Google sends a person back after they sign in. Open to anyone (it is a web page Google redirects to); the one-use state
     in the address ties it to the person who started the sign-in."""
@@ -654,20 +711,29 @@ class CalendarGoogleView(HomeAssistantView):
             ok, text = False, "Google did not sign you in. Start again in the app."
         else:
             ok, text = await service.async_google_callback(q["state"], q["code"])
-        page = (
-            "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-            "<title>Clive calendar</title><body style='margin:0;min-height:100vh;display:grid;place-items:center;background:#0B0E13;color:#EEF1F5;"
-            "font:18px system-ui,sans-serif;text-align:center;padding:24px'><div><div style='font-size:48px;color:"
-            + ("#B5DB63" if ok else "#FF9C8A") + "'>" + ("✓" if ok else "!") + "</div><p>" + html.escape(text) + "</p>"
-            + (
-                f"<p><a href='{APP_LINK}' style='color:#B5DB63;font-weight:600'>Back to Clive</a></p>"
-                f"<script>setTimeout(function(){{location.href='{APP_LINK}'}},600)</script>"
-                if ok
-                else ""
-            )
-            + "</div>"
-        )
-        return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-store"})
+        return _callback_page(ok, text)
+
+
+class CalendarMicrosoftView(HomeAssistantView):
+    """Where Microsoft sends a person back after they sign in to Outlook (the same idea as Google's page)."""
+
+    url = MS_CALLBACK_URL + "/callback"
+    name = "church_drive:calendar:microsoft"
+    requires_auth = False
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+
+    async def get(self, request: web.Request) -> web.Response:
+        service = self.hass.data.get(DOMAIN, {}).get("calendars")
+        q = request.query
+        if service is None:
+            ok, text = False, "Calendars aren't running in the house."
+        elif q.get("error") or not q.get("code") or not q.get("state"):
+            ok, text = False, "Microsoft did not sign you in. Start again in the app."
+        else:
+            ok, text = await service.async_ms_callback(q["state"], q["code"])
+        return _callback_page(ok, text)
 
 
 # ---- websocket commands (any signed-in person; each only ever sees their own calendars) --------------
@@ -748,6 +814,10 @@ async def _google_start(s: Calendars, person: str, msg: dict[str, Any], conn: An
     return s.google_start(person)
 
 
+async def _ms_link(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
+    return s.ms_link(person)
+
+
 async def _ms_start(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
     return await s.ms_start(person)
 
@@ -774,6 +844,7 @@ COMMANDS = [
         vol.Optional("remind"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=40320))), vol.Optional("task"): bool,
     }, _add),
     _command({"type": f"{WS}/google_start"}, _google_start),
+    _command({"type": f"{WS}/microsoft_link"}, _ms_link),
     _command({"type": f"{WS}/microsoft_start"}, _ms_start),
     _command({"type": f"{WS}/microsoft_poll"}, _ms_poll),
     _command({"type": f"{WS}/remove_account", vol.Required("account"): cv.string}, _remove),
