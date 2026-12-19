@@ -270,10 +270,15 @@ def adopt_pref(prefs: dict[str, dict[str, Any]], cal_id: str, name: str, account
     and is no longer listed, those settings move to the new id. True when they moved."""
     if cal_id in prefs or not name:
         return False
-    for old_id, p in prefs.items():
-        if old_id != cal_id and old_id not in listed_ids and p.get("name") == name and p.get("account") == account:
+    gone = [(old_id, p) for old_id, p in prefs.items() if old_id != cal_id and old_id not in listed_ids and p.get("name") == name]
+    # The same account first; failing that (an account that was signed in again has a new id) a name only one unlisted entry has.
+    for old_id, p in gone:
+        if p.get("account") == account:
             prefs[cal_id] = prefs.pop(old_id)
             return True
+    if len(gone) == 1:
+        prefs[cal_id] = prefs.pop(gone[0][0])
+        return True
     return False
 
 
