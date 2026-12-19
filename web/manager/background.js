@@ -1,6 +1,8 @@
 // The Background on the Manager website (docs/BACKGROUNDS.md): the signed-in person's own design and wash of colour behind every page, set in the Clive app and read here
 // from the house (church_drive/background/get). The designs are the file the house serves (the site keeps a published copy and falls back to the house's own).
 
+import { showAvatar } from './avatar.js';
+
 const SAMPLE = { indigo: '#6366f1', purple: '#a855f7', green: '#22c55e', blue: '#3b82f6', red: '#ef4444', amber: '#f59e0b', orange: '#f97316', teal: '#14b8a6', lime: '#84cc16', coral: '#fb7185' };
 const SITE_PAGE = ['indigo', 'purple', 'blue'];   // "App colours" on the website: the Manager's own indigo, purple and blue
 const ID = 'cd-background';
@@ -75,5 +77,6 @@ export async function showBackground(ctx) {
     const s = await ctx.ha.call('church_drive/background/get');
     const design = s.design !== 'none' ? (await loadDesigns(ctx.house)).find((d) => d.id === s.design) : null;
     paintBackground(s, design, s.person ? ctx.style?.colours(`person_${String(s.person).replace(/^person\./, '')}`)?.[0] : null);
+    showAvatar(ctx, s);
   } catch { /* nothing to show */ }
 }
