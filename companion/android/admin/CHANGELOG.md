@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.2.14
+
+- **Updates download in the background.** Tapping Update on a Play update now downloads it while you carry on (a blue "Downloading update..." card), then a pop-up says "Update complete, press to relaunch app" with only a Relaunch button. A required update still uses Play's full-screen update; if Play refuses a background update the app falls back to that, then to the Play page.
+
 ## 2.2.13
 
 - Shared code for the new Tasks-app notice deep link (no change to what Admin does).

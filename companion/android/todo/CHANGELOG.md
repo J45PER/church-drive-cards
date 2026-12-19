@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.6.4
+
+- **Updates download in the background.** Tapping Update on a Play update now downloads it while you carry on (a blue "Downloading update..." card), then a pop-up says "Update complete, press to relaunch app" with only a Relaunch button. A required update still uses Play's full-screen update; if Play refuses a background update the app falls back to that, then to the Play page.
+
 ## 2.6.3
 
 - **Notices open the Tasks app.** Tapping a notice about a task, a bin day, shopping or a calendar event opens this app on it (the task, the Shopping tab, the Calendar tab). Needs Clive 2.5.6.

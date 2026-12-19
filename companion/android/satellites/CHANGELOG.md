@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.2.9
+
+- **Updates download in the background.** Tapping Update on a Play update now downloads it while you carry on (a blue "Downloading update..." card), then a pop-up says "Update complete, press to relaunch app" with only a Relaunch button. A required update still uses Play's full-screen update; if Play refuses a background update the app falls back to that, then to the Play page.
+
 ## 2.2.8
 
 - **Top bar icons.** The icon is on the left of the title in the title colour, and each page shows its own icon (Satellites keeps the app icon).

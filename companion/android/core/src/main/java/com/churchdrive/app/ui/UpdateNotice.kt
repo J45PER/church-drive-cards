@@ -76,30 +76,55 @@ fun UpdateNotice(
     }
     val player = remember(play) { if (play) PlayUpdate(context) else null }
     var playInfo by remember { mutableStateOf<AppUpdateInfo?>(null) }
-    val playScreen = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
+    // A background update: false = not started, then downloading, then downloaded (only the Relaunch button is left).
+    var downloading by remember { mutableStateOf(false) }
+    var downloaded by remember { mutableStateOf(false) }
+    val playScreen = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        // Declined on Play's own consent screen: nothing is downloading.
+        if (result.resultCode != android.app.Activity.RESULT_OK) downloading = false
+    }
 
     // Play is asked each time the app comes to the front (it also resumes an update that was cut short).
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner, player) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) player?.check { playInfo = it }
+            if (event == Lifecycle.Event.ON_RESUME) player?.check { info ->
+                playInfo = info
+                if (info != null && player.downloaded(info)) downloaded = true else if (info != null && player.downloading(info)) downloading = true
+            }
         }
         owner.lifecycle.addObserver(observer)
-        onDispose { owner.lifecycle.removeObserver(observer) }
+        onDispose { owner.lifecycle.removeObserver(observer); player?.stopListening() }
     }
 
     val available = if (player != null) playInfo != null else githubAvailable
     if (!available) return
 
+    // The update has downloaded: only Relaunch is offered, with no way to put it off.
+    if (downloaded && player != null) {
+        AppAlert(
+            onDismissRequest = {},
+            dismissible = false,
+            title = { Text("Update complete") },
+            text = { Text("Update complete, press to relaunch app") },
+            confirmButton = { TextButton(onClick = { player.relaunch() }) { Text("Relaunch") } },
+        )
+        return
+    }
+
     val update: () -> Unit = {
         val info = playInfo
         if (player != null) {
-            if (info == null || !player.start(info, playScreen)) UpdateCheck.openPlayPage(context, context.packageName)
+            // A normal update downloads in the background; a required one (or when Play won't do that) takes the full screen.
+            val background = !required && info != null && player.startBackground(info, playScreen) { ok -> if (ok) downloaded = true else downloading = false }
+            if (background) downloading = true
+            else if (info == null || !player.start(info, playScreen)) UpdateCheck.openPlayPage(context, context.packageName)
         } else {
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
     }
     val today = java.time.LocalDate.now().toEpochDay()
+    if (downloading) { DownloadingCard(appName); return }
     if (required) {
         AppAlert(
             onDismissRequest = {},
@@ -129,6 +154,24 @@ private fun readLaterDay(context: android.content.Context, appKey: String): Long
 
 private fun saveLaterDay(context: android.content.Context, appKey: String, day: Long) {
     runCatching { context.getSharedPreferences("update_later", android.content.Context.MODE_PRIVATE).edit().putLong(appKey, day).apply() }
+}
+
+/** The blue card shown while a background update downloads. */
+@Composable
+private fun DownloadingCard(appName: String) {
+    val tone = toneColors(Tone.Blue)
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(tone.container).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(18.dp)).background(tone.accent.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+            Icon(com.churchdrive.app.ui.CdVectors.SystemUpdate, contentDescription = null, tint = tone.accent)
+        }
+        Column(Modifier.weight(1f)) {
+            Text("Downloading update...", style = MaterialTheme.typography.titleSmall, color = tone.accent)
+            Text("$appName updates while you carry on", style = MaterialTheme.typography.bodySmall, color = tone.accent.copy(alpha = 0.85f))
+        }
+    }
 }
 
 /** The card at the top of the app once Later was tapped: blue (as the update pill), the system-update icon, tap anywhere on it to update. */
