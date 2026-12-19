@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.2.11
+
+- Shared code update: four more premade avatars in the shared pictures (no visible change here).
+
 ## 2.2.10
 
 - Shared code update: the more reliable background cache and the colour fix (no visible change otherwise).
