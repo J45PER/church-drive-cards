@@ -63,8 +63,8 @@ class Avatar(unittest.TestCase):
         data = json.loads((_DIR / "design" / "clive" / "avatars.json").read_text())
         ids = [a["id"] for a in data["avatars"]]
         self.assertEqual(ids, list(B.AVATARS[2:]))
-        self.assertEqual(12, len(ids))
-        self.assertEqual({"Cats": 4, "Home": 6, "Gaming": 2}, {g: sum(1 for a in data["avatars"] if a["group"] == g) for g in ("Cats", "Home", "Gaming")})
+        self.assertEqual(16, len(ids))
+        self.assertEqual({"Cats": 4, "Home": 6, "Gaming": 2, "Fun": 4}, {g: sum(1 for a in data["avatars"] if a["group"] == g) for g in ("Cats", "Home", "Gaming", "Fun")})
         for a in data["avatars"]:
             self.assertTrue(a["shapes"], a["id"])
             for shape in a["shapes"]:

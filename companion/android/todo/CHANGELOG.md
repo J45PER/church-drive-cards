@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.7.1
+
+- **Four more avatars:** Missile Toad, Spark, Robot and Ghost join the premade pictures on the Personalisation page (sixteen now). Needs HA 1.41.1 to be chosen.
+
 ## 2.7.0
 
 - **Calendar: swipe up or down to change month.** The month follows your finger, then slides out and the next slides in.

@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.3.1
+
+- **Four more avatars:** Missile Toad, Spark, Robot and Ghost join the premade pictures on the Personalisation page (sixteen now). Needs HA 1.41.1 to be chosen.
+
 ## 2.3.0
 
 - **Send a message: choose anyone.** The people list was loaded once with no retry, so it often offered only Everyone; it now retries and says when it cannot load. The quick starts are gone.

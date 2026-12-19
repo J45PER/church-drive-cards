@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 DESIGNS = ("none", "drift", "tide", "dune", "cove", "groove", "ripple", "facet", "ribbon", "melt", "prism", "quilt")
-AVATARS = ("none", "upload", "tux", "ginger", "pearl", "nap", "clive", "house", "shield", "bulb", "plant", "doorbell", "gamepad", "game-tablet")  # the picture in the profile button: the initial, their own photo, or one of the twelve premade (design/clive/avatars.json)
+AVATARS = ("none", "upload", "tux", "ginger", "pearl", "nap", "clive", "house", "shield", "bulb", "plant", "doorbell", "gamepad", "game-tablet", "missile-toad", "spark", "robot", "ghost")  # the picture in the profile button: the initial, their own photo, or one of the sixteen premade (design/clive/avatars.json)
 SOURCES = ("none", "page", "user", "sample")  # no colour, each page's own colours, the person's own colour, one sample colour
 SAMPLES = ("indigo", "purple", "green", "blue", "red", "amber", "orange", "teal", "lime", "coral")
 COLOUR_RANGE = (10, 40)  # percent: how strong the wash of colour is
