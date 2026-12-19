@@ -190,14 +190,10 @@ fun HomeScreen(
                     // A round button with the person's initial: easy to see and to hit.
                     Box(
                         Modifier.padding(horizontal = 6.dp).size(44.dp).clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer)
                             .clickable(onClickLabel = "Account and settings") { panel = "account" },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            userName?.trim()?.firstOrNull()?.uppercase() ?: "?",
-                            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
+                        AvatarCircle(userName, 44.dp, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, 18.sp)
                     }
     }
     // The dashboard's icons, in the phone's own (wallpaper) colours. The Security icon follows the alarm.

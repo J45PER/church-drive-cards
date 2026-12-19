@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -40,11 +41,13 @@ data class BackgroundSetting(
     val person: String = "",
     /** The one-time walkthrough has been done or skipped. True until the house says otherwise (an older house doesn't know it, so nothing is shown). */
     val walkthroughSeen: Boolean = true,
+    /** The picture in the profile button: "none" (the initial), "upload" (their own photo) or a premade avatar id (design/clive/avatars.json). */
+    val avatar: String = "none",
 ) {
     /** Nothing is drawn: no design and no colour. */
     val off: Boolean get() = design == "none" && source == "none"
 
-    fun toJson(): JSONObject = JSONObject().put("design", design).put("source", source).put("sample", sample).put("colour", colour).put("strength", strength).put("level", level).put("person", person).put("walkthrough_seen", walkthroughSeen)
+    fun toJson(): JSONObject = JSONObject().put("design", design).put("source", source).put("sample", sample).put("colour", colour).put("strength", strength).put("level", level).put("person", person).put("walkthrough_seen", walkthroughSeen).put("avatar", avatar)
 
     companion object {
         val COLOUR_RANGE = 10..40
@@ -58,7 +61,7 @@ data class BackgroundSetting(
             if (!o.has("design")) return null
             return BackgroundSetting(
                 design = o.optString("design", "none"), source = o.optString("source", "page"), sample = o.optString("sample", "teal"),
-                colour = o.optInt("colour", 25).coerceIn(COLOUR_RANGE), strength = o.optInt("strength", 16).coerceIn(STRENGTH_RANGE), level = o.optInt("level", 4).coerceIn(LEVEL_RANGE), person = o.optString("person", ""), walkthroughSeen = o.optBoolean("walkthrough_seen", true),
+                colour = o.optInt("colour", 25).coerceIn(COLOUR_RANGE), strength = o.optInt("strength", 16).coerceIn(STRENGTH_RANGE), level = o.optInt("level", 4).coerceIn(LEVEL_RANGE), person = o.optString("person", ""), walkthroughSeen = o.optBoolean("walkthrough_seen", true), avatar = o.optString("avatar", "none").ifBlank { "none" },
             )
         }
     }
@@ -86,6 +89,9 @@ object LiveBackgrounds {
     val designs = mutableStateOf<List<BackgroundDesign>>(emptyList())
     /** The tone of the page showing, which "App colours" uses (a page sets it with [UsesBackgroundTone]); Indigo when no page says. */
     val tone = mutableStateOf<Tone?>(null)
+    /** The person's own photo for the profile button (when their avatar is "upload"), kept on the phone. */
+    val photo = mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    private const val PHOTO_FILE = "avatar-photo.jpg"
 
     private val http by lazy { OkHttpClient() }
     @Volatile private var loading = false
@@ -118,14 +124,48 @@ object LiveBackgrounds {
     /** The last setting and designs kept on the phone, and where the connection delivers a fresh setting. Called once at start-up. */
     fun load(context: Context) {
         val app = context.applicationContext
+        BackgroundHook.onPhoto = { b64 -> usePhoto(app, b64) }
         BackgroundHook.onSetting = { o -> BackgroundSetting.parse(o)?.let { remember(app, it) } }
         runCatching { BackgroundSetting.parse(JSONObject(app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(SETTING, "") ?: ""))?.let { setting.value = it } }
+        runCatching { File(app.filesDir, PHOTO_FILE).takeIf { it.isFile }?.readBytes()?.let { decode(it) }?.let { photo.value = it } }
         if (designs.value.isNotEmpty() || loading) return
         loading = true
         Thread {
             runCatching { File(app.filesDir, FILE).takeIf { it.isFile }?.readText() }.getOrNull()?.let { use(it) }
             loading = false
         }.start()
+    }
+
+    private fun decode(bytes: ByteArray): androidx.compose.ui.graphics.ImageBitmap? =
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+
+    /** The photo the house sent (base64 JPEG): shown and kept on the phone. */
+    private fun usePhoto(app: Context, base64: String) {
+        val bytes = runCatching { android.util.Base64.decode(base64, android.util.Base64.DEFAULT) }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return
+        decode(bytes)?.let { photo.value = it }
+        runCatching { File(app.filesDir, PHOTO_FILE).writeBytes(bytes) }
+    }
+
+    /** Makes [picture] (cropped square from its middle) the person's avatar: shown at once and sent to the house, which keeps it against the person. */
+    fun savePhoto(context: Context, api: HaApi, picture: android.graphics.Bitmap) {
+        val app = context.applicationContext
+        val side = minOf(picture.width, picture.height)
+        val square = android.graphics.Bitmap.createBitmap(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side)
+        val small = android.graphics.Bitmap.createScaledBitmap(square, 256, 256, true)
+        val out = java.io.ByteArrayOutputStream()
+        small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
+        val bytes = out.toByteArray()
+        val base64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+        usePhoto(app, base64)
+        remember(app, setting.value.copy(avatar = "upload"))
+        api.request("church_drive/avatar/set", JSONObject().put("image", base64)) { r -> (r as? JSONObject)?.let { BackgroundSetting.parse(it) }?.let { remember(app, it) } }
+    }
+
+    /** Chooses a premade avatar ("none" goes back to the initial): shown at once, then settled by the house's answer. */
+    fun saveAvatar(context: Context, api: HaApi, id: String) {
+        val app = context.applicationContext
+        remember(app, setting.value.copy(avatar = id))
+        api.request("church_drive/background/set", JSONObject().put("avatar", id)) { r -> (r as? JSONObject)?.let { BackgroundSetting.parse(it) }?.let { remember(app, it) } }
     }
 
     private fun remember(app: Context, s: BackgroundSetting) {
@@ -152,11 +192,18 @@ object LiveBackgrounds {
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getString(REVISION, null) == sha && designs.value.isNotEmpty()) return
         Thread {
-            val text = runCatching {
-                val request = Request.Builder().url(baseUrl.trim().trimEnd('/') + path).header("Authorization", "Bearer $token").build()
-                http.newCall(request).execute().use { r -> if (r.isSuccessful) r.body?.string() else null }
-            }.getOrNull() ?: return@Thread
-            if (!use(text)) return@Thread
+            // A download that fails (a weak signal, the house still starting) is tried again a few times, then left until the next connection.
+            var text: String? = null
+            for (wait in longArrayOf(0, 5_000, 15_000, 45_000)) {
+                if (wait > 0) Thread.sleep(wait)
+                text = runCatching {
+                    val request = Request.Builder().url(baseUrl.trim().trimEnd('/') + path).header("Authorization", "Bearer $token").build()
+                    http.newCall(request).execute().use { r -> if (r.isSuccessful) r.body?.string() else null }
+                }.getOrNull()
+                if (text != null && use(text)) break
+                text = null
+            }
+            if (text == null) return@Thread
             runCatching {
                 val tmp = File(app.filesDir, "$FILE.tmp")
                 tmp.writeText(text)
@@ -183,7 +230,7 @@ private val SAMPLE_COLOURS = mapOf(
 fun backgroundWash(s: BackgroundSetting, tone: Tone?): List<Color> = when (s.source) {
     "none" -> emptyList()
     "sample" -> listOf(Color(SAMPLE_COLOURS[s.sample] ?: SAMPLE_COLOURS.getValue("teal")))
-    "user" -> toneForKey("person_${s.person}")?.let { listOf(toneColorsFor(it, false).accent) } ?: listOf(Color(SAMPLE_COLOURS.getValue("teal")))
+    "user" -> toneForKey("person_${s.person.removePrefix("person.")}")?.let { listOf(toneColorsFor(it, false).accent) } ?: listOf(Color(SAMPLE_COLOURS.getValue("teal")))
     else -> toneColorsFor(tone ?: Tone.Indigo, false).let { listOf(it.accent, it.container, it.accent) }
 }
 

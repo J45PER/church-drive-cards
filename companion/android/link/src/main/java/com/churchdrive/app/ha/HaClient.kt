@@ -504,6 +504,7 @@ class HaClient(private val scope: CoroutineScope) {
                             noteColours(_entities.value[COLOURS_ENTITY]?.state)
                             noteDesign()
                             noteBackground()
+                            BackgroundHook.refresh = { if (authed) { noteDesign(); noteBackground() } }
                         }
                         configId -> {
                             val config = msg.optJSONObject("result")
@@ -568,7 +569,13 @@ class HaClient(private val scope: CoroutineScope) {
 
     /** On each connection, ask for the person's Background setting (church_drive/background/get) and hand it to whoever listens. */
     private fun noteBackground() {
-        request("church_drive/background/get") { result -> (result as? JSONObject)?.let { BackgroundHook.onSetting?.invoke(it) } }
+        request("church_drive/background/get") { result ->
+            (result as? JSONObject)?.let {
+                BackgroundHook.deliver(it)
+                // Their own photo is only fetched when it is their avatar (a premade one needs nothing from the house).
+                if (it.optString("avatar") == "upload") request("church_drive/avatar/get") { r -> (r as? JSONObject)?.optString("image")?.takeIf { img -> img.isNotEmpty() }?.let { img -> BackgroundHook.deliverPhoto(img) } }
+            }
+        }
     }
 
     private fun applyEvent(event: JSONObject) {

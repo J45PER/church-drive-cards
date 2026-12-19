@@ -46,6 +46,31 @@ class Changed(unittest.TestCase):
         self.assertTrue(B.changed(done, {"design": "tide"})["walkthrough_seen"])
 
 
+class Avatar(unittest.TestCase):
+    def test_nobody_has_an_avatar_until_they_choose_one(self):
+        self.assertEqual("none", B.clean({})["avatar"])
+        self.assertEqual("none", B.clean({"avatar": "dragon"})["avatar"])
+
+    def test_a_premade_avatar_or_the_upload_can_be_chosen_and_changing_the_design_keeps_it(self):
+        picked = B.changed(B.DEFAULT, {"avatar": "tux"})
+        self.assertEqual("tux", picked["avatar"])
+        self.assertEqual("tux", B.changed(picked, {"design": "tide"})["avatar"])
+        self.assertEqual("upload", B.changed(picked, {"avatar": "upload"})["avatar"])
+        with self.assertRaises(ValueError):
+            B.changed(B.DEFAULT, {"avatar": "dragon"})
+
+    def test_the_avatar_file_has_every_premade_avatar_with_its_shapes(self):
+        data = json.loads((_DIR / "design" / "clive" / "avatars.json").read_text())
+        ids = [a["id"] for a in data["avatars"]]
+        self.assertEqual(ids, list(B.AVATARS[2:]))
+        self.assertEqual(12, len(ids))
+        self.assertEqual({"Cats": 4, "Home": 6, "Gaming": 2}, {g: sum(1 for a in data["avatars"] if a["group"] == g) for g in ("Cats", "Home", "Gaming")})
+        for a in data["avatars"]:
+            self.assertTrue(a["shapes"], a["id"])
+            for shape in a["shapes"]:
+                self.assertTrue(shape["d"].startswith("M"), a["id"])
+
+
 class Designs(unittest.TestCase):
     def test_the_design_file_has_every_design_in_both_shapes(self):
         data = json.loads((_DIR / "design" / "clive" / "backgrounds.json").read_text())

@@ -82,7 +82,7 @@ export function renderHome(el, ctx) {
     const states = st ? Object.fromEntries(st.map((e) => [e.entity_id, e])) : {};
     setDeviceRules(design?.inline?.rules);
     const health = st && reg ? deviceHealthList(states, reg) : null;
-    put('entities', deviceHealthCard(health)); put('system', systemCard(states)); put('chats', chatsCard(chats)); put('security', securityCard(states)); put('people', peopleCard(states));
+    put('entities', deviceHealthCard(health)); put('system', systemCard(states)); put('chats', chatsCard(chats)); put('security', securityCard(states, Date.now(), reg)); put('people', peopleCard(states));
     put('edits', editsCard(proposals, (i) => describe(i.change, i.kind)));
     put('devices', cliveDevicesCard("Clive's devices", devices?.phones, devices?.latest, Date.now(), 'Phones and tablets'));
     const wall = (Array.isArray(panels) ? panels : panels?.panels || []).map((p) => ({ kind: 'panel', name: p.name || p.id || 'Panel', answering: p.online !== false, seen: p.seen, state: p.online === false ? 'Offline' : 'Online' }));

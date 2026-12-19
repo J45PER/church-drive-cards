@@ -141,10 +141,10 @@ fun ToneTile(label: String, selected: Boolean, tone: Tone, ink: Color, modifier:
 @Composable
 fun PersonButton(name: String?, onClick: () -> Unit) {
     Box(
-        Modifier.padding(horizontal = 6.dp).size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer)
+        Modifier.padding(horizontal = 6.dp).size(44.dp).clip(CircleShape)
             .clickable(onClickLabel = "Account and settings", onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(name?.trim()?.firstOrNull()?.uppercase() ?: "?", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        AvatarCircle(name, 44.dp, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, 18.sp)
     }
 }

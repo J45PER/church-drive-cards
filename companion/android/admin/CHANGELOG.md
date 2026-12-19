@@ -1,5 +1,11 @@
 # Clive Admin: changelog
 
+## 2.3.0
+
+- **Send a message: choose anyone.** The people list was loaded once with no retry, so it often offered only Everyone; it now retries and says when it cannot load. The quick starts are gone.
+- **Background pattern stays.** The design and your colour are cached and replayed until changed, and refresh when the app returns to the front.
+- **Profile picture** in the round profile button (set in the Clive app's Personalisation page). Needs HA 1.41.0.
+
 ## 2.2.15
 
 - **Send a message.** A round button (Clive's, in Admin purples) on every page opens a sheet: pick people (or Everyone), a title (default "Home Manager"), quick starts and the message. It arrives on their phones as a notice from Home Manager with the Admin shield. Needs HA 1.39.0.
