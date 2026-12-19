@@ -63,10 +63,10 @@ A provider with no keys is simply not offered in the app. Reload the Clive integ
 
 Registering an app needs a Microsoft directory (tenant). A personal account has none: create one by signing up for a free Azure account (azure.microsoft.com/free; it asks for a card to verify you and charges nothing), then sign in at entra.microsoft.com.
 
-1. Microsoft Entra: **App registrations → New registration**, supported account types **Accounts in any organizational directory and personal Microsoft accounts**, no redirect address. Under **Authentication → Advanced settings** turn on *Allow public client flows*.
+1. Microsoft Entra: **App registrations → New registration**, supported account types **Accounts in any organizational directory and personal Microsoft accounts**, no redirect address yet. Under **Authentication → Advanced settings** turn on *Allow public client flows*. Then **Authentication → Add a platform → Mobile and desktop applications → Custom redirect URIs**: add the house's web address followed by `/api/church_drive/calendar/microsoft/callback` (the admin's `church_drive/calendar/setup` answer shows it as `microsoft_redirect`). This lets Microsoft send people straight back to the app (HA 1.42.0, Tasks 2.8.0); without it Microsoft shows an error and an older house or app still uses the code below.
 2. API permissions (delegated, Microsoft Graph): `Calendars.ReadWrite`, `offline_access`, `User.Read`. Personal accounts need no admin consent. A work or school account may: some organisations only let their IT admin approve apps, and some block the device-code sign-in; if so the sign-in says why and that account cannot be added.
-3. Put the Application (client) ID in the file above. There is no secret and no redirect.
-4. Each person taps *Add Outlook account*, types the short code at microsoft.com/devicelogin and signs in.
+3. Put the Application (client) ID in the file above. There is no secret (the sign-in uses PKCE).
+4. Each person taps *Outlook* in the Calendars sheet and signs in on Microsoft's page, which sends them back to the app (`microsoft_link`; the house's callback page opens `clivetasks://calendar`). The older code sign-in (`microsoft_start` and `microsoft_poll`, type the short code at microsoft.com/devicelogin) stays for older apps and as the fallback when the house has no web address.
 
 ## How it is built
 

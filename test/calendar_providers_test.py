@@ -174,5 +174,16 @@ class Writing(unittest.TestCase):
         self.assertEqual(ev["id"], "g:n1")
 
 
+    def test_outlook_redirect_sign_in_uses_pkce_and_no_secret(self):
+        # RFC 7636 appendix B example
+        self.assertEqual(P.pkce_challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
+        url = P.ms_sign_in_url("cid", "https://h.example/api/church_drive/calendar/microsoft/callback", "st", "verifier")
+        q = parse_qs(urlparse(url).query)
+        self.assertEqual((q["client_id"], q["state"], q["code_challenge_method"], q["response_type"]), (["cid"], ["st"], ["S256"], ["code"]))
+        self.assertIn("Calendars.ReadWrite", q["scope"][0])
+        form = P.ms_code_form("cid", "https://h.example/cb", "the-code", "verifier")
+        self.assertEqual((form["grant_type"], form["code_verifier"], "client_secret" in form), ("authorization_code", "verifier", False))
+
+
 if __name__ == "__main__":
     unittest.main()
