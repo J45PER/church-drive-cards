@@ -226,7 +226,7 @@ private fun Panel(c: CalendarController, zone: ZoneId, peek: Dp, full: Dp, haze:
             )
         } else {
             LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 12.dp, bottom = 96.dp)) {
-                items(list, key = { it.id }) { e -> EventRow(e, zone, e.id in c.flashing, onTap = {
+                items(list, key = { it.id }) { e -> EventRow(e, zone, c.setup?.accounts.orEmpty().flatMap { it.calendars }.firstOrNull { it.id == e.cal }?.name.orEmpty(), e.id in c.flashing, onTap = {
                     val next = tapMark(e.state)
                     if (next != null) c.mark(e, next) else c.note = "Press and hold to mark it as a task or not a task"
                 }, onHold = { choosing = e }) }
@@ -240,18 +240,21 @@ private fun Panel(c: CalendarController, zone: ZoneId, peek: Dp, full: Dp, haze:
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EventRow(e: CalEvent, zone: ZoneId, flash: Boolean, onTap: () -> Unit, onHold: () -> Unit) {
-    val cal = Color(calColour(e.colour.ifEmpty { "#B5DB63" }))
+private fun EventRow(e: CalEvent, zone: ZoneId, calName: String, flash: Boolean, onTap: () -> Unit, onHold: () -> Unit) {
+    // Bin days wear the Bins colour and cleaning tasks the Cleaning colour, as on their own pages.
+    val cal = when (e.clive) {
+        "bins" -> toneColors(Tone.Blinds).accent
+        "cleaning" -> toneColors(Tone.Gregg).accent
+        else -> Color(calColour(e.colour.ifEmpty { "#B5DB63" }))
+    }
     val lime = toneColors(Tone.Agenda)
     val tasks = toneColors(Tone.Tasks)
     val base = when (e.state) { CalState.TASK -> tasks.accent; CalState.DONE -> lime.accent; else -> cal }
     val fill by animateColorAsState(if (e.state == CalState.NOT && flash) CORAL else base, tween(if (flash) 150 else 900), label = "circle")
     val icon = when (e.state) { CalState.TASK -> "cd:checklist"; CalState.DONE -> "cd:check"; CalState.NOT -> "cd:calendar-remove"; else -> "cd:checkbox" }
     val title = e.title.removePrefix(TICK)
-    val sub = buildString {
-        append(eventTime(e, zone))
-        when (e.state) { CalState.TASK -> append(" · Task"); CalState.DONE -> append(" · Done"); CalState.NOT -> append(" · Not a task") }
-    }
+    val time = eventTime(e, zone).let { if (e.allDay) "All Day" else it }
+    val suffix = when (e.state) { CalState.TASK -> " · Task"; CalState.DONE -> " · Done"; CalState.NOT -> " · Not a task"; else -> "" }
     Row(
         Modifier.fillMaxWidth().height(Ui.TallTileHeight).background(cal.copy(alpha = 0.10f), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 32.dp, bottomEnd = 32.dp)).padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -263,20 +266,27 @@ private fun EventRow(e: CalEvent, zone: ZoneId, flash: Boolean, onTap: () -> Uni
                 title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textDecoration = if (e.state == CalState.DONE) TextDecoration.LineThrough else null,
             )
-            Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (e.clive == "bins") {
-            // A bin day written by Clive: a circle for each bin going out, in the council's colour with its icon.
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                e.bins.mapNotNull { binKind(it) }.forEach { k ->
-                    Box(Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(k.tint), contentAlignment = Alignment.Center) {
-                        CdIcon(if (k.key == "food") "cd:food-caddy" else "cd:wheelie-bin", Color.White, 28.dp)
-                    }
-                }
+            // "09:00 | From Family Calendar", or with Clive's logo in the line for what Clive wrote: "All Day | From (logo) Clive".
+            val subColor = MaterialTheme.colorScheme.onSurfaceVariant
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("$time | From ", style = MaterialTheme.typography.bodySmall, color = subColor, maxLines = 1)
+                if (e.clive.isNotEmpty()) {
+                    AssistantLogo(subColor, 14.dp)
+                    Text(" Clive$suffix", style = MaterialTheme.typography.bodySmall, color = subColor, maxLines = 1)
+                } else Text(calName.ifEmpty { "calendar" } + suffix, style = MaterialTheme.typography.bodySmall, color = subColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+        }
+        val bin = if (e.clive == "bins") e.bins.firstNotNullOfOrNull { binKind(it) } else null
+        if (bin != null) {
+            // A bin day: its own circle, in the bin's colour with the bin's icon (two bins on one day are two rows).
+            Box(Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(bin.tint), contentAlignment = Alignment.Center) {
+                CdIcon(if (bin.key == "food") "cd:food-caddy" else "cd:wheelie-bin", Color.White, 28.dp)
+            }
+        } else if (e.clive == "cleaning") {
+            Box(Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(cal), contentAlignment = Alignment.Center) { CdIcon("cd:sparkles", INK, 28.dp) }
         } else if (e.clive.isNotEmpty()) {
-            // Written by Clive from a task: his logo, in the colour of the task's list (cleaning wears the Cleaning colour).
-            val tone = toneColors(when (e.clive) { "shared" -> Tone.TodoShared; "cleaning" -> Tone.Gregg; else -> Tone.Tasks }).accent
+            // Written by Clive from a task: his logo, in the colour of the task's list.
+            val tone = toneColors(if (e.clive == "shared") Tone.TodoShared else Tone.Tasks).accent
             Box(Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(tone), contentAlignment = Alignment.Center) { AssistantLogo(INK, 30.dp) }
         } else if (e.tasks) Box(
             Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(fill)

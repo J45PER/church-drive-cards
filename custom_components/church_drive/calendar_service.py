@@ -75,7 +75,7 @@ AHEAD_DAYS = 180
 CATCH_UP = 10 * 60  # seconds: a reminder missed by more than this (Home Assistant was off) is not sent late
 CALLBACK_URL = "/api/church_drive/calendar/google"
 # The colour each kind of task wears (My list and steps are the Tasks colour, Shared the to-do cyan), as in the apps.
-CLIVE_COLOURS = {"cleaning": "#5991F2", "bins": "#43A047", cc.MINE: "#8498F5", cc.STEPS: "#8498F5", cc.SHARED: "#2FB2D8"}
+CLIVE_COLOURS = {"cleaning": "#5991F2", "bins": "#71BBD6", cc.MINE: "#8498F5", cc.STEPS: "#8498F5", cc.SHARED: "#2FB2D8"}
 SIGN_IN_WAIT = 600  # seconds a Google sign-in page stays valid
 
 

@@ -106,20 +106,22 @@ def wanted_cleaning(tasks: list[dict[str, Any]], first: str) -> dict[str, dict[s
 
 
 def wanted_bins(collections: list[dict[str, Any]], labels: dict[str, str], hour: int, today: date) -> dict[str, dict[str, Any]]:
-    """One all-day event for each bin day from a week ago on: "Bins: General Waste, Recycling Bin", reminded at [hour] the evening before.
-    [labels] is {bin key: its name}; the event carries the bin keys so the app can draw each bin."""
+    """One all-day event for each bin that goes out on a day, from a week ago on: "Bins: General Waste", reminded at [hour] the evening before. Two bins
+    on one day are two events. [labels] is {bin key: its name}; the event carries its bin key so the app can draw it."""
     out: dict[str, dict[str, Any]] = {}
     for c in collections:
         try:
             day = date.fromisoformat(str(c.get("date"))[:10])
         except ValueError:
             continue
-        keys = [k for k in (c.get("bins") or []) if k in labels]
-        if not keys or day < today - timedelta(days=7):
+        if day < today - timedelta(days=7):
             continue
-        ev = _event("Bins: " + ", ".join(labels[k] for k in keys), (datetime(day.year, day.month, day.day), False), (24 - int(hour)) * 60, False, BINS, all_day_remind=True)
-        ev["bins"] = keys
-        out[f"b|{day.isoformat()}"] = ev
+        for key in c.get("bins") or []:
+            if key not in labels:
+                continue
+            ev = _event("Bins: " + labels[key], (datetime(day.year, day.month, day.day), False), (24 - int(hour)) * 60, False, BINS, all_day_remind=True)
+            ev["bins"] = [key]
+            out[f"b|{day.isoformat()}|{key}"] = ev
     return out
 
 

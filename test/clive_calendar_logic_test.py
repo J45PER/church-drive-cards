@@ -121,15 +121,15 @@ class CleaningAndBins(unittest.TestCase):
         self.assertIsNone(got["c|todo.cleaning|4"]["remind"])
         self.assertEqual(got["c|todo.cleaning|1"]["tone"], "cleaning")
 
-    def test_bins_all_day_with_evening_reminder(self):
+    def test_bins_all_day_one_event_per_bin_with_evening_reminder(self):
         from datetime import date
         labels = {"general": "General Waste", "garden": "Garden Waste"}
         got = cc.wanted_bins([{"date": "2026-12-24", "bins": ["general", "garden", "x"]}, {"date": "2026-11-01", "bins": ["general"]}, {"date": "2026-12-25", "bins": []}], labels, 19, date(2026, 12, 19))
-        self.assertEqual(list(got), ["b|2026-12-24"])
-        ev = got["b|2026-12-24"]
+        self.assertEqual(sorted(got), ["b|2026-12-24|garden", "b|2026-12-24|general"])
+        ev = got["b|2026-12-24|general"]
         self.assertTrue(ev["all_day"])
         self.assertEqual(ev["remind"], 300)
-        self.assertEqual(ev["title"], "Bins: General Waste, Garden Waste")
-        self.assertEqual(ev["bins"], ["general", "garden"])
+        self.assertEqual(ev["title"], "Bins: General Waste")
+        self.assertEqual(ev["bins"], ["general"])
         plan = cc.plan(got, {}, [])
-        self.assertEqual(cc.bins_of({"b|2026-12-24": {**plan["mapping"]["b|2026-12-24"], "id": "e1"}}, "e1"), ["general", "garden"])
+        self.assertEqual(cc.bins_of({"k": {**plan["mapping"]["b|2026-12-24|garden"], "id": "e1"}}, "e1"), ["garden"])
