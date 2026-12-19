@@ -449,7 +449,7 @@ class Calendars:
         wanted.update(cc.wanted_cleaning(cleaning, first))
         bins = data.get("bins")
         if bins is not None:
-            collections, hour = bins.schedule()
+            collections, hour = bins.kept()
             wanted.update(cc.wanted_bins(collections, {b["key"]: b["label"] for b in bl.BINS}, hour, dt_util.now().date()))
         # A task or step already done is only kept (ticked) when it was written before.
         return {k: v for k, v in wanted.items() if not v["done"] or k in mapping}

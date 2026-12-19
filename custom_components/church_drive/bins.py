@@ -142,7 +142,7 @@ class Bins:
         self._collections = bl.clean(bo.extend(self._collections, fresh, today), today)
         await self._async_save()
 
-    def schedule(self) -> tuple[list[dict[str, Any]], int]:
+    def kept(self) -> tuple[list[dict[str, Any]], int]:
         """The collections kept and the hour of the evening reminder (for the Clive calendar)."""
         return list(self._collections), self._hour
 
