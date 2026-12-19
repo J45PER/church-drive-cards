@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.5.9
+
+- **Home Manager notices** carry Clive Admin's shield as their icon. Needs HA 1.39.0 to receive them.
+
 ## 2.5.8
 
 - **Page titles in regular weight.** The title in the top bar (Lights, Climate, Hello Jamie...) is no longer all bold.

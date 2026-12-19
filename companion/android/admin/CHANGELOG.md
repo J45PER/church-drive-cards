@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.2.15
+
+- **Send a message.** A round button (Clive's, in Admin purples) on every page opens a sheet: pick people (or Everyone), a title (default "Home Manager"), quick starts and the message. It arrives on their phones as a notice from Home Manager with the Admin shield. Needs HA 1.39.0.
+
 ## 2.2.14
 
 - **Updates download in the background.** Tapping Update on a Play update now downloads it while you carry on (a blue "Downloading update..." card), then a pop-up says "Update complete, press to relaunch app" with only a Relaunch button. A required update still uses Play's full-screen update; if Play refuses a background update the app falls back to that, then to the Play page.

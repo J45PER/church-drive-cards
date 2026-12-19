@@ -78,6 +78,7 @@ KINDS: list[dict[str, Any]] = [
      "needs": [("platform", "cloud")]},
     {"key": "device_stale", "group": "System", "name": "A device stays unresponsive", "default": "owner",
      "needs": []},
+    {"key": "admin_message", "group": "System", "name": "Messages from Home Manager", "note": "Typed by an administrator in Clive Admin; always sent to the people chosen", "default": "none", "needs": []},
     {"key": "battery_report", "group": "System", "name": "Weekly battery report", "default": "owner",
      "needs": [("platform", "battery_notes")]},
     {"key": "app_update", "group": "System", "name": "The Church Drive app has an update", "note": "Sent to the person whose phone is out of date",

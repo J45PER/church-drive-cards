@@ -74,6 +74,7 @@ object NoticeIcons {
             k == "battery_report" || k == "low_batteries" -> "battery-low"
             k == "filters_due" -> "air-filter"
             k == "updates" -> "update"
+            k == "admin_message" -> "admin-logo"
             k == "todo_overdue" -> "todo-clock-logo"
             k.startsWith("todo_") || k == "bin_reminder" -> "todo"
             t.startsWith("inbox-") -> "todo-logo+alert-circle-solid"
@@ -92,7 +93,7 @@ object NoticeIcons {
     }
 
     private val greggStates = mapOf("gregg-idle" to GreggState.Idle, "gregg-cleaning" to GreggState.Cleaning, "gregg-paused" to GreggState.Paused, "gregg-returning" to GreggState.Returning, "gregg-docked" to GreggState.Charged, "gregg-error" to GreggState.Error)
-    private val ownBases = setOf("octopus", "todo-logo", "todo-clock-logo") + greggStates.keys
+    private val ownBases = setOf("octopus", "todo-logo", "todo-clock-logo", "admin-logo") + greggStates.keys
     private val ownBadges = setOf("clive")
 
     /** Whether every part of the spec is something we can draw. */
@@ -145,6 +146,8 @@ object NoticeIcons {
         when (base) {
             "octopus" -> pathOf(NoticeMarks.OCTOPUS_24)?.let { canvas.save(); canvas.translate(10f, 10f); canvas.scale(7.08f, 7.08f); canvas.drawPath(it, paint); canvas.restore() }
             "todo-logo" -> pathOf(NoticeMarks.TODO_LOGO)?.let { canvas.drawPath(it, paint) }
+            // Clive Admin's shield (Clive's mark cut out of it), drawn on the grid from the middle of its own artwork.
+            "admin-logo" -> pathOf(NoticeMarks.ADMIN_LOGO)?.let { canvas.save(); canvas.translate(100f, 100f); canvas.scale(1.2f, 1.2f); canvas.translate(-100f, -100.2f); canvas.drawPath(it, paint); canvas.restore() }
             "todo-clock-logo" -> pathOf(NoticeMarks.TODO_CLOCK_LOGO)?.let { canvas.drawPath(it, paint) }
             else -> greggStates[base]?.let { drawGregg(canvas, it, paint) } ?: drawNamed(canvas, base, paint)
         }

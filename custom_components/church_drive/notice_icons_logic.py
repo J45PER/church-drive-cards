@@ -5,7 +5,7 @@ An icon is a short spec the Church Drive app draws from its own icon set:
     base                      a house icon (cd: name without the prefix), e.g. "smoke-detector-alert"
     base+badge                the base with a solid circle badge bottom-right, the badge symbol knocked out
     base/off                  the base with the common off slash
-    octopus, todo-logo        own marks as a base (todo-logo is the To-Do logo with room for a badge)
+    octopus, todo-logo, admin-logo   own marks as a base (todo-logo is the To-Do logo with room for a badge)
     todo-clock-logo           the To-Do logo with its clock
     clive                     Clive's mark, as a badge (marks something Clive did)
 
@@ -18,6 +18,7 @@ from __future__ import annotations
 from typing import Any
 
 DEFAULT_ICONS: dict[str, str] = {
+    "admin_message": "admin-logo",
     "smoke": "smoke-detector-alert",
     "heat": "fire-alert",
     "co": "co-alert",
