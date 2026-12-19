@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.6.0
+
+- **Clive calendar.** Make an account primary in the Calendars sheet; it gets a Clive calendar (his logo, always on) holding your dated tasks and steps. Clive's events show his logo in your list's colour. Needs HA 1.36.0.
+
 ## 2.5.5
 
 - **Back.** Back on any page goes to Home (then asks before leaving), not to the page before.

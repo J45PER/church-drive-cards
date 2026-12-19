@@ -20,6 +20,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
+from . import shopping_logic as sl
 from . import task_alerts_logic as tl
 from .reminder_logic import actions_for
 
@@ -127,6 +128,36 @@ class TaskAlerts:
             for i in ((result or {}).get(todo) or {}).get("items") or []:
                 if i.get("due") and i.get("uid"):
                     out.append({"todo": todo, "uid": i["uid"], "summary": i.get("summary", ""), "due": i["due"], "description": i.get("description", ""), "owner": owners.get(todo)})
+        return out
+
+    @property
+    def shared_list(self) -> str:
+        return SHARED_LIST
+
+    async def async_tasks_for(self, first: str) -> list[dict[str, Any]] | None:
+        """The tasks one person has, open and done: those on their own list and the shared ones that are for them, each {"todo", "uid", "summary", "due",
+        "done", "skip"} (skip: the task a steps or shopping list keeps for itself). None when the lists cannot be read right now."""
+        lists = [(t, o) for t, o in self._lists() if o == first or o is None]
+        if not lists:
+            return []
+        try:
+            result = await self.hass.services.async_call(
+                "todo", "get_items", {"entity_id": [t for t, _ in lists], "status": ["needs_action", "completed"]}, blocking=True, return_response=True
+            )
+        except Exception:  # noqa: BLE001
+            _LOGGER.debug("Couldn't read the to-do lists for the Clive calendar", exc_info=True)
+            return None
+        out = []
+        for todo, owner in lists:
+            for i in ((result or {}).get(todo) or {}).get("items") or []:
+                if not i.get("due") or not i.get("uid"):
+                    continue
+                if owner is None and first not in tl.recipients_for(self.firsts(), self._assigned.get(tl.key(todo, i["uid"]))):
+                    continue
+                out.append({
+                    "todo": todo, "uid": i["uid"], "summary": i.get("summary", ""), "due": i["due"], "done": i.get("status") == "completed",
+                    "skip": sl.parse_marker(i.get("description")) is not None,
+                })
         return out
 
     # ---- sending -----------------------------------------------------------

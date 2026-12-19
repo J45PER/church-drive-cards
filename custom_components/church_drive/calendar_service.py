@@ -39,6 +39,7 @@ from .calendar_logic import (
     clean_colour,
     clean_config,
     clean_model,
+    CLIVE_NAME,
     clean_prefs,
     for_app,
     learn,
@@ -50,6 +51,7 @@ from .calendar_logic import (
     TICK,
     visible,
 )
+from . import clive_calendar_logic as cc
 from .calendar_providers import (
     CalendarClient,
     ProviderError,
@@ -71,6 +73,8 @@ PAST_DAYS = 14  # events kept from this far back
 AHEAD_DAYS = 180
 CATCH_UP = 10 * 60  # seconds: a reminder missed by more than this (Home Assistant was off) is not sent late
 CALLBACK_URL = "/api/church_drive/calendar/google"
+# The colour each kind of task wears (My list and steps are the Tasks colour, Shared the to-do cyan), as in the apps.
+CLIVE_COLOURS = {cc.MINE: "#8498F5", cc.STEPS: "#8498F5", cc.SHARED: "#2FB2D8"}
 SIGN_IN_WAIT = 600  # seconds a Google sign-in page stays valid
 
 
@@ -83,6 +87,8 @@ class Calendars:
         self._config: dict[str, dict[str, str]] = {}
         self._accounts: dict[str, list[dict[str, Any]]] = {}  # person -> [{"id", "provider", "email", "tokens", "broken"}]
         self._prefs: dict[str, dict[str, dict[str, Any]]] = {}
+        self._primary: dict[str, str] = {}  # person -> the account that holds the Clive calendar
+        self._clive: dict[str, dict[str, dict[str, Any]]] = {}  # person -> {task key: {"id", "sig", "tone"}} for the events written to it
         self._marks: dict[str, dict[str, str]] = {}
         self._model: dict[str, dict[str, dict[str, int]]] = {}
         self._sent: dict[str, str] = {}
@@ -100,6 +106,8 @@ class Calendars:
         data = await self._store.async_load() or {}
         self._accounts = {p: [a for a in lst if isinstance(a, dict) and a.get("id")] for p, lst in (data.get("accounts") or {}).items() if isinstance(lst, list)}
         self._prefs = {p: clean_prefs(v) for p, v in (data.get("prefs") or {}).items()}
+        self._primary = {p: str(a) for p, a in (data.get("primary") or {}).items() if isinstance(a, str) and a}
+        self._clive = {p: {k: dict(v) for k, v in m.items() if isinstance(v, dict)} for p, m in (data.get("clive") or {}).items() if isinstance(m, dict)}
         self._marks = {p: {k: v for k, v in m.items() if isinstance(k, str)} for p, m in (data.get("marks") or {}).items() if isinstance(m, dict)}
         self._model = {p: clean_model(v) for p, v in (data.get("model") or {}).items()}
         self._sent = {k: v for k, v in (data.get("sent") or {}).items() if isinstance(k, str)}
@@ -136,7 +144,7 @@ class Calendars:
         cutoff = time.time() - 3 * 86400
         self._sent = {k: v for k, v in self._sent.items() if _stamp(v) > cutoff}
         await self._store.async_save({
-            "accounts": self._accounts, "prefs": self._prefs, "marks": self._marks, "model": self._model,
+            "accounts": self._accounts, "prefs": self._prefs, "primary": self._primary, "clive": self._clive, "marks": self._marks, "model": self._model,
             "sent": self._sent, "last_check": self._last_check,
         })
 
@@ -275,7 +283,44 @@ class Calendars:
         self._accounts[person] = [a for a in self._accounts.get(person, []) if a["id"] != account_id]
         self._cals[person] = [c for c in self._cals.get(person, []) if c.get("account") != account_id]
         self._events[person] = [e for e in self._events.get(person, []) if any(c["id"] == e["cal"] for c in self._cals[person])]
+        if self._primary.get(person) == account_id:
+            self._primary.pop(person, None)  # the Clive calendar stays in that account, but nothing is written to it any more
+            self._clive.pop(person, None)
         await self._async_save()
+
+    async def async_set_primary(self, person: str, account_id: str) -> dict[str, Any]:
+        """Make one of the person's accounts the primary: it gets the Clive calendar (tasks with a day, a time and a reminder are written to it). Moving the
+        primary removes the Clive calendar from the old account and makes it in the new one."""
+        acct = self._account(person, account_id)
+        if acct is None:
+            raise ValueError("Pick one of your calendar accounts")
+        if acct.get("broken"):
+            raise ValueError("Sign in to that account again first")
+        old = self._primary.get(person)
+        if old == account_id:
+            return self.calendars(person)
+        if old:
+            await self._drop_clive_calendar(person, old)
+        self._primary[person] = account_id
+        self._clive[person] = {}
+        await self._async_save()
+        await self.async_sync(person)
+        return self.calendars(person)
+
+    async def _drop_clive_calendar(self, person: str, account_id: str) -> None:
+        """Remove the Clive calendar (and with it its events) from an account that is no longer the primary."""
+        acct = self._account(person, account_id)
+        cal = next((c for c in self._cals.get(person, []) if c.get("clive") and c.get("account") == account_id), None)
+        if acct is None or cal is None:
+            return
+        try:
+            token = await self._access(acct)
+            client = self._client()
+            await (client.google_delete_calendar(token, cal["id"]) if acct["provider"] == "google" else client.ms_delete_calendar(token, cal["id"]))
+        except ProviderError as err:
+            _LOGGER.warning("Could not remove the %s calendar from %s: %s", CLIVE_NAME, acct.get("email"), err)
+        self._cals[person] = [c for c in self._cals.get(person, []) if c is not cal]
+        self._events[person] = [e for e in self._events.get(person, []) if e.get("cal") != cal["id"]]
 
     # ---- fetching ------------------------------------------------------------
 
@@ -294,6 +339,7 @@ class Calendars:
         now = dt_util.utcnow()
         start, end = (now - timedelta(days=PAST_DAYS)).isoformat(), (now + timedelta(days=AHEAD_DAYS)).isoformat()
         prefs = self._prefs.setdefault(person, {})
+        primary = self._primary.get(person)
         cals: list[dict[str, Any]] = []
         events: list[dict[str, Any]] = []
         for acct in list(self._accounts.get(person, [])):
@@ -308,8 +354,12 @@ class Calendars:
                 events += [e for e in self._events.get(person, []) if any(c["id"] == e["cal"] and c.get("account") == acct["id"] for c in self._cals.get(person, []))]
                 continue
             listed_ids = {c["id"] for c in listed}
+            clive_cal: dict[str, Any] | None = None
             for cal in listed:
                 cal["account"] = acct["id"]
+                if acct["id"] == primary and cal["name"] == CLIVE_NAME and clive_cal is None:
+                    clive_cal = cal  # the Clive calendar: no settings of its own, never hidden, never read for tasks
+                    continue
                 if cal["id"] not in prefs and adopt_pref(prefs, cal["id"], cal["name"], acct["id"], listed_ids):
                     _LOGGER.warning("Calendar %s changed its id, so its settings moved to the new one (%s)", cal["name"], person)
                 elif cal["id"] not in prefs:
@@ -325,22 +375,95 @@ class Calendars:
                 except ProviderError as err:
                     _LOGGER.info("Events of %s could not be read: %s", cal["name"], err)
                     events += [e for e in self._events.get(person, []) if e["cal"] == cal["id"]]
+            if acct["id"] == primary:
+                events += await self._sync_clive(person, acct, token, clive_cal, cals, client, start, end)
         self._cals[person], self._events[person], self._synced[person] = cals, events, time.time()
         await self._async_save()
+
+    # ---- the Clive calendar ------------------------------------------------------
+
+    async def _sync_clive(self, person: str, acct: dict[str, Any], token: str, cal: dict[str, Any] | None, cals: list[dict[str, Any]], client: CalendarClient, start: str, end: str) -> list[dict[str, Any]]:
+        """Make sure the primary account has its Clive calendar, write the person's dated tasks to it and return its events."""
+        google = acct["provider"] == "google"
+        tz = self._tz.key if hasattr(self._tz, "key") else "UTC"
+        try:
+            if cal is None:
+                cal = await (client.google_create_calendar(token, CLIVE_NAME, tz) if google else client.ms_create_calendar(token, CLIVE_NAME))
+                cal["account"] = acct["id"]
+                _LOGGER.warning("Made the %s calendar in %s's primary account", CLIVE_NAME, person)
+            cal["clive"] = True
+            cals.append(cal)
+            read = (lambda: client.google_events(token, cal, start, end)) if google else (lambda: client.ms_events(token, cal, start, end))
+            existing = await read()
+            wanted = await self._clive_wanted(person)
+            if wanted is None:
+                return existing  # the house could not say what the tasks are right now: leave the calendar as it is
+            mapping = self._clive.setdefault(person, {})
+            todo = cc.plan(wanted, mapping, existing)
+            changed = False
+            made: dict[str, str] = {}
+            for key in todo["create"]:
+                ev = wanted[key]
+                body = (google_create_body if google else ms_create_body)(ev["title"], ev["start"], ev["end"], ev["all_day"], tz, ev["remind"])
+                created = await (client.google_add(token, cal["id"], body) if google else client.ms_add(token, cal["id"], body))
+                if created:
+                    made[key] = created["id"]
+                    changed = True
+            for key, event_id in todo["update"]:
+                ev = wanted[key]
+                body = (google_create_body if google else ms_create_body)(ev["title"], ev["start"], ev["end"], ev["all_day"], tz, ev["remind"])
+                await (client.google_update(token, cal["id"], event_id, body) if google else client.ms_update(token, event_id, body))
+                changed = True
+            for event_id in todo["delete"]:
+                await (client.google_delete(token, cal["id"], event_id) if google else client.ms_delete(token, event_id))
+                changed = True
+            new_map = todo["mapping"]
+            for key, event_id in made.items():
+                new_map[key]["id"] = event_id
+            self._clive[person] = {k: v for k, v in new_map.items() if v.get("id") or v.get("gone")}
+            return await read() if changed else existing
+        except ProviderError as err:
+            _LOGGER.info("The Clive calendar of %s could not be updated: %s", person, err)
+            return [e for e in self._events.get(person, []) if cal is not None and e["cal"] == cal["id"]]
+
+    async def _clive_wanted(self, person: str) -> dict[str, dict[str, Any]] | None:
+        """The events the person's tasks want in the Clive calendar, or None when the house cannot say (so nothing is deleted by mistake)."""
+        data = self.hass.data.get(DOMAIN, {})
+        people, alerts, shopping = data.get("people"), data.get("task_alerts"), data.get("shopping")
+        if people is None or alerts is None:
+            return None
+        first = next((p["first"] for p in people.people() if p["entity_id"] == person), None)
+        if first is None:
+            return None
+        tasks = await alerts.async_tasks_for(first)
+        if tasks is None:
+            return None
+        mapping = self._clive.get(person, {})
+        wanted = cc.wanted_tasks(tasks, alerts.leads(), alerts.shared_list)
+        if shopping is not None:
+            wanted.update(cc.wanted_steps(shopping.lists(first)))
+        # A task or step already done is only kept (ticked) when it was written before.
+        return {k: v for k, v in wanted.items() if not v["done"] or k in mapping}
 
     # ---- what the app sees -----------------------------------------------------
 
     def calendars(self, person: str) -> dict[str, Any]:
         prefs = self._prefs.get(person, {})
         out = []
+        primary = self._primary.get(person)
         for acct in self._accounts.get(person, []):
-            out.append({
+            entry: dict[str, Any] = {
                 "id": acct["id"], "provider": acct["provider"], "email": acct.get("email", ""), "broken": bool(acct.get("broken")),
+                "primary": acct["id"] == primary,
                 "calendars": [
                     {"id": c["id"], "name": c["name"], "on": prefs.get(c["id"], {}).get("on", True), "colour": prefs.get(c["id"], {}).get("colour", DEFAULT_COLOUR), "tasks": prefs.get(c["id"], {}).get("tasks", True), "writable": c.get("writable", False)}
-                    for c in self._cals.get(person, []) if c.get("account") == acct["id"]
+                    for c in self._cals.get(person, []) if c.get("account") == acct["id"] and not c.get("clive")
                 ],
-            })
+            }
+            if acct["id"] == primary:
+                clive = next((c for c in self._cals.get(person, []) if c.get("clive") and c.get("account") == acct["id"]), None)
+                entry["clive"] = {"id": clive["id"] if clive else "", "name": CLIVE_NAME}
+            out.append(entry)
         return {"accounts": out, "swatches": [DEFAULT_COLOUR, *SWATCHES], "synced": self._synced.get(person)}
 
     def events(self, person: str, start: str | None = None, end: str | None = None) -> dict[str, Any]:
@@ -350,9 +473,16 @@ class Calendars:
         lo = datetime.fromisoformat(start).replace(tzinfo=tz) if start else None
         hi = datetime.fromisoformat(end).replace(tzinfo=tz) if end else None
         out = []
+        clive_ids = {c["id"] for c in self._cals.get(person, []) if c.get("clive")}
+        mapping = self._clive.get(person, {})
         for e in visible(self._events.get(person, []), prefs):
             at = start_of(e, tz)
             if at is None or (lo and at < lo) or (hi and at >= hi):
+                continue
+            if e.get("cal") in clive_ids:
+                # The Clive calendar's events are tasks already: never offered or marked as tasks, and each wears its kind of task.
+                tone = cc.tone_of(mapping, e["id"]) or cc.MINE
+                out.append((at, {**e, "tasks": False, "state": "none", "why": "", "due": "", "colour": CLIVE_COLOURS.get(tone, CLIVE_COLOURS[cc.MINE]), "clive": tone}))
                 continue
             out.append((at, for_app(e, marks, model, prefs, tz)))
         return {"events": [e for _, e in sorted(out, key=lambda p: p[0])], "synced": self._synced.get(person)}
@@ -463,7 +593,9 @@ class Calendars:
         changed = False
         for person, events in self._events.items():
             prefs, marks, model = self._prefs.get(person, {}), self._marks.get(person, {}), self._model.get(person, {})
-            live = [e for e in visible(events, prefs) if state_of(e, marks, model)[0] != "done"]
+            clive_ids = {c["id"] for c in self._cals.get(person, []) if c.get("clive")}
+            # The Clive calendar's events are tasks the house already reminds about (task_alerts.py), so they are not reminded twice.
+            live = [e for e in visible(events, prefs) if e.get("cal") not in clive_ids and state_of(e, marks, model)[0] != "done"]
             for ev in reminders_due(live, lo, hi, tz):
                 key = f"{person}|{ev['id']}|{ev['start']}"
                 if key in self._sent:
@@ -587,6 +719,10 @@ async def _pref(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> di
     return await s.async_set_pref(person, msg["calendar"], msg.get("on"), msg.get("colour"), msg.get("tasks"))
 
 
+async def _primary(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
+    return await s.async_set_primary(person, msg["account"])
+
+
 async def _mark(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
     return await s.async_set_mark(person, msg["event"], msg.get("state"))
 
@@ -628,4 +764,5 @@ COMMANDS = [
     _command({"type": f"{WS}/microsoft_start"}, _ms_start),
     _command({"type": f"{WS}/microsoft_poll"}, _ms_poll),
     _command({"type": f"{WS}/remove_account", vol.Required("account"): cv.string}, _remove),
+    _command({"type": f"{WS}/primary", vol.Required("account"): cv.string}, _primary),
 ]

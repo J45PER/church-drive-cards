@@ -273,6 +273,33 @@ class CalendarClient:
             await self._call("POST", f"{MS_API}/me/calendars/{_quote(cal_id[2:])}/events", token, json=body, headers={"Prefer": 'outlook.timezone="UTC"'}), cal_id
         )
 
+    # a calendar of our own (the Clive calendar) and the events written to it
+    async def google_create_calendar(self, token: str, name: str, tz: str) -> dict[str, Any]:
+        data = await self._call("POST", f"{GOOGLE_API}/calendars", token, json={"summary": name, "timeZone": tz})
+        return {"id": f"g:{data['id']}", "name": name, "colour": "", "writable": True, "reminders": []}
+
+    async def ms_create_calendar(self, token: str, name: str) -> dict[str, Any]:
+        data = await self._call("POST", f"{MS_API}/me/calendars", token, json={"name": name})
+        return {"id": f"m:{data['id']}", "name": name, "colour": "", "writable": True, "reminders": []}
+
+    async def google_delete_calendar(self, token: str, cal_id: str) -> None:
+        await self._call("DELETE", f"{GOOGLE_API}/calendars/{_quote(cal_id[2:])}", token)
+
+    async def ms_delete_calendar(self, token: str, cal_id: str) -> None:
+        await self._call("DELETE", f"{MS_API}/me/calendars/{_quote(cal_id[2:])}", token)
+
+    async def google_update(self, token: str, cal_id: str, event_id: str, body: dict[str, Any]) -> None:
+        await self._call("PATCH", f"{GOOGLE_API}/calendars/{_quote(cal_id[2:])}/events/{_quote(event_id[2:])}", token, json=body)
+
+    async def ms_update(self, token: str, event_id: str, body: dict[str, Any]) -> None:
+        await self._call("PATCH", f"{MS_API}/me/events/{_quote(event_id[2:])}", token, json=body)
+
+    async def google_delete(self, token: str, cal_id: str, event_id: str) -> None:
+        await self._call("DELETE", f"{GOOGLE_API}/calendars/{_quote(cal_id[2:])}/events/{_quote(event_id[2:])}", token)
+
+    async def ms_delete(self, token: str, event_id: str) -> None:
+        await self._call("DELETE", f"{MS_API}/me/events/{_quote(event_id[2:])}", token)
+
 
 def _quote(value: str) -> str:
     from urllib.parse import quote

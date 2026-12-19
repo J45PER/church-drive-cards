@@ -373,6 +373,138 @@ class SignIn(unittest.TestCase):
         self.assertEqual(svc.events("person.jamie")["events"], [])
 
 
+class FakeAlerts:
+    shared_list = "todo.priorities_everyone"
+
+    def __init__(self, tasks, leads):
+        self._tasks, self._leads = tasks, leads
+
+    async def async_tasks_for(self, first):
+        return self._tasks
+
+    def leads(self):
+        return self._leads
+
+
+class FakePeople:
+    def people(self):
+        return [{"entity_id": "person.jamie", "first": "Jamie", "list": "todo.jamie"}]
+
+
+class FakeShopping:
+    def lists(self, first=None):
+        return [{"id": "L1", "kind": "steps", "name": "Christmas", "items": [{"id": "a", "text": "Wrap presents", "at": "2026-12-19 14:00", "status": "open"}]}]
+
+
+def clive_web(listed_clive=True):
+    web = Web()
+    items = [{"id": "primary", "summary": "Jamie", "accessRole": "owner"}]
+    if listed_clive:
+        items.append({"id": "clive", "summary": "Clive", "accessRole": "owner"})
+    web.on("GET", "calendarList", {"items": items})
+    web.on("GET", "calendars/primary/events", {"items": []})
+    web.on("GET", "calendars/clive/events", {"items": []})
+    web.on("GET", "calendars/newclive/events", {"items": []})
+    web.on("POST", "googleapis.com/calendar/v3/calendars/clive/events", {"id": "ev1", "summary": "x", "start": {"dateTime": "2026-12-19T10:00:00Z"}, "end": {"dateTime": "2026-12-19T10:30:00Z"}})
+    web.on("POST", "googleapis.com/calendar/v3/calendars/newclive/events", {"id": "ev9", "summary": "x", "start": {"dateTime": "2026-12-19T10:00:00Z"}, "end": {"dateTime": "2026-12-19T10:30:00Z"}})
+    web.on("POST", "googleapis.com/calendar/v3/calendars", {"id": "newclive"})
+    web.on("DELETE", "calendars/", {})
+    return web
+
+
+def with_tasks(svc):
+    svc.hass.data[S.DOMAIN] = {
+        "people": FakePeople(), "shopping": FakeShopping(),
+        "task_alerts": FakeAlerts([{"todo": "todo.jamie", "uid": "u1", "summary": "Pay water bill", "due": "2026-12-19 10:00:00", "done": False, "skip": False}], {"todo.jamie|u1": 15}),
+    }
+
+
+class CliveCalendar(unittest.TestCase):
+    def test_primary_account_gets_the_clive_calendar_and_its_tasks_are_written(self):
+        web = clive_web()
+        hass, svc = make(web)
+        with_tasks(svc)
+        got = run(svc.async_set_primary("person.jamie", "a1"))
+        acct = got["accounts"][0]
+        self.assertTrue(acct["primary"])
+        self.assertEqual(acct["clive"], {"id": "g:clive", "name": "Clive"})
+        self.assertEqual([c["id"] for c in acct["calendars"]], ["g:primary"])  # Clive is not in the list of calendars with switches
+        posts = [(u, kw["json"]["summary"]) for m, u, kw in web.calls if m == "POST" and u.endswith("/calendars/clive/events")]
+        self.assertEqual(sorted(t for _, t in posts), ["Pay water bill", "Wrap presents (Christmas)"])
+        body = next(kw["json"] for m, u, kw in web.calls if m == "POST" and kw.get("json", {}).get("summary") == "Pay water bill")
+        self.assertEqual(body["reminders"]["overrides"][0]["minutes"], 15)
+
+    def test_the_calendar_is_made_when_the_account_has_none(self):
+        web = clive_web(listed_clive=False)
+        hass, svc = make(web)
+        with_tasks(svc)
+        run(svc.async_set_primary("person.jamie", "a1"))
+        self.assertTrue(any(m == "POST" and u.endswith("/calendars") and kw["json"]["summary"] == "Clive" for m, u, kw in web.calls))
+        self.assertEqual(svc.calendars("person.jamie")["accounts"][0]["clive"]["id"], "g:newclive")
+
+    def test_a_second_sync_writes_nothing_again(self):
+        web = clive_web()
+        hass, svc = make(web)
+        with_tasks(svc)
+        run(svc.async_set_primary("person.jamie", "a1"))
+        before = len([c for c in web.calls if c[0] == "POST"])
+        # Now the calendar holds what was written.
+        web.routes = [r for r in web.routes if "calendars/clive/events" not in r[1] or r[0] != "GET"]
+        web.on("GET", "calendars/clive/events", {"items": [
+            {"id": "ev1", "summary": "Pay water bill", "start": {"dateTime": "2026-12-19T10:00:00Z"}, "end": {"dateTime": "2026-12-19T10:30:00Z"}},
+            {"id": "ev2", "summary": "Wrap presents (Christmas)", "start": {"dateTime": "2026-12-19T14:00:00Z"}, "end": {"dateTime": "2026-12-19T14:30:00Z"}},
+        ]})
+        svc._clive["person.jamie"] = {k: {**v, "id": "g:ev1" if "t|" in k else "g:ev2"} for k, v in svc._clive["person.jamie"].items()}
+        run(svc.async_sync("person.jamie"))
+        self.assertEqual(len([c for c in web.calls if c[0] == "POST"]), before)
+        evs = svc.events("person.jamie")["events"]
+        clive = [e for e in evs if e.get("clive")]
+        self.assertEqual({e["clive"] for e in clive}, {"mine", "steps"})
+        self.assertTrue(all(e["state"] == "none" and not e["tasks"] for e in clive))
+
+    def test_a_task_that_is_gone_removes_its_event(self):
+        web = clive_web()
+        hass, svc = make(web)
+        with_tasks(svc)
+        run(svc.async_set_primary("person.jamie", "a1"))
+        web.routes = [r for r in web.routes if not (r[0] == "GET" and "calendars/clive/events" in r[1])]
+        web.on("GET", "calendars/clive/events", {"items": [{"id": "ev1", "summary": "Pay water bill", "start": {"dateTime": "2026-12-19T10:00:00Z"}, "end": {"dateTime": "2026-12-19T10:30:00Z"}}]})
+        svc._clive["person.jamie"] = {"t|todo.jamie|u1": {"id": "g:ev1", "sig": "x", "tone": "mine"}}
+        svc.hass.data[S.DOMAIN]["task_alerts"] = FakeAlerts([], {})
+        svc.hass.data[S.DOMAIN]["shopping"] = types.SimpleNamespace(lists=lambda first=None: [])
+        run(svc.async_sync("person.jamie"))
+        self.assertTrue(any(m == "DELETE" and u.endswith("/events/ev1") for m, u, kw in web.calls))
+
+    def test_moving_the_primary_removes_the_old_clive_calendar(self):
+        web = clive_web()
+        hass, svc = make(web)
+        svc._accounts["person.jamie"].append({"id": "a2", "provider": "google", "email": "k@x.com", "broken": False, "tokens": {"access": "tok", "refresh": "ref", "expires": 9e12}})
+        with_tasks(svc)
+        run(svc.async_set_primary("person.jamie", "a1"))
+        run(svc.async_set_primary("person.jamie", "a2"))
+        self.assertTrue(any(m == "DELETE" and u.endswith("/calendars/clive") for m, u, kw in web.calls))
+        self.assertEqual([a["primary"] for a in svc.calendars("person.jamie")["accounts"]], [False, True])
+
+    def test_only_your_own_account_can_be_primary(self):
+        hass, svc = make(clive_web())
+        with self.assertRaises(ValueError):
+            run(svc.async_set_primary("person.jamie", "nope"))
+
+    def test_the_house_unable_to_read_the_tasks_deletes_nothing(self):
+        web = clive_web()
+        hass, svc = make(web)
+        with_tasks(svc)
+        svc.hass.data[S.DOMAIN]["task_alerts"] = types.SimpleNamespace(async_tasks_for=lambda first: _none(), leads=lambda: {}, shared_list="x")
+        svc._primary["person.jamie"] = "a1"
+        svc._clive["person.jamie"] = {"t|k|1": {"id": "g:ev1", "sig": "x", "tone": "mine"}}
+        run(svc.async_sync("person.jamie"))
+        self.assertFalse(any(m == "DELETE" for m, u, kw in web.calls))
+
+
+async def _none():
+    return None
+
+
 class AppLink(unittest.TestCase):
     def test_google_page_returns_to_the_tasks_app_link_the_manifest_listens_for(self):
         manifest = (_DIR.parent.parent / "companion/android/todo/src/main/AndroidManifest.xml").read_text()

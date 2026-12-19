@@ -16,6 +16,19 @@ tokens (`.storage/church_drive.calendar`); the apps only ever ask the house. Dec
   at the calendar's own reminder, or **30 minutes before** (all-day: **08:00** that day) when it has none. Only to the calendar's owner.
   A ticked (done) event is not reminded.
 
+## The Clive calendar (primary account; Jamie, 2026-12-19)
+
+- A person picks one account as **primary** on its header in the Calendars sheet ("Make primary", with a confirm when another is primary). That
+  account gets a calendar named **Clive**: always on, no colour or switches, shown first with Clive's logo as its dot and a divider below it.
+  Moving the primary empties and removes the old Clive calendar.
+- Clive writes an event for each **task with a set date/time and a reminder**, and for each **step** (steps/project list item with its own time).
+  Never shopping lists, house jobs or anything without a date. The task's reminder is copied onto the event.
+- **In step both ways:** editing, moving, ticking off (`✓ ` prefix) or deleting a task updates its event. Deleting the event by hand does not
+  delete the task (it stays gone until the task changes). Logic: `clive_calendar_logic.py`; sync: `calendar_service.py` (`_sync_clive`).
+- In the app agenda these events keep Clive's logo as the dot, in the colour of the task's list (indigo mine/steps, cyan shared).
+- Swatches: eight clear look-alikes of those colours were swapped in the picker (`SWATCHES`); calendars already wearing a retired one keep it.
+- Websocket: `church_drive/calendar/primary` {account}.
+
 ## Setting the house up (once)
 
 The keys live in `church_drive_calendar.json` in the Home Assistant config folder (never in chat):
