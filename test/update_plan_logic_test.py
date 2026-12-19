@@ -99,3 +99,11 @@ class Weekend(unittest.TestCase):
 
         self.assertEqual(m.update_blocked(12, 0, True), "")
         self.assertNotEqual(m.update_blocked(2, 0, True), "")
+
+
+class SilentPlan(unittest.TestCase):
+    def test_a_silent_plan_keeps_its_flag_and_a_normal_one_has_none(self):
+        quiet = m.new_plan("1.8.0", 5, 1000.0, True)
+        self.assertTrue(m.live(quiet, 1100.0)["silent"])
+        self.assertNotIn("silent", m.new_plan("1.8.0", 5, 1000.0))
+        self.assertNotIn("silent", m.live(m.new_plan("1.8.0", 5, 1000.0), 1100.0))

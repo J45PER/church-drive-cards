@@ -60,6 +60,9 @@ class PurifierSchedule:
         self._task: asyncio.Task | None = None
         self._silent = 0  # minutes the purifier has been on and reported no mode
         self._silent_sent: float | None = None  # monotonic time a mode was last sent for it
+        # The last mode the purifier reported or was told to take. The Philips one often reports none for a long time, and the apps then
+        # have nothing to light; this is what they show instead. Kept across restarts.
+        self._known: str | None = None
 
     # ---- life ------------------------------------------------------------
 
@@ -68,6 +71,9 @@ class PurifierSchedule:
         self._cfg = clean_config(data)
         self._last_run = data.get("last_run")
         self._last_result = data.get("last_result")
+        known = data.get("known_mode")
+        self._known = known if isinstance(known, str) and known else None
+        self._unsub.append(self.hass.bus.async_listen("call_service", self._on_call))
         self._unsub.append(async_track_time_change(self.hass, self._on_minute, second=0))
         # Changes missed while Home Assistant was off.
         now = dt_util.now()
@@ -91,7 +97,7 @@ class PurifierSchedule:
     async def _async_save(self, now: Any = None) -> None:
         if now is not None:
             self._last_run = dt_util.as_local(now).isoformat()
-        await self._store.async_save({**self._cfg, "last_run": self._last_run, "last_result": self._last_result})
+        await self._store.async_save({**self._cfg, "last_run": self._last_run, "last_result": self._last_result, "known_mode": self._known})
 
     # ---- what's set --------------------------------------------------------
 
@@ -104,6 +110,8 @@ class PurifierSchedule:
             "schedules": schedules,
             "next": next_change(self._cfg["schedules"], dt_util.now()) if self._cfg["enabled"] else None,
             "mode": state.attributes.get("preset_mode") if state else None,
+            # What to light when the purifier is on but says nothing: the last mode it reported or was given.
+            "known_mode": self._known,
             "state": state.state if state else None,
             "last": self._last_result,
         }
@@ -128,11 +136,26 @@ class PurifierSchedule:
         if mode:
             self._start(mode)
 
+    @callback
+    def _on_call(self, event: Any) -> None:
+        """A mode asked for (an app, the schedule, Clive) is the one to light until the purifier says otherwise."""
+        d = event.data or {}
+        if d.get("domain") != "fan" or d.get("service") != "set_preset_mode":
+            return
+        sd = d.get("service_data") or {}
+        ids = sd.get("entity_id")
+        ids = [ids] if isinstance(ids, str) else (ids or [])
+        mode = sd.get("preset_mode")
+        if self._cfg["entity"] in ids and isinstance(mode, str) and mode:
+            self._known = mode
+
     def _check_silent(self, local: Any) -> None:
         """A purifier that is on but reports no mode (the Philips one does, sometimes for hours) is asked again every minute;
         if it still says nothing after a few, it is sent Auto, or Sleep inside the schedule's night, so the apps have a mode to show."""
         entity = self._cfg["entity"]
         state = self.hass.states.get(entity)
+        if state is not None and state.attributes.get("preset_mode"):
+            self._known = state.attributes["preset_mode"]
         if state is None or state.state != "on" or state.attributes.get("preset_mode") or state.attributes.get("percentage"):
             self._silent = 0
             return

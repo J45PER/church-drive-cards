@@ -95,8 +95,8 @@ class UpdatePlan:
             _LOGGER.exception("The update notice couldn't be sent")
 
     async def _say_back(self, _now: Any = None) -> None:
-        if self.plan is None:
-            return
+        if self.plan is None or self.plan.get("silent"):
+            return  # a silent update says nothing, not even the summary afterwards
         if self._quiet_now():
             self.held = [*self.held, self._version][-10:]
             await self._save()
@@ -132,7 +132,7 @@ class UpdatePlan:
             return
         self.plan = {**self.plan, "restarted": True}
         await self._save()
-        if not self._quiet_now():
+        if not self.plan.get("silent") and not self._quiet_now():
             await self._say(restarting_text())
 
     def _arm_expiry(self) -> None:
@@ -142,9 +142,9 @@ class UpdatePlan:
     async def _done(self, _now: Any = None) -> None:
         await self.async_clear()
 
-    async def async_plan(self, version: Any = None, minutes: Any = None) -> dict[str, Any]:
+    async def async_plan(self, version: Any = None, minutes: Any = None, silent: bool = False) -> dict[str, Any]:
         self.async_stop()
-        self.plan = new_plan(version, minutes, time.time())
+        self.plan = new_plan(version, minutes, time.time(), silent)
         self._arm_expiry()
         await self._save()
         self._listeners = [
@@ -152,7 +152,7 @@ class UpdatePlan:
             self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._on_stop),
         ]
         async_dispatcher_send(self._hass, SIGNAL_UPDATE_PLAN)
-        if not self._quiet_now():
+        if not silent and not self._quiet_now():
             await self._say(starting_text())
         return self.plan
 

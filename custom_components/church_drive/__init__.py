@@ -84,6 +84,7 @@ from .alarm_tests import AlarmTests
 from .purifier_schedule import PurifierSchedule
 from .house_check import HouseCheck
 from .confirmed_off import ConfirmedOff
+from .tasks_watch import TasksWatch
 from .tasks_recheck_logic import SETTLE_S as TASKS_RECHECK_SETTLE_S, should_run as tasks_recheck_should_run
 from .const import (
     CONF_ASSISTANT_NAME,
@@ -3742,6 +3743,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception:  # noqa: BLE001
         _LOGGER.exception("Confirming devices off couldn't start; the to-do tasks still work")
 
+    # A settled job (a battery changed, an update installed) sweeps the automatic to-do tasks at once, not at the next quarter-hour.
+    try:
+        tasks_watch = TasksWatch(hass)
+        tasks_watch.async_start()
+        entry.async_on_unload(tasks_watch.async_stop)
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("The to-do sweep watcher couldn't start; the quarter-hour sweep still works")
+
     # People and notifications mustn't stop anything else loading either.
     people = People(hass)
     try:
@@ -4186,7 +4195,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             _LOGGER.warning("update_now: nothing to install (installed %s, newest %s, listed %s)", installed, newest, listed)
             return {"updated": False, "reason": "No newer version is waiting", "installed": installed, "latest": newest or listed}
         version = target.lstrip("v")
-        await plan.async_plan(version, call.data.get("minutes"))
+        await plan.async_plan(version, call.data.get("minutes"), bool(call.data.get("silent")))
         await hass.services.async_call("update", "install", {"entity_id": entity, "version": target}, blocking=True)
         await hass.services.async_call("homeassistant", "restart", {}, blocking=False)
         return {"updated": True, "version": version}
@@ -4194,7 +4203,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.services.async_register(
         DOMAIN, SERVICE_UPDATE_NOW, update_now,
         schema=vol.Schema({vol.Optional("minutes"): vol.Coerce(int), vol.Optional("force", default=False): cv.boolean,
-                           vol.Optional("not_before"): cv.string}),
+                           vol.Optional("not_before"): cv.string, vol.Optional("silent", default=False): cv.boolean}),
         supports_response=SupportsResponse.OPTIONAL,
     )
 
