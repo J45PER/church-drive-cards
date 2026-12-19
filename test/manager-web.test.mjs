@@ -633,7 +633,7 @@ import { avatarColour, avatarSvg } from '../web/manager/avatar.js';
 test('The website draws a premade avatar in the person\'s colours', () => {
   const pal = ['#0087A8', '#0C303D', '#CFFF00', '#80C3D4', '#033C4F'];
   assert.equal(avatarColour('@2', pal), '#CFFF00');
-  assert.equal(avatarColour('@0~dk0', pal), '#0087A8');
+  assert.equal(avatarColour('@0~dk0', pal), '#0087a8');
   assert.equal(avatarColour('#000000~lt0.5', pal), '#808080');
   const svg = avatarSvg({ shapes: [{ d: 'M0,0H100V100H0Z', f: '@4' }, { d: 'M1,1H9V9Z', f: '@2', t: [10, 5, 2], k: ['M0,0H50V50H0Z'] }] }, pal, 't');
   assert.ok(svg.includes('fill="#033C4F"') && svg.includes('translate(10 5) scale(2)') && svg.includes('clip-path="url(#t-1-0)"'));
