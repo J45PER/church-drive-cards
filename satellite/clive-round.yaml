@@ -16,7 +16,7 @@
 substitutions:
   name: clive-round
   friendly_name: Clive (round screen)
-  wake_model: hey_jarvis       # The published model name. Replace it with a trained "Hey Clive" micro wake word model (needs a model file).
+  wake_model: models/hey_clive.json   # "Hey Clive", trained for this house (training/README.md): cutoff 0.98, window 5
   api_key: !secret clive_round_api_key   # a device made by tools/make_device.py sets its own key here instead of this shared one
 
 packages:
