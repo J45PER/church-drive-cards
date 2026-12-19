@@ -8,6 +8,7 @@ Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newe
 - **Outlook sign-in never shows the code box behind your back.** Tapping Outlook opens Microsoft's page and returns you to the app; if the house is slow to answer it says so instead of starting the old code sign-in, and any code sign-in left waiting is dropped. (The calendar switches and colours that did not respond are fixed in the house, HA 1.42.1.)
 - **Swiping the agenda no longer swipes the months behind it.** The whole agenda panel takes the touch, including its header and empty space.
 - **The Calendars and New event sheets stop short of the top.** They no longer cover the top and bottom bars; the dimmed page above them closes them when tapped, and the handle drags them down.
+- **Calendar switches and colours change at once.** They no longer wait for the house to answer before moving (they go back, with a note, if it can't be saved).
 
 ## 2.9.1
 
