@@ -14,10 +14,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from datetime import date, datetime, timedelta
 from typing import Any
 
 TICK = "✓ "
+KEEP = timedelta(weeks=12)  # how long finished tasks stay on the calendar, and how far ahead a repeating task is written
+MAX_REPEATS = 80
 LENGTH = timedelta(minutes=30)  # how long a timed task's event is
 MINE, SHARED, STEPS, CLEANING, BINS = "mine", "shared", "steps", "cleaning", "bins"
 TONES = (MINE, SHARED, STEPS, CLEANING, BINS)
@@ -45,6 +48,81 @@ def _event(title: str, due: tuple[datetime, bool], remind: int | None, done: boo
     return {"title": (TICK if done else "") + str(title).strip()[:200], "start": start, "end": end, "all_day": all_day, "remind": remind if (all_day_remind or not all_day) else None, "done": done, "tone": tone}
 
 
+_DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+_T = r"(\d{1,2}):(\d{2})"
+
+
+def _hm(h: str, m: str) -> tuple[int, int]:
+    return int(h) % 24, int(m) % 60
+
+
+def parse_repeat(description: Any) -> dict[str, Any] | None:
+    """The repeat in a task's words ("Every 2 weeks: Sun 10:00 · for Jamie"), as {"kind", ...}; None for no repeat, "Once" and "after done" (which has no
+    fixed dates ahead). Same words as the repeating-tasks automation reads."""
+    rep = str(description or "").split(" · ")[0].strip().lower()
+    if not rep or rep == "once" or "after done" in rep:
+        return None
+    m = re.fullmatch(rf"every (?:(\d+) )?days? {_T}", rep)
+    if m:
+        return {"kind": "days", "n": max(int(m.group(1) or 1), 1), "at": _hm(m.group(2), m.group(3))}
+    wk = re.fullmatch(r"every (\d+) weeks: (.+)", rep)
+    body = wk.group(2) if wk else rep
+    slots = []
+    for part in body.split(","):
+        g = re.fullmatch(rf"(mon|tue|wed|thu|fri|sat|sun)[a-z]* {_T}", part.strip())
+        if not g:
+            slots = []
+            break
+        slots.append((_DAYS.index(g.group(1)), _hm(g.group(2), g.group(3))))
+    if slots:
+        return {"kind": "weekly", "n": max(int(wk.group(1)), 1) if wk else 1, "slots": sorted(slots)}
+    m = re.fullmatch(rf"(?:monthly|every (\d+) months) on the (?:(\d{{1,2}})(?:st|nd|rd|th)|(last) day) {_T}", rep)
+    if m:
+        return {"kind": "monthly", "n": max(int(m.group(1) or 1), 1), "dom": "last" if m.group(3) else min(max(int(m.group(2)), 1), 31), "at": _hm(m.group(4), m.group(5))}
+    m = re.fullmatch(rf"yearly on (\d{{1,2}}) ({'|'.join(_MONTHS)})[a-z]* {_T}", rep)
+    if m:
+        return {"kind": "yearly", "dom": int(m.group(1)), "mon": _MONTHS.index(m.group(2)) + 1, "at": _hm(m.group(3), m.group(4))}
+    return None
+
+
+def _last_day(y: int, m: int) -> int:
+    return ((date(y + m // 12, m % 12 + 1, 1)) - timedelta(days=1)).day
+
+
+def occurrences(rep: dict[str, Any], due: datetime, until: datetime) -> list[datetime]:
+    """The due moment itself, then each later time the repeat gives, up to [until]. They follow the current due, so moving it moves them all."""
+    out = [due]
+    a, kind = due.date(), rep["kind"]
+    found: list[datetime] = []
+    if kind == "days":
+        h, mi = rep["at"]
+        for k in range(1, MAX_REPEATS + 1):
+            found.append(datetime.combine(a + timedelta(days=k * rep["n"]), datetime.min.time()).replace(hour=h, minute=mi))
+    elif kind == "weekly":
+        monday = a - timedelta(days=a.weekday())
+        for w in range(0, MAX_REPEATS + 1):
+            for day, (h, mi) in rep["slots"]:
+                dd = monday + timedelta(days=w * 7 * rep["n"] + day)
+                found.append(datetime.combine(dd, datetime.min.time()).replace(hour=h, minute=mi))
+    elif kind == "monthly":
+        h, mi = rep["at"]
+        for i in range(0, MAX_REPEATS + 1):
+            mm = a.month - 1 + i * rep["n"]
+            y, m = a.year + mm // 12, mm % 12 + 1
+            last = _last_day(y, m)
+            dd = date(y, m, last if rep["dom"] == "last" else min(rep["dom"], last))
+            found.append(datetime.combine(dd, datetime.min.time()).replace(hour=h, minute=mi))
+    elif kind == "yearly":
+        h, mi = rep["at"]
+        for y in range(a.year, a.year + 4):
+            found.append(datetime(y, rep["mon"], min(rep["dom"], _last_day(y, rep["mon"])), h, mi))
+    for dt in sorted(found):
+        if dt > due and dt <= until:
+            out.append(dt)
+    return out[: MAX_REPEATS + 1]
+
+
 def task_key(todo: str, uid: str) -> str:
     return f"t|{todo}|{uid}"
 
@@ -53,16 +131,29 @@ def step_key(list_id: str, item_id: str) -> str:
     return f"s|{list_id}|{item_id}"
 
 
-def wanted_tasks(tasks: list[dict[str, Any]], leads: dict[str, int], shared_todo: str, make_key: Any = task_key) -> dict[str, dict[str, Any]]:
-    """The events for to-do tasks: {"todo", "uid", "summary", "due", "done", "skip"}. [leads] is {"todo|uid": minutes}. A task with no lead, no due, or marked
-    [skip] (the task a steps list or shopping list keeps for itself) is not written."""
+def wanted_tasks(tasks: list[dict[str, Any]], leads: dict[str, int], shared_todo: str, make_key: Any = task_key, now: datetime | None = None) -> dict[str, dict[str, Any]]:
+    """The events for to-do tasks: {"todo", "uid", "summary", "due", "done", "skip", "description"}. [leads] is {"todo|uid": minutes}. A task with no due, or
+    marked [skip] (the task a steps list or shopping list keeps for itself) is not written, nor is an open one with no lead; a finished one is written
+    without a reminder. With [now] (naive, local): nothing older than 12 weeks, and a repeating task is written for each time ahead (12 weeks) too."""
     out: dict[str, dict[str, Any]] = {}
     for t in tasks:
         due = parse_due(t.get("due"))
         lead = leads.get(f"{t['todo']}|{t['uid']}")
-        if due is None or lead is None or t.get("skip") or not str(t.get("summary", "")).strip():
+        done = bool(t.get("done"))
+        if due is None or t.get("skip") or not str(t.get("summary", "")).strip() or (lead is None and not done):
             continue
-        out[make_key(t["todo"], t["uid"])] = _event(t["summary"], due, lead, bool(t.get("done")), SHARED if t["todo"] == shared_todo else MINE)
+        if now is not None and due[0] < now - KEEP:
+            continue
+        tone = SHARED if t["todo"] == shared_todo else MINE
+        rep = parse_repeat(t.get("description")) if now is not None and due[1] else None
+        if rep:
+            for at in occurrences(rep, due[0], now + KEEP):
+                key = f"r|{t['todo']}|{t['uid']}|{at.strftime('%Y-%m-%dT%H:%M')}"
+                ev = _event(t["summary"], (at, True), lead, done and at == due[0], tone)
+                ev["rec"] = f"{t['todo']}|{t['uid']}"
+                out[key] = ev
+            continue
+        out[make_key(t["todo"], t["uid"])] = _event(t["summary"], due, lead, done, tone)
     return out
 
 
@@ -91,9 +182,10 @@ def _who_of(description: Any) -> str | None:
     return None
 
 
-def wanted_cleaning(tasks: list[dict[str, Any]], first: str) -> dict[str, dict[str, Any]]:
+def wanted_cleaning(tasks: list[dict[str, Any]], first: str, now: datetime | None = None) -> dict[str, dict[str, Any]]:
     """The events for cleaning tasks ({"todo", "uid", "summary", "due", "done", "description"}) that are for [first] or for everyone: each at its time,
-    reminded when it starts (not at all when it says "no reminders")."""
+    reminded when it starts (not at all when it says "no reminders"). With [now]: nothing older than 12 weeks, and a repeating one is written for each time
+    in the next 12 weeks too."""
     out: dict[str, dict[str, Any]] = {}
     for t in tasks:
         due = parse_due(t.get("due"))
@@ -101,7 +193,18 @@ def wanted_cleaning(tasks: list[dict[str, Any]], first: str) -> dict[str, dict[s
         mine = who is None or who.lower() in ("for everyone", "no reminders") or who.lower() == f"for {first}".lower()
         if due is None or not mine or not str(t.get("summary", "")).strip():
             continue
-        out[f"c|{t['todo']}|{t['uid']}"] = _event(t["summary"], due, None if who and who.lower() == "no reminders" else 0, bool(t.get("done")), CLEANING)
+        if now is not None and due[0] < now - KEEP:
+            continue
+        remind = None if who and who.lower() == "no reminders" else 0
+        done = bool(t.get("done"))
+        rep = parse_repeat(t.get("description")) if now is not None and due[1] else None
+        if rep:
+            for at in occurrences(rep, due[0], now + KEEP):
+                ev = _event(t["summary"], (at, True), remind, done and at == due[0], CLEANING)
+                ev["rec"] = f"{t['todo']}|{t['uid']}"
+                out[f"r|{t['todo']}|{t['uid']}|{at.strftime('%Y-%m-%dT%H:%M')}"] = ev
+            continue
+        out[f"c|{t['todo']}|{t['uid']}"] = _event(t["summary"], due, remind, done, CLEANING)
     return out
 
 
@@ -134,6 +237,26 @@ def _entry(event_id: str, sig: str, ev: dict[str, Any]) -> dict[str, Any]:
     out = {"id": event_id, "sig": sig, "tone": ev["tone"]}
     if ev.get("bins"):
         out["bins"] = list(ev["bins"])
+    if ev.get("rec"):
+        # A time of a repeating task: kept (to show it done) after the task moves on to its next time.
+        out["rec"] = ev["rec"]
+        out["ev"] = {k: ev.get(k) for k in ("title", "start", "end", "all_day", "remind", "tone")}
+    return out
+
+
+def kept_past(mapping: dict[str, dict[str, Any]], wanted: dict[str, dict[str, Any]], live: set[str], now: datetime) -> dict[str, dict[str, Any]]:
+    """The times of repeating tasks already written, now past but within 12 weeks, whose task is still there ([live] holds "todo|uid"), as done events.
+    The task moved on to its next time when it was ticked, so they are not generated any more but must not vanish from the calendar."""
+    out: dict[str, dict[str, Any]] = {}
+    for key, m in mapping.items():
+        ev = m.get("ev")
+        if key in wanted or not ev or m.get("rec") not in live or not m.get("id"):
+            continue
+        start = parse_due(ev.get("start"))
+        if start is None or start[0] >= now or start[0] < now - KEEP:
+            continue
+        title = str(ev.get("title", ""))
+        out[key] = {**ev, "title": title if title.startswith(TICK) else TICK + title, "done": True, "rec": m["rec"]}
     return out
 
 
@@ -155,8 +278,6 @@ def plan(wanted: dict[str, dict[str, Any]], mapping: dict[str, dict[str, Any]], 
         sig = signature(ev)
         was = mapping.get(key)
         if was is None:
-            if ev["done"]:
-                continue  # a task already done before it was ever written is not worth an event
             create.append(key)
             out[key] = _entry("", sig, ev)
             continue

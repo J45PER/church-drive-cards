@@ -440,19 +440,23 @@ class Calendars:
         if tasks is None:
             return None
         mapping = self._clive.get(person, {})
-        wanted = cc.wanted_tasks(tasks, alerts.leads(), alerts.shared_list)
+        now = dt_util.now().replace(tzinfo=None)
+        wanted = cc.wanted_tasks(tasks, alerts.leads(), alerts.shared_list, now=now)
         if shopping is not None:
             wanted.update(cc.wanted_steps(shopping.lists(first)))
         cleaning = await alerts.async_cleaning()
         if cleaning is None:
             return None
-        wanted.update(cc.wanted_cleaning(cleaning, first))
+        wanted.update(cc.wanted_cleaning(cleaning, first, now=now))
         bins = data.get("bins")
         if bins is not None:
             collections, hour = bins.kept()
-            wanted.update(cc.wanted_bins(collections, {b["key"]: b["label"] for b in bl.BINS}, hour, dt_util.now().date()))
-        # A task or step already done is only kept (ticked) when it was written before.
-        return {k: v for k, v in wanted.items() if not v["done"] or k in mapping}
+            wanted.update(cc.wanted_bins(collections, {b["key"]: b["label"] for b in bl.BINS}, hour, now.date()))
+        # A step already done is only kept (ticked) when it was written before; times of repeating tasks that have passed stay, ticked.
+        wanted = {k: v for k, v in wanted.items() if not v["done"] or k in mapping or v.get("rec") or k.startswith(("t|", "c|"))}
+        live = {f"{t['todo']}|{t['uid']}" for t in tasks} | {f"{c['todo']}|{c['uid']}" for c in cleaning}
+        wanted.update(cc.kept_past(mapping, wanted, live, now))
+        return wanted
 
     # ---- what the app sees -----------------------------------------------------
 

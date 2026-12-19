@@ -20,6 +20,7 @@ This applies in every chat.
 
 **Quiet hours and the airer** (Jamie, 2026-12-11):
 - Between 23:30 and 08:00 send no notifications about app or Home Assistant updates. Send one summary afterwards of any updates that happened overnight. Do this without asking each time. The integration does this itself from v1.9.0.
+- **Weekend (Jamie, 2026-12-19):** every update from 18:00 Friday to 08:00 Monday is silent too, unless Jamie says an alert needs to go out (then send it by hand with `church_drive.notify`). One summary goes at 08:00 Monday. The integration holds the notices itself (from 1.38.0); say nothing about the update in chat either beyond one line when it is back.
 - Do not update or restart Home Assistant overnight while the heated airer is on or due to run (if it is off, this does not apply), unless Jamie has said to update now.
 
 ## Release tracks (decided 2026-12-11, being built)

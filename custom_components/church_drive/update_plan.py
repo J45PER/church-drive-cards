@@ -20,7 +20,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .update_plan_logic import (
-    QUIET_END, TAG, TITLE, back_text, clean_held, is_quiet, live, new_plan, overnight_text, restarting_text, starting_text,
+    QUIET_END, TAG, TITLE, back_text, clean_held, is_quiet, quiet_ends, live, new_plan, overnight_text, restarting_text, starting_text,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -84,7 +84,7 @@ class UpdatePlan:
 
     def _quiet_now(self) -> bool:
         now = dt_util.now()
-        return is_quiet(now.hour, now.minute)
+        return is_quiet(now.hour, now.minute, now.weekday())
 
     async def _say(self, message: str) -> None:
         if self._notify is None:
@@ -107,10 +107,7 @@ class UpdatePlan:
     def _arm_summary(self) -> None:
         if self._summary_timer is not None:
             self._summary_timer()
-        now = dt_util.now()
-        end = now.replace(hour=QUIET_END[0], minute=QUIET_END[1], second=0, microsecond=0)
-        if end <= now:
-            end = end + timedelta(days=1)
+        end = quiet_ends(dt_util.now())
         self._summary_timer = async_track_point_in_time(self._hass, self._send_summary, end)
 
     async def _send_summary(self, _now: Any = None) -> None:

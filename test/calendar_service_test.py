@@ -59,7 +59,7 @@ sys.modules["cd_service_pkg"] = _pkg
 S = importlib.import_module("cd_service_pkg.calendar_service")
 # What the service reads from Home Assistant, fixed here so the tests do not depend on a stand-in someone else made.
 S.dt_util = types.SimpleNamespace(
-    get_default_time_zone=lambda: LONDON, utcnow=lambda: datetime(2026, 12, 18, 9, 0, tzinfo=timezone.utc), as_local=lambda d: d
+    get_default_time_zone=lambda: LONDON, utcnow=lambda: datetime(2026, 12, 18, 9, 0, tzinfo=timezone.utc), now=lambda: datetime(2026, 12, 18, 9, 0, tzinfo=LONDON), as_local=lambda d: d
 )
 S.slugify = lambda text: "".join(c if c.isalnum() else "_" for c in str(text).lower())
 S.get_url = lambda hass, **kw: "https://ha.example"

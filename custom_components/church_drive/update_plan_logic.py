@@ -6,6 +6,7 @@ Pure rules; the store, the timers and the sensor are in update_plan.py.
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta
 from typing import Any
 
 DEFAULT_MINUTES = 20
@@ -48,9 +49,32 @@ QUIET_START = (23, 30)
 QUIET_END = (8, 0)
 
 
-def is_quiet(hour: int, minute: int) -> bool:
-    """True between 23:30 and 08:00 (local time), when no update notices go out."""
+# From 6pm Friday to 8am Monday every update is silent too (Jamie, 2026-12-19), unless Jamie says an alert must go out.
+WEEKEND_START = (18, 0)  # Friday
+
+
+def is_night(hour: int, minute: int) -> bool:
+    """True between 23:30 and 08:00 (local time)."""
     return (hour, minute) >= QUIET_START or (hour, minute) < QUIET_END
+
+
+def is_quiet(hour: int, minute: int, weekday: int | None = None) -> bool:
+    """True when no update notices go out: nights (23:30 to 08:00) and, given [weekday] (Monday is 0), from 18:00 Friday to 08:00 Monday."""
+    if is_night(hour, minute):
+        return True
+    if weekday is None:
+        return False
+    return weekday in (5, 6) or (weekday == 4 and (hour, minute) >= WEEKEND_START)
+
+
+def quiet_ends(now: datetime) -> datetime:
+    """The next 08:00 (local, same zone as [now]) when quiet no longer holds: the morning after a night, Monday morning after the weekend."""
+    end = now.replace(hour=QUIET_END[0], minute=QUIET_END[1], second=0, microsecond=0)
+    if end <= now:
+        end += timedelta(days=1)
+    while end.weekday() in (5, 6):
+        end += timedelta(days=1)
+    return end
 
 
 def starting_text() -> str:
@@ -69,7 +93,7 @@ def overnight_text(versions: list[str]) -> str:
     """One summary of what updated while notices were held."""
     seen = [v for v in dict.fromkeys(versions) if v]
     last = seen[-1] if seen else ""
-    return f"Clive Integration in Home Assistant updated to {last} overnight." if last else "Clive Integration in Home Assistant updated overnight."
+    return f"Clive Integration in Home Assistant updated to {last} while notices were held." if last else "Clive Integration in Home Assistant updated while notices were held."
 
 
 def clean_held(held: Any) -> list[str]:
@@ -95,6 +119,6 @@ def update_blocked(hour: int, minute: int, airer_busy: bool, force: bool = False
     if isinstance(not_before, str) and re.match(r"^([01]\d|2[0-3]):[0-5]\d$", not_before):
         if (hour, minute) < (int(not_before[:2]), int(not_before[3:])):
             return f"Updates are held until {not_before}"
-    if airer_busy and is_quiet(hour, minute):
+    if airer_busy and is_night(hour, minute):
         return "The heated airer is on or due to run overnight"
     return ""

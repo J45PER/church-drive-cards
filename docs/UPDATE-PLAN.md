@@ -50,6 +50,6 @@ everyone, title "Clive update", tag `ha-update`:
 2. when a Home Assistant restart is asked for (the `homeassistant.restart` service call, or Home Assistant stopping): "Home Assistant is restarting, back soon"
 3. 15 seconds after Home Assistant is back: "Home Assistant back online, Clive Integration version x" (x is the running version)
 
-Quiet hours 23:30 to 08:00 (local time): nothing is sent. If the update finished in quiet hours, one summary goes at 08:00: "Clive Integration in
+Quiet hours are 23:30 to 08:00 (local time) and, since 1.38.0 (Jamie, 2026-12-19), all of the weekend from 18:00 Friday to 08:00 Monday: nothing is sent (the airer guard still only applies at night). If the update finished in quiet hours, one summary goes at 08:00: "Clive Integration in
 Home Assistant updated to x overnight." (the held versions are kept in the store, so they survive a restart). So the chat no longer calls
 `church_drive.notify` for updates. Rules: `update_plan_logic.py`; the sending: `update_plan.py`.

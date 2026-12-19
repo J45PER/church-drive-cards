@@ -1,6 +1,7 @@
 import importlib.util
 import pathlib
 import unittest
+from datetime import datetime
 
 spec = importlib.util.spec_from_file_location("clive_calendar_logic", pathlib.Path(__file__).parent.parent / "custom_components" / "church_drive" / "clive_calendar_logic.py")
 cc = importlib.util.module_from_spec(spec)
@@ -59,8 +60,8 @@ class Plan(unittest.TestCase):
         again = cc.plan(w, mapping, [{"id": "E1", "title": "Pay water bill", "start": "2026-12-19T10:00:00"}])
         self.assertEqual((again["create"], again["update"], again["delete"]), ([], [], []))
 
-    def test_a_task_done_before_it_was_written_is_not_created(self):
-        self.assertEqual(cc.plan(self.wanted(done=True), {}, [])["create"], [])
+    def test_a_task_done_before_it_was_written_is_still_created(self):
+        self.assertEqual(cc.plan(self.wanted(done=True), {}, [])["create"], ["t|todo.jamie|1"])
 
     def test_an_edited_task_updates_its_event(self):
         mapping = {"t|todo.jamie|1": {**cc.plan(self.wanted(), {}, [])["mapping"]["t|todo.jamie|1"], "id": "E1"}}
@@ -133,3 +134,42 @@ class CleaningAndBins(unittest.TestCase):
         self.assertEqual(ev["bins"], ["general"])
         plan = cc.plan(got, {}, [])
         self.assertEqual(cc.bins_of({"k": {**plan["mapping"]["b|2026-12-24|garden"], "id": "e1"}}, "e1"), ["garden"])
+
+
+class Repeats(unittest.TestCase):
+    NOW = datetime(2026, 12, 19, 12, 0)
+
+    def test_every_two_weeks_follows_the_due_and_moves_with_it(self):
+        rep = cc.parse_repeat("Every 2 weeks: Sun 10:00 · for Jamie")
+        got = cc.occurrences(rep, datetime(2026, 12, 27, 10, 0), datetime(2027, 3, 1))
+        self.assertEqual([d.strftime("%m-%d") for d in got[:4]], ["12-27", "01-10", "01-24", "02-07"])
+        moved = cc.occurrences(rep, datetime(2026, 12, 29, 10, 0), datetime(2027, 3, 1))
+        self.assertEqual(moved[0].day, 29)
+        self.assertEqual([d.weekday() for d in moved[1:3]], [6, 6])  # the slot is still Sunday after the odd one
+
+    def test_other_repeats(self):
+        due = datetime(2026, 12, 19, 9, 0)
+        end = datetime(2027, 3, 14)
+        self.assertEqual(len(cc.occurrences(cc.parse_repeat("Every day 09:00"), due, datetime(2026, 12, 23))), 4)
+        m = cc.occurrences(cc.parse_repeat("Monthly on the last day 10:00"), datetime(2026, 12, 31, 10, 0), end)
+        self.assertEqual([d.strftime("%m-%d") for d in m], ["12-31", "01-31", "02-28"])
+        self.assertEqual(len(cc.occurrences(cc.parse_repeat("Yearly on 12 Mar 09:00"), datetime(2026, 12, 19, 9, 0), datetime(2028, 6, 1))), 3)
+        for none in ("Once · for Jamie", "Every 30 days after done 09:00", "", "just a note"):
+            self.assertIsNone(cc.parse_repeat(none))
+
+    def test_a_repeating_task_is_written_for_twelve_weeks_ahead(self):
+        task = {"todo": "todo.cleaning", "uid": "1", "summary": "Bedding", "due": "2026-12-27T10:00:00", "done": False, "description": "Every 2 weeks: Sun 10:00 · for Jamie"}
+        got = cc.wanted_cleaning([task], "Jamie", now=self.NOW)
+        self.assertEqual(len(got), 6)  # 27 Dec then every 2 weeks to 12 weeks from now (7 Mar)
+        self.assertTrue(all(k.startswith("r|") for k in got))
+
+    def test_finished_tasks_stay_for_twelve_weeks_and_a_ticked_time_stays_after_it_moves_on(self):
+        old = {"todo": "todo.jamie", "uid": "1", "summary": "Old", "due": "2026-08-01T10:00:00", "done": True}
+        recent = {"todo": "todo.jamie", "uid": "2", "summary": "Recent", "due": "2026-12-10T10:00:00", "done": True}
+        got = cc.wanted_tasks([old, recent], {}, "todo.shared", now=self.NOW)
+        self.assertEqual(list(got), ["t|todo.jamie|2"])
+        self.assertTrue(got["t|todo.jamie|2"]["title"].startswith(cc.TICK))
+        mapping = {"r|todo.cleaning|1|2026-12-13T10:00": {"id": "e1", "rec": "todo.cleaning|1", "tone": "cleaning", "ev": {"title": "Bedding", "start": "2026-12-13T10:00:00", "end": "2026-12-13T10:30:00", "all_day": False, "remind": 0, "tone": "cleaning"}}}
+        kept = cc.kept_past(mapping, {}, {"todo.cleaning|1"}, self.NOW)
+        self.assertTrue(kept["r|todo.cleaning|1|2026-12-13T10:00"]["done"])
+        self.assertEqual(cc.kept_past(mapping, {}, set(), self.NOW), {})  # its task is gone
