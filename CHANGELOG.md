@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.37.2** (2026-12-19): **Bins and cleaning in the calendar, as asked.** Each bin on a collection day is its own event; the app draws it in the Bins colour with the bin's own coloured circle and icon, cleaning tasks in the Cleaning colour with the sparkles; every event says where it is from ("All Day | From Clive", "09:00 | From Family Calendar"). Tasks 2.6.2. Home Assistant needs a restart.
 - **HA 1.37.1** (2026-12-19): **Fix: calendar colours and toggles really survive a restart.** Outlook calendar ids are about 150 characters and only differ at the end, and the house cut them to 120 when loading, so they all collapsed into a few entries and every setting was lost on each restart. Calendars reset once more need setting one last time. Home Assistant needs a restart.
 - **HA 1.37.0** (2026-12-19): **Cleaning and bins in the Clive calendar.** Dated cleaning tasks and every bin day (all-day, reminded at 7pm the evening before) are written to the Clive calendar. Home Assistant needs a restart. Tasks 2.6.1 shows bin chips; Clive 2.5.5 and Admin 2.2.12 too.
 - **HA 1.36.1** (2026-12-19): **Fix: calendar settings after a restart.** A calendar whose id changed is now matched by name when its account was also signed in again, and the log lists what was stored when settings can't be matched. Calendars reset again need setting once more. Home Assistant needs a restart.
