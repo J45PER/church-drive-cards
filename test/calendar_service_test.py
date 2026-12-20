@@ -279,6 +279,19 @@ class Marks(unittest.TestCase):
         run(svc.async_set_mark("person.jamie", "g:pay_20261225", None))
         self.assertNotIn("g:pay", svc._marks["person.jamie"])
 
+    def test_an_older_single_date_choice_is_promoted_to_its_series_on_sync(self):
+        web, hass, svc = self.synced()
+        base = next(e for e in svc._events["person.jamie"] if e["id"] == "g:e1")
+        svc._events["person.jamie"] += [
+            {**base, "id": "g:pay_1", "title": "Payday", "series": "g:pay"}, {**base, "id": "g:pay_2", "title": "Payday", "series": "g:pay"},
+        ]
+        svc._marks["person.jamie"]["g:pay_1"] = "not"
+        svc._marks["person.jamie"]["g:e1"] = "task"
+        svc._promote_series("person.jamie")
+        self.assertEqual(svc._marks["person.jamie"].get("g:pay"), "not")
+        evs = {e["id"]: e for e in svc.events("person.jamie")["events"]}
+        self.assertEqual(evs["g:pay_2"]["state"], "not")
+
     def test_unknown_event_and_state(self):
         web, hass, svc = self.synced()
         with self.assertRaises(ValueError):

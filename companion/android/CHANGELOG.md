@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.11.2
+
+- Calendar events now carry the repeating series they belong to (no visible change here; the Tasks app uses it).
+
 ## 2.11.1
 
 - Shared update: the Calendar's category list and event fields (the same change as the Tasks app 2.11.0).

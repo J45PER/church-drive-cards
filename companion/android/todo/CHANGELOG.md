@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.11.2
+
+- Marking a repeating event (like Payday) as not a task, or giving it a category, now updates every date of it straight away instead of only the one you tapped.
+
 ## 2.11.1
 
 - Two more categories in the list for calendar items that are not tasks: Garden and Catch-up (the Home Assistant release 1.50.0 guesses them).
