@@ -271,8 +271,9 @@ export class PeopleManagerCard extends HTMLElement {
       this._root.addEventListener('change', keep);
       this._root.addEventListener('change', (ev) => {
         if (!ev.target.matches('[data-hours]') || !this._admin()) return;
-        const h = Number(ev.target.value);
-        if (!(h >= 1 && h <= 72)) return;
+        const mins = Number(ev.target.value);  // the box is in minutes; the house keeps hours
+        if (!(mins >= 5 && mins <= 4320)) return;
+        const h = mins / 60;
         this._data.stale_hours = h;
         this._send({ type: 'church_drive/people/settings', stale_hours: h });
       });
@@ -373,7 +374,7 @@ export class PeopleManagerCard extends HTMLElement {
           ${ph.tracker ? `<span class="pm-mini">Location${this._sw(ph.tracks, `data-act="track" data-tracker="${kitEsc(ph.tracker)}"`, `${ph.name} shows where ${p.first} is`, !admin)}</span>` : ''}</div>`;
       })
       .join('');
-    const hours = (this._data && this._data.stale_hours) || 6;
+    const minutes = Math.round(((this._data && this._data.stale_hours) || 5 / 60) * 60);
     const warn = p.stale
       ? `<div class="pm-warn"><b>${kitEsc(p.first)}'s location is ${kitEsc(ageText(p.located).replace(/ ago$/, ''))} old.</b> The phone didn't answer when asked for a new one. On ${kitEsc(p.first)}'s phone, in the Church Drive app, turn on Share my location; then in the phone's settings give the Church Drive app location "Allow all the time" and battery "Unrestricted".</div>`
       : '';
@@ -385,7 +386,7 @@ export class PeopleManagerCard extends HTMLElement {
       warn +
         (rows || '<div class="pm-note">No phones yet.</div>') +
         `<div class="pm-note">Phones join by themselves when the Home Assistant app signs in as ${kitEsc(p.first)}. Turn Location off for a device that stays at home, like a tablet.</div>` +
-        (admin ? `<div class="pm-row pm-note"><span>A location counts as old after</span><input class="pm-hours" type="number" min="1" max="72" step="1" data-hours value="${kitEsc(hours)}" aria-label="Hours before a location counts as old"><span>hours</span></div>` : ''),
+        (admin ? `<div class="pm-row pm-note"><span>A location counts as old after</span><input class="pm-hours" type="number" min="5" max="4320" step="1" data-hours value="${kitEsc(minutes)}" aria-label="Minutes before a location counts as old"><span>minutes</span></div>` : ''),
     );
   }
 

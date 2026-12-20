@@ -62,9 +62,10 @@ STORE_VERSION = 1
 SIGNAL_PEOPLE = "church_drive_people"
 EVENT_TODO_CHANGED = "church_drive_todo_changed"
 PERSON_KEYS = ("friendly_name", "user_id", "device_trackers", "entity_picture")
-STALE_HOURS = 0.5  # a location older than this is "old": the phone is asked, and if it stays silent the person shows as Unknown (changeable in Manager; was 6 hours until 1.44.0)
-ASK_WAIT = timedelta(minutes=15)  # how long a phone gets to answer "send your location"
-CHECK_EVERY = timedelta(minutes=10)
+STALE_HOURS = 5 / 60  # a location older than this is "old": the phone is asked, and if it stays silent the person shows as Unknown (changeable in Manager; 5 minutes since 1.47.0, 30 minutes from 1.44.0, 6 hours before)
+ASK_WAIT = timedelta(minutes=5)  # how long a phone gets to answer "send your location"
+CHECK_EVERY = timedelta(minutes=5)
+REASK_EVERY = timedelta(minutes=15)  # a phone that has not answered is asked again this often
 
 # One-off: the switches the to-do automations used before this, carried over
 # the first time this runs. <first> is the person's first name in lower case.
@@ -125,8 +126,8 @@ class People:
         stored = await self._store.async_load()
         if isinstance(stored, dict):
             self._data.update(stored)
-            if self._data.get("stale_hours") == 6:
-                self._data["stale_hours"] = STALE_HOURS  # the old default: asked after 30 minutes now
+            if self._data.get("stale_hours") in (6, 6.0, 0.5):
+                self._data["stale_hours"] = STALE_HOURS  # an old default (6 hours, then 30 minutes): 5 minutes now
         await self._async_users()
         self._unsubs.append(self.hass.bus.async_listen(EVENT_STATE_CHANGED, self._on_state, self._wanted))
         self._unsubs.append(self.hass.bus.async_listen(EVENT_STATE_REPORTED, self._on_report, self._tracker_event))
@@ -512,8 +513,8 @@ class People:
                 if not phone["tracks"] or not phone["service"]:
                     continue
                 last = self._asked_last.get(tracker)
-                if last is not None and now - last < limit:
-                    continue  # asked already; ask again after another half hour
+                if last is not None and now - last < REASK_EVERY:
+                    continue  # asked already; ask again after a while
                 self._asked_last[tracker] = now
                 # The time a phone was first asked since it last answered is what decides "silent": asking again must not restart that wait
                 # (it did, so the person flickered between Unknown and Home every half hour).
@@ -571,7 +572,7 @@ class People:
         self._changed()
 
     async def async_set_stale_hours(self, hours: float) -> None:
-        self._data["stale_hours"] = max(1.0, min(72.0, float(hours)))
+        self._data["stale_hours"] = max(5 / 60, min(72.0, float(hours)))
         await self._async_save()
         self._update_stale()
         self._changed()
