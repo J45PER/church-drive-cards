@@ -134,7 +134,7 @@ class AlarmTests:
         task.add_done_callback(self._tasks.discard)
 
     def _home(self) -> list[str]:
-        if self._people is not None:
+        if self._people is not None and hasattr(self._people, "people"):
             return [p["entity_id"] for p in self._people.people() if p["home"] == "home"]  # location and home Wi-Fi (presence_logic.py)
         return [s.entity_id for s in self.hass.states.async_all("person") if s.state == "home"]
 
