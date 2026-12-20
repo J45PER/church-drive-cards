@@ -71,6 +71,11 @@ object KeptCards {
         DiskCache(context).write("kept-admin", isAdmin.toString())
     }
 
+    /** Who this phone last knew was signed in (a person entity id), so restricted devices stay visible while the house is still answering. */
+    fun person(context: Context): String? = DiskCache(context).read("kept-person")?.takeIf { it.startsWith("person.") }
+
+    fun keepPerson(context: Context, person: String) { DiskCache(context).write("kept-person", person) }
+
     /** Signing out: the next person starts with nothing kept (the files go with the cache). */
     fun forget() { guard = null; guardRead = true; GraphCache.clear() }
 

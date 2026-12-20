@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.10.1
+
+- Shared code update: the app keeps who is signed in so restricted devices stay visible while the house answers (no visible change here).
+
 ## 2.10.0
 
 - **Church Drive calendar and Manage event.** Press and hold an event card to manage it: change its calendar, title, date and times, reminder and people, mark it a task or not a task, or delete it (with a confirmation). The house's shared **Church Drive** calendar appears for everyone once an administrator signs it in (Clive Admin → House calendar); it cannot be removed or made primary here.

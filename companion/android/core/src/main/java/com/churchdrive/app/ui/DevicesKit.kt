@@ -199,7 +199,7 @@ fun mediaLine(player: EntityState): String = when {
 fun mediaPlayers(config: JSONObject, entities: Map<String, EntityState>): List<EntityState> {
     val named = config.optJSONArray("entities")?.let { a -> (0 until a.length()).map { i -> a.opt(i).let { (it as? JSONObject)?.optString("entity") ?: it.toString() } } }.orEmpty()
     val all = if (named.isNotEmpty()) named.mapNotNull { entities[it] } else entities.values.filter { it.entityId.startsWith("media_player.") }
-    val me = DeviceAccess.me(entities)
+    val me = DeviceAccess.person(entities)
     return all.filter { DeviceAccess.canSee(entities, it.entityId, me) }.sortedWith(compareBy({ it.state !in PLAYING }, { it.friendlyName.lowercase() }))
 }
 

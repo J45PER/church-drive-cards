@@ -191,6 +191,11 @@ class MainActivity : ComponentActivity() {
                         // Remember whether the house last said this person is an administrator, so admin-only panels keep their place while it is asked again.
                         val keepContext = androidx.compose.ui.platform.LocalContext.current
                         androidx.compose.runtime.LaunchedEffect(isAdmin, userName) { if (userName != null) com.churchdrive.app.ui.KeptCards.keepAdmin(keepContext, isAdmin) }
+                        // Remember who is signed in too, so restricted devices (TVs, blinds) stay visible after a restart until the house says who it is.
+                        androidx.compose.runtime.remember(keepContext) {
+                            com.churchdrive.app.ui.DeviceAccess.kept = com.churchdrive.app.ui.KeptCards.person(keepContext)
+                            com.churchdrive.app.ui.DeviceAccess.onKnown = { com.churchdrive.app.ui.KeptCards.keepPerson(keepContext, it) }
+                        }
                         val statesLoaded by vm.statesLoaded.collectAsStateWithLifecycle()
                         val refreshing by vm.refreshing.collectAsStateWithLifecycle()
                         val restarting by vm.restarting.collectAsStateWithLifecycle()
