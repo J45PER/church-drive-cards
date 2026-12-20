@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.11.1
+
+- Two more categories in the list for calendar items that are not tasks: Garden and Catch-up (the Home Assistant release 1.50.0 guesses them).
+
 ## 2.11.0
 
 - **Categories for items that are not tasks.** On the Calendar, an item that is not a task (marked "Not a task", or on a calendar with tasks switched off) now wears a category in its right-hand circle: Payday, Birthday, Anniversary, Visit, Holiday, Appointment, Bills, School, Work, Travel, Bins, Medical, Meeting, Call, Exercise, Shopping, Car, Pet and vet, Repairs, Music, Film and TV, Meal, Delivery, or Event. Clive guesses it from the title. Tap the circle to pick another from a list (his guess is marked); the same choice is a Category row straight under Calendar in Manage event and New event. When you change one, Clive remembers it for the whole house.

@@ -10,9 +10,9 @@ spec.loader.exec_module(cc)
 
 
 class Guess(unittest.TestCase):
-    def test_there_are_24_categories_and_event_is_the_fallback(self):
-        self.assertEqual(len(cc.CATEGORIES), 24)
-        self.assertEqual(len(set(cc.KEYS)), 24)
+    def test_there_are_26_categories_and_event_is_the_fallback(self):
+        self.assertEqual(len(cc.CATEGORIES), 26)
+        self.assertEqual(len(set(cc.KEYS)), 26)
         self.assertEqual(cc.DEFAULT, "event")
         self.assertEqual(cc.guess("Quarterly zzz"), (cc.DEFAULT, ""))
 
@@ -22,6 +22,7 @@ class Guess(unittest.TestCase):
             ("Bin day", "bins"), ("MOT", "car"), ("Gym session", "exercise"), ("Food shop at Tesco", "shopping"), ("Parcel arriving", "delivery"),
             ("Boiler service", "repairs"), ("Choir concert", "music"), ("Film night", "film"), ("Dinner at the pub", "meal"), ("Team meeting", "meeting"),
             ("Call with Sam", "call"), ("Council tax", "bills"), ("Flights to Malaga", "travel"), ("Our anniversary", "anniversary"),
+            ("Mow the lawn", "garden"), ("Allotment", "garden"), ("Coffee with Sheila", "catchup"), ("Cuppa with Ian", "catchup"), ("Catch-up with Jo", "catchup"),
         ]:
             self.assertEqual(cc.guess(title)[0], want, title)
 
@@ -31,6 +32,9 @@ class Guess(unittest.TestCase):
         self.assertEqual(cc.guess("Mum's birthday dinner")[0], "birthday")
         self.assertEqual(cc.guess("Dog walk")[0], "pet")
         self.assertEqual(cc.guess("School run")[0], "school")
+        self.assertEqual(cc.guess("Garden waste bin")[0], "bins")
+        self.assertEqual(cc.guess("Fix the garden fence")[0], "repairs")
+        self.assertEqual(cc.guess("Coffee morning at the church")[0], "catchup")
 
     def test_a_tick_in_front_is_ignored(self):
         self.assertEqual(cc.guess("✓ Dentist")[0], "medical")

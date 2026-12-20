@@ -156,8 +156,8 @@ class CalendarDataTest {
     }
 
     @Test fun theHousesCategoriesAreReadAndTheBuiltInListHasTwentyFour() {
-        assertEquals(24, com.churchdrive.app.ui.CAL_CATEGORIES.size)
-        assertEquals(24, com.churchdrive.app.ui.CAL_CATEGORIES.map { it.key }.toSet().size)
+        assertEquals(26, com.churchdrive.app.ui.CAL_CATEGORIES.size)
+        assertEquals(26, com.churchdrive.app.ui.CAL_CATEGORIES.map { it.key }.toSet().size)
         val cats = com.churchdrive.app.ui.parseCalCategories(JSONObject("""{"categories":[{"key":"gardening","name":"Gardening","icon":"cd:flower"},{"key":"x"}]}"""))
         assertEquals(listOf("gardening", "x"), cats.map { it.key })
         assertEquals("cd:calendar", cats[1].icon)
