@@ -31,6 +31,11 @@ def device_kind(name: Any, model: Any) -> str:
     return "phone"
 
 
+# A phone "answers" in Clive's Devices when it has been heard within this long. It is not the Who's Home window (minutes): a phone sitting still sends
+# little, and the house asks a silent one every 15 minutes, so a longer window is the fair test of whether the app is alive.
+ANSWERING_HOURS = 6.0
+
+
 def shape_phones(people: list[dict[str, Any]], stale_hours: float, now: float) -> list[dict[str, Any]]:
     """Every person's phone with the Church Drive app: who, which phone, its app version, when it was last heard and whether it is answering (heard within [stale_hours])."""
     out = []

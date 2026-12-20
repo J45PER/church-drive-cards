@@ -331,7 +331,7 @@ from .activity import Activity
 from .chats import Chats
 from .edit_tasks import EditTasks
 from .access_logic import can_use, media_call, visible_media
-from .clive_devices_logic import shape_panel, shape_phones, shape_satellite
+from .clive_devices_logic import ANSWERING_HOURS, shape_panel, shape_phones, shape_satellite
 from .panels import PanelError, PanelManager, get_manager as get_panels
 from .chats_logic import MAX_LIMIT as CHATS_MAX_LIMIT, RATINGS as CHAT_RATINGS
 from .activity_logic import KINDS as ACTIVITY_KINDS, MAX_LIMIT as ACTIVITY_MAX_LIMIT
@@ -3512,7 +3512,7 @@ async def ws_clive_devices(hass: HomeAssistant, connection: websocket_api.Active
     from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er  # noqa: PLC0415
 
     people = _people(hass)
-    phones = shape_phones(people.people() if people else [], float(people.stale_hours()) if people else 24.0, time.time())
+    phones = shape_phones(people.people() if people else [], ANSWERING_HOURS, time.time())
     ent_reg, dev_reg, area_reg = er.async_get(hass), dr.async_get(hass), ar.async_get(hass)
     satellites = []
     for state in hass.states.async_all("assist_satellite"):
