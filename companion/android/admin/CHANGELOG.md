@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.5.1
+
+- Shared code update: a car's make is looked up safely, so a failure reading the served logo list can no longer close the app (fixes a crash on the Energy page in Admin).
+
 ## 2.5.0
 
 - **Personal devices** under Devices: laptops and PCs an administrator marked (press and hold a device under TVs and speakers) get a plain status row each (online, or when last seen, and battery), and are left out of Media. The Media panel is redesigned too.
