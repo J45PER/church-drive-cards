@@ -36,6 +36,19 @@ class DeviceAccessTest {
     }
 
     @Test
+    fun theLastKnownPersonKeepsTheirDevicesVisibleWhileTheHouseIsStillAnswering() {
+        val all = house()
+        val old = DeviceAccess.userId
+        try {
+            DeviceAccess.userId = null
+            DeviceAccess.kept = "person.ian"
+            assertEquals("person.ian", DeviceAccess.person(all))
+            DeviceAccess.userId = "u-ian"
+            assertEquals("person.ian", DeviceAccess.person(all))
+        } finally { DeviceAccess.userId = old; DeviceAccess.kept = null }
+    }
+
+    @Test
     fun administratorsSeeEverythingAndOthersOnlyWhatIsGivenToThem() {
         val all = house()
         fun seen(user: String): List<String> =
