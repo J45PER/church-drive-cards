@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.6.0
+
+- **Media panel:** the TV and speaker panel opens at the top of the screen, so the remote is always on screen. **Source** is a drop-down with a name and icon for each source. **Back** and **Home** are icon buttons at the top left and right of the direction pad. The **volume** shows its level, the speaker icon follows the level (and a crossed-out speaker when muted, a speaker with an X at nothing), and tapping it mutes.
+
 ## 2.5.2
 
 - The TV and speaker panel now shows the logo or artwork of what is playing (BBC iPlayer and so on), as the main app does.

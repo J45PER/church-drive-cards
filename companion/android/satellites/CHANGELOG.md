@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.2.14
+
+- Shared code update (no visible change here).
+
 ## 2.2.13
 
 - Shared code update: the Media panel and the Personal devices category (no visible change here).
