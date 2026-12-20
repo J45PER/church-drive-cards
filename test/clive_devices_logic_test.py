@@ -52,5 +52,13 @@ class SatelliteTest(unittest.TestCase):
         self.assertEqual((dead["state"], dead["answering"], dead["name"]), ("Not answering", False, "assist_satellite.hall"))
 
 
+    def test_answering_window_is_hours_not_the_location_minutes(self):
+        now = 1_794_000_000.0
+        from datetime import datetime, timezone
+        two_hours = datetime.fromtimestamp(now - 7200, timezone.utc).isoformat()
+        rows = d.shape_phones([{"first": "A", "phones": [{"own_app": True, "name": "p", "seen": two_hours}]}], d.ANSWERING_HOURS, now)
+        self.assertTrue(rows[0]["answering"])
+
+
 if __name__ == "__main__":
     unittest.main()
