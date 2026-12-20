@@ -244,7 +244,7 @@ class PeopleSensor(SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         people = [
-            {k: p[k] for k in ("name", "first", "entity_id", "admin", "home", "place", "zone", "places", "cars", "picture", "list", "located", "stale")}
+            {k: p[k] for k in ("name", "first", "entity_id", "admin", "home", "place", "zone", "places", "cars", "picture", "list", "located", "stale", "since", "why", "raw")}
             for p in self._people.people()
         ]
         return {
