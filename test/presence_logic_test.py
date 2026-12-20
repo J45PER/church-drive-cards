@@ -48,6 +48,21 @@ class Since(unittest.TestCase):
         out = m.since(rec, "not_home", NOW - timedelta(minutes=5), NOW)
         self.assertEqual(out, {"status": "not_home", "since": (NOW - timedelta(minutes=5)).isoformat()})
 
+    def test_the_seconds_after_a_restart_do_not_reset_the_time(self):
+        rec = {"status": "home", "since": "2026-12-19T23:30:00+00:00"}
+        restart = NOW - timedelta(minutes=2)
+        # While the phones are still being read the person is unknown for a moment: the remembered time is kept, and home again is still home since 23:30.
+        self.assertTrue(m.is_transient("unknown", ""))
+        self.assertTrue(m.is_transient("unavailable", ""))
+        self.assertFalse(m.is_transient("unknown", "not_on_wifi"))
+        self.assertFalse(m.is_transient("not_home", ""))
+        kept = m.since(rec, "unknown", restart, NOW, transient=True)
+        self.assertEqual(kept["since"], "2026-12-19T23:30:00+00:00")
+        self.assertEqual(m.since(kept, "home", restart, NOW)["since"], "2026-12-19T23:30:00+00:00")
+
+    def test_a_transient_status_with_nothing_remembered_starts_the_clock(self):
+        self.assertEqual(m.since(None, "unknown", NOW, NOW, transient=True)["since"], NOW.isoformat())
+
     def test_nothing_remembered_uses_home_assistants_time(self):
         self.assertEqual(m.since(None, "home", NOW, NOW)["since"], NOW.isoformat())
         self.assertEqual(m.since(None, "home", None, NOW)["since"], NOW.isoformat())

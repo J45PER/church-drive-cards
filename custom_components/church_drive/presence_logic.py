@@ -39,9 +39,18 @@ def decide(state: str, wifi: bool | None, wifi_at: datetime | None = None, now: 
     return (HOME, "") if wifi else (UNKNOWN, NOT_ON_WIFI)
 
 
-def since(record: dict[str, Any] | None, status: str, changed: datetime | None, now: datetime) -> dict[str, Any]:
+def is_transient(status: str, why: str) -> bool:
+    """A status that only means "not known yet": the person is `unknown` or `unavailable` with no reason (the phones have not reported since Home
+    Assistant started). It is shown, but it must not end the time someone has been home."""
+    return status in (UNKNOWN, "unavailable") and not why
+
+
+def since(record: dict[str, Any] | None, status: str, changed: datetime | None, now: datetime, transient: bool = False) -> dict[str, Any]:
     """The record to keep: `{"status", "since"}` (ISO). The remembered time stands while the status is the same; a new status begins at Home
-    Assistant's own change time (all that is known when nothing was remembered)."""
+    Assistant's own change time (all that is known when nothing was remembered). A transient status (see [is_transient]) changes nothing that is
+    remembered, so the seconds after a restart, while the phones are still being read, do not reset everyone's time to the restart."""
+    if transient and record and record.get("since"):
+        return {"status": record.get("status"), "since": record["since"]}
     if record and record.get("status") == status and record.get("since"):
         return {"status": status, "since": record["since"]}
     return {"status": status, "since": (changed or now).isoformat()}
