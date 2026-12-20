@@ -478,6 +478,7 @@ class Calendars:
             if acct["id"] == primary:
                 events += await self._sync_clive(person, acct, token, clive_cal, cals, client, start, end)
         self._cals[person], self._events[person], self._synced[person] = cals, events, time.time()
+        self._promote_series(person)
         await self._async_save()
 
     # ---- the Clive calendar ------------------------------------------------------
@@ -620,6 +621,17 @@ class Calendars:
         if on:
             self.hass.async_create_task(self.async_sync(person))  # its events are fetched now it is shown
         return self.calendars(person)
+
+    def _promote_series(self, person: str) -> None:
+        """A "not a task" or category chosen for one date before choices followed the series now covers the whole repeating event."""
+        for store in (self._marks.setdefault(person, {}), self._cat_marks.setdefault(person, {})):
+            for e in self._events.get(person, []):
+                series = e.get("series")
+                if not series or series in store:
+                    continue
+                mark = store.get(e["id"])
+                if mark is not None and (mark == "not" or store is self._cat_marks[person]):
+                    store[series] = mark
 
     def _find(self, person: str, event_id: str) -> dict[str, Any] | None:
         return next((e for e in self._events.get(person, []) if e["id"] == event_id), None)

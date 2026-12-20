@@ -29,6 +29,8 @@ data class CalEvent(
     val people: List<String> = emptyList(),
     /** What an item that is not a task wears: its category key (payday, birthday, event...), who set it ([CatBy]) and why Clive thinks so. */
     val cat: String = CAL_CATEGORY_DEFAULT, val catBy: String = CatBy.NONE, val catWhy: String = "",
+    /** The id of the repeating event this date belongs to (empty for a one-off): "not a task" and a category follow the whole series. */
+    val series: String = "",
 )
 
 data class CalEntry(val id: String, val name: String, val on: Boolean, val colour: String, val writable: Boolean, val tasks: Boolean = true)
@@ -57,6 +59,7 @@ fun parseCalEvents(raw: Any?): List<CalEvent> {
             o.optJSONArray("bins")?.let { b -> (0 until b.length()).map { b.optString(it) } }.orEmpty(),
             o.optJSONArray("people")?.let { b -> (0 until b.length()).map { b.optString(it) } }.orEmpty(),
             o.optString("cat").ifEmpty { CAL_CATEGORY_DEFAULT }, o.optString("cat_by").ifEmpty { CatBy.NONE }, o.optString("cat_why"),
+            o.optString("series"),
         )
     }
 }

@@ -89,6 +89,14 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
         }
     }
 
+    /** Reads the events again from the house (no provider call), e.g. after a choice that applies to every date of a repeating event. */
+    private fun reloadEvents() {
+        scope.launch {
+            val raw = api.ask("church_drive/calendar/events", JSONObject())
+            if (raw != null) events = parseCalEvents(raw)
+        }
+    }
+
     /** Asks the providers again (pull to refresh), then reads. */
     fun refresh() {
         scope.launch {
@@ -122,6 +130,7 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
             val back = r?.optJSONObject("event")?.let { parseCalEvents(JSONObject().put("events", JSONArray().put(it))).firstOrNull() }
             if (back == null) { replace(before); say("Couldn't save that. Try again"); return@launch }
             replace(back)
+            if (back.series.isNotEmpty() && state != CalState.TASK && state != CalState.DONE) reloadEvents()  // the other dates of a repeating event follow
             say(if (state == CalState.DONE && !r.optBoolean("written", true)) "Done in Clive. This calendar is read-only" else markMessage(shown))
         }
     }
@@ -135,6 +144,7 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
             val back = r?.optJSONObject("event")?.let { parseCalEvents(JSONObject().put("events", JSONArray().put(it))).firstOrNull() }
             if (back == null) { replace(before); say("Couldn't save that. Try again"); return@launch }
             replace(back)
+            if (back.series.isNotEmpty()) reloadEvents()
             if (key != null) say("Clive will remember: \"${event.title.removePrefix("✓ ")}\" is ${categories.byKey(key).name}.")
         }
     }

@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.7.2
+
+- Calendar events now carry the repeating series they belong to (no visible change here; the Tasks app uses it).
+
 ## 2.7.1
 
 - Shared update: the Calendar's category list and event fields (the same change as the Tasks app 2.11.0).
