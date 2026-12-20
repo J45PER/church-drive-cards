@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.6.1
+
+- Shared code update (no visible change here).
+
 ## 2.6.0
 
 - **Media panel:** the TV and speaker panel opens at the top of the screen, so the remote is always on screen. **Source** is a drop-down with a name and icon for each source. **Back** and **Home** are icon buttons at the top left and right of the direction pad. The **volume** shows its level, the speaker icon follows the level (and a crossed-out speaker when muted, a speaker with an X at nothing), and tapping it mutes.

@@ -384,21 +384,29 @@ class HaClient(private val scope: CoroutineScope) {
      * Returns the subscription id, or -1 when not connected. Subscriptions end when the connection drops,
      * so callers start them again after reconnecting.
      */
-    fun subscribe(type: String, params: JSONObject, onEvent: (JSONObject) -> Unit): Int {
+    fun subscribe(type: String, params: JSONObject, onEvent: (JSONObject) -> Unit): Int = subscribeChecked(type, params, null, onEvent)
+
+    /** [subscribe], and [onResult] hears whether the house accepted it (and its reason when not). */
+    fun subscribeChecked(type: String, params: JSONObject, onResult: ((ok: Boolean, error: String?) -> Unit)?, onEvent: (JSONObject) -> Unit): Int {
         val ws = socket ?: return -1
         if (!authed) return -1
         val id = id()
         subscriptions[id] = onEvent
+        if (onResult != null) subscribeResults[id] = onResult
         val msg = JSONObject(params.toString()).put("id", id).put("type", type)
         val live = liveEventsMessage(msg)
         if (live != null) liveFallback[id] = msg
         if (!ws.send((live ?: msg).toString())) {
             subscriptions.remove(id)
+            subscribeResults.remove(id)
             liveFallback.remove(id)
             return -1
         }
         return id
     }
+
+    /** Who wants to know whether the house accepted a subscription (it answers once, right after it is asked). */
+    private val subscribeResults = java.util.concurrent.ConcurrentHashMap<Int, (Boolean, String?) -> Unit>()
 
     /** What to send in place of a `subscribe_events` for one of Church Drive's own events (see [liveEventsMessage]), kept in case the house can't do it. */
     private val liveFallback = java.util.concurrent.ConcurrentHashMap<Int, JSONObject>()
@@ -453,6 +461,7 @@ class HaClient(private val scope: CoroutineScope) {
                     pending.clear()
                     lost.forEach { it(null) }
                     subscriptions.clear()
+                    subscribeResults.clear()
                     liveFallback.clear()
                     colourRevision = null
                     lastSyncAt = 0L
@@ -483,6 +492,10 @@ class HaClient(private val scope: CoroutineScope) {
                 "result" -> {
                     // A Church Drive event the house would not hand over through its own command (an older house has none): ask for it the usual way.
                     val resultId = msg.optInt("id")
+                    subscribeResults.remove(resultId)?.let { told ->
+                        val err = msg.optJSONObject("error")
+                        told(msg.optBoolean("success"), err?.optString("code")?.takeIf { it.isNotBlank() } ?: err?.optString("message")?.takeIf { it.isNotBlank() })
+                    }
                     val original = liveFallback.remove(resultId)
                     if (original != null && !msg.optBoolean("success")) { webSocket.send(original.toString()); return }
                     val callback = pending.remove(msg.optInt("id"))

@@ -46,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -355,9 +356,27 @@ private fun SettingsPage(settings: AccountSettings, isAdmin: Boolean, onBack: ()
                     onClick = { com.churchdrive.app.house.GooglePush.register(context) },
                 )
             }
+            if (isAdmin) {
+                // Whether the phone is listening for the house (its messages and its location requests), and why not when it is not.
+                val link by com.churchdrive.app.house.HouseLink.state.collectAsState()
+                val (level, words) = com.churchdrive.app.house.HouseLink.words(link) { java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(it)) }
+                PanelRow(
+                    CdVectors.Link, "House connection", words, dot = linkColour(level),
+                    onClick = { com.churchdrive.app.house.HouseService.sync(context, true) },
+                )
+            }
+            // Re-read while this page is open: the person changes it in Android's own settings and comes back.
+            var unrestricted by remember { mutableStateOf(batteryUnrestricted(context)) }
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                while (true) {
+                    unrestricted = batteryUnrestricted(context)
+                    kotlinx.coroutines.delay(1_000)
+                }
+            }
             PanelRow(
                 CdVectors.BatteryCharging, "Battery use",
-                "Set battery use to Unrestricted.",
+                if (unrestricted) "Unrestricted." else "Restricted. Tap and set battery use to Unrestricted.",
+                dot = if (unrestricted) linkColour(com.churchdrive.app.house.LinkLevel.Good) else linkColour(com.churchdrive.app.house.LinkLevel.Warn),
                 onClick = { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) },
             )
         }
@@ -371,6 +390,19 @@ private fun SettingsPage(settings: AccountSettings, isAdmin: Boolean, onBack: ()
             }
         }
     }
+}
+
+/** Whether Android lets this app run without battery limits (its "Unrestricted" setting). */
+private fun batteryUnrestricted(context: android.content.Context): Boolean =
+    runCatching {
+        context.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+    }.getOrDefault(false)
+
+private fun linkColour(level: com.churchdrive.app.house.LinkLevel): Color = when (level) {
+    com.churchdrive.app.house.LinkLevel.Good -> Color(0xFF4CC38A)
+    com.churchdrive.app.house.LinkLevel.Warn -> Color(0xFFE8A33B)
+    com.churchdrive.app.house.LinkLevel.Bad -> Color(0xFFE5534B)
+    com.churchdrive.app.house.LinkLevel.Quiet -> Color(0xFF9AA0A6)
 }
 
 /** Clive's own microphone (his open-and-waiting mark) in place of Material's, for every row about him. */
