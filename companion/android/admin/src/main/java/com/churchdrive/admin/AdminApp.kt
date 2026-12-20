@@ -225,6 +225,10 @@ private fun EnergyPage(vm: AdminModel) {
     }
     vm.energyHeader?.let { com.churchdrive.app.ui.HeaderLines(it) }
     panels.forEach { panel -> EnergyPanelView(panel, vm) }
+    // Laptops and PCs an administrator marked (press and hold a device under TVs and speakers): a plain status row each, out of Media.
+    com.churchdrive.app.ui.SectionPanel("Personal devices", iconName = "cd:laptop", tone = com.churchdrive.app.ui.Tone.Teal) {
+        com.churchdrive.app.ui.PersonalDevicesCard(vm.entities, vm.registry)
+    }
 }
 
 /** Devices, as the house's dashboard lays it out and as the Church Drive app shows it: the TVs and speakers, and the devices and services. */

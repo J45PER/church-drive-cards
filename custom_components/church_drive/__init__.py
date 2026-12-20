@@ -290,6 +290,7 @@ from .const import (
     WS_PEOPLE_PLACES,
     WS_PEOPLE_CARS,
     WS_PEOPLE_ACCESS,
+    WS_PEOPLE_COMPUTER,
     WS_PEOPLE_SETTINGS,
     WS_PEOPLE_TRACKING,
     WS_PEOPLE_MAIN_PHONE,
@@ -1418,6 +1419,27 @@ async def ws_people_cars(
         return
     await people.async_set_cars(msg["person"], msg["cars"])
     connection.send_result(msg["id"], {"people": people.people()})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_PEOPLE_COMPUTER,
+        vol.Required("entity_id"): cv.entity_id,
+        vol.Required("computer"): cv.boolean,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_people_computer(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Mark a device as a personal device / computer (a laptop that shows as a media player) or as a TV or speaker again; computers are left out of Media."""
+    people = _people(hass)
+    if people is None:
+        connection.send_error(msg["id"], "not_ready", "People and notifications aren't running")
+        return
+    await people.async_set_computer(msg["entity_id"], bool(msg["computer"]))
+    connection.send_result(msg["id"], {"computers": people.computers()})
 
 
 @websocket_api.websocket_command(
@@ -3591,7 +3613,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         )
         for command in (
             ws_tasks_recheck, ws_tasks_confirm_off, ws_house_check, ws_house_check_run, ws_library, ws_saved_colours, ws_saved_colours_set, ws_light_scenes, ws_light_scenes_set, ws_approvals, ws_approvals_gate, ws_approvals_request, ws_approvals_answer, ws_approvals_cancel, ws_approvals_set, ws_layout, ws_layout_set, ws_hybrids, ws_hybrid_save, ws_hybrid_delete, ws_light_role_set, ws_presence, ws_subscribe, ws_lux_history, ws_airer, ws_airer_start, ws_airer_stop, ws_airer_duration, ws_airer_answer, ws_airer_set, ws_airer_dismiss, ws_airer_reset, ws_icons, ws_icon_set, ws_watch, ws_watch_set, ws_colours, ws_colours_set, ws_manager_whoami, ws_manager_propose, ws_manager_proposals, ws_manager_resolve, ws_manager_versions, ws_manager_design, ws_manager_groups_set, ws_scene_save, ws_scene_look, ws_scene_delete, ws_scene_preview, ws_people, ws_people_assign, ws_people_icon, ws_message, ws_people_mine, ws_notices_missed, ws_people_phone,
-            ws_people_places, ws_people_cars, ws_people_access, ws_people_tracking, ws_people_main_phone, ws_people_settings, ws_camera_events, ws_camera_settings, ws_camera_links, ws_camera_link_set, ws_camera_alert_set, ws_maps, ws_maps_search, ws_assist_info,
+            ws_people_places, ws_people_cars, ws_people_access, ws_people_computer, ws_people_tracking, ws_people_main_phone, ws_people_settings, ws_camera_events, ws_camera_settings, ws_camera_links, ws_camera_link_set, ws_camera_alert_set, ws_maps, ws_maps_search, ws_assist_info,
             ws_inbox, ws_inbox_submit, ws_inbox_confirm, ws_inbox_dismiss, ws_reminders, ws_reminder_set, ws_task_alerts, ws_task_alert_set, ws_task_assign_set,
             ws_shopping_split, ws_shopping_found, ws_shopping_substitute, ws_shopping_use_substitute, ws_shopping_step_reminder, ws_shopping_overdue_ok, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_aisles, ws_shopping_forget_aisle, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_lookup, ws_snap_apply, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
@@ -4474,6 +4496,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         players = [
             {"entity_id": s.entity_id, "name": s.name, "state": s.state, "app": s.attributes.get("app_name") or "", "title": s.attributes.get("media_title") or ""}
             for s in hass.states.async_all("media_player")
+            if people is None or s.entity_id not in people.computers()
         ]
         everyone = user is None or user.is_admin or people is None
         shown = visible_media({} if everyone else people.access_entities(), players, None if everyone else (people.person_for_user(user.id) or None), everyone)
