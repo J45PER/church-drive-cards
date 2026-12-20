@@ -295,6 +295,19 @@ class People:
         elif old.state != new.state:
             self._changed()  # home / away, for the cards
 
+    async def _async_ask_phone(self, phone: dict) -> None:
+        """Ask one phone where it is now. A Church Drive phone is asked over Google push first (it reaches the phone even when the app's own
+        connection to the house has dropped, which is when Home Assistant refuses the plain notice: "not connected to local push"), and over the
+        usual notice when Google push is not set up for it."""
+        event = {"message": "request_location_update", "data": {"ttl": 0, "priority": "high"}}
+        if phone.get("own_app") and self.fcm is not None:
+            try:
+                if await self.fcm.async_send(phone["service"], event):
+                    return
+            except Exception as err:  # noqa: BLE001 - fall back to the usual notice
+                _LOGGER.debug("Google push to %s failed: %s", phone["name"], err)
+        await self.hass.services.async_call("notify", phone["service"], event, blocking=False)
+
     @callback
     def _ask_locations(self) -> None:
         """Ask every phone for its location now (at most once a minute)."""
@@ -306,9 +319,7 @@ class People:
             for p in self.people():
                 for phone in p["phones"]:
                     try:
-                        await self.hass.services.async_call(
-                            "notify", phone["service"], {"message": "request_location_update", "data": {"ttl": 0, "priority": "high"}}, blocking=False
-                        )
+                        await self._async_ask_phone(phone)
                     except Exception as err:  # noqa: BLE001
                         _LOGGER.debug("Couldn't ask %s for a location: %s", phone["name"], err)
 
@@ -524,9 +535,7 @@ class People:
                 # (it did, so the person flickered between Unknown and Home every half hour).
                 self._asked.setdefault(tracker, now)
                 try:
-                    await self.hass.services.async_call(
-                        "notify", phone["service"], {"message": "request_location_update", "data": {"ttl": 0, "priority": "high"}}, blocking=False
-                    )
+                    await self._async_ask_phone(phone)
                 except Exception as err:  # noqa: BLE001
                     _LOGGER.debug("Couldn't ask %s for a location: %s", phone["name"], err)
         self._update_stale()
