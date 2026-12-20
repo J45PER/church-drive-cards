@@ -638,7 +638,14 @@ class Calendars:
         was = state_of(ev, marks, model)[0]
         if state in ("task", "not") and state != was:
             model = self._model[person] = learn(model, ev["title"], state)
-        self._marks[person] = mark_event(marks, event_id, state)
+        series = ev.get("series")
+        if series and state == "not":
+            # "Not a task" is remembered for the whole repeating series (payday every month), not just this one date.
+            self._marks[person] = mark_event(mark_event(marks, event_id, None), series, "not")
+        else:
+            self._marks[person] = mark_event(marks, event_id, state)
+            if series and state is None:
+                self._marks[person] = mark_event(self._marks[person], series, None)
         written = True
         want_tick = state == "done"
         if want_tick != str(ev["title"]).startswith(TICK):
@@ -673,7 +680,11 @@ class Calendars:
             raise ValueError("That isn't one of the categories")
         marks = self._cat_marks.setdefault(person, {})
         self._cat_model = cats.learn(self._cat_model, ev["title"], category)
-        self._cat_marks[person] = cats.set_mark(marks, event_id, category)
+        series = ev.get("series")
+        if series:  # a category belongs to the whole repeating series
+            self._cat_marks[person] = cats.set_mark(cats.set_mark(marks, event_id, None), series, category)
+        else:
+            self._cat_marks[person] = cats.set_mark(marks, event_id, category)
         await self._async_save()
         return {"event": for_app(
             ev, self._marks.get(person, {}), self._model.get(person, {}), self._prefs.get(person, {}), self._tz, self._cat_marks[person], self._cat_model,

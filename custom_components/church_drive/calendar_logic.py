@@ -94,7 +94,12 @@ def from_google(item: dict[str, Any], cal: str, default_reminders: list[dict[str
     if popups:
         minutes = min(popups)
     people = [str(a.get("email")) for a in item.get("attendees") or [] if isinstance(a, dict) and a.get("email") and not a.get("self") and not a.get("resource")]
-    return {"id": f"g:{item['id']}", "cal": cal, "title": _plain(item.get("summary")) or "(No title)", "start": s, "end": e, "all_day": all_day, "remind": minutes, "people": people}
+    return {"id": f"g:{item['id']}", "cal": cal, "title": _plain(item.get("summary")) or "(No title)", "start": s, "end": e, "all_day": all_day, "remind": minutes, "people": people, **_series("g:", item.get("recurringEventId"))}
+
+
+def _series(prefix: str, raw: Any) -> dict[str, str]:
+    """The id of the repeating event an occurrence belongs to (so a choice can follow the whole series), or nothing for a one-off."""
+    return {"series": f"{prefix}{raw}"} if raw else {}
 
 
 def from_microsoft(item: dict[str, Any], cal: str) -> dict[str, Any] | None:
@@ -110,7 +115,7 @@ def from_microsoft(item: dict[str, Any], cal: str) -> dict[str, Any] | None:
     minutes = item.get("reminderMinutesBeforeStart") if item.get("isReminderOn") else None
     minutes = int(minutes) if isinstance(minutes, (int, float)) else None
     people = [str((a.get("emailAddress") or {}).get("address")) for a in item.get("attendees") or [] if isinstance(a, dict) and (a.get("emailAddress") or {}).get("address")]
-    return {"id": f"m:{item['id']}", "cal": cal, "title": _plain(item.get("subject")) or "(No title)", "start": s, "end": e, "all_day": all_day, "remind": minutes, "people": people}
+    return {"id": f"m:{item['id']}", "cal": cal, "title": _plain(item.get("subject")) or "(No title)", "start": s, "end": e, "all_day": all_day, "remind": minutes, "people": people, **_series("m:", item.get("seriesMasterId"))}
 
 
 # ---- finding tasks ---------------------------------------------------------------------------------
@@ -173,13 +178,19 @@ def detect(title: str, model: dict[str, dict[str, int]] | None = None, all_day: 
 
 def state_of(event: dict[str, Any], marks: dict[str, str] | None, model: dict[str, dict[str, int]] | None) -> tuple[str, str]:
     """What an event is for this person: "task", "done", "not" or "none", and why Clive thinks so (empty if they chose)."""
-    mark = (marks or {}).get(event.get("id"))
+    mark = mark_of(marks, event)
     if mark in STATES:
         return mark, ""
     if str(event.get("title", "")).startswith(TICK):
         return "done", ""  # ticked in the calendar itself (here, or by hand)
     yes, why = detect(event.get("title", ""), model, bool(event.get("all_day")))
     return ("task", why) if yes else ("none", "")
+
+
+def mark_of(marks: dict[str, str] | None, event: dict[str, Any]) -> str | None:
+    """What was chosen for this event: for this very occurrence first, else for the repeating series it belongs to."""
+    marks = marks or {}
+    return marks.get(event.get("id")) or marks.get(event.get("series") or "")
 
 
 def set_mark(marks: dict[str, str], event_id: str, state: str | None) -> dict[str, str]:

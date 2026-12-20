@@ -258,6 +258,27 @@ class Marks(unittest.TestCase):
         with self.assertRaises(ValueError):
             run(svc.async_set_category("person.jamie", "g:nope", "meal"))
 
+    def test_not_a_task_and_a_category_follow_a_repeating_series(self):
+        web, hass, svc = self.synced()
+        base = next(e for e in svc._events["person.jamie"] if e["id"] == "g:e1")
+        svc._events["person.jamie"] += [
+            {**base, "id": "g:pay_20261225", "title": "Pay day", "series": "g:pay"},
+            {**base, "id": "g:pay_20260125", "title": "Pay day", "series": "g:pay"},
+        ]
+        run(svc.async_set_mark("person.jamie", "g:pay_20261225", "task"))
+        run(svc.async_set_mark("person.jamie", "g:pay_20261225", "not"))
+        run(svc.async_set_category("person.jamie", "g:pay_20261225", "bills"))
+        evs = {e["id"]: e for e in svc.events("person.jamie")["events"]}
+        other = evs["g:pay_20260125"]
+        self.assertEqual((other["state"], other["cat"], other["cat_by"]), ("not", "bills", "you"))
+        self.assertEqual(svc._marks["person.jamie"].get("g:pay"), "not")
+        self.assertNotIn("g:pay_20261225", svc._marks["person.jamie"])
+        run(svc.async_set_mark("person.jamie", "g:pay_20260125", "task"))  # one date can still be a task
+        evs = {e["id"]: e for e in svc.events("person.jamie")["events"]}
+        self.assertEqual((evs["g:pay_20260125"]["state"], evs["g:pay_20261225"]["state"]), ("task", "not"))
+        run(svc.async_set_mark("person.jamie", "g:pay_20261225", None))
+        self.assertNotIn("g:pay", svc._marks["person.jamie"])
+
     def test_unknown_event_and_state(self):
         web, hass, svc = self.synced()
         with self.assertRaises(ValueError):
