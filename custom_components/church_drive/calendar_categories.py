@@ -167,7 +167,7 @@ def guess(title: Any, model: Any = None) -> tuple[str, str]:
 
 def category_of(event: dict[str, Any], marks: dict[str, str] | None, model: Any = None) -> tuple[str, str, str]:
     """(category, by, why) for an event: by is "you" (they chose it), "clive" (he guessed) or "none" (he could not place it, so it is an Event)."""
-    chosen = (marks or {}).get(event.get("id"))
+    chosen = (marks or {}).get(event.get("id")) or (marks or {}).get(event.get("series") or "")
     if chosen in KEYS:
         return chosen, "you", "You chose this"
     cat, why = guess(event.get("title", ""), model)
