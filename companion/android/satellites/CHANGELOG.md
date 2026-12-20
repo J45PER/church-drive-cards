@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.2.13
+
+- Shared code update: the Media panel and the Personal devices category (no visible change here).
+
 ## 2.2.12
 
 - Shared code update: restricted devices stay visible after a restart (no visible change here).
