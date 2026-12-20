@@ -369,7 +369,7 @@ class People:
             wifi, wifi_at = self._wifi(wifi_devices)
             status, why = presence_logic.decide(st.state, wifi, wifi_at, dt_util.utcnow(), st.entity_id in self._stale)
             record = self._data.setdefault("presence", {})
-            kept = presence_logic.since(record.get(st.entity_id), status, st.last_changed, dt_util.utcnow())
+            kept = presence_logic.since(record.get(st.entity_id), status, st.last_changed, dt_util.utcnow(), presence_logic.is_transient(status, why))
             if kept != record.get(st.entity_id):
                 record[st.entity_id] = kept
                 self._store.async_delay_save(lambda: self._data, 60)
