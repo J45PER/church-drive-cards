@@ -30,6 +30,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import kotlin.math.roundToInt
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -133,9 +139,11 @@ fun MediaRemote(player: EntityState, registry: Registry, tone: ToneColors, call:
     val on = player.state !in setOf("off", "unavailable", "unknown")
     val pad = padFor(player, registry)
     var remoteOpen by remember { mutableStateOf(true) }
-    PopupWindow(onDismissRequest = onClose, shape = PopupShape.Card) { close ->
-        Card(Modifier.padding(horizontal = 24.dp)) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    // Top-aligned (decided 2026-12-20): the panel starts just under the top bar and grows downwards, so the remote stays on screen; a long one scrolls inside.
+    val maxHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp - 120.dp
+    PopupWindow(onDismissRequest = onClose, shape = PopupShape.Top) { close ->
+        Card(Modifier.statusBarsPadding().padding(top = 64.dp, start = 24.dp, end = 24.dp).heightIn(max = maxHeight)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ToneIconName(mediaIcon(player), CdVectors.Info, tone, 44)
                     Column(Modifier.weight(1f)) {
@@ -166,7 +174,7 @@ fun MediaRemote(player: EntityState, registry: Registry, tone: ToneColors, call:
                 val sources = player.attributes.optJSONArray("source_list")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
                 if (sources.isNotEmpty() && player.supports(Feature.SELECT_SOURCE)) {
                     Text("Source", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OptionRow(sources, player.str("source"), tone) { call("media_player", "select_source", id, data("source" to it)) }
+                    SourcePicker(sources, player.str("source"), tone) { call("media_player", "select_source", id, data("source" to it)) }
                 }
                 if (pad != null) {
                     Row(Modifier.fillMaxWidth().clickable { remoteOpen = !remoteOpen }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -227,31 +235,88 @@ private fun VolumeRow(player: EntityState, tone: ToneColors, call: CallService) 
     val step = player.supports(Feature.VOLUME_STEP)
     if (!canMute && !setLevel && !step) return
     val muted = player.attributes.optBoolean("is_volume_muted", false)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (canMute) IconButton(onClick = { call("media_player", "volume_mute", id, data("is_volume_muted" to !muted)) }) {
-            HaIcon(if (muted) "mdi:volume-mute" else "mdi:volume-high", CdVectors.Info, if (muted) tone.accent else MaterialTheme.colorScheme.onSurfaceVariant, 24.dp)
+    val level = player.num("volume_level")
+    val ink = MaterialTheme.colorScheme.onSurface
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (canMute) Box(
+            Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(if (muted) tone.accent.copy(alpha = 0.18f) else ink.copy(alpha = 0.10f))
+                .clickable(onClickLabel = if (muted) "Unmute" else "Mute") { call("media_player", "volume_mute", id, data("is_volume_muted" to !muted)) },
+            contentAlignment = Alignment.Center,
+        ) {
+            // The icons are drawn with the speaker cone on the left of their square, so the icon is moved right until the cone is what sits in the middle of the button.
+            HaIcon(volumeIcon(level, muted), CdVectors.Info, if (muted) tone.accent else ink, 24.dp, Modifier.offset(x = 5.dp))
         }
         if (setLevel) {
-            var volume by remember(id, player.num("volume_level")) { mutableStateOf((player.num("volume_level") ?: 0.0).toFloat()) }
+            var volume by remember(id, level) { mutableStateOf((level ?: 0.0).toFloat()) }
             Box(Modifier.weight(1f)) {
                 BarSlider(
                     "", "", if (muted) 0f else volume, androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(tone.accent.copy(alpha = 0.35f), tone.accent.copy(alpha = 0.8f))),
                     thumbOnly = false, height = 48.dp, header = false,
                     onSet = { volume = it; call("media_player", "volume_set", id, data("volume_level" to it.toDouble())) },
                 )
+                Text(
+                    volumeText(volume, muted), style = MaterialTheme.typography.labelLarge, color = ink,
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp),
+                )
             }
         } else if (step) {
-            ChoiceButton("Quieter", false, tone, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f)) { call("media_player", "volume_down", id, data()) }
-            ChoiceButton("Louder", false, tone, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f)) { call("media_player", "volume_up", id, data()) }
+            ChoiceButton("Quieter", false, tone, ink, Modifier.weight(1f)) { call("media_player", "volume_down", id, data()) }
+            ChoiceButton("Louder", false, tone, ink, Modifier.weight(1f)) { call("media_player", "volume_up", id, data()) }
         }
     }
 }
 
-/** A round direction pad with OK in the middle, then Back and Home. */
+/** The speaker icon for a volume: crossed out when muted, a cross at nothing, then one more wave for each third. */
+fun volumeIcon(level: Double?, muted: Boolean): String = when {
+    muted -> "mdi:volume-off"
+    level == null -> "mdi:volume-high"
+    level <= 0.0 -> "mdi:volume-mute"
+    level < 0.34 -> "mdi:volume-low"
+    level < 0.67 -> "mdi:volume-medium"
+    level < 1.0 -> "mdi:volume-high"
+    else -> "mdi:volume-max"
+}
+
+fun volumeText(level: Float, muted: Boolean): String = if (muted) "Muted" else "${(level * 100).roundToInt()}%"
+
+/** The sources a TV or speaker offers as a drop-down: the current one with its icon, and a tap opens a list (it scrolls) of every one with its icon. */
+@Composable
+private fun SourcePicker(sources: List<String>, current: String?, tone: ToneColors, onPick: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val ink = MaterialTheme.colorScheme.onSurface
+    Box {
+        Row(
+            Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(18.dp)).background(ink.copy(alpha = 0.10f)).clickable(onClickLabel = "Choose a source") { open = true }.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ToneIconName(sourceIcon(current.orEmpty()), CdVectors.Info, tone, 32)
+            Text(current?.takeIf { it.isNotBlank() } ?: "Choose a source", style = MaterialTheme.typography.bodyLarge, color = ink, modifier = Modifier.weight(1f), maxLines = 1)
+            CdIcon("cd:chevron", MaterialTheme.colorScheme.onSurfaceVariant, 20.dp, Modifier.then(if (open) Modifier.rotate(180f) else Modifier))
+        }
+        AppMenu(expanded = open, onDismiss = { open = false }) {
+            Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                sources.forEach { name -> AppMenuItem(sourceIcon(name), name, { open = false; onPick(name) }, selected = name == current) }
+            }
+        }
+    }
+}
+
+/** An icon for a source, from its name: speakers and music have their own, the rest are a television. */
+fun sourceIcon(name: String): String {
+    val n = name.lowercase()
+    return when {
+        "alexa" in n || "speaker" in n || "bluetooth" in n -> "mdi:speaker"
+        "spotify" in n || "music" in n || "radio" in n -> "mdi:music-note"
+        "hdmi" in n || n == "tv" || "antenna" in n || "tuner" in n -> "mdi:television"
+        else -> "mdi:television-play"
+    }
+}
+
+/** A round direction pad with OK in the middle; Back and Home are icon buttons at its top left and top right. */
 @Composable
 private fun RemotePad(pad: Pad, player: String, tone: ToneColors, call: CallService) {
     val ink = MaterialTheme.colorScheme.onSurface
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.TopCenter) {
         Box(Modifier.size(192.dp).clip(CircleShape).background(ink.copy(alpha = 0.10f))) {
             Box(Modifier.align(Alignment.TopCenter)) { PadKey("up", "mdi:chevron-up", pad, player, call) }
             Box(Modifier.align(Alignment.BottomCenter)) { PadKey("down", "mdi:chevron-down", pad, player, call) }
@@ -262,23 +327,18 @@ private fun RemotePad(pad: Pad, player: String, tone: ToneColors, call: CallServ
                 contentAlignment = Alignment.Center,
             ) { Text("OK", color = tone.onAccent, style = MaterialTheme.typography.titleSmall) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PadChip("Back", "mdi:arrow-left") { padPress(pad, player, "back", call) }
-            PadChip("Home", "mdi:home-outline") { padPress(pad, player, "home", call) }
-        }
+        PadIcon("mdi:arrow-left", "Back", Modifier.align(Alignment.TopStart)) { padPress(pad, player, "back", call) }
+        PadIcon("mdi:home-outline", "Home", Modifier.align(Alignment.TopEnd)) { padPress(pad, player, "home", call) }
     }
 }
 
 @Composable
-private fun PadChip(label: String, icon: String, onClick: () -> Unit) {
+private fun PadIcon(icon: String, label: String, modifier: Modifier, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onSurface
-    Row(
-        Modifier.clip(RoundedCornerShape(18.dp)).background(ink.copy(alpha = 0.10f)).clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        HaIcon(icon, CdVectors.Info, ink, 22.dp)
-        Text(label, style = MaterialTheme.typography.bodyLarge)
-    }
+    Box(
+        modifier.size(48.dp).clip(CircleShape).background(ink.copy(alpha = 0.10f)).clickable(onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { HaIcon(icon, CdVectors.Info, ink, 22.dp) }
 }
 
 val PLAYING = setOf("playing", "paused", "buffering")
@@ -346,7 +406,7 @@ object PopupMotion {
 }
 
 /** Where a pop-up sits: the whole screen, a sheet from the bottom, or a card in the middle. */
-enum class PopupShape { Full, Sheet, Card }
+enum class PopupShape { Full, Sheet, Card, Top }
 
 /**
  * The one way every pop-up opens and closes. The page behind fades dark by itself, in place; the pop-up rises from below and fades in,
@@ -392,9 +452,10 @@ fun PopupWindow(
                     PopupShape.Full -> Modifier.fillMaxSize()
                     PopupShape.Sheet -> Modifier.align(Alignment.BottomCenter)
                     PopupShape.Card -> Modifier.align(Alignment.Center)
+                    PopupShape.Top -> Modifier.align(Alignment.TopCenter)
                 },
-                enter = slideInVertically(tween(PopupMotion.EnterMs)) { if (shape == PopupShape.Card) it / 6 else it } + fadeIn(tween(PopupMotion.EnterMs - 80)),
-                exit = slideOutVertically(tween(PopupMotion.ExitMs)) { if (shape == PopupShape.Card) it / 6 else it } + fadeOut(tween(PopupMotion.ExitMs - 40)),
+                enter = slideInVertically(tween(PopupMotion.EnterMs)) { if (shape == PopupShape.Card) it / 6 else if (shape == PopupShape.Top) -it / 6 else it } + fadeIn(tween(PopupMotion.EnterMs - 80)),
+                exit = slideOutVertically(tween(PopupMotion.ExitMs)) { if (shape == PopupShape.Card) it / 6 else if (shape == PopupShape.Top) -it / 6 else it } + fadeOut(tween(PopupMotion.ExitMs - 40)),
             ) {
                 content(close)
             }
