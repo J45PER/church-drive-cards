@@ -252,6 +252,7 @@ class PeopleSensor(SensorEntity):
             "assign": self._people.assigned_names(),
             "everyone": self._people.everyone(),
             "access": self._people.access_entities(),
+            "computers": self._people.computers(),
             "push": self._people.push_services(),
             "rev": self._people.rev,
         }

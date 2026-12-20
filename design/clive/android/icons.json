@@ -2569,6 +2569,21 @@
     }
    ]
   },
+  "cd:laptop": {
+   "file": "cd_laptop.xml",
+   "label": "Laptop",
+   "paths": [
+    {
+     "d": "M40,45 H160 Q172,45 172,57 V128 H28 V57 Q28,45 40,45 Z M46,62 V114 H154 V62 Z M10,140 H190 Q190,158 172,158 H28 Q10,158 10,140 Z",
+     "evenOdd": true,
+     "alpha": 1.0,
+     "sx": 1.0,
+     "sy": 1.0,
+     "tx": 0.0,
+     "ty": 0.0
+    }
+   ]
+  },
   "cd:leaf": {
    "file": "cd_leaf.xml",
    "label": "Leaf",

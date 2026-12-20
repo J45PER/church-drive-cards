@@ -538,7 +538,8 @@
    "codes": [
     "cd:television",
     "cd:television-play",
-    "cd:cast"
+    "cd:cast",
+    "cd:laptop"
    ],
    "pending": []
   },
@@ -1177,7 +1178,8 @@
   "ring:solar_panel": "To draw",
   "ring:pathlight": "To draw",
   "ring:wall_light": "To draw",
-  "cd:font": "Round screen"
+  "cd:font": "Round screen",
+  "cd:laptop": "Personal devices"
  },
  "names": {
   "hue:hue_logo": "Philips Hue (logo)",
@@ -1672,7 +1674,8 @@
     "cd:television",
     "cd:television-play",
     "cd:cast",
-    "si:homeassistant"
+    "si:homeassistant",
+    "cd:laptop"
    ]
   },
   {
@@ -2161,7 +2164,8 @@
   "cd:food-caddy": "Cleaning and bins",
   "cd:sparkles": "Cleaning and bins",
   "cd:more": "Show more",
-  "cd:steps": "Steps lists"
+  "cd:steps": "Steps lists",
+  "cd:laptop": "Rooms, furniture and appliances"
  },
  "hidden": [
   "cd_google_g"

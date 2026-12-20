@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.5.0
+
+- **Personal devices** under Devices: laptops and PCs an administrator marked (press and hold a device under TVs and speakers) get a plain status row each (online, or when last seen, and battery), and are left out of Media. The Media panel is redesigned too.
+
 ## 2.4.2
 
 - Shared code update: the app keeps who is signed in so restricted devices stay visible while the house answers (no visible change here).

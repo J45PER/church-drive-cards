@@ -26,6 +26,7 @@ object CdVectors {
     }
     val Plus: ImageVector by lazy { build("plus") }
     val Steps: ImageVector by lazy { build("steps") }
+    val Laptop: ImageVector by lazy { build("laptop") }
     val Minus: ImageVector by lazy { build("minus") }
     val Close: ImageVector by lazy { build("close") }
     val Back: ImageVector by lazy { build("back") }

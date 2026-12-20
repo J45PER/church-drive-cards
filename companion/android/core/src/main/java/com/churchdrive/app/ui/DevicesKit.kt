@@ -10,7 +10,17 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,20 +85,23 @@ fun ChoiceButton(
 
 // ---- Alarm ----
 
-object Feature { const val PAUSE = 1; const val VOLUME_SET = 4; const val PREVIOUS = 16; const val NEXT = 32; const val TURN_ON = 128; const val TURN_OFF = 256; const val SELECT_SOURCE = 2048; const val PLAY = 16384 }
+object Feature { const val SEEK = 2; const val VOLUME_MUTE = 8; const val VOLUME_STEP = 1024; const val PAUSE = 1; const val VOLUME_SET = 4; const val PREVIOUS = 16; const val NEXT = 32; const val TURN_ON = 128; const val TURN_OFF = 256; const val SELECT_SOURCE = 2048; const val PLAY = 16384 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MediaCard(config: JSONObject, entities: Map<String, EntityState>, registry: Registry, call: CallService) {
     val players = mediaPlayers(config, entities)
     val tone = toneColors(toneFromColour(config.optString("color")) ?: Tone.Media)
     var open by remember { mutableStateOf<String?>(null) }
+    var category by remember { mutableStateOf<String?>(null) }
+    val admin = LocalIsAdmin.current
     EntityCard(tone.container, tone.onContainer) {
         config.optString("title").takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
         if (players.isEmpty()) Text("No TVs or speakers found.", style = MaterialTheme.typography.bodyMedium)
         players.forEach { p ->
             val on = p.state !in setOf("off", "unavailable", "unknown")
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(Modifier.weight(1f).clickable { open = p.entityId }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.weight(1f).combinedClickable(onClick = { open = p.entityId }, onLongClick = { if (admin) category = p.entityId }), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ToneIconName(mediaIcon(p), CdVectors.Info, tone, 38)
                     Column(Modifier.weight(1f)) {
                         Text(p.friendlyName, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
@@ -108,65 +121,163 @@ fun MediaCard(config: JSONObject, entities: Map<String, EntityState>, registry: 
         }
     }
     entities[open]?.let { player -> MediaRemote(player, registry, tone, call) { open = null } }
+    category?.let { id -> CategoryMenu(id, entities[id]?.friendlyName ?: id, false) { category = null } }
 }
+
+/** Draws a picture the house gives (a poster, an album cover) filling its modifier; the phone app provides it (it has the image loader), Admin leaves it out. */
+val LocalArtwork = compositionLocalOf<(@Composable (String, Modifier) -> Unit)?> { null }
 
 @Composable
 fun MediaRemote(player: EntityState, registry: Registry, tone: ToneColors, call: CallService, onClose: () -> Unit) {
     val id = player.entityId
     val on = player.state !in setOf("off", "unavailable", "unknown")
     val pad = padFor(player, registry)
+    var remoteOpen by remember { mutableStateOf(true) }
     PopupWindow(onDismissRequest = onClose, shape = PopupShape.Card) { close ->
         Card(Modifier.padding(horizontal = 24.dp)) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ToneIconName(mediaIcon(player), CdVectors.Info, tone, 44)
                     Column(Modifier.weight(1f)) {
                         Text(player.friendlyName, style = MaterialTheme.typography.titleMedium)
-                        Text(mediaLine(player), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(presetLabel(if (player.state == "unavailable") "unavailable" else player.state), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = close) { HaIcon("mdi:close", CdVectors.Info, MaterialTheme.colorScheme.onSurface, 22.dp) }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    if (player.supports(Feature.TURN_ON) || player.supports(Feature.TURN_OFF)) IconButton(onClick = { call("media_player", if (on) "turn_off" else "turn_on", id, data()) }) { HaIcon("mdi:power", CdVectors.Info, if (on) tone.accent else MaterialTheme.colorScheme.onSurface, 26.dp) }
-                    if (player.supports(Feature.PREVIOUS)) IconButton(onClick = { call("media_player", "media_previous_track", id, data()) }) { HaIcon("mdi:skip-previous", CdVectors.Info, MaterialTheme.colorScheme.onSurface, 26.dp) }
-                    if (player.supports(Feature.PAUSE) || player.supports(Feature.PLAY)) IconButton(onClick = { call("media_player", "media_play_pause", id, data()) }) { HaIcon(if (player.state == "playing") "mdi:pause" else "mdi:play", CdVectors.Info, tone.accent, 34.dp) }
-                    if (player.supports(Feature.NEXT)) IconButton(onClick = { call("media_player", "media_next_track", id, data()) }) { HaIcon("mdi:skip-next", CdVectors.Info, MaterialTheme.colorScheme.onSurface, 26.dp) }
-                }
-                if (player.supports(Feature.VOLUME_SET)) {
-                    var volume by remember(id, player.num("volume_level")) { mutableStateOf((player.num("volume_level") ?: 0.0).toFloat()) }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HaIcon("mdi:volume-high", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 22.dp)
-                        Box(Modifier.weight(1f)) {
-                            BarSlider(
-                                "", "", volume, androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(tone.accent.copy(alpha = 0.35f), tone.accent.copy(alpha = 0.8f))),
-                                thumbOnly = false, height = 48.dp, header = false,
-                                onSet = { volume = it; call("media_player", "volume_set", id, data("volume_level" to it.toDouble())) },
-                            )
-                        }
+                if (!on) {
+                    NowPlaying(player, tone, playing = false)
+                    if (player.supports(Feature.TURN_ON)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        IconButton(onClick = { call("media_player", "turn_on", id, data()) }) { HaIcon("mdi:power", CdVectors.Info, MaterialTheme.colorScheme.onSurface, 30.dp) }
                     }
+                    return@Column
                 }
+                NowPlaying(player, tone, playing = player.state in PLAYING)
+                SeekBar(player, tone, call)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    if (player.supports(Feature.TURN_ON) || player.supports(Feature.TURN_OFF)) IconButton(onClick = { call("media_player", "turn_off", id, data()) }) { HaIcon("mdi:power", CdVectors.Info, tone.accent, 26.dp) } else Box(Modifier.size(48.dp))
+                    if (player.supports(Feature.PREVIOUS)) IconButton(onClick = { call("media_player", "media_previous_track", id, data()) }) { HaIcon("mdi:skip-previous", CdVectors.Info, MaterialTheme.colorScheme.onSurface, 30.dp) } else Box(Modifier.size(48.dp))
+                    if (player.supports(Feature.PAUSE) || player.supports(Feature.PLAY)) Box(
+                        Modifier.size(64.dp).clip(CircleShape).background(tone.accent).clickable { call("media_player", "media_play_pause", id, data()) },
+                        contentAlignment = Alignment.Center,
+                    ) { HaIcon(if (player.state == "playing") "mdi:pause" else "mdi:play", CdVectors.Info, tone.onAccent, 34.dp) } else Box(Modifier.size(64.dp))
+                    if (player.supports(Feature.NEXT)) IconButton(onClick = { call("media_player", "media_next_track", id, data()) }) { HaIcon("mdi:skip-next", CdVectors.Info, MaterialTheme.colorScheme.onSurface, 30.dp) } else Box(Modifier.size(48.dp))
+                }
+                VolumeRow(player, tone, call)
                 val sources = player.attributes.optJSONArray("source_list")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
                 if (sources.isNotEmpty() && player.supports(Feature.SELECT_SOURCE)) {
                     Text("Source", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OptionRow(sources, player.str("source"), tone) { call("media_player", "select_source", id, data("source" to it)) }
                 }
                 if (pad != null) {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row { PadKey("up", "mdi:chevron-up", pad, id, call) }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            PadKey("left", "mdi:chevron-left", pad, id, call)
-                            PadKey("ok", "mdi:circle-medium", pad, id, call)
-                            PadKey("right", "mdi:chevron-right", pad, id, call)
-                        }
-                        Row { PadKey("down", "mdi:chevron-down", pad, id, call) }
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            PadKey("back", "mdi:arrow-left", pad, id, call)
-                            PadKey("home", "mdi:home-outline", pad, id, call)
-                        }
+                    Row(Modifier.fillMaxWidth().clickable { remoteOpen = !remoteOpen }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("REMOTE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        HaIcon(if (remoteOpen) "mdi:chevron-up" else "mdi:chevron-down", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 22.dp)
                     }
+                    if (remoteOpen) RemotePad(pad, id, tone, call)
                 }
             }
         }
+    }
+}
+
+/** Artwork (or the app or device as a tile), the title and what it is from. */
+@Composable
+private fun NowPlaying(player: EntityState, tone: ToneColors, playing: Boolean) {
+    val art = LocalArtwork.current
+    val picture = player.str("entity_picture")?.takeIf { it.isNotBlank() }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.size(96.dp).clip(RoundedCornerShape(18.dp)).background(tone.accent.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+            if (picture != null && art != null && playing) art(picture, Modifier.fillMaxSize())
+            else HaIcon(if (player.str("device_class") == "tv" && playing) "mdi:television-play" else mediaIcon(player), CdVectors.Info, tone.accent, 46.dp)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(if (player.state in setOf("off", "unavailable", "unknown")) presetLabel(player.state) else nowTitle(player), style = MaterialTheme.typography.titleMedium, maxLines = 3)
+            val sub = if (player.state in setOf("off", "unavailable", "unknown")) "" else nowSubtitle(player)
+            if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        }
+    }
+}
+
+/** The position bar with the times under it, where the player gives a length and can be moved along; nothing otherwise. */
+@Composable
+private fun SeekBar(player: EntityState, tone: ToneColors, call: CallService) {
+    val duration = player.num("media_duration")?.takeIf { it > 0 } ?: return
+    if (player.num("media_position") == null) return
+    val now by produceState(System.currentTimeMillis(), player.state) { while (true) { value = System.currentTimeMillis(); delay(1000) } }
+    val position = mediaPositionSeconds(player, now) ?: return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        BarSlider(
+            "", "", (position / duration).toFloat(), androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(tone.accent.copy(alpha = 0.35f), tone.accent.copy(alpha = 0.8f))),
+            thumbOnly = false, height = 48.dp, header = false, enabled = player.supports(Feature.SEEK),
+            onSet = { call("media_player", "media_seek", player.entityId, data("seek_position" to it.toDouble() * duration)) },
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(clockText(position), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(clockText(duration), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Mute, then a slider where the player can be set to a level, else minus and plus (a Google TV only steps). */
+@Composable
+private fun VolumeRow(player: EntityState, tone: ToneColors, call: CallService) {
+    val id = player.entityId
+    val canMute = player.supports(Feature.VOLUME_MUTE)
+    val setLevel = player.supports(Feature.VOLUME_SET)
+    val step = player.supports(Feature.VOLUME_STEP)
+    if (!canMute && !setLevel && !step) return
+    val muted = player.attributes.optBoolean("is_volume_muted", false)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (canMute) IconButton(onClick = { call("media_player", "volume_mute", id, data("is_volume_muted" to !muted)) }) {
+            HaIcon(if (muted) "mdi:volume-mute" else "mdi:volume-high", CdVectors.Info, if (muted) tone.accent else MaterialTheme.colorScheme.onSurfaceVariant, 24.dp)
+        }
+        if (setLevel) {
+            var volume by remember(id, player.num("volume_level")) { mutableStateOf((player.num("volume_level") ?: 0.0).toFloat()) }
+            Box(Modifier.weight(1f)) {
+                BarSlider(
+                    "", "", if (muted) 0f else volume, androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(tone.accent.copy(alpha = 0.35f), tone.accent.copy(alpha = 0.8f))),
+                    thumbOnly = false, height = 48.dp, header = false,
+                    onSet = { volume = it; call("media_player", "volume_set", id, data("volume_level" to it.toDouble())) },
+                )
+            }
+        } else if (step) {
+            ChoiceButton("Quieter", false, tone, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f)) { call("media_player", "volume_down", id, data()) }
+            ChoiceButton("Louder", false, tone, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f)) { call("media_player", "volume_up", id, data()) }
+        }
+    }
+}
+
+/** A round direction pad with OK in the middle, then Back and Home. */
+@Composable
+private fun RemotePad(pad: Pad, player: String, tone: ToneColors, call: CallService) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(192.dp).clip(CircleShape).background(ink.copy(alpha = 0.10f))) {
+            Box(Modifier.align(Alignment.TopCenter)) { PadKey("up", "mdi:chevron-up", pad, player, call) }
+            Box(Modifier.align(Alignment.BottomCenter)) { PadKey("down", "mdi:chevron-down", pad, player, call) }
+            Box(Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) { PadKey("left", "mdi:chevron-left", pad, player, call) }
+            Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)) { PadKey("right", "mdi:chevron-right", pad, player, call) }
+            Box(
+                Modifier.align(Alignment.Center).size(66.dp).clip(CircleShape).background(tone.accent).clickable { padPress(pad, player, "ok", call) },
+                contentAlignment = Alignment.Center,
+            ) { Text("OK", color = tone.onAccent, style = MaterialTheme.typography.titleSmall) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PadChip("Back", "mdi:arrow-left") { padPress(pad, player, "back", call) }
+            PadChip("Home", "mdi:home-outline") { padPress(pad, player, "home", call) }
+        }
+    }
+}
+
+@Composable
+private fun PadChip(label: String, icon: String, onClick: () -> Unit) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    Row(
+        Modifier.clip(RoundedCornerShape(18.dp)).background(ink.copy(alpha = 0.10f)).clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        HaIcon(icon, CdVectors.Info, ink, 22.dp)
+        Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -200,7 +311,8 @@ fun mediaPlayers(config: JSONObject, entities: Map<String, EntityState>): List<E
     val named = config.optJSONArray("entities")?.let { a -> (0 until a.length()).map { i -> a.opt(i).let { (it as? JSONObject)?.optString("entity") ?: it.toString() } } }.orEmpty()
     val all = if (named.isNotEmpty()) named.mapNotNull { entities[it] } else entities.values.filter { it.entityId.startsWith("media_player.") }
     val me = DeviceAccess.person(entities)
-    return all.filter { DeviceAccess.canSee(entities, it.entityId, me) }.sortedWith(compareBy({ it.state !in PLAYING }, { it.friendlyName.lowercase() }))
+    val computers = computerIds(entities)  // laptops and PCs an administrator marked: not TVs or speakers
+    return all.filter { it.entityId !in computers && DeviceAccess.canSee(entities, it.entityId, me) }.sortedWith(compareBy({ it.state !in PLAYING }, { it.friendlyName.lowercase() }))
 }
 
 fun padFor(player: EntityState, registry: Registry): Pad? {

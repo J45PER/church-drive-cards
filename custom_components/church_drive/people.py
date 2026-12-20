@@ -107,7 +107,7 @@ class People:
         self.fcm: Any = None  # Google push (fcm.py), when it's set up
         self.hass = hass
         self._store: Store = Store(hass, STORE_VERSION, "church_drive.people")
-        self._data: dict[str, Any] = {"assign": {}, "phones_off": {}, "places": {}, "cars": {}, "access": {}, "seen": {}, "stale_hours": STALE_HOURS, "seeded": False, "icons": {}}
+        self._data: dict[str, Any] = {"assign": {}, "phones_off": {}, "places": {}, "cars": {}, "access": {}, "seen": {}, "stale_hours": STALE_HOURS, "seeded": False, "icons": {}, "computers": []}
         self._admins: dict[str, bool] = {}
         self._owner: str | None = None
         self._unsubs: list = []
@@ -644,7 +644,22 @@ class People:
             for entry in er.async_entries_for_device(ent_reg, key):
                 assigned[entry.entity_id] = sorted(set(assigned.get(entry.entity_id, [])) | set(people))
         admins = [p["entity_id"] for p in self.people() if p["admin"]]
-        return visible_map(assigned, [s.entity_id for s in self.hass.states.async_all("media_player")], admins)
+        computers = set(self.computers())
+        return visible_map(assigned, [s.entity_id for s in self.hass.states.async_all("media_player") if s.entity_id not in computers], admins)
+
+    # ---- personal devices: laptops and PCs that show up as media players (Cast), kept out of Media (Jamie, 2026-12-20)
+
+    def computers(self) -> list[str]:
+        """The entities an administrator marked as a personal device / computer: not TVs or speakers, shown under Personal devices in Admin."""
+        return [str(e) for e in self._data.get("computers", []) if isinstance(e, str)]
+
+    async def async_set_computer(self, entity: str, computer: bool) -> None:
+        keep = [e for e in self.computers() if e != entity]
+        if computer:
+            keep.append(entity)
+        self._data["computers"] = sorted(keep)
+        await self._async_save()
+        self._changed()
 
     async def async_set_access(self, key: str, people: list[str]) -> None:
         clean = list(dict.fromkeys(str(p) for p in people if str(p).startswith("person.")))

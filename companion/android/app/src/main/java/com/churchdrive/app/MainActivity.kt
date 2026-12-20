@@ -249,6 +249,13 @@ class MainActivity : ComponentActivity() {
                             com.churchdrive.app.ui.LocalHousePages provides panels,
                             LocalTemplates provides vm.templates,
                             LocalBaseUrl provides vm.baseUrl,
+                            // Artwork the house gives for what a TV or speaker is playing (its address is the house's, or already complete).
+                            com.churchdrive.app.ui.LocalArtwork provides { url, modifier ->
+                                coil.compose.AsyncImage(
+                                    model = if (url.startsWith("http")) url else vm.baseUrl + url, contentDescription = null,
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = modifier,
+                                )
+                            },
                             LocalCameraHost provides vm.cameraHost,
                             LocalHistory provides vm::history,
                             com.churchdrive.app.ui.LocalOpenDevice provides { ref -> openDevice = ref; deviceHealthOpen = true },

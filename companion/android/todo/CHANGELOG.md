@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.10.2
+
+- Shared code update: the Media panel and the Personal devices category (no visible change here).
+
 ## 2.10.1
 
 - Shared code update: the app keeps who is signed in so restricted devices stay visible while the house answers (no visible change here).

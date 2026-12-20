@@ -4,6 +4,11 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.8.0
+
+- **A better Media panel.** Pressing a TV or speaker shows what is playing (the picture, the title and what it is from; for a Google TV, the app that is open, named properly), a position bar to move along where the player allows it, big play/pause with previous and next, volume with mute (a slider, or Quieter and Louder for a TV that only steps), and the remote folded under its own heading with a round direction pad, OK, Back and Home.
+- **Personal devices.** A laptop or PC that shows up as a media player no longer appears in Media. An administrator presses and holds a TV or speaker and chooses Personal device / computer.
+
 ## 2.7.1
 
 - **TVs and other restricted devices no longer vanish after a restart.** The app keeps who is signed in on the phone, so the Media page (and blinds) stay in place while the house is still answering.
