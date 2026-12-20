@@ -190,9 +190,9 @@ HACS as an integration. It does two jobs:
     tracker updated last, so Jamie's iPad at home kept saying "home" (2026-10-04 Jamie was set to
     the Pixel and iPhone only by hand). **Location age:** the integration keeps when each
     tracker last sent a location (`seen` in the people store; state changes and same-place
-    reports, not restores at start-up). Every 10 minutes, a person whose location is older than
-    `stale_hours` (default 6, set in Phones; `church_drive/people/settings`) gets a silent
-    `request_location_update` to their tracked phones; no answer in 15 minutes flags them
+    reports, not restores at start-up). Every 5 minutes, a person whose location is older than
+    `stale_hours` (default 5 minutes, kept in hours, set in Phones; `church_drive/people/settings`) gets a silent
+    `request_location_update` to their tracked phones; no answer in 5 minutes flags them (a silent phone is asked again every 15)
     `stale` (`located`, `stale` on the people sensor and in `church_drive/people`). People
     manager shows a warning with the phone fixes; "where" and the Who's home card add "· 2 days
     old". Diane's phone stopped sending locations on 2026-10-01 (battery still reports): her
