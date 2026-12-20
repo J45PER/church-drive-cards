@@ -56,6 +56,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -284,16 +286,18 @@ fun volumeText(level: Float, muted: Boolean): String = if (muted) "Muted" else "
 private fun SourcePicker(sources: List<String>, current: String?, tone: ToneColors, onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val ink = MaterialTheme.colorScheme.onSurface
+    var widthPx by remember { mutableStateOf(0) }
     Box {
         Row(
-            Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(18.dp)).background(ink.copy(alpha = 0.10f)).clickable(onClickLabel = "Choose a source") { open = true }.padding(horizontal = 12.dp),
+            Modifier.fillMaxWidth().height(52.dp).onSizeChanged { widthPx = it.width }.clip(RoundedCornerShape(18.dp)).background(ink.copy(alpha = 0.10f)).clickable(onClickLabel = "Choose a source") { open = true }.padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ToneIconName(sourceIcon(current.orEmpty()), CdVectors.Info, tone, 32)
             Text(current?.takeIf { it.isNotBlank() } ?: "Choose a source", style = MaterialTheme.typography.bodyLarge, color = ink, modifier = Modifier.weight(1f), maxLines = 1)
             CdIcon("cd:chevron", MaterialTheme.colorScheme.onSurfaceVariant, 20.dp, Modifier.then(if (open) Modifier.rotate(180f) else Modifier))
         }
-        AppMenu(expanded = open, onDismiss = { open = false }) {
+        // As wide as the box it opens from (the menu is 250 dp wide unless told otherwise).
+        AppMenu(expanded = open, onDismiss = { open = false }, width = with(LocalDensity.current) { widthPx.toDp() }.takeIf { it > 0.dp } ?: 250.dp) {
             Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
                 sources.forEach { name -> AppMenuItem(sourceIcon(name), name, { open = false; onPick(name) }, selected = name == current) }
             }
