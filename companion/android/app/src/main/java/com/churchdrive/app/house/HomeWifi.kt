@@ -87,6 +87,24 @@ fun currentWifiName(context: Context): String? {
     return HomeWifi.cleanSsid(runCatching { wifi.connectionInfo?.ssid }.getOrNull())
 }
 
+/** Whether the phone is connected to any Wi-Fi (its name may still be unreadable). */
+fun onAnyWifi(context: Context): Boolean {
+    val manager = context.applicationContext.getSystemService(android.net.ConnectivityManager::class.java) ?: return false
+    val caps = runCatching { manager.getNetworkCapabilities(manager.activeNetwork) }.getOrNull() ?: return false
+    return caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+}
+
+/**
+ * Whether the phone is on the home Wi-Fi, for the house's "location AND Wi-Fi" rule: null when the app can't tell (no home network learned yet,
+ * or on Wi-Fi whose name Android won't give), so nobody is marked Unknown because of something the phone could not read.
+ */
+fun homeWifiReading(context: Context, networks: Set<String>): Boolean? {
+    if (networks.isEmpty()) return null
+    if (!onAnyWifi(context)) return false
+    val ssid = currentWifiName(context) ?: return null
+    return ssid in networks
+}
+
 /** What this install has learned about home Wi-Fi: plain preferences. */
 class HomeWifiStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("church_drive_home_wifi", Context.MODE_PRIVATE)

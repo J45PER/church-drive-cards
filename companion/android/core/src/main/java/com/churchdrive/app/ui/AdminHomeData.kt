@@ -159,9 +159,10 @@ fun peopleSummary(entities: Map<String, EntityState>, registry: Registry): HomeS
     val home = rows.count { it.state == "home" }
     val items = rows.map { p ->
         val first = p.name.trim().substringBefore(' ')
-        val word = presencePill(p.state, p.place, p.zone).first
-        val since = entities[p.id]?.lastChanged?.let { parseMillis(it) }?.let { " since " + HomeTime.format(it, "HH:mm") }.orEmpty()
-        if (p.state == "unknown") HomeItem.Row("cd:home-away", first, "Location not shared")
+        val word = presencePill(p.state, p.place, p.zone, p.why).first
+        // The house keeps when a status began across restarts (Home Assistant's own time becomes the restart time).
+        val since = (p.since ?: entities[p.id]?.lastChanged)?.let { parseMillis(it) }?.let { " since " + HomeTime.format(it, "HH:mm") }.orEmpty()
+        if (p.state == "unknown" && p.why.isEmpty()) HomeItem.Row("cd:home-away", first, "Location not shared")
         else HomeItem.Row(if (p.state == "home") "cd:home" else "cd:home-away", first, word + since)
     }
     val line1 = if (rows.isEmpty()) "Nobody set up" else "$home home · ${rows.size - home} away"

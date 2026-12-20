@@ -524,14 +524,14 @@ fun PeopleStatusCard(entities: Map<String, EntityState>, registry: Registry) {
         val home = rows.count { it.state == "home" }
         CompactStrip(
             neutral, "Who's home", null, if (rows.isEmpty()) "Nobody set up" else "$home home · ${rows.size - home} away",
-            detail = rows.joinToString(" · ") { p -> p.name.trim().substringBefore(' ') + " " + presencePill(p.state, p.place, p.zone).first.lowercase() }, dense = true,
+            detail = rows.joinToString(" · ") { p -> p.name.trim().substringBefore(' ') + " " + presencePill(p.state, p.place, p.zone, p.why).first.lowercase() }, dense = true,
         )
         return
     }
     EntityCard(neutral.container, neutral.onContainer) {
         if (rows.isEmpty()) Text("No people set up yet.", style = MaterialTheme.typography.bodyMedium)
         rows.forEach { p ->
-            val (word, tone) = presencePill(p.state, p.place, p.zone)
+            val (word, tone) = presencePill(p.state, p.place, p.zone, p.why)
             val colours = toneColors(tone)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(40.dp).background(colours.accent.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
@@ -551,7 +551,7 @@ fun PeopleStatusCard(entities: Map<String, EntityState>, registry: Registry) {
 }
 
 /** One person for the Who's home card. */
-data class PersonRow(val id: String, val name: String, val state: String, val place: String?, val zone: String?, val picture: String?, val phones: List<Pair<String, Int?>>)
+data class PersonRow(val id: String, val name: String, val state: String, val place: String?, val zone: String?, val picture: String?, val phones: List<Pair<String, Int?>>, val since: String? = null, val why: String = "")
 
 /** Everyone Home Assistant has as a person, by name, with their phones (companion app devices) and each phone's battery. */
 fun peopleRows(entities: Map<String, EntityState>, registry: Registry): List<PersonRow> {
@@ -566,17 +566,23 @@ fun peopleRows(entities: Map<String, EntityState>, registry: Registry): List<Per
             device to battery
         }
         val k = knownFor(person.entityId)
-        PersonRow(person.entityId, person.friendlyName, person.state, k?.optString("place")?.takeIf { it.isNotBlank() }, k?.optString("zone")?.takeIf { it.isNotBlank() }, person.str("entity_picture"), phones)
+        // The house's word (location AND home Wi-Fi, and a "since" that survives restarts) when it says one; else the phone's own.
+        PersonRow(
+            person.entityId, person.friendlyName, k?.optString("home")?.takeIf { it.isNotBlank() } ?: person.state, k?.optString("place")?.takeIf { it.isNotBlank() },
+            k?.optString("zone")?.takeIf { it.isNotBlank() }, person.str("entity_picture"), phones, k?.optString("since")?.takeIf { it.isNotBlank() }, k?.optString("why").orEmpty(),
+        )
     }
 }
 
 /** The word and colour for where a person is: Home, a named place (At work · School), Away or Unknown. */
-fun presencePill(state: String, place: String?, zone: String?): Pair<String, Tone> = when {
+fun presencePill(state: String, place: String?, zone: String?, why: String = ""): Pair<String, Tone> = when {
     state == "home" -> "Home" to Tone.Green
     // A place the person has not named comes with the place's own name as both words ("Jamie's · Jamie's"): show it once.
     !place.isNullOrBlank() && !zone.isNullOrBlank() && place.trim().equals(zone.trim(), ignoreCase = true) -> zone.trim() to Tone.Teal
     !place.isNullOrBlank() && !zone.isNullOrBlank() -> "${presetLabel(place)} · $zone" to Tone.Teal
     state == "not_home" -> "Away" to Tone.Grey
+    state == "unknown" && why == "not_on_wifi" -> "Unknown · not on Wi-Fi" to Tone.Amber
+    state == "unknown" && why == "no_location" -> "Unknown · no location" to Tone.Amber
     state == "unknown" || state == "unavailable" -> "Unknown" to Tone.Amber
     else -> presetLabel(state) to Tone.Teal
 }
