@@ -28,3 +28,19 @@ def test_location():
     assert f(["device_tracker.cd"], ["device_tracker.cd"], ["device_tracker.ha"]) == ["device_tracker.cd"]
 
 test_location()
+
+
+def test_one_device():
+    f = m.location_trackers
+    # a second Church Drive device never joins while there is a main one
+    assert f(["device_tracker.phone"], ["device_tracker.phone", "device_tracker.tablet"], []) == ["device_tracker.phone"]
+    # of two already tracking, the first stays and the other is taken out
+    assert f(["device_tracker.tablet", "device_tracker.phone", "device_tracker.router"], ["device_tracker.phone", "device_tracker.tablet"], []) == ["device_tracker.tablet", "device_tracker.router"]
+    # nobody tracking yet: the first signed in is the main device
+    assert f([], ["device_tracker.phone", "device_tracker.tablet"], []) == ["device_tracker.phone"]
+    # the Home Assistant app's are still left out
+    assert f(["device_tracker.ha", "device_tracker.phone"], ["device_tracker.phone"], ["device_tracker.ha"]) == ["device_tracker.phone"]
+
+
+test_one_device()
+

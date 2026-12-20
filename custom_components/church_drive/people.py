@@ -489,6 +489,10 @@ class People:
         now = dt_util.utcnow()
         if now - located < timedelta(hours=float(self._data.get("stale_hours") or STALE_HOURS)):
             return False
+        # Silent for longer than the wait before asking plus the time it is given to answer: it has had its chance, whether or not this run of Home
+        # Assistant has asked yet (it forgets who it asked at a restart, and a phone silent since the 17th stayed "home" for the first 15 minutes).
+        if now - located >= timedelta(hours=float(self._data.get("stale_hours") or STALE_HOURS)) + ASK_WAIT:
+            return True
         asked = [self._asked.get(t) for t in trackers]
         return any(a is not None and now - a >= ASK_WAIT for a in asked)
 
