@@ -227,7 +227,14 @@ object House {
             if (HomeWifi.decide(onHome, away) == WifiDecision.Home) body = homeBody(zone, battery)
         }
         // Home Assistant has forgotten this phone (someone deleted it there): register it again next time.
-        if (MobileApp.post(url, webhook, body) == WebhookResult.Gone) session.clearWebhook()
+        if (MobileApp.post(url, webhook, body) == WebhookResult.Gone) { session.clearWebhook(); return }
+        sendHomeWifi(context, url, webhook, store)
+    }
+
+    /** Tells the house whether the phone is on the home Wi-Fi (when the app can tell), beside every position it sends. Blocking. */
+    private fun sendHomeWifi(context: Context, url: String, webhook: String, store: HomeWifiStore) {
+        val reading = homeWifiReading(context, store.networks()) ?: return
+        MobileApp.post(url, webhook, MobileApp.homeWifiBody(reading))
     }
 
     /** The house's own position, certain to a few metres: what a phone on the home Wi-Fi reports. */
@@ -288,6 +295,8 @@ object House {
         val was = store.onHomeWifi
         if (onHome == was) return
         store.onHomeWifi = onHome
+        // The house needs the Wi-Fi and the location to agree before it says Home, so say the Wi-Fi changed at once.
+        session.url?.let { u -> ensureRegistered(context)?.let { w -> sendHomeWifi(context, u, w, store) } }
         if (onHome) {
             sayHomeIfOnHomeWifi(context, session, store)
         } else {

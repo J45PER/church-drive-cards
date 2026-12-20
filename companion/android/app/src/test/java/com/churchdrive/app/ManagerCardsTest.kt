@@ -26,6 +26,8 @@ class ManagerCardsTest {
         assertEquals("Work · Ashfield School" to Tone.Teal, presencePill("Ashfield School", "work", "Ashfield School"))
         assertEquals("Away" to Tone.Grey, presencePill("not_home", null, null))
         assertEquals("Unknown" to Tone.Amber, presencePill("unknown", null, null))
+        assertEquals("Unknown · not on Wi-Fi" to Tone.Amber, presencePill("unknown", null, null, "not_on_wifi"))
+        assertEquals("Unknown · no location" to Tone.Amber, presencePill("unknown", null, null, "no_location"))
     }
 
     @Test

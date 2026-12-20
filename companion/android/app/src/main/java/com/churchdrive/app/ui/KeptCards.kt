@@ -56,6 +56,21 @@ object KeptCards {
         return guard
     }
 
+    /** The last raw answer of a house command (the Lights page's Automations cards), so they open complete while the house is still answering. */
+    fun answer(context: Context, name: String): JSONObject? =
+        runCatching { JSONObject(DiskCache(context).read("kept-$name") ?: return null) }.getOrNull()
+
+    fun keepAnswer(context: Context, name: String, raw: Any?) {
+        (raw as? JSONObject)?.let { DiskCache(context).write("kept-$name", it.toString()) }
+    }
+
+    /** Whether the house last said this person is an administrator, so the admin-only panels keep their place while it is asked again. */
+    fun admin(context: Context): Boolean = DiskCache(context).read("kept-admin") == "true"
+
+    fun keepAdmin(context: Context, isAdmin: Boolean) {
+        DiskCache(context).write("kept-admin", isAdmin.toString())
+    }
+
     /** Signing out: the next person starts with nothing kept (the files go with the cache). */
     fun forget() { guard = null; guardRead = true; GraphCache.clear() }
 

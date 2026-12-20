@@ -4,6 +4,14 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.7.0
+
+- **Home needs the home Wi-Fi too.** The app tells the house whether the phone is on the home Wi-Fi beside each position and the moment it joins or leaves a network; the house shows *Unknown · not on Wi-Fi* when the location says Home but the Wi-Fi doesn't (needs HA 1.44.0). Who's-home rows keep their *since* time through a Home Assistant restart.
+
+## 2.6.3
+
+- **The Lights page's Automations cards no longer go missing while the house answers.** The Automations title, Light routines and Sensor actions are remembered from the last time and shown at once (a "Loading…" card stands in until the first ever answer); the live answer replaces them. They used to wait for the house to say you are an administrator and then to answer each list, so on a slow load the whole panel could be absent.
+
 ## 2.6.2
 
 - Calendar events carry who was invited, and calendar accounts say whether they are the house's (shared code, used by Tasks). Nothing changes on screen.

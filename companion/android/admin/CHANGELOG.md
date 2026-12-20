@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.4.1
+
+- Who's-home rows show *Unknown · not on Wi-Fi* and keep their *since* time through a Home Assistant restart (needs HA 1.44.0).
+
 ## 2.4.0
 
 - **House calendar page** (administrators): sign the house's Outlook account in (church-drive-63@outlook.com) or out. It gives everyone one shared Church Drive calendar. Needs HA 1.43.0.

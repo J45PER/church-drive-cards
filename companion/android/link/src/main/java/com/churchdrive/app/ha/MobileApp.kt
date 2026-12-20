@@ -217,6 +217,21 @@ object MobileApp {
         )
     }
 
+    /**
+     * Whether this phone is on the home Wi-Fi, as a sensor on its device (re-sent to update). The house needs it AND the location to say someone is
+     * Home (`presence_logic.py`). Its name ends "home wifi" so the house can find it; send it only when the app can really tell.
+     */
+    fun homeWifiBody(onHomeWifi: Boolean): JSONObject = JSONObject().put("type", "register_sensor").put(
+        "data",
+        JSONObject()
+            .put("unique_id", "church_drive_home_wifi")
+            .put("type", "binary_sensor")
+            .put("name", "Church Drive home wifi")
+            .put("entity_category", "diagnostic")
+            .put("icon", if (onHomeWifi) "mdi:wifi" else "mdi:wifi-off")
+            .put("state", onHomeWifi),
+    )
+
     /** The webhook message that renames this phone in Home Assistant (Home Assistant needs the version and name every time). */
     fun updateRegistrationBody(appVersion: String, deviceName: String, osVersion: String, manufacturer: String, model: String): JSONObject =
         JSONObject().put("type", "update_registration")

@@ -416,14 +416,20 @@ fun SensorActionsCard(entities: Map<String, EntityState>, call: CallService) {
     var data by remember { mutableStateOf<SensorActionsData?>(null) }
     var changed by remember { mutableIntStateOf(0) }
     var page by remember { mutableStateOf(false) }
-    LaunchedEffect(api, changed) { parseSensorActions(api?.ask("church_drive/sensor_actions", JSONObject()))?.let { data = it } }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) { if (data == null) parseSensorActions(KeptCards.answer(context, "sensor_actions"))?.let { if (data == null) data = it } }
+    LaunchedEffect(api, changed) {
+        val raw = api?.ask("church_drive/sensor_actions", JSONObject())
+        parseSensorActions(raw)?.let { data = it; KeptCards.keepAnswer(context, "sensor_actions", raw) }
+    }
     DisposableEffect(api) {
         val sub = api?.subscribe("subscribe_events", JSONObject().put("event_type", "church_drive_sensor_actions_changed")) { changed++ } ?: -1
         onDispose { if (sub >= 0) api?.close(sub) }
     }
-    val all = data ?: return
-    if (all.sensors.isEmpty()) return
     val tone = toneColors(Tone.Lights)
+    val all = data
+    if (all == null) { AutomationCard("Sensor actions", "Loading…", emptyList(), "Loading…", tone) {}; return }
+    if (all.sensors.isEmpty()) return
     val on = all.actions.filter { it.enabled }
     AutomationCard(
         "Sensor actions", if (on.size == 1) "1 sensor set up" else "${on.size} of ${all.sensors.size} sensors set up",

@@ -49,6 +49,7 @@ from .access_logic import visible_map
 from .app_nudge_logic import oldest_running, should_nudge
 from .tracks import async_tracks
 from .notice_log import NoticeLog
+from . import presence_logic
 from .phone_logic import OWN_APP_IDS, leftover_entries, location_trackers
 from .kinds import ARRIVALS, JOB_KINDS, KINDS, arrival_kind
 from .notice_icons_logic import DEFAULT_ICONS, clean_icon, default_icon, icon_for
@@ -61,7 +62,7 @@ STORE_VERSION = 1
 SIGNAL_PEOPLE = "church_drive_people"
 EVENT_TODO_CHANGED = "church_drive_todo_changed"
 PERSON_KEYS = ("friendly_name", "user_id", "device_trackers", "entity_picture")
-STALE_HOURS = 6  # a location older than this is "old" (changeable in Manager)
+STALE_HOURS = 0.5  # a location older than this is "old": the phone is asked, and if it stays silent the person shows as Unknown (changeable in Manager; was 6 hours until 1.44.0)
 ASK_WAIT = timedelta(minutes=15)  # how long a phone gets to answer "send your location"
 CHECK_EVERY = timedelta(minutes=10)
 
@@ -123,6 +124,8 @@ class People:
         stored = await self._store.async_load()
         if isinstance(stored, dict):
             self._data.update(stored)
+            if self._data.get("stale_hours") == 6:
+                self._data["stale_hours"] = STALE_HOURS  # the old default: asked after 30 minutes now
         await self._async_users()
         self._unsubs.append(self.hass.bus.async_listen(EVENT_STATE_CHANGED, self._on_state, self._wanted))
         self._unsubs.append(self.hass.bus.async_listen(EVENT_STATE_REPORTED, self._on_report, self._tracker_event))
@@ -248,7 +251,7 @@ class People:
     @callback
     def _wanted(self, event_data: Any) -> bool:
         eid = event_data.get("entity_id", "") if hasattr(event_data, "get") else ""
-        return eid.startswith(("person.", "todo.", "zone.", "device_tracker."))
+        return eid.startswith(("person.", "todo.", "zone.", "device_tracker.")) or (eid.startswith("binary_sensor.") and eid.endswith("_home_wifi"))
 
     @callback
     def _on_state(self, event: Event) -> None:
@@ -258,6 +261,11 @@ class People:
             # A phone sent a location (not one restored at start-up: no old state).
             if old is not None and new is not None and new.state not in ("unknown", "unavailable"):
                 self._saw(eid)
+            return
+        if eid.startswith("binary_sensor."):
+            # A phone joined or left the home Wi-Fi: the person's Home / Unknown may change.
+            if old is None or new is None or old.state != new.state:
+                self._changed()
             return
         if eid.startswith("zone."):
             # A zone added or moved: phones only check zones when they send a
@@ -325,12 +333,15 @@ class People:
             user = st.attributes.get("user_id")
             first = first_name(st.name)
             phones = []
+            wifi_devices: list[str] = []
             tracking = st.attributes.get("device_trackers") or []
             for tracker in self._phone_trackers(st):
                 entry = ent_reg.async_get(tracker)
                 if entry is None or entry.platform != "mobile_app" or not entry.device_id:
                     continue
                 device = dev_reg.async_get(entry.device_id)
+                if tracker in tracking:
+                    wifi_devices.append(entry.device_id)
                 service = f"mobile_app_{tracker.split('.', 1)[1]}"
                 if service not in notify and device is not None:
                     service = f"mobile_app_{slugify(device.name or '')}"
@@ -355,6 +366,13 @@ class People:
                     }
                 )
             located = self._located(st)
+            wifi, wifi_at = self._wifi(wifi_devices)
+            status, why = presence_logic.decide(st.state, wifi, wifi_at, dt_util.utcnow(), st.entity_id in self._stale)
+            record = self._data.setdefault("presence", {})
+            kept = presence_logic.since(record.get(st.entity_id), status, st.last_changed, dt_util.utcnow())
+            if kept != record.get(st.entity_id):
+                record[st.entity_id] = kept
+                self._store.async_delay_save(lambda: self._data, 60)
             # The one Church Drive phone that says where they are (none, or more than one: no single main device yet).
             tracking_own = [ph["service"] for ph in phones if ph["own_app"] and ph["tracks"]]
             places = list(self._data.get("places", {}).get(st.entity_id, []))
@@ -366,7 +384,10 @@ class People:
                     "first": first,
                     "user_id": user,
                     "admin": bool(user and self._admins.get(user)),
-                    "home": st.state,
+                    "home": status,  # Church Drive's word: location AND home Wi-Fi (presence_logic.py)
+                    "raw": st.state,  # what the phone's location says, as Home Assistant has it
+                    "why": why,
+                    "since": kept["since"],
                     "place": place,
                     "zone": zone,
                     "places": places,
@@ -382,6 +403,22 @@ class People:
         return out
 
     # ---- locations: which phones show where someone is, and how old it is
+
+    def _wifi(self, device_ids: list[str]) -> tuple[bool | None, Any]:
+        """Whether the person's phone is on the home Wi-Fi, from the Church Drive app's `home_wifi` sensor (the most recently reported of their
+        phones), and when it said so; (None, None) when no phone reports it."""
+        ent_reg = er.async_get(self.hass)
+        best: Any = None
+        for device_id in device_ids:
+            for e in er.async_entries_for_device(ent_reg, device_id):
+                if e.domain != "binary_sensor" or not (e.unique_id or "").endswith("_home_wifi"):
+                    continue
+                st = self.hass.states.get(e.entity_id)
+                if st is None or st.state not in ("on", "off"):
+                    continue
+                if best is None or st.last_updated > best.last_updated:
+                    best = st
+        return (best.state == "on", best.last_updated) if best is not None else (None, None)
 
     def _phone_trackers(self, st: Any) -> list[str]:
         """The person's device trackers plus every companion-app tracker

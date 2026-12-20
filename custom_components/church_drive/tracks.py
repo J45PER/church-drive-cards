@@ -32,7 +32,7 @@ async def _github_latest(hass: HomeAssistant) -> dict[str, str | None]:
     state["at"] = time.monotonic()
     try:
         resp = await async_get_clientsession(hass).get(
-            f"https://api.github.com/repos/{REPO}/releases?per_page=60", headers={"Accept": "application/vnd.github+json"}, timeout=10)
+            f"https://api.github.com/repos/{REPO}/releases?per_page=100", headers={"Accept": "application/vnd.github+json"}, timeout=10)
         if resp.status != 200:
             raise ValueError(f"GitHub answered {resp.status}")
         found = latest_by_app(await resp.json())

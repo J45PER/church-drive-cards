@@ -297,7 +297,7 @@ fun AlarmCard(
         }
         // Who's home, one line each (administrators only: the page passes nobody for anyone else).
         people.forEachIndexed { i, p ->
-            val (word, _) = presencePill(p.state, p.place, p.zone)
+            val (word, _) = presencePill(p.state, p.place, p.zone, p.why)
             Row(Modifier.at(0.5f, 5f + 0.75f * i, 7f, 0.75f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 HaIcon(if (p.state == "home") "cd:home" else "cd:home-away", CdVectors.ShieldOutline, ring, 20.dp)
                 Text(p.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 1)

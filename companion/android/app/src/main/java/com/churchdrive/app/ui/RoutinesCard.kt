@@ -178,14 +178,21 @@ fun LightRoutinesCard(entities: Map<String, EntityState>) {
     var routines by remember { mutableStateOf<List<RoutineInfo>?>(null) }
     var changed by remember { mutableIntStateOf(0) }
     var page by remember { mutableStateOf(false) }
-    LaunchedEffect(api, changed) { parseRoutines(api?.ask("church_drive/routines", JSONObject()))?.let { routines = it } }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // What it last showed comes first (the title and cards never go missing while the house answers); the live answer replaces it.
+    LaunchedEffect(Unit) { if (routines == null) parseRoutines(KeptCards.answer(context, "routines"))?.let { if (routines == null) routines = it } }
+    LaunchedEffect(api, changed) {
+        val raw = api?.ask("church_drive/routines", JSONObject())
+        parseRoutines(raw)?.let { routines = it; KeptCards.keepAnswer(context, "routines", raw) }
+    }
     DisposableEffect(api) {
         val sub = api?.subscribe("subscribe_events", JSONObject().put("event_type", "church_drive_routines_changed")) { changed++ } ?: -1
         onDispose { if (sub >= 0) api?.close(sub) }
     }
-    val all = routines ?: return
-    val list = all.filter(::isLightRoutine)
     val tone = toneColors(Tone.Lights)
+    val all = routines
+    if (all == null) { AutomationCard("Light routines", "Loading…", emptyList(), "Loading…", tone) {}; return }
+    val list = all.filter(::isLightRoutine)
     val next = list.filter { it.enabled && it.next != null }.sortedBy { it.next.orEmpty() }.take(AUTOMATION_LINES)
     AutomationCard(
         "Light routines", if (list.size == 1) "1 routine" else "${list.size} routines",

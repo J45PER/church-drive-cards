@@ -74,11 +74,13 @@ export class PeopleCard extends HTMLElement {
             return [dev.name_by_user || dev.model || dev.name || 'Phone', isNaN(v) ? null : Math.round(v)];
           });
         const k = known.find((p) => p.entity_id === id) || {};
-        return { id, name: st.attributes.friendly_name || id, state: st.state, place: k.place, zone: k.zone, picture: st.attributes.entity_picture, phones, stale: k.stale ? k.located : null };
+        return { id, name: st.attributes.friendly_name || id, state: k.home || st.state, why: k.why || '', place: k.place, zone: k.zone, picture: st.attributes.entity_picture, phones, stale: k.stale ? k.located : null };
       });
   }
 
-  _pill(state, place, zone) {
+  _pill(state, place, zone, why) {
+    if (state === 'unknown' && why === 'not_on_wifi') return ['Unknown · not on Wi-Fi', '#f0b13a'];
+    if (state === 'unknown' && why === 'no_location') return ['Unknown · no location', '#f0b13a'];
     if (state === 'home') return ['Home', '#55c47c'];
     if (place && zone) return [placeText(place, zone), '#3fd0cf']; // a named zone, e.g. At work · Ashfield School
     if (state === 'not_home') return ['Away', '#9aa4b2'];
@@ -108,9 +110,9 @@ export class PeopleCard extends HTMLElement {
     this._sig = sig;
     this._list.innerHTML = people
       .map((p) => {
-        const [word, col] = this._pill(p.state, p.place, p.zone);
+        const [word, col] = this._pill(p.state, p.place, p.zone, p.why);
         const phones = p.phones.length
-          ? p.phones.map(([n, b]) => `${n}${b != null ? ` ${b}%` : ''}`).join(' · ') + (p.state === 'unknown' ? ' · location not shared' : p.stale ? ` · location ${ageText(p.stale).replace(/ ago$/, '')} old` : '')
+          ? p.phones.map(([n, b]) => `${n}${b != null ? ` ${b}%` : ''}`).join(' · ') + (p.state === 'unknown' && !p.why ? ' · location not shared' : p.stale ? ` · location ${ageText(p.stale).replace(/ ago$/, '')} old` : '')
           : 'No companion app';
         return `<div class="pc-row" data-id="${kitEsc(p.id)}" role="button" tabindex="0" aria-label="${kitEsc(p.name)}: ${kitEsc(word)}">
           <div class="pc-av" style="${p.picture ? `background-image:url('${kitEsc(p.picture)}');` : `color:${colour};`}">${p.picture ? '' : kitEsc(String(p.name).charAt(0))}</div>
