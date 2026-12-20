@@ -115,6 +115,7 @@ class People:
         self._asked_lists: set[str] = set()
         self._asking = None
         self._asked: dict[str, Any] = {}  # tracker: when it was asked for a location
+        self._asked_last: dict[str, Any] = {}  # when each phone was last asked (to ask again only after a while)
         self._stale: set[str] = set()  # people whose location is old
         self.rev = 0
 
@@ -305,7 +306,7 @@ class People:
                 for phone in p["phones"]:
                     try:
                         await self.hass.services.async_call(
-                            "notify", phone["service"], {"message": "request_location_update"}, blocking=False
+                            "notify", phone["service"], {"message": "request_location_update", "data": {"ttl": 0, "priority": "high"}}, blocking=False
                         )
                     except Exception as err:  # noqa: BLE001
                         _LOGGER.debug("Couldn't ask %s for a location: %s", phone["name"], err)
@@ -454,6 +455,7 @@ class People:
             return
         self._data.setdefault("seen", {})[tracker] = dt_util.utcnow().isoformat()
         self._asked.pop(tracker, None)
+        self._asked_last.pop(tracker, None)
         self._store.async_delay_save(lambda: self._data, 60)
         self._update_stale()
 
@@ -509,13 +511,16 @@ class People:
                 tracker = phone.get("tracker")
                 if not phone["tracks"] or not phone["service"]:
                     continue
-                asked = self._asked.get(tracker)
-                if asked is not None and now - asked < limit:
-                    continue  # asked already; ask again after another few hours
-                self._asked[tracker] = now
+                last = self._asked_last.get(tracker)
+                if last is not None and now - last < limit:
+                    continue  # asked already; ask again after another half hour
+                self._asked_last[tracker] = now
+                # The time a phone was first asked since it last answered is what decides "silent": asking again must not restart that wait
+                # (it did, so the person flickered between Unknown and Home every half hour).
+                self._asked.setdefault(tracker, now)
                 try:
                     await self.hass.services.async_call(
-                        "notify", phone["service"], {"message": "request_location_update"}, blocking=False
+                        "notify", phone["service"], {"message": "request_location_update", "data": {"ttl": 0, "priority": "high"}}, blocking=False
                     )
                 except Exception as err:  # noqa: BLE001
                     _LOGGER.debug("Couldn't ask %s for a location: %s", phone["name"], err)
