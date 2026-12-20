@@ -39,10 +39,10 @@ import androidx.compose.ui.unit.dp
  * value: that is a picker dialog ([PickDialog]) or a row of tiles.
  */
 @Composable
-fun AppMenu(expanded: Boolean, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+fun AppMenu(expanded: Boolean, onDismiss: () -> Unit, width: androidx.compose.ui.unit.Dp = 250.dp, content: @Composable () -> Unit) {
     val tone = toneColors(Tone.Grey)
     DropdownMenu(
-        expanded = expanded, onDismissRequest = onDismiss, modifier = Modifier.width(250.dp),
+        expanded = expanded, onDismissRequest = onDismiss, modifier = Modifier.width(width),
         shape = RoundedCornerShape(28.dp), containerColor = lerp(tone.container, tone.accent, 0.07f).copy(alpha = acrylicTint), tonalElevation = 0.dp,
     ) {
         AcrylicWindow(dim = 0f)

@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Clive app 2.10.1, Admin 2.6.2, Tasks 2.10.5, Satellites 2.2.16** (2026-12-20): **The media panel's source drop-down is as wide as its box.**
 - **HA 1.47.3** (2026-12-20): **Clive's Devices no longer says every phone is not heard.** The 5-minute location window (1.47.0) was also deciding whether a device was answering, so a phone that had not sent a location in 5 minutes read "Not heard". Devices now count as answering when heard within 6 hours.
 - **HA 1.47.2** (2026-12-20): **Quiet phones are asked over Google push.** The house now asks a Church Drive phone where it is over Google push first (it reaches the phone even when the app's own connection to the house has dropped), then the usual way; before, only the usual way was used, so two Pixels that had dropped it were never reached and showed Unknown.
 - **Clive app 2.10.0, Admin 2.6.1, Tasks 2.10.4, Satellites 2.2.15** (2026-12-20): **House connection and Battery use in Settings.** Administrators see whether the phone is listening for the house, with the reason when it is not; Battery use says Unrestricted or Restricted.

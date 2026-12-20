@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.6.2
+
+- **The source drop-down on the media panel is now as wide as the box it opens from.**
+
 ## 2.6.1
 
 - Shared code update (no visible change here).

@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.10.1
+
+- **The source drop-down on the media panel is now as wide as the box it opens from.**
+
 ## 2.10.0
 
 - **House connection and Battery use in Settings:** administrators see a new **House connection** row (a coloured dot and a plain sentence: connected and listening since a time, connected but the house refused the push channel and why, not connected, or signed out); tap it to connect again. **Battery use** now says whether it is **Unrestricted** or **Restricted**. This shows why a phone cannot be asked for its location.
