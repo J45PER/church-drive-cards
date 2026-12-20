@@ -53,6 +53,7 @@ from .calendar_logic import (
     visible,
 )
 from . import bins_logic as bl
+from . import calendar_categories as cats
 from . import clive_calendar_logic as cc
 from .calendar_providers import (
     CalendarClient,
@@ -99,6 +100,8 @@ class Calendars:
         self._clive: dict[str, dict[str, dict[str, Any]]] = {}  # person -> {task key: {"id", "sig", "tone"}} for the events written to it
         self._marks: dict[str, dict[str, str]] = {}
         self._model: dict[str, dict[str, dict[str, int]]] = {}
+        self._cat_marks: dict[str, dict[str, str]] = {}  # person -> {event id: category} the person chose for items that are not tasks
+        self._cat_model: dict[str, Any] = cats.clean_model(None)  # what Clive has learned about categories: shared by the whole house
         self._sent: dict[str, str] = {}
         self._last_check: float = 0.0
         self._cals: dict[str, list[dict[str, Any]]] = {}  # person -> calendars (every account)
@@ -120,6 +123,8 @@ class Calendars:
         self._clive = {p: {k: dict(v) for k, v in m.items() if isinstance(v, dict)} for p, m in (data.get("clive") or {}).items() if isinstance(m, dict)}
         self._marks = {p: {k: v for k, v in m.items() if isinstance(k, str)} for p, m in (data.get("marks") or {}).items() if isinstance(m, dict)}
         self._model = {p: clean_model(v) for p, v in (data.get("model") or {}).items()}
+        self._cat_marks = {p: {k: v for k, v in m.items() if isinstance(k, str) and v in cats.KEYS} for p, m in (data.get("cat_marks") or {}).items() if isinstance(m, dict)}
+        self._cat_model = cats.clean_model(data.get("cat_model"))
         self._sent = {k: v for k, v in (data.get("sent") or {}).items() if isinstance(k, str)}
         self._last_check = float(data.get("last_check") or 0)
         # Logged (as warnings, so they show in the Home Assistant log) so a reset of colours or toggles can be traced: what was kept, for whom.
@@ -154,7 +159,7 @@ class Calendars:
         cutoff = time.time() - 3 * 86400
         self._sent = {k: v for k, v in self._sent.items() if _stamp(v) > cutoff}
         await self._store.async_save({
-            "accounts": self._accounts, "house": self._house, "prefs": self._prefs, "primary": self._primary, "clive": self._clive, "marks": self._marks, "model": self._model,
+            "accounts": self._accounts, "house": self._house, "prefs": self._prefs, "primary": self._primary, "clive": self._clive, "marks": self._marks, "model": self._model, "cat_marks": self._cat_marks, "cat_model": self._cat_model,
             "sent": self._sent, "last_check": self._last_check,
         })
 
@@ -576,6 +581,7 @@ class Calendars:
     def events(self, person: str, start: str | None = None, end: str | None = None) -> dict[str, Any]:
         """The person's visible events, each with its state (task, done, not, none), in start order. Optionally only those in a window (ISO dates)."""
         tz = self._tz
+        cat_marks = self._cat_marks.get(person, {})
         prefs, marks, model = self._prefs.get(person, {}), self._marks.get(person, {}), self._model.get(person, {})
         lo = datetime.fromisoformat(start).replace(tzinfo=tz) if start else None
         hi = datetime.fromisoformat(end).replace(tzinfo=tz) if end else None
@@ -591,7 +597,7 @@ class Calendars:
                 tone = cc.tone_of(mapping, e["id"]) or cc.MINE
                 out.append((at, {**e, "tasks": False, "state": "none", "why": "", "due": "", "colour": CLIVE_COLOURS.get(tone, CLIVE_COLOURS[cc.MINE]), "clive": tone, "bins": cc.bins_of(mapping, e["id"])}))
                 continue
-            out.append((at, for_app(e, marks, model, prefs, tz)))
+            out.append((at, for_app(e, marks, model, prefs, tz, cat_marks, self._cat_model)))
         return {"events": [e for _, e in sorted(out, key=lambda p: p[0])], "synced": self._synced.get(person)}
 
     # ---- what a person changes -------------------------------------------------
@@ -638,7 +644,7 @@ class Calendars:
         if want_tick != str(ev["title"]).startswith(TICK):
             written = await self._write_title(person, ev, want_tick)
         await self._async_save()
-        return {"event": for_app(ev, self._marks[person], model, self._prefs.get(person, {}), self._tz), "written": written}
+        return {"event": for_app(ev, self._marks[person], model, self._prefs.get(person, {}), self._tz, self._cat_marks.get(person, {}), self._cat_model), "written": written}
 
     async def _write_title(self, person: str, ev: dict[str, Any], done: bool) -> bool:
         acct = self._account_for_cal(person, ev["cal"])
@@ -657,6 +663,21 @@ class Calendars:
             return False
         ev["title"] = (TICK + ev["title"].removeprefix(TICK)) if done else ev["title"].removeprefix(TICK)
         return True
+
+    async def async_set_category(self, person: str, event_id: str, category: str | None) -> dict[str, Any]:
+        """Give an item that is not a task a category (or clear it, so Clive guesses again). What was chosen is remembered for the whole house."""
+        ev = self._find(person, event_id)
+        if ev is None:
+            raise ValueError("That event isn't in your calendar any more")
+        if category is not None and category not in cats.KEYS:
+            raise ValueError("That isn't one of the categories")
+        marks = self._cat_marks.setdefault(person, {})
+        self._cat_model = cats.learn(self._cat_model, ev["title"], category)
+        self._cat_marks[person] = cats.set_mark(marks, event_id, category)
+        await self._async_save()
+        return {"event": for_app(
+            ev, self._marks.get(person, {}), self._model.get(person, {}), self._prefs.get(person, {}), self._tz, self._cat_marks[person], self._cat_model,
+        )}
 
     async def async_add(
         self, person: str, cal_id: str, title: str, start: str, end: str, all_day: bool, remind: int | None, task: bool,
@@ -687,7 +708,7 @@ class Calendars:
         if task:
             self._marks[person] = mark_event(self._marks.setdefault(person, {}), created["id"], "task")
         await self._async_save()
-        return for_app(created, self._marks.get(person, {}), self._model.get(person, {}), self._prefs.get(person, {}), self._tz)
+        return for_app(created, self._marks.get(person, {}), self._model.get(person, {}), self._prefs.get(person, {}), self._tz, self._cat_marks.get(person, {}), self._cat_model)
 
     def _share_event(self, person: str, cal_id: str, event: dict[str, Any]) -> None:
         """Keep an event that was just written: for the person, and for everyone else too when it is in the shared house calendar."""
@@ -922,7 +943,7 @@ def _command(schema: dict[Any, Any], fn: Any) -> Any:
 
 
 async def _setup(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
-    return {**s.setup(person, bool(conn.user and conn.user.is_admin)), **s.calendars(person)}
+    return {**s.setup(person, bool(conn.user and conn.user.is_admin)), **s.calendars(person), "categories": cats.listing()}
 
 
 async def _events(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
@@ -944,6 +965,10 @@ async def _primary(s: Calendars, person: str, msg: dict[str, Any], conn: Any) ->
 
 async def _mark(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
     return await s.async_set_mark(person, msg["event"], msg.get("state"))
+
+
+async def _category(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
+    return await s.async_set_category(person, msg["event"], msg.get("category"))
 
 
 async def _add(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
@@ -1028,6 +1053,7 @@ COMMANDS = [
         vol.Optional("remind"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=40320))), vol.Optional("no_remind"): bool,
         vol.Optional("people"): [vol.All(cv.string, vol.Length(max=254))],
     }, _update),
+    _command({"type": f"{WS}/category", vol.Required("event"): cv.string, vol.Required("category"): vol.Any(None, cv.string)}, _category),
     _command({"type": f"{WS}/delete", vol.Required("event"): cv.string}, _delete),
     _command({"type": f"{WS}/people"}, _people),
     _command({"type": f"{WS}/house"}, _house),

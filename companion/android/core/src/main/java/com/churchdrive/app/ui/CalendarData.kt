@@ -27,6 +27,8 @@ data class CalEvent(
     val bins: List<String> = emptyList(),
     /** The email addresses of the other people invited to the event. */
     val people: List<String> = emptyList(),
+    /** What an item that is not a task wears: its category key (payday, birthday, event...), who set it ([CatBy]) and why Clive thinks so. */
+    val cat: String = CAL_CATEGORY_DEFAULT, val catBy: String = CatBy.NONE, val catWhy: String = "",
 )
 
 data class CalEntry(val id: String, val name: String, val on: Boolean, val colour: String, val writable: Boolean, val tasks: Boolean = true)
@@ -38,7 +40,9 @@ data class CalAccount(val id: String, val provider: String, val email: String, v
     val house: Boolean = false)
 
 /** What can be signed in, the accounts and their calendars, and the colours a calendar can wear. */
-data class CalSetup(val google: Boolean, val microsoft: Boolean, val accounts: List<CalAccount>, val swatches: List<String>, val redirect: String = "")
+data class CalSetup(val google: Boolean, val microsoft: Boolean, val accounts: List<CalAccount>, val swatches: List<String>, val redirect: String = "",
+    /** The categories the house offers (empty from an older house: the apps then use [CAL_CATEGORIES]). */
+    val categories: List<CalCategory> = emptyList())
 
 fun parseCalEvents(raw: Any?): List<CalEvent> {
     val arr = (raw as? JSONObject)?.optJSONArray("events") ?: return emptyList()
@@ -52,6 +56,7 @@ fun parseCalEvents(raw: Any?): List<CalEvent> {
             o.optString("clive"),
             o.optJSONArray("bins")?.let { b -> (0 until b.length()).map { b.optString(it) } }.orEmpty(),
             o.optJSONArray("people")?.let { b -> (0 until b.length()).map { b.optString(it) } }.orEmpty(),
+            o.optString("cat").ifEmpty { CAL_CATEGORY_DEFAULT }, o.optString("cat_by").ifEmpty { CatBy.NONE }, o.optString("cat_why"),
         )
     }
 }
@@ -71,7 +76,7 @@ fun parseCalSetup(raw: Any?): CalSetup? {
         }
     }.orEmpty()
     val swatches = o.optJSONArray("swatches")?.let { s -> (0 until s.length()).map { s.optString(it) } }.orEmpty()
-    return CalSetup(o.optBoolean("google"), o.optBoolean("microsoft"), accounts, swatches, o.optString("redirect"))
+    return CalSetup(o.optBoolean("google"), o.optBoolean("microsoft"), accounts, swatches, o.optString("redirect"), parseCalCategories(o))
 }
 
 /** `#RRGGBB` as an ARGB int (a grey if it cannot be read). */

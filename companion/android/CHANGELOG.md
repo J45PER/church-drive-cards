@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.11.1
+
+- Shared update: the Calendar's category list and event fields (the same change as the Tasks app 2.11.0).
+
 ## 2.11.0
 
 - **Inputs and apps on the media panel.** Source opens a pop-up window: a TV's inputs (HDMI 1, Live TV) first, a line, then its apps. Press and hold a source (a renamed HDMI input like Apple TV) to move it between the two; the house remembers, so every phone agrees. Needs Home Assistant 1.48.0 to remember moves (names alone work without).
