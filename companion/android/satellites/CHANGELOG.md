@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.2.17
+
+- Shared update: the media panel's Source is now a pop-up with inputs and apps apart (the same change as the Clive app 2.11.0).
+
 ## 2.2.16
 
 - Shared code update (no visible change here).

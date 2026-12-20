@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.7.0
+
+- **Inputs and apps on the media panel.** Source opens a pop-up window with inputs first, a line, then apps; press and hold to move one between the two.
+
 ## 2.6.2
 
 - **The source drop-down on the media panel is now as wide as the box it opens from.**

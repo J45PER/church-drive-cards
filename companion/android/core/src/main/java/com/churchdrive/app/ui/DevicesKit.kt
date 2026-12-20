@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.Spacer
 import kotlin.math.roundToInt
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.height
@@ -176,7 +178,7 @@ fun MediaRemote(player: EntityState, registry: Registry, tone: ToneColors, call:
                 val sources = player.attributes.optJSONArray("source_list")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
                 if (sources.isNotEmpty() && player.supports(Feature.SELECT_SOURCE)) {
                     Text("Source", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    SourcePicker(sources, player.str("source"), tone) { call("media_player", "select_source", id, data("source" to it)) }
+                    SourcePicker(id, sources, player.str("source"), tone) { call("media_player", "select_source", id, data("source" to it)) }
                 }
                 if (pad != null) {
                     Row(Modifier.fillMaxWidth().clickable { remoteOpen = !remoteOpen }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -281,26 +283,63 @@ fun volumeIcon(level: Double?, muted: Boolean): String = when {
 
 fun volumeText(level: Float, muted: Boolean): String = if (muted) "Muted" else "${(level * 100).roundToInt()}%"
 
-/** The sources a TV or speaker offers as a drop-down: the current one with its icon, and a tap opens a list (it scrolls) of every one with its icon. */
+/**
+ * The sources a TV or speaker offers: a box showing the current one with its icon; a tap opens a pop-up window listing every one with its icon,
+ * the inputs (HDMI 1, Live TV) first, a line, then the apps. Press and hold a source to move it between the two (kept in the house, so every phone agrees).
+ */
 @Composable
-private fun SourcePicker(sources: List<String>, current: String?, tone: ToneColors, onPick: (String) -> Unit) {
+private fun SourcePicker(entityId: String, sources: List<String>, current: String?, tone: ToneColors, onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val ink = MaterialTheme.colorScheme.onSurface
-    var widthPx by remember { mutableStateOf(0) }
+    val api = LocalHaApi.current
+    var moves by remember(entityId) { mutableStateOf(SourceMoves()) }
+    LaunchedEffect(entityId, open) { if (open) (api?.ask("church_drive/media_sources", JSONObject()) as? JSONObject)?.let { moves = sourceMovesOf(it, entityId) } }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    Row(
+        Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(18.dp)).background(ink.copy(alpha = 0.10f)).clickable(onClickLabel = "Choose a source") { open = true }.padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        ToneIconName(sourceIcon(current.orEmpty()), CdVectors.Info, tone, 32)
+        Text(current?.takeIf { it.isNotBlank() } ?: "Choose a source", style = MaterialTheme.typography.bodyLarge, color = ink, modifier = Modifier.weight(1f), maxLines = 1)
+        CdIcon("cd:chevron", MaterialTheme.colorScheme.onSurfaceVariant, 20.dp)
+    }
+    if (open) {
+        val (inputs, apps) = splitSources(sources, moves)
+        AppDialog({ open = false }) { t ->
+            Text("Source", style = MaterialTheme.typography.headlineSmall, color = t.onContainer)
+            Spacer(Modifier.padding(top = 14.dp))
+            Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                fun move(name: String, toInputs: Boolean) {
+                    moves = moves.with(name, toInputs)
+                    scope.launch { api?.ask("church_drive/media_sources/move", JSONObject().put("entity_id", entityId).put("source", name).put("kind", if (toInputs) "input" else "app")) }
+                }
+                inputs.forEach { name -> SourceRow(name, name == current, t, "Move to apps", { open = false; onPick(name) }) { move(name, false) } }
+                if (inputs.isNotEmpty() && apps.isNotEmpty()) Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).height(1.dp).background(t.onContainer.copy(alpha = 0.18f)))
+                apps.forEach { name -> SourceRow(name, name == current, t, "Move to inputs", { open = false; onPick(name) }) { move(name, true) } }
+            }
+            DialogButtons(t, { open = false }, onOk = null)
+        }
+    }
+}
+
+/** One source in the pop-up: its icon and name (the current one washed); a press and hold offers [moveLabel]. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SourceRow(name: String, selected: Boolean, t: ToneColors, moveLabel: String, onPick: () -> Unit, onMove: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
     Box {
         Row(
-            Modifier.fillMaxWidth().height(52.dp).onSizeChanged { widthPx = it.width }.clip(RoundedCornerShape(18.dp)).background(ink.copy(alpha = 0.10f)).clickable(onClickLabel = "Choose a source") { open = true }.padding(horizontal = 12.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp))
+                .background(if (selected) t.onContainer.copy(alpha = 0.10f) else Color.Transparent)
+                .combinedClickable(onClickLabel = name, onLongClickLabel = moveLabel, onClick = onPick, onLongClick = { menu = true }).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ToneIconName(sourceIcon(current.orEmpty()), CdVectors.Info, tone, 32)
-            Text(current?.takeIf { it.isNotBlank() } ?: "Choose a source", style = MaterialTheme.typography.bodyLarge, color = ink, modifier = Modifier.weight(1f), maxLines = 1)
-            CdIcon("cd:chevron", MaterialTheme.colorScheme.onSurfaceVariant, 20.dp, Modifier.then(if (open) Modifier.rotate(180f) else Modifier))
+            ToneIconName(sourceIcon(name), CdVectors.Info, t, 32)
+            Text(name, style = MaterialTheme.typography.bodyLarge, color = t.onContainer, modifier = Modifier.weight(1f))
+            if (selected) CdIcon("cd:check", t.accent, 22.dp)
         }
-        // As wide as the box it opens from (the menu is 250 dp wide unless told otherwise).
-        AppMenu(expanded = open, onDismiss = { open = false }, width = with(LocalDensity.current) { widthPx.toDp() }.takeIf { it > 0.dp } ?: 250.dp) {
-            Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
-                sources.forEach { name -> AppMenuItem(sourceIcon(name), name, { open = false; onPick(name) }, selected = name == current) }
-            }
+        AppMenu(expanded = menu, onDismiss = { menu = false }, width = 220.dp) {
+            AppMenuItem(if (moveLabel.endsWith("inputs")) "mdi:television" else "mdi:television-play", moveLabel, { menu = false; onMove() })
         }
     }
 }

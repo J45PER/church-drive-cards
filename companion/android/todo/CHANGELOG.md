@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.10.6
+
+- Shared update: the media panel's Source is now a pop-up with inputs and apps apart (the same change as the Clive app 2.11.0).
+
 ## 2.10.5
 
 - Shared code update (no visible change here).
