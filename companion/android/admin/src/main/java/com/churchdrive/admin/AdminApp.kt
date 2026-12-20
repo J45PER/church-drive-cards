@@ -99,7 +99,12 @@ fun AdminApp(vm: AdminModel) {
         androidx.compose.runtime.CompositionLocalProvider(LocalHaApi provides vm.api, com.churchdrive.app.ui.LocalBaseUrl provides vm.baseUrl,
             com.churchdrive.app.ui.LocalTemplates provides vm.templates, com.churchdrive.app.ui.LocalUserName provides vm.personName,
             com.churchdrive.app.ui.LocalIsAdmin provides vm.isAdmin, com.churchdrive.app.ui.LocalAreaNames provides vm.areaNames,
-            com.churchdrive.app.ui.LocalSavedColours provides savedColours) {
+            com.churchdrive.app.ui.LocalSavedColours provides savedColours,
+            // Artwork and app logos the house gives for what a TV or speaker is playing (its address is the house's, or already complete).
+            com.churchdrive.app.ui.LocalArtwork provides { url, modifier ->
+                coil.compose.AsyncImage(model = if (url.startsWith("http")) url else vm.baseUrl + url, contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = modifier)
+            }) {
             AdminPages(vm, acrylic = acrylic, sidebarOpen = panel != null, onSidebar = { panel = if (panel == null) "account" else null }, onPage = { panel = null }, onPerson = { panel = "account" }, onPanel = { panel = it })
             // Inside the providers too: the side panel's pages (Notifications, People, Camera links, Watch) ask the house through them, and
             // outside them they had no line to the house and always said they couldn't be read.

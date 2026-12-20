@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.5.2
+
+- The TV and speaker panel now shows the logo or artwork of what is playing (BBC iPlayer and so on), as the main app does.
+
 ## 2.5.1
 
 - Shared code update: a car's make is looked up safely, so a failure reading the served logo list can no longer close the app (fixes a crash on the Energy page in Admin).
