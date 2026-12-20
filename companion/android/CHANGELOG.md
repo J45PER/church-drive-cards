@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.9.0
+
+- **Media panel:** the TV and speaker panel opens at the top of the screen, so the remote is always on screen. **Source** is a drop-down with a name and icon for each source. **Back** and **Home** are icon buttons at the top left and right of the direction pad. The **volume** shows its level, the speaker icon follows the level (and a crossed-out speaker when muted, a speaker with an X at nothing), and tapping it mutes.
+
 ## 2.8.1
 
 - Shared code update: a car's make is looked up safely, so a failure reading the served logo list can no longer close the app (fixes a crash on the Energy page in Admin).
