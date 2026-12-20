@@ -105,13 +105,21 @@ async function json(url, init) { const r = await fetch(url, init); if (!r.ok) th
 
 /** Reads every source (any that fails is simply unknown) and gives the rows. */
 export async function readVersions(ctx) {
-  const [site, integration, releases, latest] = await Promise.all([
+  const [site, integration, releases, latest, tracks] = await Promise.all([
     json('version.json', { cache: 'no-store' }).then((v) => v.version).catch(() => null),
     ctx.ha.call('manifest/get', { integration: 'church_drive' }).then((m) => m.version).catch(() => null),
-    json(`https://api.github.com/repos/${REPO}/releases?per_page=30`).catch(() => null),
+    json(`https://api.github.com/repos/${REPO}/releases?per_page=100`).catch(() => null),
     json(`https://api.github.com/repos/${REPO}/releases/latest`).then((r) => r.tag_name).catch(() => null),
+    ctx.ha.call('church_drive/tracks').catch(() => null),
   ]);
-  return versionRows({ site, integration, release: parseVersion(latest) ? parseVersion(latest).join('.') : null, builds: testBuilds(releases), appReleases: newestAppReleases(releases) });
+  // GitHub lists only the newest releases and the apps release often, so an app that has not shipped lately can fall off its list (Admin and the phone app showed
+  // "–"). The house keeps its own newest-of-each (it reads more, and what shipped with it is a floor), so the higher of the two wins.
+  const appReleases = newestAppReleases(releases);
+  for (const { key } of APPS) {
+    const house = tracks?.tracks?.[key]?.latest || null;
+    if (house && (!appReleases[key] || compareVersions(house, appReleases[key]) > 0)) appReleases[key] = house;
+  }
+  return versionRows({ site, integration, release: parseVersion(latest) ? parseVersion(latest).join('.') : null, builds: testBuilds(releases), appReleases });
 }
 
 /** Who is on what: each person's Church Drive app installs (from the phones the house knows) against the newest apps version.
