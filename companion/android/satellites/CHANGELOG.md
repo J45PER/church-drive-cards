@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.2.12
+
+- Shared code update: restricted devices stay visible after a restart (no visible change here).
+
 ## 2.2.11
 
 - Shared code update: four more premade avatars in the shared pictures (no visible change here).

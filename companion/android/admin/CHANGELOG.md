@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.4.2
+
+- Shared code update: the app keeps who is signed in so restricted devices stay visible while the house answers (no visible change here).
+
 ## 2.4.1
 
 - Who's-home rows show *Unknown · not on Wi-Fi* and keep their *since* time through a Home Assistant restart (needs HA 1.44.0).

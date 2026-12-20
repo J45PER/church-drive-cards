@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.7.1
+
+- **TVs and other restricted devices no longer vanish after a restart.** The app keeps who is signed in on the phone, so the Media page (and blinds) stay in place while the house is still answering.
+
 ## 2.7.0
 
 - **Home needs the home Wi-Fi too.** The app tells the house whether the phone is on the home Wi-Fi beside each position and the moment it joins or leaves a network; the house shows *Unknown · not on Wi-Fi* when the location says Home but the Wi-Fi doesn't (needs HA 1.44.0). Who's-home rows keep their *since* time through a Home Assistant restart.
