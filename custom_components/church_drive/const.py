@@ -121,6 +121,10 @@ WS_WATCH = "church_drive/watch"
 WS_WATCH_SET = "church_drive/watch/set"
 EVENT_WATCH = "church_drive_watch_changed"
 
+# Which of a media player's sources are inputs, moved by anyone with a press and hold (media_sources.py).
+WS_MEDIA_SOURCES = "church_drive/media_sources"
+WS_MEDIA_SOURCES_MOVE = "church_drive/media_sources/move"
+
 # Camera events (events.py).
 WS_CAMERA_EVENTS = "church_drive/camera/events"
 WS_CAMERA_SETTINGS = "church_drive/camera/settings"
