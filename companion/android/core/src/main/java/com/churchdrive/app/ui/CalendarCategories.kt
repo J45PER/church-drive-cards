@@ -39,6 +39,8 @@ val CAL_CATEGORIES: List<CalCategory> = listOf(
     CalCategory("film", "Film and TV", "cd:television-play"),
     CalCategory("meal", "Meal", "cd:fork-knife"),
     CalCategory("delivery", "Delivery", "cd:parcel"),
+    CalCategory("garden", "Garden", "cd:room-garden"),
+    CalCategory("catchup", "Catch-up", "cd:cup-of-tea"),
 )
 
 /** The categories the house sent (key, name, icon), or empty if it sent none. */

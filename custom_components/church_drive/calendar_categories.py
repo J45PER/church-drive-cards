@@ -32,7 +32,7 @@ CATEGORIES: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
     ("bins", "Bins", "cd:wheelie-bin", ("bin", "bins", "recycling", "recycle", "garden waste", "bin day", "refuse")),
     ("medical", "Medical", "cd:medical", ("doctor", "dentist", "dental", "gp", "hospital", "optician", "nurse", "physio", "vaccine", "vaccination", "jab", "clinic", "medical", "scan", "blood test", "checkup", "check-up", "surgery", "prescription")),
     ("event", "Event", "cd:calendar", ()),
-    ("meeting", "Meeting", "cd:group", ("meeting", "meet", "catch up", "catch-up", "catchup", "workshop", "standup", "stand-up", "review", "1:1", "committee")),
+    ("meeting", "Meeting", "cd:group", ("meeting", "meet", "workshop", "standup", "stand-up", "review", "1:1", "committee")),
     ("call", "Call", "cd:phone", ("call", "phone", "ring", "zoom", "facetime", "skype", "video call")),
     ("exercise", "Exercise", "cd:dumbbell", ("gym", "run", "running", "jog", "swim", "swimming", "yoga", "pilates", "workout", "exercise", "parkrun", "cycle", "cycling", "spin", "walk", "hike", "fitness")),
     ("shopping", "Shopping", "cd:cart", ("shopping", "shop", "tesco", "asda", "sainsbury", "sainsburys", "aldi", "lidl", "morrisons", "waitrose", "groceries", "supermarket", "food shop")),
@@ -41,8 +41,10 @@ CATEGORIES: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
     ("repairs", "Repairs", "cd:home-repair", ("repair", "repairs", "fix", "plumber", "electrician", "boiler", "engineer", "builder", "handyman", "maintenance", "gas safety", "roofer", "decorator")),
     ("music", "Music", "cd:music-note", ("concert", "gig", "choir", "band", "piano", "guitar", "rehearsal", "music", "orchestra", "festival", "singing", "drums")),
     ("film", "Film and TV", "cd:television-play", ("film", "movie", "cinema", "netflix", "film night", "movie night", "theatre", "panto")),
-    ("meal", "Meal", "cd:fork-knife", ("dinner", "lunch", "breakfast", "brunch", "restaurant", "takeaway", "meal", "bbq", "barbecue", "pub", "supper", "dine", "cafe", "coffee")),
+    ("meal", "Meal", "cd:fork-knife", ("dinner", "lunch", "breakfast", "brunch", "restaurant", "takeaway", "meal", "bbq", "barbecue", "pub", "supper", "dine", "cafe")),
     ("delivery", "Delivery", "cd:parcel", ("delivery", "deliveries", "parcel", "courier", "amazon", "dpd", "evri", "hermes", "royal mail", "package", "postman")),
+    ("garden", "Garden", "cd:room-garden", ("garden", "gardening", "gardener", "lawn", "mow", "mowing", "weed", "weeding", "hedge", "allotment", "plant", "planting", "prune", "pruning", "compost", "bulbs", "greenhouse", "patio", "decking")),
+    ("catchup", "Catch-up", "cd:cup-of-tea", ("catch up", "catch-up", "catchup", "coffee", "tea", "cuppa", "brew", "natter", "chat", "coffee morning")),
 )
 
 KEYS = tuple(c[0] for c in CATEGORIES)
@@ -50,8 +52,8 @@ NAMES = {c[0]: c[1] for c in CATEGORIES}
 ICONS = {c[0]: c[2] for c in CATEGORIES}
 # When two categories both fit a title, the more specific one wins: "Vet appointment" is Pet and vet, not an Appointment.
 PRIORITY = (
-    "payday", "birthday", "anniversary", "bins", "medical", "pet", "school", "bills", "repairs", "car", "delivery", "shopping", "exercise", "music",
-    "film", "meal", "holiday", "travel", "call", "meeting", "work", "visit", "appointment", "event",
+    "payday", "birthday", "anniversary", "bins", "medical", "pet", "school", "bills", "repairs", "garden", "car", "delivery", "shopping", "exercise", "music",
+    "film", "meal", "holiday", "travel", "call", "meeting", "work", "catchup", "visit", "appointment", "event",
 )
 _STOP = frozenset("the and for with from your our their this that you are was were will have has had not but all any one two get got going out off".split())
 _TITLES_MAX = 500
