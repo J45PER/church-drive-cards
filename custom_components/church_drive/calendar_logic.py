@@ -16,6 +16,18 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
+try:
+    from . import calendar_categories as categories
+except ImportError:  # loaded on its own (the tests do): take the file beside it
+    import importlib.util as _iu
+    import pathlib as _pl
+    import sys as _sys
+
+    _spec = _iu.spec_from_file_location("calendar_categories", _pl.Path(__file__).with_name("calendar_categories.py"))
+    categories = _iu.module_from_spec(_spec)
+    _sys.modules.setdefault("calendar_categories", categories)
+    _spec.loader.exec_module(categories)
+
 TICK = "✓ "
 STATES = ("task", "done", "not")
 # The ten tones a calendar can wear (the app's tone palette, light end).
@@ -292,12 +304,19 @@ def visible(events: list[dict[str, Any]], prefs: dict[str, dict[str, Any]]) -> l
     return [e for e in events if prefs.get(e.get("cal"), {}).get("on", True)]
 
 
-def for_app(event: dict[str, Any], marks: dict[str, str], model: dict[str, dict[str, int]], prefs: dict[str, dict[str, Any]], tz: Any = timezone.utc) -> dict[str, Any]:
-    """An event as the app is told about it: its state and why, its due time and its calendar's colour."""
+def for_app(
+    event: dict[str, Any], marks: dict[str, str], model: dict[str, dict[str, int]], prefs: dict[str, dict[str, Any]], tz: Any = timezone.utc,
+    cat_marks: dict[str, str] | None = None, cat_model: Any = None,
+) -> dict[str, Any]:
+    """An event as the app is told about it: its state and why, its due time, its calendar's colour and its category (what an item that is not a task wears)."""
     tasks = prefs.get(event.get("cal"), {}).get("tasks", True)
     state, why = state_of(event, marks, model) if tasks else ("none", "")  # a calendar set to "no tasks" never offers or marks any
+    cat, cat_by, cat_why = categories.category_of(event, cat_marks, cat_model)
     return {
         **event,
+        "cat": cat,
+        "cat_by": cat_by,
+        "cat_why": cat_why,
         "tasks": tasks,
         "state": state,
         "why": why,

@@ -4,6 +4,7 @@ import com.churchdrive.app.ui.CALENDAR_LIST
 import com.churchdrive.app.ui.CalEvent
 import com.churchdrive.app.ui.CalState
 import com.churchdrive.app.ui.Highlight
+import com.churchdrive.app.ui.byKey
 import com.churchdrive.app.ui.calColour
 import com.churchdrive.app.ui.calendarHighlights
 import com.churchdrive.app.ui.dayDots
@@ -142,5 +143,33 @@ class CalendarDataTest {
             listOf(h("cal-soon", false, t), h("cal-over", true, t.minusDays(1))),
         )
         assertEquals(listOf("cal-over", "cal-soon", "todo-late", "todo-none"), merged.map { it.uid })
+    }
+
+    @Test fun anEventsCategoryIsReadAndAnOlderHouseGivesEvent() {
+        val raw = JSONObject(
+            """{"events":[{"id":"g:1","cal":"g:c","title":"Dentist","start":"2026-12-18T12:00:00+00:00","end":"2026-12-18T13:00:00+00:00","state":"not","cat":"medical","cat_by":"clive","cat_why":"“Dentist” in the title"},
+            {"id":"g:2","cal":"g:c","title":"Old house","start":"2026-12-18T12:00:00+00:00","end":"2026-12-18T13:00:00+00:00"}]}""",
+        )
+        val events = parseCalEvents(raw)
+        assertEquals(Triple("medical", "clive", "“Dentist” in the title"), Triple(events[0].cat, events[0].catBy, events[0].catWhy))
+        assertEquals(Pair("event", "none"), Pair(events[1].cat, events[1].catBy))
+    }
+
+    @Test fun theHousesCategoriesAreReadAndTheBuiltInListHasTwentyFour() {
+        assertEquals(24, com.churchdrive.app.ui.CAL_CATEGORIES.size)
+        assertEquals(24, com.churchdrive.app.ui.CAL_CATEGORIES.map { it.key }.toSet().size)
+        val cats = com.churchdrive.app.ui.parseCalCategories(JSONObject("""{"categories":[{"key":"gardening","name":"Gardening","icon":"cd:flower"},{"key":"x"}]}"""))
+        assertEquals(listOf("gardening", "x"), cats.map { it.key })
+        assertEquals("cd:calendar", cats[1].icon)
+        assertEquals("Event", cats.byKey("unknown").name)
+        assertEquals("Gardening", cats.byKey("gardening").name)
+        assertTrue(parseCalSetup(JSONObject("""{"google":true,"accounts":[],"swatches":[],"categories":[{"key":"a","name":"A","icon":"cd:pin"}]}"""))!!.categories.size == 1)
+        assertTrue(parseCalSetup(JSONObject("""{"google":true,"accounts":[],"swatches":[]}"""))!!.categories.isEmpty())
+    }
+
+    @Test fun theLineUnderACategoryTellsWhereItCameFrom() {
+        assertEquals("You chose this", com.churchdrive.app.ui.catSub("you", ""))
+        assertEquals("Clive guessed from “Dentist” in the title", com.churchdrive.app.ui.catSub("clive", "“Dentist” in the title"))
+        assertEquals("Clive wasn't sure, so it's an Event", com.churchdrive.app.ui.catSub("none", ""))
     }
 }

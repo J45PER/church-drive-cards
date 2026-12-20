@@ -335,7 +335,18 @@
     "cd:calendar-clock",
     "cd:calendar-remove",
     "cd:calendar-next",
-    "cd:gift"
+    "cd:gift",
+    "cd:heart-sparkle",
+    "cd:plane",
+    "cd:receipt",
+    "cd:book",
+    "cd:briefcase",
+    "cd:medical",
+    "cd:dumbbell",
+    "cd:fork-knife",
+    "cd:parcel",
+    "cd:person-door",
+    "cd:cup-of-tea"
    ],
    "pending": []
   },
@@ -1754,7 +1765,18 @@
     "cd:home-repair",
     "cd:todo",
     "cd:todo-clock",
-    "cd:steps"
+    "cd:steps",
+    "cd:heart-sparkle",
+    "cd:plane",
+    "cd:receipt",
+    "cd:book",
+    "cd:briefcase",
+    "cd:medical",
+    "cd:dumbbell",
+    "cd:fork-knife",
+    "cd:parcel",
+    "cd:person-door",
+    "cd:cup-of-tea"
    ]
   },
   {
@@ -2165,7 +2187,18 @@
   "cd:sparkles": "Cleaning and bins",
   "cd:more": "Show more",
   "cd:steps": "Steps lists",
-  "cd:laptop": "Rooms, furniture and appliances"
+  "cd:laptop": "Rooms, furniture and appliances",
+  "cd:heart-sparkle": "Calendar",
+  "cd:plane": "Calendar",
+  "cd:receipt": "Calendar",
+  "cd:book": "Calendar",
+  "cd:briefcase": "Calendar",
+  "cd:medical": "Calendar",
+  "cd:dumbbell": "Calendar",
+  "cd:fork-knife": "Calendar",
+  "cd:parcel": "Calendar",
+  "cd:person-door": "Calendar",
+  "cd:cup-of-tea": "Calendar"
  },
  "hidden": [
   "cd_google_g"

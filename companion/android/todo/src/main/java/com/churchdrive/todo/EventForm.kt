@@ -52,7 +52,12 @@ import com.churchdrive.app.ui.AppAlert
 import com.churchdrive.app.ui.AppMenu
 import com.churchdrive.app.ui.AppSwitch
 import com.churchdrive.app.ui.BarSheet
+import com.churchdrive.app.ui.CAL_CATEGORY_DEFAULT
 import com.churchdrive.app.ui.CalAccount
+import com.churchdrive.app.ui.CalCategory
+import com.churchdrive.app.ui.CatBy
+import com.churchdrive.app.ui.byKey
+import com.churchdrive.app.ui.catSub
 import com.churchdrive.app.ui.CalEntry
 import com.churchdrive.app.ui.CalEvent
 import com.churchdrive.app.ui.CalState
@@ -113,7 +118,7 @@ private fun writableCalendars(c: CalendarController): List<Pair<CalAccount, CalE
 /** The fields both forms share, in the order of the mock-up: title, calendar dropdown, all day, date and times, reminder, people. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColumnScope.EventFields(c: CalendarController, d: EventDraft) {
+private fun ColumnScope.EventFields(c: CalendarController, d: EventDraft, category: (@Composable ColumnScope.() -> Unit)? = null) {
     val lime = toneColors(Tone.Agenda)
     var picker by remember { mutableStateOf<String?>(null) }
     var reminding by remember { mutableStateOf(false) }
@@ -122,6 +127,8 @@ private fun ColumnScope.EventFields(c: CalendarController, d: EventDraft) {
     TitledField(d.title, { d.title = it }, "Title", lime, placeholder = "Enter the event")
     Text("Calendar", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
     CalendarDropdown(c, d.calendar) { d.calendar = it }
+    // Straight under Calendar: what an item that is not a task is (shown only for those).
+    category?.invoke(this)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("All day", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
         AppSwitch(d.allDay, { d.allDay = it; d.timeTouched = true }, tone = lime)
@@ -189,6 +196,17 @@ private fun DropRow(lead: @Composable () -> Unit, text: String, sub: String?, on
         }
         CdIcon("cd:chevron-up", MaterialTheme.colorScheme.onSurfaceVariant, 24.dp, Modifier.rotate(180f))
     }
+}
+
+/** The Category field: a mini circle in the calendar's colour with the category's icon, its name, and what made it so; opens the category pop-up. */
+@Composable
+private fun ColumnScope.CategoryField(categories: List<CalCategory>, key: String?, sub: String, tint: Color, onClick: () -> Unit) {
+    Text("Category", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
+    val cat = key?.let { categories.byKey(it) }
+    DropRow(
+        { Box(Modifier.size(36.dp).clip(CircleShape).background(tint), contentAlignment = Alignment.Center) { CdIcon(cat?.icon ?: "cd:sparkles", INK, 22.dp) } },
+        cat?.name ?: "Let Clive guess", sub, onClick,
+    )
 }
 
 @Composable
@@ -332,6 +350,8 @@ internal fun AddEventSheet(c: CalendarController) {
     val first = remember { LocalTime.of(LocalTime.now().hour, 0).plusHours(1) }
     val d = remember { EventDraft("", writable.firstOrNull { it.second.on }?.second?.id ?: writable.firstOrNull()?.second?.id, false, c.selected, first, first.plusHours(1), R_DEFAULT, emptyList()) }
     var task by remember { mutableStateOf(false) }
+    var category by remember { mutableStateOf<String?>(null) }
+    var choosing by remember { mutableStateOf(false) }
     BarSheet(onDismissRequest = { c.addOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().heightIn(max = sheetMax()).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("New event", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
@@ -339,7 +359,10 @@ internal fun AddEventSheet(c: CalendarController) {
                 Text("Connect a calendar you can write to first (the calendar button).", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 return@Column
             }
-            EventFields(c, d)
+            val tint = Color(calColour(c.setup?.accounts.orEmpty().flatMap { it.calendars }.firstOrNull { it.id == d.calendar }?.colour.orEmpty().ifEmpty { "#B5DB63" }))
+            EventFields(c, d, if (task) null else ({
+                CategoryField(c.categories, category, if (category == null) "Clive guesses it from the title" else "You chose this", tint) { choosing = true }
+            }))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Make it a task", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
                 AppSwitch(task, { task = it }, tone = toneColors(Tone.Tasks))
@@ -352,7 +375,7 @@ internal fun AddEventSheet(c: CalendarController) {
                         val endTime = if (d.to.isAfter(d.from)) d.to else d.from.plusHours(1)
                         val start = if (d.allDay) d.date.toString() else LocalDateTime.of(d.date, d.from).toString()
                         val end = if (d.allDay) d.date.plusDays(1).toString() else LocalDateTime.of(d.date, endTime).toString()
-                        c.add(cal, d.title.trim(), start, end, d.allDay, d.remind.takeIf { it >= 0 }, task, d.people, d.remind == R_NONE)
+                        c.add(cal, d.title.trim(), start, end, d.allDay, d.remind.takeIf { it >= 0 }, task, d.people, d.remind == R_NONE, category)
                         c.addOpen = false
                     },
                     Modifier.size(Ui.TileHeight).clip(CircleShape).background(lime.accent).semantics { contentDescription = "Add the event" },
@@ -360,6 +383,7 @@ internal fun AddEventSheet(c: CalendarController) {
             }
         }
     }
+    if (choosing) CategoryDialog(c.categories, category ?: CAL_CATEGORY_DEFAULT, false, { choosing = false }) { category = it; choosing = false }
 }
 
 private fun localTime(value: String, zone: ZoneId): LocalDateTime =
@@ -378,12 +402,18 @@ internal fun ManageEventSheet(c: CalendarController, e: CalEvent) {
     }
     var confirmDelete by remember { mutableStateOf(false) }
     var marking by remember { mutableStateOf(false) }
+    var choosing by remember { mutableStateOf(false) }
+    val live = c.events.firstOrNull { it.id == e.id } ?: e
     val calendar = c.setup?.accounts.orEmpty().flatMap { it.calendars }.firstOrNull { it.id == e.cal }
     BarSheet(onDismissRequest = { c.managing = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().heightIn(max = sheetMax()).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Manage event", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             if (calendar?.writable == false) Text("This calendar is read-only, so the event can't be changed here.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            EventFields(c, d)
+            val notTask = !live.tasks || live.state == CalState.NOT
+            val tint = Color(calColour(live.colour.ifEmpty { "#B5DB63" }))
+            EventFields(c, d, if (notTask && live.clive.isEmpty()) ({
+                CategoryField(c.categories, live.cat, catSub(live.catBy, live.catWhy), tint) { choosing = true }
+            }) else null)
             if (e.tasks) FieldTile("Task or not a task", "cd:checklist") { marking = true }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Row(
@@ -416,6 +446,7 @@ internal fun ManageEventSheet(c: CalendarController, e: CalEvent) {
             }
         }
     }
+    if (choosing) CategoryDialog(c.categories, live.cat, live.catBy == CatBy.CLIVE, { choosing = false }) { key -> choosing = false; c.setCategory(live, key) }
     if (marking) ChooseDialog(e, { marking = false }) { state -> marking = false; c.mark(e, state); c.managing = null }
     if (confirmDelete) AppAlert(
         onDismissRequest = { confirmDelete = false },

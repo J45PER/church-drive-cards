@@ -241,6 +241,23 @@ class Marks(unittest.TestCase):
         run(svc.async_set_mark("person.jamie", "g:e1", None))
         self.assertGreaterEqual(svc._model["person.jamie"]["not"].get("pay", 0), 1)
 
+    def test_events_carry_a_category_and_a_change_is_learned_for_the_house(self):
+        web, hass, svc = self.synced()
+        evs = {e["id"]: e for e in svc.events("person.jamie")["events"]}
+        self.assertEqual((evs["g:e2"]["cat"], evs["g:e2"]["cat_by"]), ("medical", "clive"))  # "Dentist"
+        self.assertEqual(evs["g:e1"]["cat"], "school")  # "Pay school trip money"
+        out = run(svc.async_set_category("person.jamie", "g:e2", "visit"))["event"]
+        self.assertEqual((out["cat"], out["cat_by"]), ("visit", "you"))
+        self.assertEqual(svc._cat_model["titles"]["dentist"], "visit")
+        after = {e["id"]: e for e in svc.events("person.jamie")["events"]}
+        self.assertEqual(after["g:e2"]["cat"], "visit")
+        out = run(svc.async_set_category("person.jamie", "g:e2", None))["event"]
+        self.assertEqual(out["cat_by"], "clive")
+        with self.assertRaises(ValueError):
+            run(svc.async_set_category("person.jamie", "g:e2", "nonsense"))
+        with self.assertRaises(ValueError):
+            run(svc.async_set_category("person.jamie", "g:nope", "meal"))
+
     def test_unknown_event_and_state(self):
         web, hass, svc = self.synced()
         with self.assertRaises(ValueError):

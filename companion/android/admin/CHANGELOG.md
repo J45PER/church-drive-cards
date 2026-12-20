@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.7.1
+
+- Shared update: the Calendar's category list and event fields (the same change as the Tasks app 2.11.0).
+
 ## 2.7.0
 
 - **Inputs and apps on the media panel.** Source opens a pop-up window with inputs first, a line, then apps; press and hold to move one between the two.

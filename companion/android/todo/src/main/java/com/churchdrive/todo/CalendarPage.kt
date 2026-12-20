@@ -79,6 +79,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import com.churchdrive.app.ui.AppAlert
+import com.churchdrive.app.ui.AppDialog
+import com.churchdrive.app.ui.CalCategory
+import com.churchdrive.app.ui.CatBy
+import com.churchdrive.app.ui.DialogButtons
+import com.churchdrive.app.ui.byKey
 import com.churchdrive.app.ui.AppSwitch
 import com.churchdrive.app.ui.AssistantLogo
 import com.churchdrive.app.ui.BarSheet
@@ -274,7 +279,7 @@ private fun Panel(c: CalendarController, zone: ZoneId, peek: Dp, full: Dp, haze:
             )
         } else {
             LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 12.dp, bottom = 96.dp)) {
-                items(list, key = { it.id }) { e -> EventRow(e, zone, c.setup?.accounts.orEmpty().flatMap { it.calendars }.firstOrNull { it.id == e.cal }?.let { c.nameOf(it) }.orEmpty(), e.id in c.flashing, onTap = {
+                items(list, key = { it.id }) { e -> EventRow(e, zone, c.setup?.accounts.orEmpty().flatMap { it.calendars }.firstOrNull { it.id == e.cal }?.let { c.nameOf(it) }.orEmpty(), e.id in c.flashing, c.categories, onCategory = { c.categorising = e }, onTap = {
                     val next = tapMark(e.state)
                     if (next != null) c.mark(e, next) else c.note = "Press and hold to mark it as a task or not a task"
                 }, onHold = { if (e.clive.isEmpty()) c.managing = e else c.note = "That's one of Clive's tasks: change the task" }) }
@@ -285,7 +290,7 @@ private fun Panel(c: CalendarController, zone: ZoneId, peek: Dp, full: Dp, haze:
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EventRow(e: CalEvent, zone: ZoneId, calName: String, flash: Boolean, onTap: () -> Unit, onHold: () -> Unit) {
+private fun EventRow(e: CalEvent, zone: ZoneId, calName: String, flash: Boolean, categories: List<CalCategory>, onCategory: () -> Unit, onTap: () -> Unit, onHold: () -> Unit) {
     // Bin days wear the Bins colour and cleaning tasks the Cleaning colour, as on their own pages.
     val cal = when (e.clive) {
         "bins" -> toneColors(Tone.Blinds).accent
@@ -334,11 +339,48 @@ private fun EventRow(e: CalEvent, zone: ZoneId, calName: String, flash: Boolean,
             // Written by Clive from a task: his logo, in the colour of the task's list.
             val tone = toneColors(if (e.clive == "shared") Tone.TodoShared else Tone.Tasks).accent
             Box(Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(tone), contentAlignment = Alignment.Center) { AssistantLogo(INK, 30.dp) }
-        } else if (e.tasks) Box(
+        } else if (e.tasks && e.state != CalState.NOT) Box(
             Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(fill)
                 .combinedClickable(onClick = onTap, onLongClick = onHold, onClickLabel = "Tick off a task", onLongClickLabel = "Manage event"),
             contentAlignment = Alignment.Center,
         ) { CdIcon(icon, INK, 28.dp) }
+        else {
+            // An item that is not a task wears its category: the icon in the calendar's colour. Tap it to change the category.
+            val category = categories.byKey(e.cat)
+            Box(
+                Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(fill)
+                    .combinedClickable(onClick = onCategory, onLongClick = onHold, onClickLabel = "Change the category, now ${category.name}", onLongClickLabel = "Manage event"),
+                contentAlignment = Alignment.Center,
+            ) { CdIcon(category.icon, INK, 28.dp) }
+        }
+    }
+}
+
+/** The list of categories an item that is not a task can wear: its icon and name, the current one washed, and the one Clive guessed said so. */
+@Composable
+internal fun CategoryDialog(categories: List<CalCategory>, current: String, guessed: Boolean, onClose: () -> Unit, pick: (String) -> Unit) {
+    val lime = toneColors(Tone.Agenda)
+    AppDialog(onClose) { t ->
+        Text("Category", style = MaterialTheme.typography.headlineSmall, color = t.onContainer)
+        Spacer(Modifier.height(14.dp))
+        Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            categories.forEach { cat ->
+                val selected = cat.key == current
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp)).background(if (selected) t.onContainer.copy(alpha = 0.10f) else Color.Transparent)
+                        .clickable(onClickLabel = cat.name) { pick(cat.key) }.padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(lime.accent), contentAlignment = Alignment.Center) { CdIcon(cat.icon, INK, 22.dp) }
+                    Column(Modifier.weight(1f)) {
+                        Text(cat.name, style = MaterialTheme.typography.bodyLarge, color = t.onContainer)
+                        if (selected && guessed) Text("Clive's guess", style = MaterialTheme.typography.bodySmall, color = t.onContainer.copy(alpha = 0.7f))
+                    }
+                    if (selected) CdIcon("cd:check", t.accent, 22.dp)
+                }
+            }
+        }
+        DialogButtons(t, onClose, onOk = null)
     }
 }
 
@@ -376,6 +418,10 @@ private fun CalendarSheets(c: CalendarController) {
     if (c.calendarsOpen) CalendarsSheet(c)
     if (c.addOpen) AddEventSheet(c)
     c.managing?.let { ManageEventSheet(c, it) }
+    c.categorising?.let { ev ->
+        val live = c.events.firstOrNull { it.id == ev.id } ?: ev
+        CategoryDialog(c.categories, live.cat, live.catBy == CatBy.CLIVE, { c.categorising = null }) { key -> c.categorising = null; c.setCategory(live, key) }
+    }
     c.outlook?.let { o ->
         val context = LocalContext.current
         AppAlert(

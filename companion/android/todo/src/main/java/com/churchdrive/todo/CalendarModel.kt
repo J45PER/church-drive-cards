@@ -3,7 +3,11 @@ package com.churchdrive.todo
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.churchdrive.app.ui.CAL_CATEGORIES
+import com.churchdrive.app.ui.CalCategory
 import com.churchdrive.app.ui.CalEvent
+import com.churchdrive.app.ui.CatBy
+import com.churchdrive.app.ui.byKey
 import com.churchdrive.app.ui.CalSetup
 import com.churchdrive.app.ui.CalState
 import com.churchdrive.app.ui.HaApi
@@ -59,6 +63,10 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
     var selected by mutableStateOf(LocalDate.now())
     var calendarsOpen by mutableStateOf(false)
     var addOpen by mutableStateOf(false)
+    /** The event whose Category pop-up is open (tap the circle of an item that is not a task). */
+    var categorising by mutableStateOf<CalEvent?>(null)
+    /** The categories the house offers, or the built-in list until it has answered. */
+    val categories: List<CalCategory> get() = setup?.categories?.takeIf { it.isNotEmpty() } ?: CAL_CATEGORIES
     /** The event whose Manage event sheet is open (press and hold on its card). */
     var managing by mutableStateOf<CalEvent?>(null)
     /** The people in the house who can be invited, read once when a form needs them. */
@@ -118,6 +126,19 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
         }
     }
 
+    /** Gives an item that is not a task a category (null: let Clive guess again). Shown at once; the house remembers it for everyone. */
+    fun setCategory(event: CalEvent, key: String?) {
+        val before = event
+        replace(event.copy(cat = key ?: event.cat, catBy = if (key != null) CatBy.YOU else CatBy.CLIVE))
+        scope.launch {
+            val r = api.ask("church_drive/calendar/category", JSONObject().put("event", event.id).put("category", key ?: JSONObject.NULL)) as? JSONObject
+            val back = r?.optJSONObject("event")?.let { parseCalEvents(JSONObject().put("events", JSONArray().put(it))).firstOrNull() }
+            if (back == null) { replace(before); say("Couldn't save that. Try again"); return@launch }
+            replace(back)
+            if (key != null) say("Clive will remember: \"${event.title.removePrefix("✓ ")}\" is ${categories.byKey(key).name}.")
+        }
+    }
+
     /** Shows or hides a calendar, or gives it a colour. */
     fun pref(calendar: String, on: Boolean? = null, colour: String? = null, tasks: Boolean? = null) {
         // The switch or colour changes at once; the house is told after, and it goes back if the house says no.
@@ -149,7 +170,7 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
     }
 
     /** Adds an event to a calendar (the house writes it to Google or Outlook). [start] and [end] are local ISO date-times, or dates for an all-day event. */
-    fun add(calendar: String, title: String, start: String, end: String, allDay: Boolean, remind: Int?, task: Boolean, invite: List<String> = emptyList(), noRemind: Boolean = false) {
+    fun add(calendar: String, title: String, start: String, end: String, allDay: Boolean, remind: Int?, task: Boolean, invite: List<String> = emptyList(), noRemind: Boolean = false, category: String? = null) {
         scope.launch {
             val p = JSONObject().put("calendar", calendar).put("title", title).put("start", start).put("end", end).put("all_day", allDay).put("task", task)
             if (remind != null) p.put("remind", remind)
@@ -158,6 +179,8 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
             val r = api.ask("church_drive/calendar/add", p)
             if (r == null) { say("The calendar wouldn't take that"); return@launch }
             say("Added to your calendar")
+            val id = (r as? JSONObject)?.optString("id").orEmpty()
+            if (category != null && id.isNotEmpty() && !task) api.ask("church_drive/calendar/category", JSONObject().put("event", id).put("category", category))
             load()
         }
     }
