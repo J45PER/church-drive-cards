@@ -85,6 +85,7 @@ class HouseService : Service() {
         stopAll()
         val session = Session(this)
         if (!session.signedIn || !session.notifyOn) {
+            HouseLink.set(LinkState.Off)
             stopSelf()
             return
         }
@@ -131,25 +132,34 @@ class HouseService : Service() {
         fun connect() {
             freshToken(session)?.let { c.connect(url, it, light = true) }
         }
+        HouseLink.set(LinkState.Connecting)
         connect()
         c.connection.collect { state ->
             when (state) {
-                ConnectionState.Connected ->
-                    c.subscribe(
+                ConnectionState.Connecting -> HouseLink.set(LinkState.Connecting)
+                ConnectionState.Connected -> {
+                    val id = c.subscribeChecked(
                         "mobile_app/push_notification_channel",
                         JSONObject().put("webhook_id", webhook).put("support_confirm", false),
-                    ) { event -> show(event) }.also {
+                        { ok, error ->
+                            HouseLink.set(if (ok) LinkState.Listening(System.currentTimeMillis()) else LinkState.Refused(error))
+                        },
+                    ) { event -> show(event) }
+                    if (id < 0) HouseLink.set(LinkState.Down)
+                    else {
                         catchUp(c)
                         syncClock(c)
                         c.subscribe("subscribe_events", JSONObject().put("event_type", "church_drive_clock_changed")) { syncClock(c) }
                     }
+                }
                 // The access token ran out: make a new one and connect again (not more than twice a minute).
-                ConnectionState.AuthFailed ->
+                ConnectionState.AuthFailed -> {
                     if (session.refreshToken != null && System.currentTimeMillis() - lastRefresh > 30_000) {
                         lastRefresh = System.currentTimeMillis()
                         connect()
-                    }
-                else -> Unit
+                    } else HouseLink.set(LinkState.SignedOut)
+                }
+                ConnectionState.Disconnected -> HouseLink.set(LinkState.Down)
             }
         }
     }

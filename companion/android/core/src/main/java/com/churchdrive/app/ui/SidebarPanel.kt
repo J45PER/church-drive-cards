@@ -82,10 +82,20 @@ fun PanelRow(
     onClick: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** A small dot before the line under the name (green fine, amber check, red wrong), for a row that reports a state. */
+    dot: Color? = null,
 ) {
     ListItem(
         headlineContent = { Text(text) },
-        supportingContent = supporting?.let { { Text(it) } },
+        supportingContent = supporting?.let {
+            {
+                if (dot == null) Text(it)
+                else Row(verticalAlignment = Alignment.Top) {
+                    Box(Modifier.padding(top = 6.dp, end = 8.dp).size(8.dp).background(dot, CircleShape))
+                    Text(it)
+                }
+            }
+        },
         leadingContent = leading ?: { Icon(icon, contentDescription = null) },
         trailingContent = trailing,
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),

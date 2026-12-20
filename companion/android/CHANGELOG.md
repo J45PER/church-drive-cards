@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.10.0
+
+- **House connection and Battery use in Settings:** administrators see a new **House connection** row (a coloured dot and a plain sentence: connected and listening since a time, connected but the house refused the push channel and why, not connected, or signed out); tap it to connect again. **Battery use** now says whether it is **Unrestricted** or **Restricted**. This shows why a phone cannot be asked for its location.
+
 ## 2.9.0
 
 - **Media panel:** the TV and speaker panel opens at the top of the screen, so the remote is always on screen. **Source** is a drop-down with a name and icon for each source. **Back** and **Home** are icon buttons at the top left and right of the direction pad. The **volume** shows its level, the speaker icon follows the level (and a crossed-out speaker when muted, a speaker with an X at nothing), and tapping it mutes.
