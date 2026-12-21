@@ -1,6 +1,7 @@
 # Script script.clive_climate_zone: Clive looks after one heating zone: the automatic on and off. Run every 10 minutes for each zone by the automation "Clive: keep the climate comfortable", straight away by "Clive: spot a manual heating change" when somebody changes the thermostat, and at the end of a pause by "Clive: take over again when a pause ends". Not exposed to Assist (clive_climate_control is the one Clive uses). dry_run only reports what it would do. A copy of the live script.
 #
 # Clive only adjusts the target temperature of a zone that is already heating (mode heat, preset none), and only while he is in charge (not paused, zone switch on). He never turns the heating on or off himself, so what a person has switched off stays off. The one thing he does by himself is put it on ECO when nobody is home (decision away_eco), overnight if that is chosen, or when it is above 20 degrees outside (warm_eco; back to normal at 19 or below, warm_end): not within a pause (a person set it) or a timed run, otherwise whatever the cooldown. A person asking for on/off/temperature goes through clive_climate_control.
+# HEATING TARGET (decided by Jamie 2026-12-21): the target Clive sets is the BOTTOM of the comfortable range. He turns the heating on only when the room is more than 0.5 below the bottom (target raised to the bottom), and lets it rest (target lowered to the bottom) as soon as the room is back inside the range, since leftover heat carries it up. Above the top of the range is just 'too hot' (groundwork for air conditioning). Night end and warm end go back to the bottom of the range, not the old target. The older text below describes the previous middle-of-range rule.
 # Comfort ranges are input_number.clive_climate_<zone>_low and _high (set in the app, a thermostat's settings sheet; started at downstairs 18 to 21, upstairs 15 to 19; the numbers in `zones` below are only the fallback). He acts when the room is more than 1 degree below the bottom of the range (downstairs below 17, upstairs below 14 at the starting ranges) and the target is below the middle of the range; the target is then raised to the middle, even inside the 30 minute cooldown (changed 2026-12-12). He lowers the target to the middle of the range only when the room is 1 degree or more above the top (downstairs 22, upstairs 20) and it is heating or the target is above the range. If cooling is ever added to this script it follows the same rule: nothing until 1 degree above the top of the range.
 # At least 30 minutes between Clive's own changes. Only a raised target pushes a notification, at most one per zone every 2 hours (input_datetime.clive_climate_<zone>_notified); lowering is silent. Both are in the logbook. A pause, and the end of one, always tell people. Skipped while a timed run (clive_timed_control) is going on that zone and for 3 minutes after it.
 # Away: the alarm armed away, or every person out for 30 minutes (none unknown or unavailable): he puts a heating zone on Eco (decision away_eco: preset eco, the zone stays in heat mode; one that is off is left off), the Nest's Home/Away Assist done by Clive (turn the Nest's own off). Off and on are only ever a person's job (the app, or asking Clive). When somebody comes back, "Clive: offer to take over the heating when somebody is back" asks whether to turn it on again.
@@ -100,7 +101,7 @@ sequence:
     when_age: '{{ (now().timestamp() - (state_attr(z.when, ''timestamp'') | float(0))) / 60 }}'
     resume_at: '{{ state_attr(z.resume, ''timestamp'') | float(0) }}'
     pause_min: '{{ states(''input_number.clive_climate_pause_minutes'') | float(120) }}'
-    mid: '{{ (z.low + z.high) / 2 }}'
+    mid: '{{ z.low }}'  # the target Clive sets is the BOTTOM of the comfortable range (2026-12-21); the name is kept from when it was the middle
 - variables:
     exp: '{{ expect | from_json(default={}) if expect != '''' else {} }}'
     over: '{{ (temp - z.high) if temp is not none else 0 }}'
@@ -151,7 +152,7 @@ sequence:
       {%- if over >= 1 -%}lower{%- else -%}none{%- endif -%}
 - variables:
     manual: '{{ not auto_off and not paused and not unavailable and not timed and when_age_eff >= 3 and (sig_changed or hand) }}'
-    needs_heat: "{{ mode == 'heat' and preset == 'none' and temp < z.low - 1 and setpoint is not none and setpoint < mid }}"
+    needs_heat: "{{ mode == 'heat' and preset == 'none' and temp < z.low - 0.5 and setpoint is not none and setpoint < mid }}"
 - variables:
     decision: >-
       {%- if unavailable -%}skip_unavailable
@@ -170,7 +171,7 @@ sequence:
       {%- elif when_age_eff < 30 and not needs_heat -%}skip_cooldown
       {%- elif needs_heat -%}heat_on
       {%- elif mode == 'heat' and preset == 'none' and setpoint is not none and setpoint < z.low - 0.5 -%}raise_target
-      {%- elif (tier != 'none' or (setpoint is not none and setpoint > z.high + 0.5)) and mode == 'heat' and preset == 'none' and setpoint is not none and setpoint > mid and (hvac_action == 'heating' or setpoint > z.high) -%}lower
+      {%- elif mode == 'heat' and preset == 'none' and setpoint is not none and temp >= z.low and setpoint > mid + 0.25 -%}lower
       {%- else -%}ok
       {%- endif -%}
     resume_at_text: '{{ pause_until_ts | timestamp_custom(''%H:%M'') }}'
@@ -299,7 +300,7 @@ sequence:
       value_template: '{{ decision == ''warm_end'' }}'
     sequence:
     - variables:
-        back_to: '{{ exp.prev if exp.prev is defined and exp.prev is number and exp.prev >= z.low - 1.5 else mid }}'
+        back_to: '{{ mid }}'
     - action: input_datetime.set_datetime
       target:
         entity_id: '{{ z.when }}'
@@ -464,7 +465,7 @@ sequence:
       value_template: '{{ decision == ''night_end'' }}'
     sequence:
     - variables:
-        back_to: '{{ prev_target if prev_target is number and prev_target >= z.low - 1.5 else mid }}'
+        back_to: '{{ mid }}'
     - action: input_datetime.set_datetime
       target:
         entity_id: '{{ z.when }}'
@@ -573,9 +574,8 @@ sequence:
           {%- endif -%}
         push: '{{ decision == ''heat_on'' and ((now().timestamp() - (state_attr(z.notified, ''timestamp'') | float(0))) / 60) >= 120 }}'
         why: >-
-          {%- if decision == 'heat_on' -%}{{ z.room }} was down to {{ temp }}°C (comfortable from {{ z.low }}°C)
-          {%- elif over < 1 -%}{{ z.name }} was set to {{ setpoint }}°C, above the comfortable {{ z.high }}°C
-          {%- else -%}{{ z.room }} reached {{ temp }}°C (comfortable up to {{ z.high }}°C)
+          {%- if decision == 'heat_on' -%}{{ z.room }} was down to {{ temp }}°C (comfortable from {{ z.low }}°C; heating starts half a degree below)
+          {%- else -%}{{ z.room }} is {{ temp }}°C, within the comfortable {{ z.low }} to {{ z.high }}°C, so the boiler can rest
           {%- endif -%}
     - action: input_datetime.set_datetime
       target:
