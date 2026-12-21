@@ -158,7 +158,7 @@ class MainActivity : ComponentActivity() {
         CrashReport.install(this)
         val lastCrash = CrashReport.take(this)
         // If the app crashed last time, say what happened on a plain screen before starting anything that could crash again.
-        showingCrash = lastCrash != null && (lastCrash.contains("Error in the app") || lastCrash.contains("Android says: crash"))
+        showingCrash = lastCrash != null  // any abnormal exit Android recorded (a crash, native crash, not responding, killed, failed to start)
         installSplashScreen().setKeepOnScreenCondition { !showingCrash && !vm.cachesReady && android.os.SystemClock.uptimeMillis() - started < 1_500L }
         super.onCreate(savedInstanceState)
         if (showingCrash && lastCrash != null) {
