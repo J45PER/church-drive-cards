@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Clive app 2.11.3** (2026-12-21): **A crash on start can now be read.** The app shows what stopped it last time on a plain screen before starting anything else (it used to show only to administrators after starting, so a crash on the splash screen was invisible).
 - **HA 1.50.1, Tasks 2.11.2, Clive app 2.11.2, Admin 2.7.2** (2026-12-20): **Fix: "not a task" on a repeating event now shows on every date at once.** The house already remembered it for the whole series, but the app only refreshed the date you changed, so future paydays still showed as tasks until a refresh. The app now reloads after the change, and a choice made on a single date before 1.49.1 is carried over to its series.
 - **HA 1.50.0, Tasks 2.11.1** (2026-12-20): **Two more calendar categories: Garden and Catch-up.** Garden (the Garden room icon) is guessed from words like garden, lawn, mow, allotment; Catch-up (the cup of tea) from coffee, tea, cuppa, brew, catch-up. They sit at the end of the list, so nothing moves; "coffee" moved from Meal and "catch up" from Meeting.
 - **HA 1.49.1** (2026-12-20): **"Not a task" and a category now follow a repeating event.** Mark Payday (or any repeating event) as not a task, or give it a category, once and every date of the series remembers it; a single date can still be made a task. Works for Google and Microsoft calendars; nothing changes in the apps.

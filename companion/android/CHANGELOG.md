@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.11.3
+
+- If the app crashed last time, it now says so on a plain screen (the error, with Copy) before starting anything else, for everyone and even when the crash is on the splash screen. "Try the app again" carries on as normal. Before, the report only showed to administrators once the app had finished starting, so a crash on start could never be read.
+
 ## 2.11.2
 
 - Calendar events now carry the repeating series they belong to (no visible change here; the Tasks app uses it).

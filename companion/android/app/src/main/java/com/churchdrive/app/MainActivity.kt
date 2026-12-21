@@ -10,6 +10,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
@@ -40,6 +44,9 @@ import com.churchdrive.app.ui.LoginScreen
 
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
+
+    /** The crash screen is up instead of the app (nothing that may have crashed has been started). */
+    private var showingCrash = false
 
     /** The page a widget asked for, until the app has opened it. */
     private var openPage by mutableStateOf<String?>(null)
@@ -123,12 +130,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (showingCrash) return  // starting the model is what may have crashed
         vm.onForeground()
         showInbox = true
     }
 
     override fun onStop() {
         super.onStop()
+        if (showingCrash) return
         // When it went away, so coming back after a minute or more reads the house again.
         vm.onBackground()
     }
@@ -146,16 +155,22 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // The splash screen (the icon on its dark background) shows until the first screen is ready; this also puts the normal theme back.
         val started = android.os.SystemClock.uptimeMillis()
-        installSplashScreen().setKeepOnScreenCondition { !vm.cachesReady && android.os.SystemClock.uptimeMillis() - started < 1_500L }
+        CrashReport.install(this)
+        val lastCrash = CrashReport.take(this)
+        // If the app crashed last time, say what happened on a plain screen before starting anything that could crash again.
+        showingCrash = lastCrash != null && (lastCrash.contains("Error in the app") || lastCrash.contains("Android says: crash"))
+        installSplashScreen().setKeepOnScreenCondition { !showingCrash && !vm.cachesReady && android.os.SystemClock.uptimeMillis() - started < 1_500L }
         super.onCreate(savedInstanceState)
+        if (showingCrash && lastCrash != null) {
+            setContent { CrashScreen(lastCrash) { recreate() } }
+            return
+        }
         enableEdgeToEdge()
         openPage = intent?.getStringExtra("page")
         openCamera = intent?.getStringExtra("camera")
         openCameraAnswer = intent?.getBooleanExtra("answer", false) == true
         openTodoFromNotice(intent)
         readShare(intent)
-        val lastCrash = CrashReport.take(this)
-        CrashReport.install(this)
         com.churchdrive.app.ha.IconPack.prepare()
         com.churchdrive.app.ui.MdiAll.load(this)
         com.churchdrive.app.ui.AssistWakeSetting.load(this)
@@ -364,5 +379,31 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_SHARE_TEXT = "share_text"
         const val EXTRA_SHARE_SOURCE = "share_source"
         const val EXTRA_SHARE_AUTO_ADD = "share_auto_add"
+    }
+}
+
+/** A plain screen (no theme, no house, no model) that says what stopped the app last time, so it can be sent or copied. */
+@androidx.compose.runtime.Composable
+private fun CrashScreen(text: String, tryAgain: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    MaterialTheme {
+        Surface(modifier = Modifier.fillMaxSize(), color = androidx.compose.ui.graphics.Color(0xFF14181E), contentColor = androidx.compose.ui.graphics.Color(0xFFE6E8EC)) {
+            androidx.compose.foundation.layout.Column(
+                Modifier.statusBarsPadding().padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+            ) {
+                Text("The app stopped last time", style = MaterialTheme.typography.titleLarge)
+                Text("Send a screenshot or copy this.", style = MaterialTheme.typography.bodyMedium)
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        Text(text, fontSize = 11.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, modifier = Modifier.verticalScroll(rememberScrollState()))
+                    }
+                }
+                TextButton(onClick = {
+                    val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Crash", text))
+                }, modifier = Modifier.fillMaxWidth()) { Text("Copy") }
+                TextButton(onClick = tryAgain, modifier = Modifier.fillMaxWidth()) { Text("Try the app again") }
+            }
+        }
     }
 }
