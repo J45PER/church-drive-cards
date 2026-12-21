@@ -153,6 +153,8 @@ sequence:
 - variables:
     manual: '{{ not auto_off and not paused and not unavailable and not timed and when_age_eff >= 3 and (sig_changed or hand) }}'
     needs_heat: "{{ mode == 'heat' and preset == 'none' and temp < z.low - 0.5 and setpoint is not none and setpoint < mid }}"
+    hot_now: '{{ temp is not none and temp > z.high }}'
+    drop_to: '{{ z.low - 2 }}'  # while the room is above the upper limit the target is held 2 below the Target (2026-12-21)
 - variables:
     decision: >-
       {%- if unavailable -%}skip_unavailable
@@ -170,8 +172,8 @@ sequence:
       {%- elif warm and mode == 'heat' and preset != 'eco' -%}warm_eco
       {%- elif when_age_eff < 30 and not needs_heat -%}skip_cooldown
       {%- elif needs_heat -%}heat_on
-      {%- elif mode == 'heat' and preset == 'none' and setpoint is not none and setpoint < z.low - 0.5 -%}raise_target
-      {%- elif mode == 'heat' and preset == 'none' and setpoint is not none and temp >= z.low and setpoint > mid + 0.25 -%}lower
+      {%- elif mode == 'heat' and preset == 'none' and setpoint is not none and setpoint < z.low - 0.5 and temp < z.low - 0.5 -%}raise_target
+      {%- elif mode == 'heat' and preset == 'none' and setpoint is not none and ((hot_now and setpoint > drop_to + 0.25) or (temp >= z.low and not hot_now and setpoint > mid + 0.25)) -%}lower
       {%- else -%}ok
       {%- endif -%}
     resume_at_text: '{{ pause_until_ts | timestamp_custom(''%H:%M'') }}'
@@ -568,14 +570,17 @@ sequence:
       value_template: '{{ decision in [''heat_on'', ''raise_target'', ''lower''] }}'
     sequence:
     - variables:
+        tgt: '{{ drop_to if hot_now else mid }}'
+    - variables:
         did: >-
           {%- if decision == 'heat_on' -%}raised the heating to {{ mid }}°C
-          {%- else -%}lowered the heating to {{ mid }}°C
+          {%- else -%}lowered the heating to {{ tgt }}°C
           {%- endif -%}
         push: '{{ decision == ''heat_on'' and ((now().timestamp() - (state_attr(z.notified, ''timestamp'') | float(0))) / 60) >= 120 }}'
         why: >-
-          {%- if decision == 'heat_on' -%}{{ z.room }} was down to {{ temp }}°C (comfortable from {{ z.low }}°C; heating starts half a degree below)
-          {%- else -%}{{ z.room }} is {{ temp }}°C, within the comfortable {{ z.low }} to {{ z.high }}°C, so the boiler can rest
+          {%- if decision == 'heat_on' -%}{{ z.room }} was down to {{ temp }}°C (target {{ z.low }}°C; heating starts half a degree below)
+          {%- elif hot_now -%}{{ z.room }} is {{ temp }}°C, above the upper limit of {{ z.high }}°C, so it stays at {{ tgt }}°C until the room cools to {{ z.low - 0.5 }}°C
+          {%- else -%}{{ z.room }} is {{ temp }}°C, within the target range {{ z.low }} to {{ z.high }}°C, so the boiler can rest
           {%- endif -%}
     - action: input_datetime.set_datetime
       target:
@@ -589,7 +594,7 @@ sequence:
         value: >-
           {{ {'m': 'off' if decision == 'off' else 'heat' if decision == 'heat_on' else mode,
               'p': 'eco' if decision == 'eco' else 'none' if decision == 'heat_on' else preset,
-              't': mid if decision == 'lower' else none,
+              't': tgt if decision == 'lower' else none,
               'hot': decision != 'heat_on'} | tojson }}
     - action: input_text.set_value
       target:
@@ -611,7 +616,7 @@ sequence:
         target:
           entity_id: '{{ z.entity }}'
         data:
-          temperature: '{{ mid }}'
+          temperature: '{{ tgt }}'
     - if:
       - condition: template
         value_template: '{{ push }}'
