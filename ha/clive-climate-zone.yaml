@@ -152,7 +152,7 @@ sequence:
       {%- if over >= 1 -%}lower{%- else -%}none{%- endif -%}
 - variables:
     manual: '{{ not auto_off and not paused and not unavailable and not timed and when_age_eff >= 3 and (sig_changed or hand) }}'
-    needs_heat: "{{ mode == 'heat' and preset == 'none' and temp < z.low - 0.5 and setpoint is not none and setpoint < mid }}"
+    needs_heat: "{{ mode == 'heat' and preset == 'none' and temp < z.low - 1 and setpoint is not none and setpoint < mid }}"
     hot_now: '{{ temp is not none and temp > z.high }}'
     drop_to: '{{ z.low - 2 }}'  # while the room is above the upper limit the target is held 2 below the Target (2026-12-21)
 - variables:
@@ -172,7 +172,7 @@ sequence:
       {%- elif warm and mode == 'heat' and preset != 'eco' -%}warm_eco
       {%- elif when_age_eff < 30 and not needs_heat -%}skip_cooldown
       {%- elif needs_heat -%}heat_on
-      {%- elif mode == 'heat' and preset == 'none' and setpoint is not none and setpoint < z.low - 0.5 and temp < z.low - 0.5 -%}raise_target
+      {%- elif mode == 'heat' and preset == 'none' and setpoint is not none and setpoint < z.low - 1 and temp < z.low - 1 -%}raise_target
       {%- elif mode == 'heat' and preset == 'none' and setpoint is not none and ((hot_now and setpoint > drop_to + 0.25) or (temp >= z.low and not hot_now and setpoint > mid + 0.25)) -%}lower
       {%- else -%}ok
       {%- endif -%}
@@ -578,8 +578,8 @@ sequence:
           {%- endif -%}
         push: '{{ decision == ''heat_on'' and ((now().timestamp() - (state_attr(z.notified, ''timestamp'') | float(0))) / 60) >= 120 }}'
         why: >-
-          {%- if decision == 'heat_on' -%}{{ z.room }} was down to {{ temp }}°C (target {{ z.low }}°C; heating starts half a degree below)
-          {%- elif hot_now -%}{{ z.room }} is {{ temp }}°C, above the upper limit of {{ z.high }}°C, so it stays at {{ tgt }}°C until the room cools to {{ z.low - 0.5 }}°C
+          {%- if decision == 'heat_on' -%}{{ z.room }} was down to {{ temp }}°C (target {{ z.low }}°C; heating starts 1° below)
+          {%- elif hot_now -%}{{ z.room }} is {{ temp }}°C, above the upper limit of {{ z.high }}°C, so it stays at {{ tgt }}°C until the room cools to {{ z.low - 1 }}°C
           {%- else -%}{{ z.room }} is {{ temp }}°C, within the target range {{ z.low }} to {{ z.high }}°C, so the boiler can rest
           {%- endif -%}
     - action: input_datetime.set_datetime
