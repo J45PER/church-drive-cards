@@ -137,8 +137,8 @@ internal fun StepRow(label: String, shown: String, tone: ToneColors, enabled: Bo
 
 /** One end of the comfortable range: its value between a minus and a plus, half a degree at a time. */
 @Composable
-internal fun RangeRow(label: String, value: Double?, tone: ToneColors, onChange: (Double) -> Unit) {
-    StepRow(label, "${temp(value)}°", tone, value != null, onMinus = { value?.let { onChange(it - 0.5) } }, onPlus = { value?.let { onChange(it + 0.5) } })
+internal fun RangeRow(label: String, value: Double?, tone: ToneColors, editable: Boolean = true, onChange: (Double) -> Unit) {
+    StepRow(label, "${temp(value)}°", tone, value != null && editable, onMinus = { value?.let { onChange(it - 0.5) } }, onPlus = { value?.let { onChange(it + 0.5) } })
 }
 
 /**
@@ -154,6 +154,8 @@ fun ThermostatSheet(title: String, zone: ZoneControl, tone: ToneColors, call: Ca
     val now = System.currentTimeMillis()
     val lo = zone.lowValue
     val hi = zone.highValue
+    // Only administrators change the heating range; everyone else sees it as it is.
+    val admin = LocalIsAdmin.current
     // An acrylic pop-up in the middle of the screen, like every other dialog, not a sheet sliding up from the bottom.
     AppDialog(onDismiss = onDismiss, maxWidth = 420.dp, inset = 20.dp) {
         Column(
@@ -168,17 +170,25 @@ fun ThermostatSheet(title: String, zone: ZoneControl, tone: ToneColors, call: Ca
             }
             Text(
                 if (zone.controlled) {
-                    val range = if (lo != null && hi != null) "between ${temp(lo)}° and ${temp(hi)}°" else "comfortable"
-                    val waits = if (lo != null && hi != null) ", turns the target up when the room is below ${temp(lo - 1.5)}°, and brings it back when the target is above ${temp(hi + 0.5)}° (or the room above ${temp(hi + 1)}°)" else ""
-                    "$name keeps the room $range. He only changes the target of heating that is already on$waits."
+                    if (lo != null) "Lower limit ${temp(lo - 1)}°. Heats below it." else "$name looks after this room."
                 } else {
                     "$name leaves this thermostat alone."
                 },
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (lo != null && hi != null) {
-                RangeRow("Comfortable from", lo, tone) { v -> zone.low?.let { call("input_number", "set_value", it.entityId, data("value" to minOf(v, hi - 1.0))) } }
-                RangeRow("Comfortable up to", hi, tone) { v -> zone.high?.let { call("input_number", "set_value", it.entityId, data("value" to maxOf(v, lo + 1.0))) } }
+                RangeRow("Target", lo, tone, admin) { v -> zone.low?.let { call("input_number", "set_value", it.entityId, data("value" to minOf(v, hi - 1.0))) } }
+                RangeRow("Upper limit", hi, tone, admin) { v -> zone.high?.let { call("input_number", "set_value", it.entityId, data("value" to maxOf(v, lo + 1.0))) } }
+                if (!admin) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(tone.onContainer.copy(alpha = 0.10f)).heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        HaIcon("mdi:lock-outline", CdVectors.Info, tone.onContainer, 20.dp)
+                        Text("Only administrators can change this.", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
             }
             zone.pause?.let { helper ->
                 val minutes = zone.pauseMinutes
