@@ -163,7 +163,7 @@ sequence:
         - variables:
             j: '{{ states(c.expect) | from_json(default={}) }}'
         - variables:
-            back_to: '{{ j.prev if j.prev is defined and j.prev is number and j.prev >= (states(c.low) | float(18)) - 1.5 else ((states(c.low) | float(18)) + (states(c.high) | float(21))) / 2 }}'
+            back_to: '{{ states(c.low) | float(18) }}'
         # Recorded BEFORE the thermostat is touched: a change made by a signed-in user (the app's Resume button, Clive in chat) looks like a person
         # at the dial to "Clive: spot a manual heating change", which would pause him for two hours straight after he was handed the heating.
         - action: input_datetime.set_datetime
