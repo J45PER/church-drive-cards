@@ -93,6 +93,8 @@ export function openComfortSettings(host, hass, spec) {
     const hi = num(h.states[highId]);
     const name = assistantName(h);
     const parts = [];
+    // Only administrators change a thermostat's heating range; everyone else sees it as it is.
+    const admin = !zone || !!(h.user && h.user.is_admin);
     if (zone) {
       parts.push(`<div style="display:flex; gap:8px;">
         ${[['on', `${name} controlled`], ['off', 'Manual']]
@@ -100,19 +102,22 @@ export function openComfortSettings(host, hass, spec) {
           .join('')}</div>
         <div style="font-size:0.85rem; color:var(--secondary-text-color);">${
           zone.controlled
-            ? `${name} keeps the room ${lo != null && hi != null ? `between ${lo}° and ${hi}°` : 'comfortable'}. He only changes the target of heating that is already on${lo != null && hi != null ? `, turns the target up when the room is below ${lo - 1.5}°, and brings it back when the target is above ${hi + 0.5}° (or the room above ${hi + 1}°)` : ''}.`
+            ? (lo != null ? `Lower limit ${lo - 1}°. Heats below it.` : `${name} looks after this room.`)
             : `${name} leaves this thermostat alone.`
         }</div>`);
     } else {
       parts.push(`<div style="font-size:0.85rem; color:var(--secondary-text-color);">The comfortable range for this room: its graph and colours follow it.</div>`);
     }
     if (lo != null && hi != null) {
+      const off = admin ? '' : ' disabled';
+      const dim = admin ? '' : ' opacity:0.35; cursor:default;';
       const row = (end, label, value) => `<div style="display:flex; align-items:center; gap:10px;">
         <span style="flex:1;">${label}</span>
-        <button type="button" data-step="${end}:-1" aria-label="Lower ${label}" style="${BTN} width:44px; height:44px; font-size:22px;">−</button>
+        <button type="button" data-step="${end}:-1"${off} aria-label="Lower ${label}" style="${BTN} width:44px; height:44px; font-size:22px;${dim}">−</button>
         <b style="min-width:56px; text-align:center; font-size:1.05rem; font-variant-numeric:tabular-nums;">${value}°</b>
-        <button type="button" data-step="${end}:1" aria-label="Raise ${label}" style="${BTN} width:44px; height:44px; font-size:22px;">+</button></div>`;
-      parts.push(row('low', 'Comfortable from', lo), row('high', 'Comfortable up to', hi));
+        <button type="button" data-step="${end}:1"${off} aria-label="Raise ${label}" style="${BTN} width:44px; height:44px; font-size:22px;${dim}">+</button></div>`;
+      parts.push(zone ? row('low', 'Target', lo) : row('low', 'Comfortable from', lo), zone ? row('high', 'Upper limit', hi) : row('high', 'Comfortable up to', hi));
+      if (!admin) parts.push(`<div style="display:flex; align-items:center; gap:10px; min-height:48px; border-radius:16px; background:rgba(127,127,127,0.12); padding:10px 14px; font-size:0.9rem;">${iconHtml('mdi:lock-outline', { size: '20px' })}Only administrators can change this.</div>`);
     } else {
       parts.push(`<div style="color:var(--secondary-text-color);">The range numbers aren’t available yet.</div>`);
     }
@@ -136,6 +141,7 @@ export function openComfortSettings(host, hass, spec) {
     root.querySelectorAll('[data-auto]').forEach((b) => b.addEventListener('click', () => call('input_boolean', b.dataset.auto === 'on' ? 'turn_on' : 'turn_off', { entity_id: zone.autoId })));
     root.querySelectorAll('[data-step]').forEach((b) =>
       b.addEventListener('click', () => {
+        if (!admin) return;
         const [end, dir] = b.dataset.step.split(':');
         const cur = num(h.states[lowId]), other = num(h.states[highId]);
         if (cur == null || other == null) return;
