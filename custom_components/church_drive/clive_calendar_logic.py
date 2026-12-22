@@ -328,3 +328,16 @@ def bins_of(mapping: dict[str, dict[str, Any]], event_id: str) -> list[str]:
         if m.get("id") == event_id and m.get("bins"):
             return [str(k) for k in m["bins"]]
     return []
+
+
+def task_of(mapping: dict[str, dict[str, Any]], event_id: str) -> dict[str, str] | None:
+    """The to-do task an event of the Clive calendar was written from, {"list": to-do entity, "uid": item}, so the apps can tick it or open it.
+    Keys are "t|list|uid" (a task), "c|list|uid" (a cleaning task) and "r|list|uid|time" (one time of a repeating task); steps and bins have no task."""
+    for key, m in mapping.items():
+        if m.get("id") != event_id:
+            continue
+        parts = key.split("|")
+        if parts[0] in ("t", "c", "r") and len(parts) >= 3 and parts[1] and parts[2]:
+            return {"list": parts[1], "uid": parts[2]}
+        return None
+    return None

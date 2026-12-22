@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.7.3
+
+- Calendar events from Clive's tasks carry the task, ready for the Tasks app. Nothing changes on screen in this app.
+
 ## 2.7.2
 
 - Calendar events now carry the repeating series they belong to (no visible change here; the Tasks app uses it).

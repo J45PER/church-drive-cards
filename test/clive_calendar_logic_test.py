@@ -108,6 +108,15 @@ class Plan(unittest.TestCase):
         ticked = cc.plan(self.wanted(done=True), mapping, [{"id": "E1", "title": "Pay water bill", "start": "2026-12-19T10:00:00"}])
         self.assertEqual(ticked["update"], [("t|todo.jamie|1", "E1")])
 
+    def test_task_of_gives_the_list_and_item_of_a_task_event(self):
+        m = {"t|todo.mine|u1": {"id": "E1"}, "r|todo.shared|u2|2026-12-24T09:00": {"id": "E2"}, "c|todo.clean|u3": {"id": "E3"}, "s|l1|i1": {"id": "E4"}, "b|2026-12-24|garden": {"id": "E5"}}
+        self.assertEqual(cc.task_of(m, "E1"), {"list": "todo.mine", "uid": "u1"})
+        self.assertEqual(cc.task_of(m, "E2"), {"list": "todo.shared", "uid": "u2"})
+        self.assertEqual(cc.task_of(m, "E3"), {"list": "todo.clean", "uid": "u3"})
+        self.assertIsNone(cc.task_of(m, "E4"))
+        self.assertIsNone(cc.task_of(m, "E5"))
+        self.assertIsNone(cc.task_of(m, "nope"))
+
     def test_tone_of(self):
         self.assertEqual(cc.tone_of({"a": {"id": "E1", "tone": "shared"}}, "E1"), "shared")
         self.assertIsNone(cc.tone_of({"a": {"id": "E1", "tone": "shared"}}, "E2"))

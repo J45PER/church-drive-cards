@@ -3,6 +3,11 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.11.3
+
+- On the Calendar, a task Clive wrote there (yours, shared or cleaning) ticks and unticks when you tap its circle, and pressing and holding opens it in the task editor. Before, holding gave a message at the bottom that never went away.
+- Messages at the bottom of the Calendar page now clear themselves after a few seconds.
+
 ## 2.11.2
 
 - Marking a repeating event (like Payday) as not a task, or giving it a category, now updates every date of it straight away instead of only the one you tapped.
