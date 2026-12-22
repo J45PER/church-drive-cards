@@ -9,6 +9,7 @@ import com.churchdrive.app.ui.CalEvent
 import com.churchdrive.app.ui.CatBy
 import com.churchdrive.app.ui.byKey
 import com.churchdrive.app.ui.CalSetup
+import com.churchdrive.app.ui.CalTask
 import com.churchdrive.app.ui.CalState
 import com.churchdrive.app.ui.HaApi
 import com.churchdrive.app.ui.ask
@@ -109,9 +110,21 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
 
     fun select(day: LocalDate) { selected = day; if (YearMonth.from(day) != month) month = YearMonth.from(day) }
 
-    private fun say(text: String) {
+    /** Shows a short message at the bottom, and takes it away again after a moment. */
+    fun say(text: String) {
         note = text
         scope.launch { delay(3_500); if (note == text) note = null }
+    }
+
+    /** Ticks or unticks the task behind one of Clive's events: shown at once, done by [tick] (the to-do list), and the house rewrites the event a moment later. */
+    var tick: (CalTask, Boolean) -> Unit = { _, _ -> }
+    /** Opens the task behind one of Clive's events in the task editor. */
+    var openTask: (CalTask) -> Unit = {}
+
+    fun tickTask(event: CalEvent, done: Boolean) {
+        val task = event.task ?: return
+        events = events.map { if (it.id == event.id) it.copy(title = if (done) TICK + it.title.removePrefix(TICK) else it.title.removePrefix(TICK)) else it }
+        tick(task, done)
     }
 
     private fun replace(updated: CalEvent) { events = events.map { if (it.id == updated.id) updated else it } }

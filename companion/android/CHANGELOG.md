@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.11.5
+
+- Calendar events from Clive's tasks carry the task, ready for the Tasks app to tick or open it. Nothing changes on screen in this app.
+
 ## 2.11.4
 
 - Only administrators can change a thermostat's heating range. The two numbers are now "Target" and "Upper limit"; everyone else sees them greyed out with "Only administrators can change this." The line above them now reads "Lower limit 17°. Heats below it."

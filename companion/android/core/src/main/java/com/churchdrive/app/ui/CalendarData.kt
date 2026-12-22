@@ -16,6 +16,9 @@ const val CALENDAR_LIST = "calendar"
 /** An event's state for this person: [NONE] (just an event), [TASK], [DONE] (a task ticked off) or [NOT] (told it is not a task). */
 object CalState { const val NONE = "none"; const val TASK = "task"; const val DONE = "done"; const val NOT = "not" }
 
+/** The to-do task a Clive calendar event was written from: the list (a to-do entity) and the item in it. */
+data class CalTask(val list: String, val uid: String)
+
 data class CalEvent(
     val id: String, val cal: String, val title: String, val start: String, val end: String, val allDay: Boolean, val remind: Int?,
     val state: String, val why: String, val due: String, val colour: String,
@@ -31,6 +34,8 @@ data class CalEvent(
     val cat: String = CAL_CATEGORY_DEFAULT, val catBy: String = CatBy.NONE, val catWhy: String = "",
     /** The id of the repeating event this date belongs to (empty for a one-off): "not a task" and a category follow the whole series. */
     val series: String = "",
+    /** For an event Clive wrote from a task: the task, so it can be ticked or opened from the calendar. */
+    val task: CalTask? = null,
 )
 
 data class CalEntry(val id: String, val name: String, val on: Boolean, val colour: String, val writable: Boolean, val tasks: Boolean = true)
@@ -60,6 +65,7 @@ fun parseCalEvents(raw: Any?): List<CalEvent> {
             o.optJSONArray("people")?.let { b -> (0 until b.length()).map { b.optString(it) } }.orEmpty(),
             o.optString("cat").ifEmpty { CAL_CATEGORY_DEFAULT }, o.optString("cat_by").ifEmpty { CatBy.NONE }, o.optString("cat_why"),
             o.optString("series"),
+            o.optJSONObject("task")?.let { t -> t.optString("list").takeIf { it.isNotEmpty() }?.let { l -> CalTask(l, t.optString("uid")) } },
         )
     }
 }

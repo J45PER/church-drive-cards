@@ -81,7 +81,10 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
     fun onBackground() = freshness.onBackground()
     val api = client.asApi()
     /** The Calendar page: the person's Google and Outlook calendars, as the house keeps them. */
-    val calendar = CalendarController(api, viewModelScope, CalendarLocal(app))
+    val calendar = CalendarController(api, viewModelScope, CalendarLocal(app)).also { c ->
+        c.tick = { t, done -> tickByUid(t.list, t.uid, done) }
+        c.openTask = { t -> openFromLink(t.list, t.uid) }
+    }
     /** The house line, for the full-page shopping list the trips open into. */
     val haApi get() = api
 
@@ -508,9 +511,9 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Ticks a task off from the highlights card, whichever list it is on. */
-    fun tickByUid(list: String, uid: String) {
-        loaded[list] = loaded[list].orEmpty().map { if (it.uid == uid) it.copy(done = true) else it }
-        client.callService("todo", "update_item", list, data("item" to uid, "status" to "completed"))
+    fun tickByUid(list: String, uid: String, done: Boolean = true) {
+        loaded[list] = loaded[list].orEmpty().map { if (it.uid == uid) it.copy(done = done) else it }
+        client.callService("todo", "update_item", list, data("item" to uid, "status" to if (done) "completed" else "needs_action"))
         changed(list)
     }
 

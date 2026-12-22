@@ -172,4 +172,10 @@ class CalendarDataTest {
         assertEquals("Clive guessed from “Dentist” in the title", com.churchdrive.app.ui.catSub("clive", "“Dentist” in the title"))
         assertEquals("Clive wasn't sure, so it's an Event", com.churchdrive.app.ui.catSub("none", ""))
     }
+
+    @Test fun aCliveEventKnowsTheTaskItCameFrom() {
+        val events = parseCalEvents(JSONObject("""{"events":[{"id":"a","title":"Screenwash","start":"2026-12-23T13:00:00","clive":"mine","task":{"list":"todo.mine","uid":"u1"}},{"id":"b","title":"Bins","start":"2026-12-23","clive":"bins"}]}"""))
+        assertEquals(com.churchdrive.app.ui.CalTask("todo.mine", "u1"), events[0].task)
+        assertNull(events[1].task)
+    }
 }

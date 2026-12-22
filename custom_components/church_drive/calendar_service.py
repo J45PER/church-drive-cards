@@ -596,7 +596,7 @@ class Calendars:
             if e.get("cal") in clive_ids:
                 # The Clive calendar's events are tasks already: never offered or marked as tasks, and each wears its kind of task.
                 tone = cc.tone_of(mapping, e["id"]) or cc.MINE
-                out.append((at, {**e, "tasks": False, "state": "none", "why": "", "due": "", "colour": CLIVE_COLOURS.get(tone, CLIVE_COLOURS[cc.MINE]), "clive": tone, "bins": cc.bins_of(mapping, e["id"])}))
+                out.append((at, {**e, "tasks": False, "state": "none", "why": "", "due": "", "colour": CLIVE_COLOURS.get(tone, CLIVE_COLOURS[cc.MINE]), "clive": tone, "bins": cc.bins_of(mapping, e["id"]), **({"task": t} if (t := cc.task_of(mapping, e["id"])) else {})}))
                 continue
             out.append((at, for_app(e, marks, model, prefs, tz, cat_marks, self._cat_model)))
         return {"events": [e for _, e in sorted(out, key=lambda p: p[0])], "synced": self._synced.get(person)}

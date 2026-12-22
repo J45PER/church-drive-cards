@@ -124,7 +124,7 @@ import java.util.Locale
 
 private val INK = Color(0xFF14181E)
 private val CORAL = Color(0xFFFF9C8A)
-private const val TICK = "✓ "
+internal const val TICK = "✓ "
 
 @Composable
 fun CalendarPage(c: CalendarController) {
@@ -281,8 +281,12 @@ private fun Panel(c: CalendarController, zone: ZoneId, peek: Dp, full: Dp, haze:
             LazyColumn(Modifier.fillMaxSize().navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 12.dp, bottom = 96.dp)) {
                 items(list, key = { it.id }) { e -> EventRow(e, zone, c.setup?.accounts.orEmpty().flatMap { it.calendars }.firstOrNull { it.id == e.cal }?.let { c.nameOf(it) }.orEmpty(), e.id in c.flashing, c.categories, onCategory = { c.categorising = e }, onTap = {
                     val next = tapMark(e.state)
-                    if (next != null) c.mark(e, next) else c.note = "Press and hold to mark it as a task or not a task"
-                }, onHold = { if (e.clive.isEmpty()) c.managing = e else c.note = "That's one of Clive's tasks: change the task" }) }
+                    if (next != null) c.mark(e, next) else c.say("Press and hold to mark it as a task or not a task")
+                }, onHold = {
+                    if (e.clive.isEmpty()) c.managing = e
+                    else if (e.task != null) c.openTask(e.task!!)
+                    else c.say("That's not a task, so there is nothing to change here")
+                }, onTick = { c.tickTask(e, !e.title.startsWith(TICK)) }) }
             }
         }
     }
@@ -290,7 +294,7 @@ private fun Panel(c: CalendarController, zone: ZoneId, peek: Dp, full: Dp, haze:
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EventRow(e: CalEvent, zone: ZoneId, calName: String, flash: Boolean, categories: List<CalCategory>, onCategory: () -> Unit, onTap: () -> Unit, onHold: () -> Unit) {
+private fun EventRow(e: CalEvent, zone: ZoneId, calName: String, flash: Boolean, categories: List<CalCategory>, onCategory: () -> Unit, onTap: () -> Unit, onHold: () -> Unit, onTick: () -> Unit) {
     // Bin days wear the Bins colour and cleaning tasks the Cleaning colour, as on their own pages.
     val cal = when (e.clive) {
         "bins" -> toneColors(Tone.Blinds).accent
@@ -303,6 +307,8 @@ private fun EventRow(e: CalEvent, zone: ZoneId, calName: String, flash: Boolean,
     val fill by animateColorAsState(if (e.state == CalState.NOT && flash) CORAL else base, tween(if (flash) 150 else 900), label = "circle")
     val icon = when (e.state) { CalState.TASK -> "cd:checklist"; CalState.DONE -> "cd:check"; CalState.NOT -> "cd:calendar-remove"; else -> "cd:checkbox" }
     val title = e.title.removePrefix(TICK)
+    // A task Clive wrote to the calendar (mine, shared, cleaning) is ticked or unticked from its circle.
+    val ticked = e.clive.isNotEmpty() && e.task != null && e.title.startsWith(TICK)
     val time = eventTime(e, zone).let { if (e.allDay) "All Day" else it }
     val suffix = when (e.state) { CalState.TASK -> " · Task"; CalState.DONE -> " · Done"; CalState.NOT -> " · Not a task"; else -> "" }
     Row(
@@ -315,7 +321,7 @@ private fun EventRow(e: CalEvent, zone: ZoneId, calName: String, flash: Boolean,
         Column(Modifier.weight(1f)) {
             Text(
                 title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                textDecoration = if (e.state == CalState.DONE) TextDecoration.LineThrough else null,
+                textDecoration = if (e.state == CalState.DONE || ticked) TextDecoration.LineThrough else null,
             )
             // "09:00 | From Family Calendar", or with Clive's logo in the line for what Clive wrote: "All Day | From (logo) Clive".
             val subColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -334,11 +340,19 @@ private fun EventRow(e: CalEvent, zone: ZoneId, calName: String, flash: Boolean,
                 CdIcon(if (bin.key == "food") "cd:food-caddy" else "cd:wheelie-bin", Color.White, 28.dp)
             }
         } else if (e.clive == "cleaning") {
-            Box(Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(cal), contentAlignment = Alignment.Center) { CdIcon("cd:sparkles", INK, 28.dp) }
+            Box(
+                Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(cal)
+                    .then(if (e.task != null) Modifier.combinedClickable(onClick = onTick, onLongClick = onHold, onClickLabel = if (ticked) "Untick the task" else "Tick off the task", onLongClickLabel = "Open the task") else Modifier),
+                contentAlignment = Alignment.Center,
+            ) { CdIcon(if (ticked) "cd:check" else "cd:sparkles", INK, 28.dp) }
         } else if (e.clive.isNotEmpty()) {
-            // Written by Clive from a task: his logo, in the colour of the task's list.
+            // Written by Clive from a task: his logo, in the colour of the task's list. Tap to tick it off or untick it; hold to open the task.
             val tone = toneColors(if (e.clive == "shared") Tone.TodoShared else Tone.Tasks).accent
-            Box(Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(tone), contentAlignment = Alignment.Center) { AssistantLogo(INK, 30.dp) }
+            Box(
+                Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(tone)
+                    .then(if (e.task != null) Modifier.combinedClickable(onClick = onTick, onLongClick = onHold, onClickLabel = if (ticked) "Untick the task" else "Tick off the task", onLongClickLabel = "Open the task") else Modifier),
+                contentAlignment = Alignment.Center,
+            ) { if (ticked) CdIcon("cd:check", INK, 28.dp) else AssistantLogo(INK, 30.dp) }
         } else if (e.tasks && e.state != CalState.NOT) Box(
             Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(fill)
                 .combinedClickable(onClick = onTap, onLongClick = onHold, onClickLabel = "Tick off a task", onLongClickLabel = "Manage event"),
@@ -504,7 +518,7 @@ private fun CalendarsSheet(c: CalendarController) {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (setup?.google == true) AddTile("Google", "cd:plus") { c.googleUrl { u -> if (u != null) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } else c.note = "Couldn't start the Google sign-in" } }
+                if (setup?.google == true) AddTile("Google", "cd:plus") { c.googleUrl { u -> if (u != null) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } else c.say("Couldn't start the Google sign-in") } }
                 if (setup?.microsoft == true) AddTile("Outlook", "cd:plus") { c.addOutlook { u -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
             }
         }
@@ -607,7 +621,7 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
                 }
                 AppMenu(expanded = menu, onDismiss = { menu = false }) {
                     AppMenuItem("cd:pencil", "Rename", { menu = false; renaming = true })
-                    AppMenuItem("cd:eye-off", "Hide", { menu = false; c.hide(cal.id); c.note = "${c.nameOf(cal)} hidden" })
+                    AppMenuItem("cd:eye-off", "Hide", { menu = false; c.hide(cal.id); c.say("${c.nameOf(cal)} hidden") })
                 }
             }
             if (renaming) RenameCalendarDialog(c, cal, a.email) { renaming = false }
