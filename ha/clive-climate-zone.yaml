@@ -4,7 +4,7 @@
 # HEATING TARGET (decided by Jamie 2026-12-21): the target Clive sets is the BOTTOM of the comfortable range. He turns the heating on only when the room is more than 0.5 below the bottom (target raised to the bottom), and lets it rest (target lowered to the bottom) as soon as the room is back inside the range, since leftover heat carries it up. Above the top of the range is just 'too hot' (groundwork for air conditioning). Night end and warm end go back to the bottom of the range, not the old target. The older text below describes the previous middle-of-range rule.
 # Comfort ranges are input_number.clive_climate_<zone>_low and _high (set in the app, a thermostat's settings sheet; started at downstairs 18 to 21, upstairs 15 to 19; the numbers in `zones` below are only the fallback). He acts when the room is more than 1 degree below the bottom of the range (downstairs below 17, upstairs below 14 at the starting ranges) and the target is below the middle of the range; the target is then raised to the middle, even inside the 30 minute cooldown (changed 2026-12-12). He lowers the target to the middle of the range only when the room is 1 degree or more above the top (downstairs 22, upstairs 20) and it is heating or the target is above the range. If cooling is ever added to this script it follows the same rule: nothing until 1 degree above the top of the range.
 # At least 30 minutes between Clive's own changes. Only a raised target pushes a notification, at most one per zone every 2 hours (input_datetime.clive_climate_<zone>_notified); lowering is silent. Both are in the logbook. A pause, and the end of one, always tell people. Skipped while a timed run (clive_timed_control) is going on that zone and for 3 minutes after it.
-# Away: the alarm armed away, or every person out for 30 minutes (none unknown or unavailable): he puts a heating zone on Eco (decision away_eco: preset eco, the zone stays in heat mode; one that is off is left off), the Nest's Home/Away Assist done by Clive (turn the Nest's own off). Off and on are only ever a person's job (the app, or asking Clive). When somebody comes back, "Clive: offer to take over the heating when somebody is back" asks whether to turn it on again.
+# Away (2026-12-23: whatever the zone was doing): nobody home puts every zone on Eco AND on Clive Controlled, even one that was Manual, paused or off (decision away_eco comes before skip_disabled and the pause checks; only a timed run holds it back). The alarm armed away, or every person out for 30 minutes (none unknown or unavailable): he puts a heating zone on Eco (decision away_eco: preset eco, the zone stays in heat mode; one that is off is left off), the Nest's Home/Away Assist done by Clive (turn the Nest's own off). Off and on are only ever a person's job (the app, or asking Clive). When somebody comes back, "Clive: offer to take over the heating when somebody is back" asks whether to turn it on again.
 # Who changed it: a change made through Home Assistant by a signed-in person is named (the `who` field, from the automation); one from the thermostat's side (the dial, the Nest or Google Home app, the Nest's own schedule or Home/Away Assist) cannot be told apart by Home Assistant and says so.
 # Overnight (2026-11-07): a house-wide setting, input_select.clive_overnight_mode (Smart, Eco or Off) between input_datetime.clive_overnight_start and _end (midnight to 6am to begin with), set by an administrator on the Climate page. Smart changes nothing. Eco and Off stop Clive adjusting the heating overnight and put a heating zone on Eco (night_eco, preset eco) or turn it off (night_off); `night: true` and `prev` (the old target) are kept in _expect. When the window ends, or the setting is changed back to Smart, night_end takes the zone back to normal at its old target (the middle of the range if the old one was lower than the bottom less 1.5), or night_end_away leaves it on Eco when nobody is home. Somebody changing a thermostat in the night pauses Clive until the window ends (pause_until_ts), so he does not undo it. A zone on Manual (its auto switch off) is left alone, as is one in a timed run or paused. No push notifications: the note and the logbook say what he did.
 # Each zone has its own switch, input_boolean.clive_climate_<zone>_auto (Clive controlled when on, Manual when off, set in the app's Settings): with it off the script decides skip_disabled, spots no manual changes and starts no pauses.
@@ -158,17 +158,17 @@ sequence:
 - variables:
     decision: >-
       {%- if unavailable -%}skip_unavailable
+      {%- elif away and not timed and (mode != 'heat' or preset != 'eco') -%}away_eco
       {%- elif auto_off -%}skip_disabled
       {%- elif timed -%}skip_timed_run
       {%- elif paused -%}skip_paused
       {%- elif manual -%}pause
       {%- elif exp_night and not overnight and away -%}night_end_away
       {%- elif exp_night and not overnight -%}night_end
-      {%- elif overnight and ov_mode == 'Off' and mode == 'heat' -%}night_off
+      {%- elif overnight and ov_mode == 'Off' and mode == 'heat' and not away -%}night_off
       {%- elif overnight and ov_mode == 'Eco' and ((mode == 'heat' and preset != 'eco') or (mode == 'off' and exp_night)) -%}night_eco
       {%- elif overnight -%}skip_overnight
       {%- elif exp_warm and cooled and not away and preset == 'eco' -%}warm_end
-      {%- elif away and mode == 'heat' and preset != 'eco' -%}away_eco
       {%- elif warm and mode == 'heat' and preset != 'eco' -%}warm_eco
       {%- elif when_age_eff < 30 and not needs_heat -%}skip_cooldown
       {%- elif needs_heat -%}heat_on
@@ -339,7 +339,30 @@ sequence:
     - condition: template
       value_template: '{{ decision == ''away_eco'' }}'
     sequence:
+    - if:
+      - condition: template
+        value_template: '{{ auto_off }}'
+      then:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: '{{ z.auto }}'
+    - action: input_datetime.set_datetime
+      target:
+        entity_id: '{{ z.resume }}'
+      data:
+        datetime: '2000-01-01 00:00:00'
+    - if:
+      - condition: template
+        value_template: '{{ mode == ''off'' }}'
+      then:
+      - action: climate.set_hvac_mode
+        continue_on_error: true
+        target:
+          entity_id: '{{ z.entity }}'
+        data:
+          hvac_mode: heat
     - action: climate.set_preset_mode
+      continue_on_error: true
       target:
         entity_id: '{{ z.entity }}'
       data:
@@ -353,12 +376,12 @@ sequence:
       target:
         entity_id: '{{ z.expect }}'
       data:
-        value: '{{ {''m'': ''heat'', ''p'': ''eco'', ''t'': none, ''hot'': false, ''away'': true, ''prev'': setpoint} | tojson }}'
+        value: '{{ {''m'': ''heat'', ''p'': ''eco'', ''t'': none, ''hot'': false, ''away'': true, ''prev'': setpoint if setpoint is not none else mid} | tojson }}'
     - action: input_text.set_value
       target:
         entity_id: '{{ z.note }}'
       data:
-        value: '{{ now().strftime(''%H:%M'') }}: Put {{ z.name }} heating on Eco because {{ away_reason }}. Clive takes it off Eco again when somebody gets home.'
+        value: '{{ now().strftime(''%H:%M'') }}: Put {{ z.name }} heating on Eco because {{ away_reason }}{{ '', and back to Clive Controlled'' if auto_off else '''' }}. Clive takes it off Eco again when somebody gets home.'
     - action: church_drive.notify
       data:
         kind: clive_actions
