@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Tasks 2.13.1** (2026-12-23): **Calendar items from Clive say what they are.** A task reads "Task From (logo) Clive", the rest (bins, shopping steps) "Reminder From (logo) Clive", and "Not a task" is no longer written under an event (its icon says it).
 - **HA 1.52.0, Tasks 2.13.0** (2026-12-23): **Reorder your calendar accounts and choose a Default Tasks Calendar.** The Calendars sheet has a Reorder button (drag the grip on an account) and a Default Tasks Calendar drop-down at the foot; the default wears a soft blue pill across its row and the + form starts on it.
 - **HA 1.51.2, Tasks 2.12.2** (2026-12-23): **A task ticked on the Calendar page stays ticked, and a ticked task now wears ✅ in other calendar apps.** The Clive calendar now follows a to-do change within seconds (it waited for the next 10 minute sync, so the event came back unticked), and the app keeps a fresh tick on screen until the house has caught up.
 - **HA 1.51.1** (2026-12-23): **Nobody home puts the heating on Eco and Clive Controlled, whatever it was set to.** A zone on Manual, paused after a change by hand, or switched off is now put on Eco and handed back to Clive when nobody is home (it comes off Eco when somebody gets back).

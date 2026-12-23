@@ -318,7 +318,7 @@ private fun EventRow(e: CalEvent, zone: ZoneId, calName: String, flash: Boolean,
     // A task Clive wrote to the calendar (mine, shared, cleaning) is ticked or unticked from its circle.
     val ticked = e.clive.isNotEmpty() && e.task != null && e.title.isTicked()
     val time = eventTime(e, zone).let { if (e.allDay) "All Day" else it }
-    val suffix = when (e.state) { CalState.TASK -> " · Task"; CalState.DONE -> " · Done"; CalState.NOT -> " · Not a task"; else -> "" }
+    val suffix = when (e.state) { CalState.TASK -> " · Task"; CalState.DONE -> " · Done"; else -> "" }  // the circle's icon already says "not a task"
     Row(
         Modifier.fillMaxWidth().height(Ui.TallTileHeight).background(cal.copy(alpha = 0.10f), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 32.dp, bottomEnd = 32.dp))
             .combinedClickable(onClick = {}, onLongClick = onHold, onLongClickLabel = "Manage event").padding(start = 16.dp),
@@ -331,10 +331,10 @@ private fun EventRow(e: CalEvent, zone: ZoneId, calName: String, flash: Boolean,
                 title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textDecoration = if (e.state == CalState.DONE || ticked) TextDecoration.LineThrough else null,
             )
-            // "09:00 | From Family Calendar", or with Clive's logo in the line for what Clive wrote: "All Day | From (logo) Clive".
+            // "09:00 | From Family Calendar", or with Clive's logo in the line for what Clive wrote: "16:00 | Task From (logo) Clive" for a task, "All Day | Reminder From (logo) Clive" for the rest.
             val subColor = MaterialTheme.colorScheme.onSurfaceVariant
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("$time | From ", style = MaterialTheme.typography.bodySmall, color = subColor, maxLines = 1)
+                Text("$time | ${if (e.clive.isEmpty()) "" else if (e.task != null) "Task " else "Reminder "}From ", style = MaterialTheme.typography.bodySmall, color = subColor, maxLines = 1)
                 if (e.clive.isNotEmpty()) {
                     AssistantLogo(subColor, 14.dp)
                     Text(" Clive$suffix", style = MaterialTheme.typography.bodySmall, color = subColor, maxLines = 1)

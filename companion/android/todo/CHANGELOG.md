@@ -3,6 +3,11 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.13.1
+
+- Calendar page: an item Clive wrote reads "Task From (logo) Clive" when it is a task and "Reminder From (logo) Clive" when it is not (bins, shopping steps).
+- "Not a task" is no longer written under an event: its icon already says it.
+
 ## 2.13.0
 
 - Calendars sheet: a **Reorder** button shows a grip on each account so you can drag them into your order (the + form lists them so). The accounts are no longer split under Google and Outlook headings.
