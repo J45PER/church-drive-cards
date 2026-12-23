@@ -333,9 +333,9 @@ private fun TaskCard(vm: TodoModel, section: TodoSection) {
     editing?.let { item ->
         TodoEditDialog(
             item, vm.listId(section).orEmpty(), vm.personName?.trim()?.substringBefore(' '), tone, vm.leadOf(section, item), section != TodoSection.House,
-            onSave = { fields, lead -> vm.save(section, fields); vm.setLead(section, item, lead); editing = null },
-            onDelete = { vm.remove(section, item); editing = null },
-            onClose = { editing = null },
+            onSave = { fields, lead -> vm.save(section, fields); vm.setLead(section, item, lead); editing = null; vm.finishEdit() },
+            onDelete = { vm.remove(section, item); editing = null; vm.finishEdit() },
+            onClose = { editing = null; vm.finishEdit() },
         )
     }
     Surface(shape = RoundedCornerShape(28.dp), color = tone.container, contentColor = tone.onContainer, modifier = Modifier.fillMaxWidth()) {
