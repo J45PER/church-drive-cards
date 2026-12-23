@@ -18,7 +18,8 @@ import re
 from datetime import date, datetime, timedelta
 from typing import Any
 
-TICK = "✓ "
+TICK = "✅ "
+TICKS = (TICK, "✓ ")  # the second is what earlier versions wrote
 KEEP = timedelta(weeks=12)  # how long finished tasks stay on the calendar, and how far ahead a repeating task is written
 MAX_REPEATS = 80
 LENGTH = timedelta(minutes=30)  # how long a timed task's event is
@@ -256,12 +257,20 @@ def kept_past(mapping: dict[str, dict[str, Any]], wanted: dict[str, dict[str, An
         if start is None or start[0] >= now or start[0] < now - KEEP:
             continue
         title = str(ev.get("title", ""))
-        out[key] = {**ev, "title": title if title.startswith(TICK) else TICK + title, "done": True, "rec": m["rec"]}
+        out[key] = {**ev, "title": title if title.startswith(TICK) else TICK + _unticked(title), "done": True, "rec": m["rec"]}
     return out
 
 
+def _wrong_tick(title: str, done: bool) -> bool:
+    """A done task wears the current tick; an open one wears none (an old-style tick counts as wrong, so it is rewritten once)."""
+    return not title.startswith(TICK) if done else title.startswith(TICKS)
+
+
 def _unticked(title: str) -> str:
-    return title[len(TICK):] if title.startswith(TICK) else title
+    for tick in TICKS:
+        if title.startswith(tick):
+            return title[len(tick):]
+    return title
 
 
 def plan(wanted: dict[str, dict[str, Any]], mapping: dict[str, dict[str, Any]], existing: list[dict[str, Any]]) -> dict[str, Any]:
@@ -284,7 +293,7 @@ def plan(wanted: dict[str, dict[str, Any]], mapping: dict[str, dict[str, Any]], 
             if twin is not None:
                 claimed.add(twin["id"])
                 out[key] = _entry(twin["id"], sig, ev)
-                if _unticked(str(twin.get("title", ""))) != _unticked(ev["title"]) or str(twin.get("title", "")).startswith(TICK) != ev["done"]:
+                if _unticked(str(twin.get("title", ""))) != _unticked(ev["title"]) or _wrong_tick(str(twin.get("title", "")), ev["done"]):
                     update.append((key, twin["id"]))
                 continue
             create.append(key)
@@ -304,7 +313,7 @@ def plan(wanted: dict[str, dict[str, Any]], mapping: dict[str, dict[str, Any]], 
                 out[key] = _entry("", sig, ev)
                 continue
         out[key] = _entry(eid, sig, ev)
-        if was.get("sig") != sig or _unticked(str(ids[eid].get("title", ""))) != _unticked(ev["title"]) or (ids[eid].get("title", "").startswith(TICK)) != ev["done"]:
+        if was.get("sig") != sig or _unticked(str(ids[eid].get("title", ""))) != _unticked(ev["title"]) or _wrong_tick(str(ids[eid].get("title", "")), ev["done"]):
             update.append((key, eid))
     delete = [m["id"] for key, m in mapping.items() if key not in wanted and m.get("id") in ids]
     # Copies nobody remembers (same title and start as a task that is kept, but not the one that is) are duplicates: removed.

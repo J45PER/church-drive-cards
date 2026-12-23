@@ -10,7 +10,7 @@ tokens (`.storage/church_drive.calendar`); the apps only ever ask the house. Dec
 - **Tasks in calendars.** Clive starts with only the clear to-dos ("Pay…", "Book…", "Deadline…") and learns per person from every *Not a task* and
   *Task* mark (the first word of the title). Press and hold an event's circle to choose Task / Not a task; tap a task to tick it off.
   A task takes the event's date and time as its due time and the calendar's own reminder where it has one. Tasks show on the Tasks Home card.
-- **Writing back:** adding an event in the app writes it to the real calendar; ticking a task off puts `✓ ` in front of its title in the real
+- **Writing back:** adding an event in the app writes it to the real calendar; ticking a task off puts `✅ ` in front of its title in the real
   calendar (calendars have no done flag). A read-only calendar keeps the tick in Clive only.
 - **Notifications:** every event in a calendar the person shows (and, for an event that is not a task, whose calendar has its notifications switch on: the third switch in the Calendars sheet, `notify` in `pref`, on by default) gets a push notification (kind `calendar_event`, calendar-clock icon),
   at the calendar's own reminder, or **30 minutes before** (all-day: **08:00** that day) when it has none. Only to the calendar's owner.
@@ -23,7 +23,7 @@ tokens (`.storage/church_drive.calendar`); the apps only ever ask the house. Dec
   Moving the primary empties and removes the old Clive calendar.
 - Clive writes an event for each **task with a set date/time and a reminder**, and for each **step** (steps/project list item with its own time).
   Never shopping lists, house jobs or anything without a date. The task's reminder is copied onto the event.
-- **In step both ways:** editing, moving, ticking off (`✓ ` prefix) or deleting a task updates its event. Deleting the event by hand does not
+- **In step both ways:** editing, moving, ticking off (`✅ ` prefix) or deleting a task updates its event. Deleting the event by hand does not
   delete the task (it stays gone until the task changes). Logic: `clive_calendar_logic.py`; sync: `calendar_service.py` (`_sync_clive`).
 - **Cleaning and bins too (Jamie, 2026-12-19).** Dated cleaning tasks (`todo.cleaning`) go on the calendar of the person they are for, or everyone's
   ("for everyone", or no "for"), reminded when they start (not at all when "no reminders"). Each bin day is an all-day event "Bins: General Waste, …"

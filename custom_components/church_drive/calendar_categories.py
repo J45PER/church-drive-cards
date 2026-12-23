@@ -66,7 +66,7 @@ def listing() -> list[dict[str, str]]:
 
 
 def _plain(title: Any) -> str:
-    text = re.sub(r"^✓\s*", "", str(title or "").strip().lower())
+    text = re.sub(r"^(?:✓|✅)\s*", "", str(title or "").strip().lower())
     return re.sub(r"[^a-z0-9'’:\-\s]", " ", text.replace("’", "'"))
 
 

@@ -86,15 +86,25 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
         scope.launch {
             parseCalSetup(api.ask("church_drive/calendar/setup", JSONObject()))?.let { setup = it }
             val raw = api.ask("church_drive/calendar/events", JSONObject())
-            if (raw != null) { events = parseCalEvents(raw); loaded = true }
+            if (raw != null) { events = withTicks(parseCalEvents(raw)); loaded = true }
         }
+    }
+
+    /** Ticks just made on Clive's tasks (event id -> done, until when): shown over what the house sends until its calendar has caught up. */
+    private val ticked = mutableMapOf<String, Pair<Boolean, Long>>()
+
+    private fun withTicks(list: List<CalEvent>): List<CalEvent> {
+        val now = System.currentTimeMillis()
+        ticked.entries.removeAll { it.value.second < now }
+        if (ticked.isEmpty()) return list
+        return list.map { e -> ticked[e.id]?.let { (done, _) -> e.copy(title = if (done) TICK + e.title.untick() else e.title.untick()) } ?: e }
     }
 
     /** Reads the events again from the house (no provider call), e.g. after a choice that applies to every date of a repeating event. */
     private fun reloadEvents() {
         scope.launch {
             val raw = api.ask("church_drive/calendar/events", JSONObject())
-            if (raw != null) events = parseCalEvents(raw)
+            if (raw != null) events = withTicks(parseCalEvents(raw))
         }
     }
 
@@ -102,7 +112,7 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
     fun refresh() {
         scope.launch {
             val raw = api.ask("church_drive/calendar/refresh", JSONObject()) as? JSONObject
-            if (raw != null) { setup = parseCalSetup(raw) ?: setup; events = parseCalEvents(raw); loaded = true }
+            if (raw != null) { setup = parseCalSetup(raw) ?: setup; events = withTicks(parseCalEvents(raw)); loaded = true }
         }
     }
 
@@ -123,7 +133,8 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
 
     fun tickTask(event: CalEvent, done: Boolean) {
         val task = event.task ?: return
-        events = events.map { if (it.id == event.id) it.copy(title = if (done) TICK + it.title.removePrefix(TICK) else it.title.removePrefix(TICK)) else it }
+        ticked[event.id] = done to System.currentTimeMillis() + 90_000
+        events = events.map { if (it.id == event.id) it.copy(title = if (done) TICK + it.title.untick() else it.title.untick()) else it }
         tick(task, done)
     }
 
@@ -158,7 +169,7 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
             if (back == null) { replace(before); say("Couldn't save that. Try again"); return@launch }
             replace(back)
             if (back.series.isNotEmpty()) reloadEvents()
-            if (key != null) say("Clive will remember: \"${event.title.removePrefix("✓ ")}\" is ${categories.byKey(key).name}.")
+            if (key != null) say("Clive will remember: \"${event.title.untick()}\" is ${categories.byKey(key).name}.")
         }
     }
 

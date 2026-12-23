@@ -71,7 +71,7 @@ class Microsoft(unittest.TestCase):
 
 class Detect(unittest.TestCase):
     def test_clear_to_dos(self):
-        for title in ("Pay school trip money", "Book Christmas food slot", "Return Amazon parcel", "Renew car tax", "Collect turkey", "✓ Pay window cleaner"):
+        for title in ("Pay school trip money", "Book Christmas food slot", "Return Amazon parcel", "Renew car tax", "Collect turkey", "✅ Pay window cleaner"):
             self.assertTrue(cl.detect(title)[0], title)
 
     def test_meetings_stay_events(self):
@@ -119,9 +119,9 @@ class State(unittest.TestCase):
         self.assertEqual(cl.set_mark({"x": "junk"}, "g:1", "bogus"), {})
 
     def test_the_tick(self):
-        self.assertEqual(cl.ticked_title("Pay window cleaner"), "✓ Pay window cleaner")
-        self.assertEqual(cl.ticked_title("✓ Pay window cleaner"), "✓ Pay window cleaner")
-        self.assertEqual(cl.unticked_title("✓ Pay window cleaner"), "Pay window cleaner")
+        self.assertEqual(cl.ticked_title("Pay window cleaner"), "✅ Pay window cleaner")
+        self.assertEqual(cl.ticked_title("✅ Pay window cleaner"), "✅ Pay window cleaner")
+        self.assertEqual(cl.unticked_title("✅ Pay window cleaner"), "Pay window cleaner")
         self.assertEqual(cl.unticked_title("Pay window cleaner"), "Pay window cleaner")
 
 
@@ -189,7 +189,7 @@ class Prefs(unittest.TestCase):
         out = cl.for_app(e, {}, {}, prefs)
         self.assertEqual((out["state"], out["due"], out["colour"], out["title"]), ("task", "2026-12-29", "#8AB4F8", "Pay window cleaner"))
         done = cl.for_app(e, {"g:7": "done"}, {}, prefs)
-        self.assertEqual((done["state"], done["title"]), ("done", "✓ Pay window cleaner"))
+        self.assertEqual((done["state"], done["title"]), ("done", "✅ Pay window cleaner"))
         plain = cl.for_app(ev(title="Dentist"), {}, {}, {})
         self.assertEqual((plain["state"], plain["due"], plain["colour"]), ("none", "", "#B5DB63"))
 
@@ -202,13 +202,13 @@ class Config(unittest.TestCase):
         self.assertEqual(got, {"google": {"client_id": "a", "client_secret": "b"}, "microsoft": {"client_id": "c"}})
 
     def test_ticked_title_is_done(self):
-        self.assertEqual(cl.state_of(ev("g:a", title="✓ Pay school trip"), {}, {})[0], "done")
-        self.assertEqual(cl.state_of(ev("g:a", title="✓ Pay school trip"), {"g:a": "not"}, {})[0], "not")
+        self.assertEqual(cl.state_of(ev("g:a", title="✅ Pay school trip"), {}, {})[0], "done")
+        self.assertEqual(cl.state_of(ev("g:a", title="✅ Pay school trip"), {"g:a": "not"}, {})[0], "not")
 
     def test_notice_text(self):
         now = datetime(2026, 12, 18, 9, 0, tzinfo=UTC)
         self.assertEqual(cl.notice_text(ev("g:a", title="Dentist", start="2026-12-18T15:30:00+00:00"), UTC, now), ("Dentist", "Today at 15:30"))
-        self.assertEqual(cl.notice_text(ev("g:a", title="✓ Pay", start="2026-12-19", all_day=True), UTC, now), ("Pay", "Tomorrow"))
+        self.assertEqual(cl.notice_text(ev("g:a", title="✅ Pay", start="2026-12-19", all_day=True), UTC, now), ("Pay", "Tomorrow"))
         self.assertEqual(cl.notice_text(ev("g:a", title="Trip", start="2026-12-22", all_day=True), UTC, now), ("Trip", "Tuesday 22 December"))
 
 

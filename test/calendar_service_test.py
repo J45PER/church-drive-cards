@@ -38,10 +38,11 @@ def _stub_home_assistant():
     ws = _ensure("homeassistant.components.websocket_api", websocket_command=lambda schema: (lambda f: f), async_response=lambda f: f)
     comps.websocket_api = getattr(comps, "websocket_api", ws)
     _ensure("homeassistant.components.http", HomeAssistantView=type("HomeAssistantView", (), {}))
-    _ensure("homeassistant.core", callback=lambda f: f, HomeAssistant=object)
+    _ensure("homeassistant.const", EVENT_STATE_CHANGED="state_changed")
+    _ensure("homeassistant.core", callback=lambda f: f, HomeAssistant=object, Event=object)
     helpers = _ensure("homeassistant.helpers")
     _ensure("homeassistant.helpers.aiohttp_client", async_get_clientsession=m())
-    _ensure("homeassistant.helpers.event", async_track_time_interval=m())
+    _ensure("homeassistant.helpers.event", async_track_time_interval=m(), async_call_later=m())
     _ensure("homeassistant.helpers.network", NoURLAvailableError=type("NoURLAvailableError", (Exception,), {}), get_url=m())
     _ensure("homeassistant.helpers.storage", Store=m())
     cv = _ensure("homeassistant.helpers.config_validation", string=m(), entity_id=m())
@@ -221,7 +222,7 @@ class Marks(unittest.TestCase):
         got = run(svc.async_set_mark("person.jamie", "g:e1", "done"))
         self.assertTrue(got["written"])
         patch = [c for c in web.calls if c[0] == "PATCH"][-1]
-        self.assertEqual(patch[2]["json"], {"summary": "✓ Pay school trip money"})
+        self.assertEqual(patch[2]["json"], {"summary": "✅ Pay school trip money"})
         self.assertEqual(got["event"]["state"], "done")
         run(svc.async_set_mark("person.jamie", "g:e1", "task"))
         patch = [c for c in web.calls if c[0] == "PATCH"][-1]
