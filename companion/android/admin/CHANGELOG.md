@@ -1,9 +1,5 @@
 # Clive Admin: changelog
 
-## 2.8.0
-
-- Calendars carry a reminders setting for the Tasks app. Nothing changes on screen in this app.
-
 ## 2.7.3
 
 - Calendar events from Clive's tasks carry the task, ready for the Tasks app. Nothing changes on screen in this app.
