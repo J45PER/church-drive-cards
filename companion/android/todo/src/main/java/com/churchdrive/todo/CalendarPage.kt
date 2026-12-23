@@ -126,6 +126,10 @@ private val INK = Color(0xFF14181E)
 private val CORAL = Color(0xFFFF9C8A)
 internal const val TICK = "✓ "
 
+/** The width of a switch column in the Calendars sheet and the gap between columns (the heading symbols use the same). */
+private val SWITCH_COLUMN = 56.dp
+private val SWITCH_GAP = 4.dp
+
 @Composable
 fun CalendarPage(c: CalendarController) {
     com.churchdrive.app.ui.UsesBackgroundTone(Tone.Agenda)
@@ -595,10 +599,10 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(1.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)))
         }
         // The three switch columns, named once per account by their symbols: find tasks, show, reminders.
-        if (c.visible(a).isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
-            Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) { CdIcon("cd:checklist", toneColors(Tone.Tasks).accent, 22.dp) }
-            Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) { CdIcon("cd:eye", toneColors(Tone.Agenda).accent, 22.dp) }
-            Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
+        if (c.visible(a).isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(SWITCH_GAP, Alignment.End)) {
+            Box(Modifier.width(SWITCH_COLUMN), contentAlignment = Alignment.Center) { CdIcon("cd:checklist", toneColors(Tone.Tasks).accent, 22.dp) }
+            Box(Modifier.width(SWITCH_COLUMN), contentAlignment = Alignment.Center) { CdIcon("cd:eye", toneColors(Tone.Agenda).accent, 22.dp) }
+            Box(Modifier.width(SWITCH_COLUMN), contentAlignment = Alignment.Center) {
                 androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.churchdrive.core.R.drawable.cd_clive_chat), contentDescription = null, tint = toneColors(Tone.Air).accent, modifier = Modifier.size(22.dp))
             }
         }
@@ -616,20 +620,23 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
                         Modifier.size(28.dp).clip(CircleShape).background(Color(calColour(cal.colour))).clickable { pick(cal) }.semantics { contentDescription = "Change the colour of ${c.nameOf(cal)}" },
                     )
                     Text(c.nameOf(cal), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // The three switch columns: each switch sits centred in a box as wide as its heading symbol, so they line up.
+                    Row(horizontalArrangement = Arrangement.spacedBy(SWITCH_GAP), verticalAlignment = Alignment.CenterVertically) {
                     // Whether Clive may find tasks in this calendar (off for Holidays, a family calendar and the like).
-                    AppSwitch(
+                    Box(Modifier.width(SWITCH_COLUMN), contentAlignment = Alignment.Center) { AppSwitch(
                         checked = cal.tasks, onCheckedChange = { c.pref(cal.id, tasks = it) }, tone = toneColors(Tone.Tasks),
                         modifier = Modifier.semantics { contentDescription = (if (cal.tasks) "Stop finding tasks in " else "Find tasks in ") + c.nameOf(cal) },
-                    )
-                    AppSwitch(
+                    ) }
+                    Box(Modifier.width(SWITCH_COLUMN), contentAlignment = Alignment.Center) { AppSwitch(
                         checked = cal.on, onCheckedChange = { c.pref(cal.id, on = it) }, tone = toneColors(Tone.Agenda),
                         modifier = Modifier.semantics { contentDescription = (if (cal.on) "Hide " else "Show ") + c.nameOf(cal) },
-                    )
+                    ) }
                     // Whether this calendar's other events send reminders (a task always does).
-                    AppSwitch(
+                    Box(Modifier.width(SWITCH_COLUMN), contentAlignment = Alignment.Center) { AppSwitch(
                         checked = cal.notify, onCheckedChange = { c.pref(cal.id, notify = it) }, tone = toneColors(Tone.Air),
                         modifier = Modifier.semantics { contentDescription = (if (cal.notify) "Stop reminders from " else "Send reminders from ") + c.nameOf(cal) },
-                    )
+                    ) }
+                    }
                 }
                 AppMenu(expanded = menu, onDismiss = { menu = false }) {
                     AppMenuItem("cd:pencil", "Rename", { menu = false; renaming = true })
