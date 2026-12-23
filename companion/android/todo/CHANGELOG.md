@@ -3,6 +3,11 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.12.0
+
+- Calendars sheet: each account has one row of symbols above its switches (tasks, show, reminders) in place of a task symbol on every line.
+- New third switch (teal, with the Clive notification symbol) for each calendar: reminders for its events that are not tasks. It starts on. A task always reminds.
+
 ## 2.11.4
 
 - A task Clive wrote to the calendar wears the task icon (the checklist), not Clive's logo, and goes lime with a tick when it is ticked, like the other tasks.

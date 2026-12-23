@@ -465,7 +465,7 @@ class Calendars:
                 elif cal["id"] not in prefs:
                     _LOGGER.warning("Calendar %s (%s) has no saved settings for %s, so it is given the defaults (%d calendars already set: %s)", cal["name"], cal["id"], person, len(prefs), [(p.get("name"), p.get("account"), i in listed_ids) for i, p in prefs.items()])
                     used = {p["colour"] for p in prefs.values()}
-                    prefs[cal["id"]] = {"on": True, "tasks": True, "colour": next((s for s in (DEFAULT_COLOUR, *SWATCHES) if s not in used), DEFAULT_COLOUR)}
+                    prefs[cal["id"]] = {"on": True, "tasks": True, "notify": True, "colour": next((s for s in (DEFAULT_COLOUR, *SWATCHES) if s not in used), DEFAULT_COLOUR)}
                 prefs[cal["id"]].update(name=str(cal["name"])[:120], account=str(acct["id"])[:40])
                 cals.append(cal)
                 if not prefs[cal["id"]]["on"]:
@@ -569,7 +569,7 @@ class Calendars:
                 "id": acct["id"], "provider": acct["provider"], "email": acct.get("email", ""), "broken": bool(acct.get("broken")),
                 "primary": acct["id"] == primary, "house": acct["id"] == HOUSE_ID,
                 "calendars": [
-                    {"id": c["id"], "name": c["name"], "on": prefs.get(c["id"], {}).get("on", True), "colour": prefs.get(c["id"], {}).get("colour", DEFAULT_COLOUR), "tasks": prefs.get(c["id"], {}).get("tasks", True), "writable": c.get("writable", False)}
+                    {"id": c["id"], "name": c["name"], "on": prefs.get(c["id"], {}).get("on", True), "colour": prefs.get(c["id"], {}).get("colour", DEFAULT_COLOUR), "tasks": prefs.get(c["id"], {}).get("tasks", True), "notify": prefs.get(c["id"], {}).get("notify", True), "writable": c.get("writable", False)}
                     for c in self._cals.get(person, []) if c.get("account") == acct["id"] and not c.get("clive")
                 ],
             }
@@ -603,7 +603,7 @@ class Calendars:
 
     # ---- what a person changes -------------------------------------------------
 
-    async def async_set_pref(self, person: str, cal_id: str, on: bool | None, colour: str | None, tasks: bool | None = None) -> dict[str, Any]:
+    async def async_set_pref(self, person: str, cal_id: str, on: bool | None, colour: str | None, tasks: bool | None = None, notify: bool | None = None) -> dict[str, Any]:
         prefs = self._prefs.setdefault(person, {})
         if cal_id not in prefs:
             raise ValueError("That calendar isn't one of yours")
@@ -611,12 +611,14 @@ class Calendars:
             prefs[cal_id]["on"] = bool(on)
         if tasks is not None:
             prefs[cal_id]["tasks"] = bool(tasks)
+        if notify is not None:
+            prefs[cal_id]["notify"] = bool(notify)
         if colour is not None:
             clean = clean_colour(colour)
             if not clean:
                 raise ValueError("Pick one of the calendar colours")
             prefs[cal_id]["colour"] = clean
-        _LOGGER.warning("Calendar %s changed by %s: on=%s tasks=%s colour=%s", cal_id, person, on, tasks, colour)
+        _LOGGER.warning("Calendar %s changed by %s: on=%s tasks=%s notify=%s colour=%s", cal_id, person, on, tasks, notify, colour)
         await self._async_save()
         if on:
             self.hass.async_create_task(self.async_sync(person))  # its events are fetched now it is shown
@@ -832,7 +834,12 @@ class Calendars:
             prefs, marks, model = self._prefs.get(person, {}), self._marks.get(person, {}), self._model.get(person, {})
             clive_ids = {c["id"] for c in self._cals.get(person, []) if c.get("clive")}
             # The Clive calendar's events are tasks the house already reminds about (task_alerts.py), so they are not reminded twice.
-            live = [e for e in visible(events, prefs) if e.get("cal") not in clive_ids and state_of(e, marks, model)[0] != "done"]
+            # A task always reminds; any other event only when its calendar's notifications switch is on (the default).
+            live = [
+                e for e in visible(events, prefs)
+                if e.get("cal") not in clive_ids and state_of(e, marks, model)[0] != "done"
+                and (state_of(e, marks, model)[0] == "task" or prefs.get(e.get("cal"), {}).get("notify", True))
+            ]
             for ev in reminders_due(live, lo, hi, tz):
                 key = f"{person}|{ev['id']}|{ev['start']}"
                 if key in self._sent:
@@ -979,7 +986,7 @@ async def _refresh(s: Calendars, person: str, msg: dict[str, Any], conn: Any) ->
 
 
 async def _pref(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
-    return await s.async_set_pref(person, msg["calendar"], msg.get("on"), msg.get("colour"), msg.get("tasks"))
+    return await s.async_set_pref(person, msg["calendar"], msg.get("on"), msg.get("colour"), msg.get("tasks"), msg.get("notify"))
 
 
 async def _primary(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
@@ -1062,7 +1069,7 @@ COMMANDS = [
     _command({"type": f"{WS}/setup"}, _setup),
     _command({"type": f"{WS}/events", **_RANGE}, _events),
     _command({"type": f"{WS}/refresh", **_RANGE}, _refresh),
-    _command({"type": f"{WS}/pref", vol.Required("calendar"): cv.string, vol.Optional("on"): bool, vol.Optional("tasks"): bool, vol.Optional("colour"): cv.string}, _pref),
+    _command({"type": f"{WS}/pref", vol.Required("calendar"): cv.string, vol.Optional("on"): bool, vol.Optional("tasks"): bool, vol.Optional("notify"): bool, vol.Optional("colour"): cv.string}, _pref),
     _command({"type": f"{WS}/mark", vol.Required("event"): cv.string, vol.Required("state"): vol.Any(None, "task", "done", "not")}, _mark),
     _command({
         "type": f"{WS}/add", vol.Required("calendar"): cv.string, vol.Required("title"): vol.All(cv.string, vol.Length(max=200)),

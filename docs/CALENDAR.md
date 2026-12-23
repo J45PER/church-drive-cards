@@ -12,9 +12,9 @@ tokens (`.storage/church_drive.calendar`); the apps only ever ask the house. Dec
   A task takes the event's date and time as its due time and the calendar's own reminder where it has one. Tasks show on the Tasks Home card.
 - **Writing back:** adding an event in the app writes it to the real calendar; ticking a task off puts `✓ ` in front of its title in the real
   calendar (calendars have no done flag). A read-only calendar keeps the tick in Clive only.
-- **Notifications:** every event in a calendar the person shows gets a push notification (kind `calendar_event`, calendar-clock icon),
+- **Notifications:** every event in a calendar the person shows (and, for an event that is not a task, whose calendar has its notifications switch on: the third switch in the Calendars sheet, `notify` in `pref`, on by default) gets a push notification (kind `calendar_event`, calendar-clock icon),
   at the calendar's own reminder, or **30 minutes before** (all-day: **08:00** that day) when it has none. Only to the calendar's owner.
-  A ticked (done) event is not reminded.
+  A ticked (done) event is not reminded. A task always reminds, whatever its calendar's notifications switch says.
 
 ## The Clive calendar (primary account; Jamie, 2026-12-19)
 
