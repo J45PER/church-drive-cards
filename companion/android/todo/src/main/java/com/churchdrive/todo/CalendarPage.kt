@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import kotlin.math.abs
@@ -500,18 +501,61 @@ private fun CalendarsSheet(c: CalendarController) {
     val setup = c.setup
     var picking by remember { mutableStateOf<CalEntry?>(null) }
     var showHidden by remember { mutableStateOf(false) }
+    var reordering by remember { mutableStateOf(false) }
+    val ids = setup?.accounts.orEmpty().map { it.id }
+    var order by remember(ids) { mutableStateOf(ids) }
+    val heights = remember { mutableMapOf<String, Int>() }
+    var dragging by remember { mutableStateOf<String?>(null) }
+    var dragY by remember { mutableStateOf(0f) }
+    val lime = toneColors(Tone.Agenda)
+    val gap = with(LocalDensity.current) { 14.dp.toPx() }
     BarSheet(onDismissRequest = { c.calendarsOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().heightIn(max = sheetMaxHeight()).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Calendars", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Calendars", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                if (ids.size > 1) Text(
+                    if (reordering) "Done" else "Reorder",
+                    Modifier.clip(RoundedCornerShape(20.dp)).background(if (reordering) lime.accent else lime.accent.copy(alpha = 0.18f)).clickable { reordering = !reordering }.padding(horizontal = 14.dp, vertical = 8.dp),
+                    color = if (reordering) INK else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge,
+                )
+            }
+            if (reordering) Text("Drag the grip to reorder accounts.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             if (setup == null || setup.accounts.isEmpty()) {
                 Text(
                     if (setup != null && !setup.google && !setup.microsoft) "The house isn't set up for Google or Outlook calendars yet. An administrator can do that (see docs/CALENDAR.md)." else "No calendar is connected yet.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            setup?.accounts?.groupBy { it.provider }?.forEach { (provider, accounts) ->
-                Text(if (provider == "google") "Google" else "Outlook", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                accounts.forEach { a -> AccountBlock(c, a) { picking = it } }
+            val shown = (order.mapNotNull { id -> setup?.accounts?.firstOrNull { it.id == id } } + setup?.accounts.orEmpty().filter { it.id !in order })
+            shown.forEach { a ->
+                androidx.compose.runtime.key(a.id) {
+                    Box(Modifier.onSizeChanged { heights[a.id] = it.height }.zIndex(if (dragging == a.id) 1f else 0f).graphicsLayer { translationY = if (dragging == a.id) dragY else 0f }) {
+                        val grip = Modifier.pointerInput(a.id) {
+                            detectVerticalDragGestures(
+                                onDragStart = { dragging = a.id; dragY = 0f },
+                                onDragEnd = { dragging = null; dragY = 0f; c.reorder(order) },
+                                onDragCancel = { dragging = null; dragY = 0f },
+                            ) { _, dy ->
+                                dragY += dy
+                                val i = order.indexOf(a.id)
+                                if (dragY > 0 && i in 0 until order.lastIndex) {
+                                    val h = (heights[order[i + 1]] ?: 0) + gap
+                                    if (dragY > h / 2) { order = order.toMutableList().also { it.add(i + 1, it.removeAt(i)) }; dragY -= h }
+                                } else if (dragY < 0 && i > 0) {
+                                    val h = (heights[order[i - 1]] ?: 0) + gap
+                                    if (-dragY > h / 2) { order = order.toMutableList().also { it.add(i - 1, it.removeAt(i)) }; dragY += h }
+                                }
+                            }
+                        }
+                        AccountBlock(c, a, reordering, grip) { picking = it }
+                    }
+                }
+            }
+            if (writableCalendars(c).isNotEmpty() && !reordering) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Default Tasks Calendar", Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    CalendarDropdown(c, setup?.default?.ifEmpty { null }, "Not chosen yet") { c.setDefault(it) }
+                }
             }
             val hiddenCount = setup?.accounts.orEmpty().sumOf { a -> a.calendars.count { it.id in c.hidden } }
             if (hiddenCount > 0) {
@@ -555,7 +599,7 @@ private fun CalendarsSheet(c: CalendarController) {
 }
 
 @Composable
-private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) -> Unit) {
+private fun AccountBlock(c: CalendarController, a: CalAccount, reordering: Boolean, gripModifier: Modifier, pick: (CalEntry) -> Unit) {
     val lime = toneColors(Tone.Agenda)
     var confirm by remember { mutableStateOf(false) }
     var accountMenu by remember { mutableStateOf(false) }
@@ -563,6 +607,7 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
     val anyPrimary = c.setup?.accounts.orEmpty().any { it.primary }
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(24.dp)).padding(vertical = 8.dp)) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (reordering) Box(gripModifier.size(36.dp), contentAlignment = Alignment.Center) { GripIcon(MaterialTheme.colorScheme.onSurfaceVariant) }
             // Hold the email to remove the account (a menu, then a confirmation): never one tap away.
             val haptic = LocalHapticFeedback.current
             Box(Modifier.weight(1f)) {
@@ -602,7 +647,7 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(1.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)))
         }
         // The three switch columns, named once per account by their symbols: find tasks, show, reminders.
-        if (c.visible(a).isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(SWITCH_GAP, Alignment.End)) {
+        if (!reordering && c.visible(a).isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(SWITCH_GAP, Alignment.End)) {
             Box(Modifier.width(SWITCH_COLUMN), contentAlignment = Alignment.Center) { CdIcon("cd:checklist", toneColors(Tone.Tasks).accent, 22.dp) }
             Box(Modifier.width(SWITCH_COLUMN), contentAlignment = Alignment.Center) { CdIcon("cd:eye", toneColors(Tone.Agenda).accent, 22.dp) }
             Box(Modifier.width(SWITCH_COLUMN), contentAlignment = Alignment.Center) {
@@ -614,9 +659,12 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
             var renaming by remember { mutableStateOf(false) }
             val haptic = LocalHapticFeedback.current
             Box {
+                val isDefault = cal.id == c.setup?.default
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp).pointerInput(cal.id) { detectTapGestures(onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true }) }
-                        .padding(horizontal = 16.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(28.dp))
+                        .background(if (isDefault) toneColors(Tone.Tasks).accent.copy(alpha = 0.18f) else Color.Transparent)
+                        .heightIn(min = 52.dp).pointerInput(cal.id) { detectTapGestures(onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true }) }
+                        .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Box(
@@ -624,7 +672,7 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
                     )
                     Text(c.nameOf(cal), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // The three switch columns: each switch sits centred in a box as wide as its heading symbol, so they line up.
-                    Row(horizontalArrangement = Arrangement.spacedBy(SWITCH_GAP), verticalAlignment = Alignment.CenterVertically) {
+                    if (!reordering) Row(horizontalArrangement = Arrangement.spacedBy(SWITCH_GAP), verticalAlignment = Alignment.CenterVertically) {
                     // Whether Clive may find tasks in this calendar (off for Holidays, a family calendar and the like).
                     Box(Modifier.width(SWITCH_COLUMN), contentAlignment = Alignment.Center) { AppSwitch(
                         checked = cal.tasks, onCheckedChange = { c.pref(cal.id, tasks = it) }, tone = toneColors(Tone.Tasks),
@@ -657,6 +705,15 @@ private fun AccountBlock(c: CalendarController, a: CalAccount, pick: (CalEntry) 
         dismissButton = { TextButton({ removing = false }) { Text("Cancel") } },
         confirmButton = { TextButton({ removing = false; c.removeAccount(a.id) }) { Text("Remove", color = CORAL) } },
     )
+}
+
+/** Six dots in two columns: the handle that drags an account up or down. */
+@Composable
+private fun GripIcon(tint: Color) {
+    androidx.compose.foundation.Canvas(Modifier.size(22.dp)) {
+        val r = size.width * 0.075f
+        for (col in 0..1) for (row in 0..2) drawCircle(tint, r, androidx.compose.ui.geometry.Offset(size.width * (0.36f + col * 0.28f), size.height * (0.2f + row * 0.3f)))
+    }
 }
 
 /** Gives a calendar a name of your own (app only): empty goes back to the account's. */

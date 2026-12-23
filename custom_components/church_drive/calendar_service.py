@@ -101,6 +101,8 @@ class Calendars:
         self._house: dict[str, Any] | None = None  # the shared house account: {"id": "house", "provider": "microsoft", "email", "tokens", "broken"}
         self._house_lock = asyncio.Lock()
         self._primary: dict[str, str] = {}  # person -> the account that holds the Clive calendar
+        self._order: dict[str, list[str]] = {}  # person -> account ids in the order they chose (an account not listed comes after)
+        self._default: dict[str, str] = {}  # person -> the calendar a new task or event starts on in the + form
         self._clive: dict[str, dict[str, dict[str, Any]]] = {}  # person -> {task key: {"id", "sig", "tone"}} for the events written to it
         self._marks: dict[str, dict[str, str]] = {}
         self._model: dict[str, dict[str, dict[str, int]]] = {}
@@ -125,6 +127,8 @@ class Calendars:
         self._house = {**house, "id": HOUSE_ID, "provider": "microsoft"} if isinstance(house, dict) and isinstance(house.get("tokens"), dict) else None
         self._prefs = {p: clean_prefs(v) for p, v in (data.get("prefs") or {}).items()}
         self._primary = {p: str(a) for p, a in (data.get("primary") or {}).items() if isinstance(a, str) and a}
+        self._order = {p: [str(a) for a in v if isinstance(a, str)] for p, v in (data.get("order") or {}).items() if isinstance(v, list)}
+        self._default = {p: str(c) for p, c in (data.get("default") or {}).items() if isinstance(c, str) and c}
         self._clive = {p: {k: dict(v) for k, v in m.items() if isinstance(v, dict)} for p, m in (data.get("clive") or {}).items() if isinstance(m, dict)}
         self._marks = {p: {k: v for k, v in m.items() if isinstance(k, str)} for p, m in (data.get("marks") or {}).items() if isinstance(m, dict)}
         self._model = {p: clean_model(v) for p, v in (data.get("model") or {}).items()}
@@ -185,7 +189,7 @@ class Calendars:
         cutoff = time.time() - 3 * 86400
         self._sent = {k: v for k, v in self._sent.items() if _stamp(v) > cutoff}
         await self._store.async_save({
-            "accounts": self._accounts, "house": self._house, "prefs": self._prefs, "primary": self._primary, "clive": self._clive, "marks": self._marks, "model": self._model, "cat_marks": self._cat_marks, "cat_model": self._cat_model,
+            "accounts": self._accounts, "house": self._house, "prefs": self._prefs, "primary": self._primary, "order": self._order, "default": self._default, "clive": self._clive, "marks": self._marks, "model": self._model, "cat_marks": self._cat_marks, "cat_model": self._cat_model,
             "sent": self._sent, "last_check": self._last_check,
         })
 
@@ -373,6 +377,8 @@ class Calendars:
         self._accounts[person] = [a for a in self._accounts.get(person, []) if a["id"] != account_id]
         self._cals[person] = [c for c in self._cals.get(person, []) if c.get("account") != account_id]
         self._events[person] = [e for e in self._events.get(person, []) if any(c["id"] == e["cal"] for c in self._cals[person])]
+        if person in self._order:
+            self._order[person] = [a for a in self._order[person] if a != account_id]
         if self._primary.get(person) == account_id:
             self._primary.pop(person, None)  # the Clive calendar stays in that account, but nothing is written to it any more
             self._clive.pop(person, None)
@@ -419,6 +425,26 @@ class Calendars:
         self._clive[person] = {}
         await self._async_save()
         await self.async_sync(person)
+        return self.calendars(person)
+
+    async def async_set_order(self, person: str, account_ids: list[str]) -> dict[str, Any]:
+        """Put the person's accounts in this order (the Calendars sheet and the + form list them so). Accounts not named keep their place after these."""
+        known = {a["id"] for a in self._accts(person)}
+        seen: list[str] = []
+        for a in account_ids:
+            if a in known and a not in seen:
+                seen.append(a)
+        self._order[person] = seen
+        await self._async_save()
+        return self.calendars(person)
+
+    async def async_set_default(self, person: str, cal_id: str) -> dict[str, Any]:
+        """The calendar a new task or event starts on in the + form: one of the person's calendars that can be written to."""
+        cal = next((c for c in self._cals.get(person, []) if c["id"] == cal_id and not c.get("clive")), None)
+        if cal is None or not cal.get("writable"):
+            raise ValueError("Pick a calendar you can add to")
+        self._default[person] = cal_id
+        await self._async_save()
         return self.calendars(person)
 
     async def _drop_clive_calendar(self, person: str, account_id: str) -> None:
@@ -590,7 +616,9 @@ class Calendars:
         prefs = self._prefs.get(person, {})
         out = []
         primary = self._primary.get(person)
-        for acct in self._accts(person):
+        order = self._order.get(person, [])
+        accts = sorted(self._accts(person), key=lambda a: order.index(a["id"]) if a["id"] in order else len(order) + (0 if a["id"] == HOUSE_ID and not order else 1))
+        for acct in accts:
             entry: dict[str, Any] = {
                 "id": acct["id"], "provider": acct["provider"], "email": acct.get("email", ""), "broken": bool(acct.get("broken")),
                 "primary": acct["id"] == primary, "house": acct["id"] == HOUSE_ID,
@@ -603,7 +631,9 @@ class Calendars:
                 clive = next((c for c in self._cals.get(person, []) if c.get("clive") and c.get("account") == acct["id"]), None)
                 entry["clive"] = {"id": clive["id"] if clive else "", "name": CLIVE_NAME}
             out.append(entry)
-        return {"accounts": out, "swatches": [DEFAULT_COLOUR, *SWATCHES], "synced": self._synced.get(person)}
+        want = self._default.get(person, "")
+        default = want if any(c["id"] == want and c["writable"] for a in out for c in a["calendars"]) else ""
+        return {"accounts": out, "swatches": [DEFAULT_COLOUR, *SWATCHES], "synced": self._synced.get(person), "default": default}
 
     def events(self, person: str, start: str | None = None, end: str | None = None) -> dict[str, Any]:
         """The person's visible events, each with its state (task, done, not, none), in start order. Optionally only those in a window (ISO dates)."""
@@ -1015,6 +1045,14 @@ async def _pref(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> di
     return await s.async_set_pref(person, msg["calendar"], msg.get("on"), msg.get("colour"), msg.get("tasks"), msg.get("notify"))
 
 
+async def _order(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
+    return await s.async_set_order(person, msg["accounts"])
+
+
+async def _default(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
+    return await s.async_set_default(person, msg["calendar"])
+
+
 async def _primary(s: Calendars, person: str, msg: dict[str, Any], conn: Any) -> dict[str, Any]:
     return await s.async_set_primary(person, msg["account"])
 
@@ -1121,4 +1159,6 @@ COMMANDS = [
     _command({"type": f"{WS}/microsoft_poll"}, _ms_poll),
     _command({"type": f"{WS}/remove_account", vol.Required("account"): cv.string}, _remove),
     _command({"type": f"{WS}/primary", vol.Required("account"): cv.string}, _primary),
+    _command({"type": f"{WS}/order", vol.Required("accounts"): [vol.All(cv.string, vol.Length(max=254))]}, _order),
+    _command({"type": f"{WS}/default", vol.Required("calendar"): cv.string}, _default),
 ]

@@ -3,6 +3,11 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.13.0
+
+- Calendars sheet: a **Reorder** button shows a grip on each account so you can drag them into your order (the + form lists them so). The accounts are no longer split under Google and Outlook headings.
+- A **Default Tasks Calendar** drop-down at the foot of the sheet picks the calendar the + form starts on. It wears a soft blue pill across its row.
+
 ## 2.12.2
 
 - A task ticked (or unticked) on the Calendar page stays that way when you come back to it. The tick written into other calendar apps is now ✅ (older ✓ ticks are still read, and rewritten the next time the house syncs).

@@ -49,7 +49,9 @@ data class CalAccount(val id: String, val provider: String, val email: String, v
 /** What can be signed in, the accounts and their calendars, and the colours a calendar can wear. */
 data class CalSetup(val google: Boolean, val microsoft: Boolean, val accounts: List<CalAccount>, val swatches: List<String>, val redirect: String = "",
     /** The categories the house offers (empty from an older house: the apps then use [CAL_CATEGORIES]). */
-    val categories: List<CalCategory> = emptyList())
+    val categories: List<CalCategory> = emptyList(),
+    /** The calendar a new task or event starts on in the + form ("" until one is chosen). */
+    val default: String = "")
 
 fun parseCalEvents(raw: Any?): List<CalEvent> {
     val arr = (raw as? JSONObject)?.optJSONArray("events") ?: return emptyList()
@@ -85,7 +87,7 @@ fun parseCalSetup(raw: Any?): CalSetup? {
         }
     }.orEmpty()
     val swatches = o.optJSONArray("swatches")?.let { s -> (0 until s.length()).map { s.optString(it) } }.orEmpty()
-    return CalSetup(o.optBoolean("google"), o.optBoolean("microsoft"), accounts, swatches, o.optString("redirect"), parseCalCategories(o))
+    return CalSetup(o.optBoolean("google"), o.optBoolean("microsoft"), accounts, swatches, o.optString("redirect"), parseCalCategories(o), o.optString("default"))
 }
 
 /** `#RRGGBB` as an ARGB int (a grey if it cannot be read). */

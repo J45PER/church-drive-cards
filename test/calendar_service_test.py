@@ -572,6 +572,23 @@ class CliveCalendar(unittest.TestCase):
         self.assertTrue(any(m == "DELETE" and u.endswith("/calendars/clive") for m, u, kw in web.calls))
         self.assertEqual([a["primary"] for a in svc.calendars("person.jamie")["accounts"]], [False, True])
 
+    def test_accounts_can_be_reordered_and_one_calendar_made_the_default(self):
+        hass, svc = make(clive_web())
+        svc._accounts["person.jamie"].append({"id": "a2", "provider": "google", "email": "k@x.com", "broken": False, "tokens": {"access": "tok", "refresh": "ref", "expires": 9e12}})
+        svc._cals["person.jamie"] = [{"id": "g:one", "name": "One", "account": "a1", "writable": True}, {"id": "g:two", "name": "Two", "account": "a2", "writable": True}, {"id": "g:ro", "name": "Holidays", "account": "a2", "writable": False}]
+        self.assertEqual([a["id"] for a in svc.calendars("person.jamie")["accounts"]], ["a1", "a2"])
+        got = run(svc.async_set_order("person.jamie", ["a2", "a1", "nope"]))
+        self.assertEqual([a["id"] for a in got["accounts"]], ["a2", "a1"])
+        self.assertEqual(got["default"], "")
+        got = run(svc.async_set_default("person.jamie", "g:two"))
+        self.assertEqual(got["default"], "g:two")
+        with self.assertRaises(ValueError):
+            run(svc.async_set_default("person.jamie", "g:ro"))  # read-only
+        with self.assertRaises(ValueError):
+            run(svc.async_set_default("person.jamie", "g:nope"))
+        run(svc.async_remove_account("person.jamie", "a2"))
+        self.assertEqual(svc.calendars("person.jamie")["default"], "")  # its calendar is gone, so the choice lapses
+
     def test_only_your_own_account_can_be_primary(self):
         hass, svc = make(clive_web())
         with self.assertRaises(ValueError):

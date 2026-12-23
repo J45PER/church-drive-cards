@@ -35,6 +35,10 @@ tokens (`.storage/church_drive.calendar`); the apps only ever ask the house. Dec
 - In the app agenda these events keep Clive's logo as the dot, in the colour of the task's list (indigo mine/steps, cyan shared).
 - Swatches: eight clear look-alikes of those colours were swapped in the picker (`SWATCHES`); calendars already wearing a retired one keep it.
 - Websocket: `church_drive/calendar/primary` {account}.
+- **Order and default (Jamie, 2026-12-23):** the **Reorder** pill on the Calendars sheet shows a grip on each account heading; drag to put the accounts in the
+  order you want (`church_drive/calendar/order` {accounts: [ids]}, stored per person; the sheet and the + form list them so, the house calendar first until
+  you arrange them). **Default Tasks Calendar** (a drop-down at the foot of the sheet, `church_drive/calendar/default` {calendar}) is the calendar the + form
+  starts on; it must be one you can write to, and it wears a soft Tasks-blue pill across its row. `church_drive/calendar/setup` answers `default` ("" until chosen).
 
 ## Setting the house up (once)
 

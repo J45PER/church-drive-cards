@@ -199,8 +199,28 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
         scope.launch {
             val r = api.ask("church_drive/calendar/primary", JSONObject().put("account", account))
             if (r == null) { say("Couldn't change the primary account"); return@launch }
-            setup = parseCalSetup(r)?.let { new -> setup?.copy(accounts = new.accounts, swatches = new.swatches) ?: new } ?: setup
+            setup = parseCalSetup(r)?.let { new -> setup?.copy(accounts = new.accounts, swatches = new.swatches, default = new.default) ?: new } ?: setup
             load()
+        }
+    }
+
+    /** Puts the accounts in this order (shown at once, then kept by the house). */
+    fun reorder(ids: List<String>) {
+        val before = setup
+        setup = setup?.let { s -> s.copy(accounts = ids.mapNotNull { id -> s.accounts.firstOrNull { it.id == id } } + s.accounts.filter { it.id !in ids }) }
+        scope.launch {
+            val r = api.ask("church_drive/calendar/order", JSONObject().put("accounts", JSONArray(ids)))
+            if (r == null) { setup = before; say("Couldn't save the order") }
+        }
+    }
+
+    /** Chooses the calendar a new task or event starts on (the + form opens on it). */
+    fun setDefault(calendar: String) {
+        val before = setup
+        setup = setup?.copy(default = calendar)
+        scope.launch {
+            val r = api.ask("church_drive/calendar/default", JSONObject().put("calendar", calendar))
+            if (r == null) { setup = before; say("Couldn't save the default calendar") }
         }
     }
 

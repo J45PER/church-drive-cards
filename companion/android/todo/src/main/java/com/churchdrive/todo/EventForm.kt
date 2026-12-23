@@ -112,8 +112,8 @@ private class EventDraft(
     var timeTouched by mutableStateOf(false)
 }
 
-private fun writableCalendars(c: CalendarController): List<Pair<CalAccount, CalEntry>> =
-    c.setup?.accounts.orEmpty().sortedBy { !it.house }.flatMap { a -> a.calendars.filter { it.writable && it.id !in c.hidden }.map { a to it } }
+internal fun writableCalendars(c: CalendarController): List<Pair<CalAccount, CalEntry>> =
+    c.setup?.accounts.orEmpty().flatMap { a -> a.calendars.filter { it.writable && it.id !in c.hidden }.map { a to it } }
 
 /** The fields both forms share, in the order of the mock-up: title, calendar dropdown, all day, date and times, reminder, people. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -184,7 +184,7 @@ private fun FieldTile(text: String, icon: String, onClick: () -> Unit) {
 
 /** A full-width field that opens something (a menu or a dialog): [lead] on the left, the words, an optional second line, and a chevron. */
 @Composable
-private fun DropRow(lead: @Composable () -> Unit, text: String, sub: String?, onClick: () -> Unit) {
+internal fun DropRow(lead: @Composable () -> Unit, text: String, sub: String?, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)).clickable(onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -210,14 +210,14 @@ private fun ColumnScope.CategoryField(categories: List<CalCategory>, key: String
 }
 
 @Composable
-private fun CalendarDropdown(c: CalendarController, selected: String?, onPick: (String) -> Unit) {
+internal fun CalendarDropdown(c: CalendarController, selected: String?, placeholder: String = "Pick a calendar", onPick: (String) -> Unit) {
     val all = writableCalendars(c)
     val current = all.firstOrNull { it.second.id == selected }
     var open by remember { mutableStateOf(false) }
     Box {
         DropRow(
             { Box(Modifier.size(20.dp).clip(CircleShape).background(Color(calColour(current?.second?.colour.orEmpty().ifEmpty { "#B5DB63" })))) },
-            current?.let { c.nameOf(it.second) } ?: "Pick a calendar", if (current?.first?.house == true) "Shared with everyone in the house" else null,
+            current?.let { c.nameOf(it.second) } ?: placeholder, if (current?.first?.house == true) "Shared with everyone in the house" else null,
         ) { open = true }
         AppMenu(expanded = open, onDismiss = { open = false }) {
             all.groupBy { it.first }.forEach { (account, list) ->
@@ -348,7 +348,7 @@ internal fun AddEventSheet(c: CalendarController) {
     val writable = writableCalendars(c)
     val lime = toneColors(Tone.Agenda)
     val first = remember { LocalTime.of(LocalTime.now().hour, 0).plusHours(1) }
-    val d = remember { EventDraft("", writable.firstOrNull { it.second.on }?.second?.id ?: writable.firstOrNull()?.second?.id, false, c.selected, first, first.plusHours(1), R_DEFAULT, emptyList()) }
+    val d = remember { EventDraft("", c.setup?.default?.takeIf { d -> writable.any { it.second.id == d } } ?: writable.firstOrNull { it.second.on }?.second?.id ?: writable.firstOrNull()?.second?.id, false, c.selected, first, first.plusHours(1), R_DEFAULT, emptyList()) }
     var task by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf<String?>(null) }
     var choosing by remember { mutableStateOf(false) }
