@@ -21,13 +21,20 @@ class Wanted(unittest.TestCase):
         ev = out["t|todo.jamie|1"]
         self.assertEqual((ev["start"], ev["end"], ev["remind"], ev["tone"]), ("2026-12-19T10:00:00", "2026-12-19T10:30:00", 15, "mine"))
 
+    def test_an_old_style_tick_is_read_and_rewritten_once(self):
+        self.assertEqual(cc._unticked("✓ Pay water bill"), "Pay water bill")
+        self.assertEqual(cc._unticked("✅ Pay water bill"), "Pay water bill")
+        self.assertTrue(cc._wrong_tick("✓ Pay water bill", True))  # a done task must wear the new tick
+        self.assertFalse(cc._wrong_tick("✅ Pay water bill", True))
+        self.assertTrue(cc._wrong_tick("✓ Pay water bill", False))  # an open one wears none
+
     def test_shared_tasks_wear_the_shared_tone_and_list_tasks_are_skipped(self):
         out = cc.wanted_tasks([task("1", todo=SHARED), task("2", skip=True)], {f"{SHARED}|1": 0, f"{MINE}|2": 0}, SHARED)
         self.assertEqual({k: v["tone"] for k, v in out.items()}, {"t|todo.priorities_everyone|1": "shared"})
 
     def test_a_ticked_task_gets_the_tick(self):
         ev = cc.wanted_tasks([task("1", done=True)], {f"{MINE}|1": 0}, SHARED)["t|todo.jamie|1"]
-        self.assertEqual(ev["title"], "✓ Pay water bill")
+        self.assertEqual(ev["title"], "✅ Pay water bill")
         self.assertTrue(ev["done"])
 
     def test_a_date_alone_is_an_all_day_event_without_a_lead(self):
@@ -45,7 +52,7 @@ class Wanted(unittest.TestCase):
         self.assertEqual(sorted(out), ["s|L1|a", "s|L3|d"])
         self.assertEqual(out["s|L1|a"]["title"], "Wrap presents (Christmas)")
         self.assertEqual(out["s|L1|a"]["tone"], "steps")
-        self.assertEqual(out["s|L3|d"]["title"], "✓ Clear boxes (Loft)")
+        self.assertEqual(out["s|L3|d"]["title"], "✅ Clear boxes (Loft)")
 
 
 class Plan(unittest.TestCase):

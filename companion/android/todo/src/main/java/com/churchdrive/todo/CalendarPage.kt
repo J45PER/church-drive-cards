@@ -124,7 +124,10 @@ import java.util.Locale
 
 private val INK = Color(0xFF14181E)
 private val CORAL = Color(0xFFFF9C8A)
-internal const val TICK = "✓ "
+internal const val TICK = "✅ "
+/** The title without a tick in front: the current one, or the old-style one earlier versions wrote. */
+internal fun String.isTicked(): Boolean = startsWith(TICK) || startsWith("✓ ")
+internal fun String.untick(): String = removePrefix(TICK).removePrefix("✓ ")
 
 /** The width of a switch column in the Calendars sheet and the gap between columns (the heading symbols use the same). */
 private val SWITCH_COLUMN = 56.dp
@@ -290,7 +293,7 @@ private fun Panel(c: CalendarController, zone: ZoneId, peek: Dp, full: Dp, haze:
                     if (e.clive.isEmpty()) c.managing = e
                     else if (e.task != null) c.openTask(e.task!!)
                     else c.say("That's not a task, so there is nothing to change here")
-                }, onTick = { c.tickTask(e, !e.title.startsWith(TICK)) }) }
+                }, onTick = { c.tickTask(e, !e.title.isTicked()) }) }
             }
         }
     }
@@ -310,9 +313,9 @@ private fun EventRow(e: CalEvent, zone: ZoneId, calName: String, flash: Boolean,
     val base = when (e.state) { CalState.TASK -> tasks.accent; CalState.DONE -> lime.accent; else -> cal }
     val fill by animateColorAsState(if (e.state == CalState.NOT && flash) CORAL else base, tween(if (flash) 150 else 900), label = "circle")
     val icon = when (e.state) { CalState.TASK -> "cd:checklist"; CalState.DONE -> "cd:check"; CalState.NOT -> "cd:calendar-remove"; else -> "cd:checkbox" }
-    val title = e.title.removePrefix(TICK)
+    val title = e.title.untick()
     // A task Clive wrote to the calendar (mine, shared, cleaning) is ticked or unticked from its circle.
-    val ticked = e.clive.isNotEmpty() && e.task != null && e.title.startsWith(TICK)
+    val ticked = e.clive.isNotEmpty() && e.task != null && e.title.isTicked()
     val time = eventTime(e, zone).let { if (e.allDay) "All Day" else it }
     val suffix = when (e.state) { CalState.TASK -> " · Task"; CalState.DONE -> " · Done"; CalState.NOT -> " · Not a task"; else -> "" }
     Row(
@@ -407,7 +410,7 @@ internal fun ChooseDialog(e: CalEvent, onClose: () -> Unit, pick: (String) -> Un
     val tasks = toneColors(Tone.Tasks)
     AppAlert(
         onDismissRequest = onClose, confirmButton = {},
-        title = { Text(e.title.removePrefix(TICK), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        title = { Text(e.title.untick(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (e.why.isNotEmpty()) Text(e.why, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

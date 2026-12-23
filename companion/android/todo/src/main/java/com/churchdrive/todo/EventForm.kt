@@ -398,7 +398,7 @@ internal fun ManageEventSheet(c: CalendarController, e: CalEvent) {
     val startAt = remember(e.id) { if (e.allDay) LocalDate.parse(e.start.take(10)).atStartOfDay() else localTime(e.start, zone) }
     val endAt = remember(e.id) { if (e.allDay) LocalDate.parse(e.end.take(10).ifEmpty { e.start.take(10) }).atStartOfDay() else localTime(e.end, zone) }
     val d = remember(e.id) {
-        EventDraft(e.title.removePrefix(TICK_PREFIX), e.cal, e.allDay, startAt.toLocalDate(), startAt.toLocalTime(), endAt.toLocalTime(), e.remind ?: R_NONE, e.people)
+        EventDraft(e.title.untick(), e.cal, e.allDay, startAt.toLocalDate(), startAt.toLocalTime(), endAt.toLocalTime(), e.remind ?: R_NONE, e.people)
     }
     var confirmDelete by remember { mutableStateOf(false) }
     var marking by remember { mutableStateOf(false) }
@@ -453,7 +453,7 @@ internal fun ManageEventSheet(c: CalendarController, e: CalEvent) {
         title = { Text("Delete this event?") },
         text = {
             Text(
-                "${e.title.removePrefix(TICK_PREFIX)} is removed from ${calendar?.let { c.nameOf(it) } ?: "its calendar"}" +
+                "${e.title.untick()} is removed from ${calendar?.let { c.nameOf(it) } ?: "its calendar"}" +
                     if (c.setup?.accounts.orEmpty().any { a -> a.house && a.calendars.any { it.id == e.cal } }) " for everyone in the house." else ".",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -463,4 +463,3 @@ internal fun ManageEventSheet(c: CalendarController, e: CalEvent) {
     )
 }
 
-private const val TICK_PREFIX = "✓ "

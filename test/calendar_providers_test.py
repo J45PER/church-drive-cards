@@ -143,9 +143,9 @@ class Reading(unittest.TestCase):
 
 class Writing(unittest.TestCase):
     def test_tick_patch(self):
-        self.assertEqual(P.title_patch("google", "Pay", True), {"summary": "✓ Pay"})
-        self.assertEqual(P.title_patch("microsoft", "✓ Pay", False), {"subject": "Pay"})
-        self.assertEqual(P.title_patch("google", "✓ Pay", True), {"summary": "✓ Pay"})
+        self.assertEqual(P.title_patch("google", "Pay", True), {"summary": "✅ Pay"})
+        self.assertEqual(P.title_patch("microsoft", "✅ Pay", False), {"subject": "Pay"})
+        self.assertEqual(P.title_patch("google", "✅ Pay", True), {"summary": "✅ Pay"})
 
     def test_set_title_sends_a_patch(self):
         s = FakeSession((200, {}), (204, None))
@@ -153,8 +153,8 @@ class Writing(unittest.TestCase):
         run(c.google_set_title("t", "g:cal", "g:ev", "Pay", True))
         run(c.ms_set_title("t", "m:ev", "Pay", True))
         self.assertEqual([x[0] for x in s.calls], ["PATCH", "PATCH"])
-        self.assertEqual(s.calls[0][2]["json"], {"summary": "✓ Pay"})
-        self.assertEqual(s.calls[1][2]["json"], {"subject": "✓ Pay"})
+        self.assertEqual(s.calls[0][2]["json"], {"summary": "✅ Pay"})
+        self.assertEqual(s.calls[1][2]["json"], {"subject": "✅ Pay"})
 
     def test_create_bodies(self):
         g = P.google_create_body("Tea", "2026-12-18T10:00:00", "2026-12-18T11:00:00", False, "Europe/London", 10)

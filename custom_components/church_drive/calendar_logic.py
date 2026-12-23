@@ -28,7 +28,9 @@ except ImportError:  # loaded on its own (the tests do): take the file beside it
     _sys.modules.setdefault("calendar_categories", categories)
     _spec.loader.exec_module(categories)
 
-TICK = "✓ "
+TICK = "✅ "
+OLD_TICK = "✓ "  # what earlier versions wrote: still read as a tick
+TICKS = (TICK, OLD_TICK)
 STATES = ("task", "done", "not")
 # The ten tones a calendar can wear (the app's tone palette, light end).
 # The ten calendar colours, each with a lighter and a darker shade (30 in all).
@@ -127,7 +129,7 @@ def words_of(title: str) -> list[str]:
 
 def lead_word(title: str) -> str:
     """The word a title starts with (ignoring a tick we added), the thing Clive learns from."""
-    w = words_of(str(title or "").replace(TICK.strip(), "", 1))
+    w = words_of(unticked_title(title))
     return w[0] if w else ""
 
 
@@ -181,7 +183,7 @@ def state_of(event: dict[str, Any], marks: dict[str, str] | None, model: dict[st
     mark = mark_of(marks, event)
     if mark in STATES:
         return mark, ""
-    if str(event.get("title", "")).startswith(TICK):
+    if str(event.get("title", "")).startswith(TICKS):
         return "done", ""  # ticked in the calendar itself (here, or by hand)
     yes, why = detect(event.get("title", ""), model, bool(event.get("all_day")))
     return ("task", why) if yes else ("none", "")
@@ -209,12 +211,15 @@ def set_mark(marks: dict[str, str], event_id: str, state: str | None) -> dict[st
 def ticked_title(title: str) -> str:
     """The title with the tick in front (once)."""
     t = str(title or "")
-    return t if t.startswith(TICK) else TICK + t
+    return t if t.startswith(TICK) else TICK + unticked_title(t)
 
 
 def unticked_title(title: str) -> str:
     t = str(title or "")
-    return t[len(TICK):] if t.startswith(TICK) else t
+    for tick in TICKS:
+        if t.startswith(tick):
+            return t[len(tick):]
+    return t
 
 
 # ---- when ------------------------------------------------------------------------------------------

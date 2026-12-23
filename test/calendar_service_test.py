@@ -222,7 +222,7 @@ class Marks(unittest.TestCase):
         got = run(svc.async_set_mark("person.jamie", "g:e1", "done"))
         self.assertTrue(got["written"])
         patch = [c for c in web.calls if c[0] == "PATCH"][-1]
-        self.assertEqual(patch[2]["json"], {"summary": "✓ Pay school trip money"})
+        self.assertEqual(patch[2]["json"], {"summary": "✅ Pay school trip money"})
         self.assertEqual(got["event"]["state"], "done")
         run(svc.async_set_mark("person.jamie", "g:e1", "task"))
         patch = [c for c in web.calls if c[0] == "PATCH"][-1]

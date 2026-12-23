@@ -2,7 +2,7 @@
 
 Each person signs in once (Google on a web page the house serves, Outlook with a short code), and the house keeps the tokens.
 The apps only ever ask the house: for events, to mark one as a task / done / not a task, to add an event, to show or hide a
-calendar and give it a colour. Ticking a task off writes "✓ " in front of the title in the real calendar. Every event also gets
+calendar and give it a colour. Ticking a task off writes "✅ " in front of the title in the real calendar. Every event also gets
 a push notification through the house's usual notices (Google push to the phone, with the calendar icon).
 
 The rules are in calendar_logic.py, the web calls in calendar_providers.py. The house is set up with the Google and Microsoft
@@ -51,6 +51,9 @@ from .calendar_logic import (
     start_of,
     state_of,
     TICK,
+    TICKS,
+    ticked_title,
+    unticked_title,
     visible,
 )
 from . import bins_logic as bl
@@ -685,7 +688,7 @@ class Calendars:
                 self._marks[person] = mark_event(self._marks[person], series, None)
         written = True
         want_tick = state == "done"
-        if want_tick != str(ev["title"]).startswith(TICK):
+        if (not str(ev["title"]).startswith(TICK)) if want_tick else str(ev["title"]).startswith(TICKS):
             written = await self._write_title(person, ev, want_tick)
         await self._async_save()
         return {"event": for_app(ev, self._marks[person], model, self._prefs.get(person, {}), self._tz, self._cat_marks.get(person, {}), self._cat_model), "written": written}
@@ -705,7 +708,7 @@ class Calendars:
         except ProviderError as err:
             _LOGGER.info("Could not tick %s in the calendar: %s", ev["id"], err)
             return False
-        ev["title"] = (TICK + ev["title"].removeprefix(TICK)) if done else ev["title"].removeprefix(TICK)
+        ev["title"] = ticked_title(ev["title"]) if done else unticked_title(ev["title"])
         return True
 
     async def async_set_category(self, person: str, event_id: str, category: str | None) -> dict[str, Any]:

@@ -97,7 +97,7 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
         val now = System.currentTimeMillis()
         ticked.entries.removeAll { it.value.second < now }
         if (ticked.isEmpty()) return list
-        return list.map { e -> ticked[e.id]?.let { (done, _) -> e.copy(title = if (done) TICK + e.title.removePrefix(TICK) else e.title.removePrefix(TICK)) } ?: e }
+        return list.map { e -> ticked[e.id]?.let { (done, _) -> e.copy(title = if (done) TICK + e.title.untick() else e.title.untick()) } ?: e }
     }
 
     /** Reads the events again from the house (no provider call), e.g. after a choice that applies to every date of a repeating event. */
@@ -134,7 +134,7 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
     fun tickTask(event: CalEvent, done: Boolean) {
         val task = event.task ?: return
         ticked[event.id] = done to System.currentTimeMillis() + 90_000
-        events = events.map { if (it.id == event.id) it.copy(title = if (done) TICK + it.title.removePrefix(TICK) else it.title.removePrefix(TICK)) else it }
+        events = events.map { if (it.id == event.id) it.copy(title = if (done) TICK + it.title.untick() else it.title.untick()) else it }
         tick(task, done)
     }
 
@@ -169,7 +169,7 @@ class CalendarController(private val api: HaApi, private val scope: CoroutineSco
             if (back == null) { replace(before); say("Couldn't save that. Try again"); return@launch }
             replace(back)
             if (back.series.isNotEmpty()) reloadEvents()
-            if (key != null) say("Clive will remember: \"${event.title.removePrefix("✓ ")}\" is ${categories.byKey(key).name}.")
+            if (key != null) say("Clive will remember: \"${event.title.untick()}\" is ${categories.byKey(key).name}.")
         }
     }
 

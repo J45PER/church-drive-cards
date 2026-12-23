@@ -5,7 +5,7 @@ Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newe
 
 ## 2.12.2
 
-- A task ticked (or unticked) on the Calendar page stays that way when you come back to it.
+- A task ticked (or unticked) on the Calendar page stays that way when you come back to it. The tick written into other calendar apps is now ✅ (older ✓ ticks are still read, and rewritten the next time the house syncs).
 
 ## 2.12.1
 
