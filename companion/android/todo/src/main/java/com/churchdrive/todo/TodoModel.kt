@@ -83,7 +83,7 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
     /** The Calendar page: the person's Google and Outlook calendars, as the house keeps them. */
     val calendar = CalendarController(api, viewModelScope, CalendarLocal(app)).also { c ->
         c.tick = { t, done -> tickByUid(t.list, t.uid, done) }
-        c.openTask = { t -> openFromLink(t.list, t.uid) }
+        c.openTask = { t -> returnTo = tab; openFromLink(t.list, t.uid) }
     }
     /** The house line, for the full-page shopping list the trips open into. */
     val haApi get() = api
@@ -141,6 +141,14 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
 
     fun clearPending() {
         pendingUid = null
+    }
+
+    /** The page a task was opened from (the Calendar), so closing its editor goes back there instead of staying on the list's page. */
+    var returnTo: TodoTab? = null
+
+    fun finishEdit() {
+        returnTo?.let { tab = it }
+        returnTo = null
     }
 
     /** Who is signed in (their name in Home Assistant); only their own list is ever shown. */
@@ -214,6 +222,7 @@ class TodoModel(app: Application) : AndroidViewModel(app) {
     fun endTour() { tourStep = null }
 
     fun openTab(t: TodoTab) {
+        returnTo = null
         tab = t
         settings.lastPage = t.name
     }

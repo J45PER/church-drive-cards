@@ -3,6 +3,11 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.11.4
+
+- A task Clive wrote to the calendar wears the task icon (the checklist), not Clive's logo, and goes lime with a tick when it is ticked, like the other tasks.
+- Editing a task you opened from the Calendar now takes you back to the Calendar when you save, delete or close it, instead of leaving you on the Home page.
+
 ## 2.11.3
 
 - On the Calendar, a task Clive wrote there (yours, shared or cleaning) ticks and unticks when you tap its circle, and pressing and holding opens it in the task editor. Before, holding gave a message at the bottom that never went away.

@@ -341,18 +341,18 @@ private fun EventRow(e: CalEvent, zone: ZoneId, calName: String, flash: Boolean,
             }
         } else if (e.clive == "cleaning") {
             Box(
-                Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(cal)
+                Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(if (ticked) lime.accent else cal)
                     .then(if (e.task != null) Modifier.combinedClickable(onClick = onTick, onLongClick = onHold, onClickLabel = if (ticked) "Untick the task" else "Tick off the task", onLongClickLabel = "Open the task") else Modifier),
                 contentAlignment = Alignment.Center,
             ) { CdIcon(if (ticked) "cd:check" else "cd:sparkles", INK, 28.dp) }
         } else if (e.clive.isNotEmpty()) {
             // Written by Clive from a task: his logo, in the colour of the task's list. Tap to tick it off or untick it; hold to open the task.
-            val tone = toneColors(if (e.clive == "shared") Tone.TodoShared else Tone.Tasks).accent
+            val tone = if (ticked) lime.accent else toneColors(if (e.clive == "shared") Tone.TodoShared else Tone.Tasks).accent
             Box(
                 Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(tone)
                     .then(if (e.task != null) Modifier.combinedClickable(onClick = onTick, onLongClick = onHold, onClickLabel = if (ticked) "Untick the task" else "Tick off the task", onLongClickLabel = "Open the task") else Modifier),
                 contentAlignment = Alignment.Center,
-            ) { if (ticked) CdIcon("cd:check", INK, 28.dp) else AssistantLogo(INK, 30.dp) }
+            ) { if (e.task != null) CdIcon(if (ticked) "cd:check" else "cd:checklist", INK, 28.dp) else AssistantLogo(INK, 30.dp) }
         } else if (e.tasks && e.state != CalState.NOT) Box(
             Modifier.size(Ui.TallTileHeight).clip(CircleShape).background(fill)
                 .combinedClickable(onClick = onTap, onLongClick = onHold, onClickLabel = "Tick off a task", onLongClickLabel = "Manage event"),
