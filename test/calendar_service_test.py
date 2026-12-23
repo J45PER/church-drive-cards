@@ -374,6 +374,38 @@ class Reminders(unittest.TestCase):
             S.time.time = real
         self.assertEqual(sent, [])
 
+    def _remind(self, mark, notify):
+        web = google_web()
+        hass, svc = make(web)
+        run(svc.async_sync("person.jamie"))
+        if mark:
+            web.on("PATCH", "events/e1", {})
+            run(svc.async_set_mark("person.jamie", "g:e1", mark))
+        cal = svc._events["person.jamie"][0]["cal"]
+        run(svc.async_set_pref("person.jamie", cal, None, None, None, notify))
+        sent = []
+
+        class People:
+            async def async_notify(self, *a, **k):
+                sent.append(a)
+
+        hass.data[S.DOMAIN] = {"people": People()}
+        at = datetime(2026, 12, 18, 11, 0, 30, tzinfo=timezone.utc).timestamp()
+        real = S.time.time
+        S.time.time = lambda: at
+        try:
+            svc._last_check = at - 60
+            run(svc._on_minute())
+        finally:
+            S.time.time = real
+        return len(sent)
+
+    def test_notifications_off_silences_other_events_but_never_a_task(self):
+        self.assertEqual(self._remind("not", False), 0)  # not a task, calendar's notifications off
+        self.assertEqual(self._remind("not", True), 1)  # not a task, notifications on
+        self.assertEqual(self._remind("task", False), 1)  # a task always reminds
+        self.assertEqual(self._remind(None, True), 1)  # the default is on
+
 
 class SignIn(unittest.TestCase):
     def test_google_state_is_single_use(self):

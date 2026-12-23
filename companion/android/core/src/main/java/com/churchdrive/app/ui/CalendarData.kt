@@ -38,7 +38,7 @@ data class CalEvent(
     val task: CalTask? = null,
 )
 
-data class CalEntry(val id: String, val name: String, val on: Boolean, val colour: String, val writable: Boolean, val tasks: Boolean = true)
+data class CalEntry(val id: String, val name: String, val on: Boolean, val colour: String, val writable: Boolean, val tasks: Boolean = true, val notify: Boolean = true)
 
 data class CalAccount(val id: String, val provider: String, val email: String, val broken: Boolean, val calendars: List<CalEntry>,
     /** The primary account holds the Clive calendar ([clive] is its name), which is always on and has no switches. */
@@ -78,7 +78,7 @@ fun parseCalSetup(raw: Any?): CalSetup? {
             val cals = x.optJSONArray("calendars")?.let { c ->
                 (0 until c.length()).mapNotNull { j ->
                     val y = c.optJSONObject(j) ?: return@mapNotNull null
-                    CalEntry(y.optString("id"), y.optString("name"), y.optBoolean("on", true), y.optString("colour"), y.optBoolean("writable"), y.optBoolean("tasks", true))
+                    CalEntry(y.optString("id"), y.optString("name"), y.optBoolean("on", true), y.optString("colour"), y.optBoolean("writable"), y.optBoolean("tasks", true), y.optBoolean("notify", true))
                 }
             }.orEmpty()
             CalAccount(x.optString("id"), x.optString("provider"), x.optString("email"), x.optBoolean("broken"), cals, x.optBoolean("primary"), x.optJSONObject("clive")?.optString("name").orEmpty(), x.optBoolean("house"))
