@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.51.2, Tasks 2.12.2** (2026-12-23): **A task ticked on the Calendar page stays ticked.** The Clive calendar now follows a to-do change within seconds (it waited for the next 10 minute sync, so the event came back unticked), and the app keeps a fresh tick on screen until the house has caught up.
 - **HA 1.51.1** (2026-12-23): **Nobody home puts the heating on Eco and Clive Controlled, whatever it was set to.** A zone on Manual, paused after a change by hand, or switched off is now put on Eco and handed back to Clive when nobody is home (it comes off Eco when somebody gets back).
 - **Tasks 2.12.1** (2026-12-23): The heading symbols in the Calendars sheet now sit centred over their switches (only the reminders one did).
 - **HA 1.51.0, Tasks 2.12.0** (2026-12-23): **Calendars sheet: one set of symbols, and a reminders switch per calendar.** Each account now has one row of symbols above its switches (tasks, show, reminders) instead of a task symbol on every line, and every calendar gets a third switch (teal, with the Clive notification symbol) for reminders about its events that are not tasks. It starts on, so nothing changes until you switch one off. A task always reminds.

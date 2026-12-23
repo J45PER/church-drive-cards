@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.12.2
+
+- A task ticked (or unticked) on the Calendar page stays that way when you come back to it.
+
 ## 2.12.1
 
 - Calendars sheet: the heading symbols (tasks, show, reminders) are centred over their switches; before, only the reminders one was.

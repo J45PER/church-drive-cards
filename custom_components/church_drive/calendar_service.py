@@ -24,9 +24,10 @@ from typing import Any
 from aiohttp import web
 
 from homeassistant.components.http import HomeAssistantView
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.const import EVENT_STATE_CHANGED
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -110,6 +111,7 @@ class Calendars:
         self._pending: dict[str, dict[str, Any]] = {}  # person -> an Outlook sign-in waiting for its code
         self._states: dict[str, dict[str, Any]] = {}  # Google sign-in state -> {"person", "redirect", "until"}
         self._unsub: list[Any] = []
+        self._todo_later: Any = None
 
     # ---- life --------------------------------------------------------------
 
@@ -135,14 +137,35 @@ class Calendars:
         await self.hass.async_add_executor_job(self._load_config)
         self._unsub.append(async_track_time_interval(self.hass, self._on_sync, SYNC_EVERY))
         self._unsub.append(async_track_time_interval(self.hass, self._on_minute, REMIND_EVERY))
+        self._unsub.append(self.hass.bus.async_listen(EVENT_STATE_CHANGED, self._on_todo_state))
         if any(self._accounts.values()) or self._house:
             self.hass.async_create_task(self.async_sync())
+
+    @callback
+    def _on_todo_state(self, event: Event) -> None:
+        """A to-do list changed (a task ticked, added or edited): the Clive calendar follows within seconds, not at the next 10 minute sync."""
+        if not str(event.data.get("entity_id", "")).startswith("todo.") or not any(self._accounts.values()):
+            return
+        if self._todo_later is not None:
+            self._todo_later()
+        self._todo_later = async_call_later(self.hass, 4, self._after_todo)
+
+    async def _after_todo(self, _now: Any = None) -> None:
+        self._todo_later = None
+        for person in [p for p, a in self._accounts.items() if a]:
+            try:
+                await self._sync_person(person)
+            except Exception:  # noqa: BLE001
+                _LOGGER.debug("Clive calendar follow-up failed for %s", person, exc_info=True)
 
     @callback
     def async_stop(self) -> None:
         for unsub in self._unsub:
             unsub()
         self._unsub.clear()
+        if self._todo_later is not None:
+            self._todo_later()
+            self._todo_later = None
 
     def _load_config(self) -> None:
         try:
