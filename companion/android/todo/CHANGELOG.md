@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.14.0
+
+- The Today button on the Calendar page is dressed for special days (England), all inside its circle: Christmas (24, 25 Dec) snowfall; New Year (31 Dec, 1 Jan) rockets and bursts; Easter (Saturday, Sunday) colour-changing stripes with a white number; Halloween, Bonfire Night, Remembrance Sunday (a still poppy), Valentine's Day, Mother's Day, Father's Day, Pancake Day and St George's Day each have their own. Dates that move (Easter, Mother's Day, Pancake Day, Father's Day, Remembrance Sunday) are worked out in the app. Still when the phone's animations are off.
+
 ## 2.13.1
 
 - Calendar page: an item Clive wrote reads "Task From (logo) Clive" when it is a task and "Reminder From (logo) Clive" when it is not (bins, shopping steps).

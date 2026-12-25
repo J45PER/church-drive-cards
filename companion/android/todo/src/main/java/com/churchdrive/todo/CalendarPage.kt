@@ -795,11 +795,13 @@ private fun AddTile(label: String, icon: String, onClick: () -> Unit) {
 @Composable
 fun CalendarActions(c: CalendarController) {
     val lime = toneColors(Tone.Agenda)
+    val now = LocalDate.now()
+    val special = specialDayOn(now)
     Box(
-        Modifier.padding(horizontal = 2.dp).size(44.dp).clip(CircleShape).background(lime.accent.copy(alpha = 0.25f)).clickable { c.today() }
-            .semantics { contentDescription = "Back to today" },
+        Modifier.padding(horizontal = 2.dp).size(44.dp).clip(CircleShape).clickable { c.today() }
+            .semantics { contentDescription = if (special != null) "Back to today, ${special.label}" else "Back to today" },
         contentAlignment = Alignment.Center,
-    ) { Text(LocalDate.now().dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = lime.accent) }
+    ) { TodayFace(special, now.dayOfMonth.toString(), lime.accent, lime.accent.copy(alpha = 0.25f)) }
     Box(
         Modifier.padding(horizontal = 2.dp).size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable { c.calendarsOpen = true }
             .semantics { contentDescription = "Calendars" },
