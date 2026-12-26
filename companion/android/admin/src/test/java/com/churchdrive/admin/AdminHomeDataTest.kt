@@ -98,7 +98,7 @@ class AdminHomeDataTest {
         assertTrue(s.clive)
         assertEquals(listOf("Diane's S25", "Hayley's Pixel 9", "Jamie's Tab S10 Lite", "Ian's S22", "Kitchen", "Hall"), d.map { it.name })
         assertEquals(listOf(HealthLevel.Ok, HealthLevel.Warn, HealthLevel.Ok, HealthLevel.Bad, HealthLevel.Ok, HealthLevel.Ok), d.map { it.level })
-        assertEquals(listOf("cd:device-phone", "cd:device-phone", "cd:device-tablet", "cd:device-phone", "cd:smart-speaker", "cd:device-screen"), d.map { it.icon })
+        assertEquals(listOf("cd:device-phone", "cd:device-phone", "cd:device-tablet", "cd:device-phone", "cd:smart-speaker", "cd:view-dashboard"), d.map { it.icon })
         assertEquals("1 of 6 not answering", s.line1)
         assertEquals("cd:watch", cliveDeviceIcon("watch"))
         assertEquals("cd:device-network", cliveDeviceIcon("something else"))
