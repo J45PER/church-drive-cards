@@ -406,7 +406,7 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Sends a new room panel the Wi-Fi (when a password is given), then has Home Assistant pair it for [area] with the code it shows. */
-    fun pairRoomPanel(code: PairCode, name: String, area: String, ssid: String, password: String) {
+    fun pairRoomPanel(code: PairCode, name: String, area: String, colour: String, ssid: String, password: String) {
         pairStep = PairStep.Working("Setting up the panel…")
         viewModelScope.launch {
             if (password.isNotEmpty()) {
@@ -419,7 +419,7 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
             var attempt = 0
             while (true) {
                 pairStep = PairStep.Working("Pairing…")
-                val paired = api.ask("church_drive/room_panels/pair", com.churchdrive.app.ui.RoomPanelsData.pairFields(code.code, name, area))
+                val paired = api.ask("church_drive/room_panels/pair", com.churchdrive.app.ui.RoomPanelsData.pairFields(code.code, name, area, colour))
                 if (paired != null) { pairStep = PairStep.Done(null, "Manage it on the Panels tab.", "panel"); return@launch }
                 if (api.lastErrorCode != "no_panel" || ++attempt >= 6) break
                 delay(8_000)

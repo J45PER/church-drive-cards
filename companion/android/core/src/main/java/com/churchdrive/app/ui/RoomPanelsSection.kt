@@ -90,10 +90,10 @@ fun RoomPanelsSection(api: HaApi) {
     TileRow(listOf(TileItem("mdi:plus", "Add a room panel", false) { adding = true }), grey, grey.onContainer)
     problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 
-    if (adding) AddRoomPanel(rooms, onDismiss = { adding = false }) { code, name, area ->
+    if (adding) AddRoomPanel(rooms, found.colours.map { it.name }, onDismiss = { adding = false }) { code, name, area, colour ->
         adding = false
         scope.launch {
-            val result = api.ask("church_drive/room_panels/pair", RoomPanelsData.pairFields(code, name, area))
+            val result = api.ask("church_drive/room_panels/pair", RoomPanelsData.pairFields(code, name, area, colour))
             if (result == null) problem = RoomPanelsData.pairError(api.lastErrorCode)
             else {
                 problem = null
@@ -109,7 +109,8 @@ fun RoomPanelsSection(api: HaApi) {
 }
 
 @Composable
-private fun AddRoomPanel(rooms: List<Pair<String, String>>, onDismiss: () -> Unit, onAdd: (String, String, String) -> Unit) {
+private fun AddRoomPanel(rooms: List<Pair<String, String>>, colours: List<String>, onDismiss: () -> Unit, onAdd: (String, String, String, String) -> Unit) {
+    var colour by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var area by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -118,9 +119,10 @@ private fun AddRoomPanel(rooms: List<Pair<String, String>>, onDismiss: () -> Uni
         Text("Type the code on its screen, or scan it from the Add tab.", style = MaterialTheme.typography.bodyMedium, color = tone.onContainer)
         WashField(code, { code = it.filter(Char::isDigit).take(6) }, "Code", tone, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         AppDropdown(area?.second ?: "Choose a room", rooms.map { it.second }, { picked -> area = rooms.firstOrNull { it.second == picked } }, tone, label = "Room")
+        AppDropdown(colour.ifEmpty { "Choose a colour" }, colours, { colour = it }, tone, label = "Colour")
         WashField(name, { name = it.take(40) }, "Name (optional)", tone, placeholder = area?.let { "${it.second} panel" } ?: "Office panel")
-        val ready = code.length == 6 && area != null
-        DialogButtons(tone, onCancel = onDismiss, okLabel = "Add", onOk = if (ready) ({ onAdd(code, name, area!!.first) }) else null)
+        val ready = code.length == 6 && area != null && colour.isNotEmpty()
+        DialogButtons(tone, onCancel = onDismiss, okLabel = "Add", onOk = if (ready) ({ onAdd(code, name, area!!.first, colour) }) else null)
     }
 }
 

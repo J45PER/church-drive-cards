@@ -2,7 +2,7 @@
 
 ## 2.5.0
 
-- **Set up a room panel**: scan the code on its screen from the Add tab, choose its room, and send it the Wi-Fi over Bluetooth if it is new. Or type the code under Room panels. Needs Home Assistant 1.55.0.
+- **Set up a room panel**: scan the code on its screen from the Add tab, choose its room and colour, and send it the Wi-Fi over Bluetooth if it is new. Or type the code under Room panels. Needs Home Assistant 1.55.0.
 
 ## 2.4.0
 

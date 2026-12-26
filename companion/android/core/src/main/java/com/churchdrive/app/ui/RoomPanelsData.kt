@@ -32,7 +32,8 @@ object RoomPanelsData {
     }
 
     /** The `room_panels/pair` command's fields. An empty name lets Home Assistant call it after the room. */
-    fun pairFields(code: String, name: String, area: String): JSONObject = JSONObject().put("code", code).put("name", name.trim()).put("area", area)
+    fun pairFields(code: String, name: String, area: String, colour: String): JSONObject =
+        JSONObject().put("code", code).put("name", name.trim()).put("area", area).put("colour", colour)
 
     const val PageRows = 4
     const val MaxScenes = 9

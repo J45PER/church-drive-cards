@@ -291,19 +291,25 @@ private fun RoomPairForm(vm: SatelliteModel, code: PairCode) {
     var rooms by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var area by remember { mutableStateOf<Pair<String, String>?>(null) }
     var name by remember { mutableStateOf("") }
+    var colours by remember { mutableStateOf<List<String>>(emptyList()) }
+    var colour by remember { mutableStateOf("") }
     var ssid by remember { mutableStateOf(vm.wifiName) }
     var password by remember { mutableStateOf("") }
-    androidx.compose.runtime.LaunchedEffect(Unit) { rooms = vm.api.rooms() }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        rooms = vm.api.rooms()
+        colours = com.churchdrive.app.ui.RoomPanelsData.parse(vm.api.ask("church_drive/room_panels", org.json.JSONObject()))?.colours?.map { it.name }.orEmpty()
+    }
     ToneCard(Tone.Teal) { ink, soft ->
         val tone = toneColors(Tone.Grey)
         Text("Found a wall panel", color = ink, style = MaterialTheme.typography.titleMedium)
         Text("Check the code on its screen says ${code.spaced}.", style = MaterialTheme.typography.bodyMedium, color = soft)
         AppDropdown(area?.second ?: "Choose a room", rooms.map { it.second }, { picked -> area = rooms.firstOrNull { it.second == picked } }, tone, label = "Room")
+        AppDropdown(colour.ifEmpty { "Choose a colour" }, colours, { colour = it }, tone, label = "Colour")
         WashField(name, { name = it.take(40) }, "Name (optional)", tone)
         Text("New panel? Send it the Wi-Fi. Leave the password empty if it's already connected.", style = MaterialTheme.typography.bodySmall, color = soft)
         WashField(ssid, { ssid = it }, "Home Wi-Fi name", tone)
         WashField(password, { password = it }, "Wi-Fi password", tone, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
-        area?.let { chosen -> ToneTile("Set it up", true, Tone.Teal, ink, Modifier.fillMaxWidth()) { vm.pairRoomPanel(code, name, chosen.first, ssid, password) } }
+        area?.let { chosen -> ToneTile("Set it up", true, Tone.Teal, ink, Modifier.fillMaxWidth()) { vm.pairRoomPanel(code, name, chosen.first, colour, ssid, password) } }
         ToneTile("Cancel", false, Tone.Teal, ink, Modifier.fillMaxWidth()) { vm.pairReset() }
     }
 }
