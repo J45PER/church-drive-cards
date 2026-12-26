@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.8.0
+
+- Each TV has its own card in Media, with the new remote (as in the Clive app).
+
 ## 2.7.3
 
 - Calendar events from Clive's tasks carry the task, ready for the Tasks app. Nothing changes on screen in this app.

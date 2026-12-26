@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.3.0
+
+- Nothing changes on screen in this app (shared code for the new TV cards).
+
 ## 2.2.18
 
 - Shared update: the Calendar's category list and event fields (the same change as the Tasks app 2.11.0).
