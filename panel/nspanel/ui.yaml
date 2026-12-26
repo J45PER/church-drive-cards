@@ -33,16 +33,16 @@ image:
   - {file: '${icons}/weather-night.svg', id: i_weather_night_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
 
 font:
-  - {file: "gfonts://Instrument Sans@400", id: f12, size: 12, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
-  - {file: "gfonts://Instrument Sans@600", id: f14b, size: 14, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
-  - {file: "gfonts://Instrument Sans@400", id: f16, size: 16, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
-  - {file: "gfonts://Instrument Sans@600", id: f16b, size: 16, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
-  - {file: "gfonts://Instrument Sans@400", id: f22, size: 22, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
-  - {file: "gfonts://Instrument Sans@600", id: f22b, size: 22, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
-  - {file: "gfonts://Instrument Sans@400", id: f26, size: 26, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
-  - {file: "gfonts://Instrument Sans@400", id: f28, size: 28, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
-  - {file: "gfonts://Instrument Sans@400", id: f36, size: 36, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
-  - {file: "gfonts://Instrument Sans@400", id: f96, size: 96, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@400", id: f12, size: 12, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@600", id: f14b, size: 14, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@400", id: f16, size: 16, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@600", id: f16b, size: 16, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@400", id: f22, size: 22, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@600", id: f22b, size: 22, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@400", id: f26, size: 26, bpp: 4, glyphsets: [], glyphs: "0123456789.-°"}
+  - {file: "gfonts://Instrument Sans@400", id: f28, size: 28, bpp: 4, glyphsets: [], glyphs: "0123456789:-"}
+  - {file: "gfonts://Instrument Sans@400", id: f36, size: 36, bpp: 4, glyphsets: [], glyphs: "0123456789.-°"}
+  - {file: "gfonts://Instrument Sans@400", id: f96, size: 96, bpp: 4, glyphsets: [], glyphs: "0123456789:-"}
 
 lvgl:
   id: panel_ui

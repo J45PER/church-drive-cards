@@ -132,10 +132,13 @@ def build():
     images = "\n".join(
         f"  - {{file: '${{icons}}/{name}.svg', id: {iid(name, s)}, resize: {s}x{s}, type: GRAYSCALE, transparency: alpha_channel}}"
         for name, sizes in ICONS.items() for s in sorted(set(sizes)))
+    # The firmware has to fit its half of 4MB, so the large fonts carry only the characters they show.
     fonts = "\n".join(
-        f'  - {{file: "gfonts://Instrument Sans@{weight}", id: {ident}, size: {size}, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}}'
-        for ident, size, weight in [("f12", 12, 400), ("f14b", 14, 600), ("f16", 16, 400), ("f16b", 16, 600), ("f22", 22, 400), ("f22b", 22, 600),
-                                    ("f26", 26, 400), ("f28", 28, 400), ("f36", 36, 400), ("f96", 96, 400)])
+        f'  - {{file: "gfonts://Instrument Sans@{weight}", id: {ident}, size: {size}, bpp: 4, ' +
+        (f'glyphsets: [], glyphs: "{only}"}}' if only else 'glyphsets: [GF_Latin_Kernel], glyphs: "°·"}')
+        for ident, size, weight, only in [("f12", 12, 400, ""), ("f14b", 14, 600, ""), ("f16", 16, 400, ""), ("f16b", 16, 600, ""),
+                                          ("f22", 22, 400, ""), ("f22b", 22, 600, ""), ("f26", 26, 400, "0123456789.-°"),
+                                          ("f28", 28, 400, "0123456789:-"), ("f36", 36, 400, "0123456789.-°"), ("f96", 96, 400, "0123456789:-")])
     idle = [
         label("--:--", "f96", "0xFFFFFF", ", id: clock_big, align: top_mid, x: -44, y: 46"),
         img("weather-partly-cloudy", 56, "0xFFFFFF", ", id: weather_big, align: top_mid, x: 128, y: 56"),
