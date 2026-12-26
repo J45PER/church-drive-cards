@@ -7,6 +7,10 @@ Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newe
 
 - Nothing changes on screen in this app (shared code for the new TV cards).
 
+## 2.14.1
+
+- Sliders no longer have the white handle. The fill alone shows the level, and its end turns lighter while you drag. The light Colour temperature bar shades the part past your setting instead.
+
 ## 2.14.0
 
 - The Today button on the Calendar page is dressed for special days (England), with a different animation inside the circle for each: snowfall at Christmas (24, 25 Dec); rockets and bursts at New Year (31 Dec, 1 Jan); colour-changing stripes with a white number at Easter (Saturday, Sunday); an orb web and a swinging spider at Halloween; a fire under a night sky on Bonfire Night; a glowing poppy on Remembrance Sunday; floating hearts on Valentine's Day; confetti and balloons on Mother's Day and Father's Day (in different colours); a stack of pancakes with an orange wedge on Pancake Day; and a Tudor rose on Union flag blue on St George's Day. Dates that move (Easter, Mother's Day, Pancake Day, Father's Day, Remembrance Sunday) are worked out in the app. Still when the phone's animations are off.
@@ -1374,6 +1378,7 @@ No change to this app; it ships with the shared version (the house now dims sens
 ## 0.101.0
 
 - No change in this app. Icons and cards are now also available as files from Home Assistant (docs/CLIVE-ASSETS.md); the app does not read them yet.
+
 ## 0.100.1
 
 - The to-do clock icon uses the common clock hands.

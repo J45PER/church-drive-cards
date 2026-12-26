@@ -4,6 +4,10 @@
 
 - Each TV has its own card in Media, with the new remote (as in the Clive app).
 
+## 2.7.4
+
+- Sliders no longer have the white handle. The fill alone shows the level, and its end turns lighter while you drag. The light Colour temperature bar shades the part past your setting instead.
+
 ## 2.7.3
 
 - Calendar events from Clive's tasks carry the task, ready for the Tasks app. Nothing changes on screen in this app.

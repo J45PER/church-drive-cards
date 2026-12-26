@@ -8,6 +8,10 @@ with the APK, so there is a record of what shipped. Newest first.
 
 - Each TV has its own card in Media: power, volume down and up, the volume (tap to mute) and a Remote button; open it for the volume slider, apps, inputs and the TV lift. The new TV remote is built from blocks that follow the TV: Back, Home and four keys by the direction pad, apps, a timeline with skip keys that follow the playing app, colour keys and number pad on a TV channel, and a keyboard and microphone to type on the TV. TVs are violet.
 
+## 2.11.6
+
+- Sliders no longer have the white handle. The fill alone shows the level, and its end turns lighter while you drag. The light Colour temperature bar shades the part past your setting instead.
+
 ## 2.11.5
 
 - Calendar events from Clive's tasks carry the task, ready for the Tasks app to tick or open it. Nothing changes on screen in this app.
@@ -1422,6 +1426,7 @@ No change you will see in this app; Clive Admin's Home now shows the same tasks 
 ## 0.101.0
 
 - No change in this app. Icons and cards are now also available as files from Home Assistant (docs/CLIVE-ASSETS.md); the app does not read them yet.
+
 ## 0.100.1
 
 - The update, calendar-clock and to-do clock icons use the same clock hands as every other clock, centred on the circle; the message-alert icon, and Home Assistant's own water, tune and message-alert names, are drawn from the house's set.
