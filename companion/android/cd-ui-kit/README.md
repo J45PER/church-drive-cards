@@ -6,7 +6,7 @@ The Church Drive UI elements that a second app needs, as a small standalone Andr
 | What | Where |
 | --- | --- |
 | `Presence`, `parsePresence`, `presenceLine`, `presenceFraction`, `withLive` | `Presence.kt`: pure Kotlin, no Android, no JSON library, no Home Assistant types |
-| `BarSlider` (bar, fill = level, white handle, label left, value right, snap) | `BarSlider.kt` |
+| `BarSlider` (bar, fill = level, no handle, label left, value right, snap) | `BarSlider.kt` |
 | `PresenceBar` (the countdown pill) | `PresenceBar.kt` |
 | `CdTheme`, `ProvideCdTheme`, `LocalCdTheme` (colours, 18 dp corners, bar height, text styles) | `CdTheme.kt` |
 
@@ -98,4 +98,4 @@ Checked: the panel's entrance branch with exactly these changes (the kit taken f
 
 ### Known small differences from the panel's old bar
 
-The kit's `BarSlider` also sets the level on a tap (the panel's ignored taps), keeps the level you set on screen for 4 s until the light reports back, and uses a 4 dp handle (the panel's was 5 dp).
+The kit's `BarSlider` also sets the level on a tap (the panel's ignored taps), keeps the level you set on screen for 4 s until the light reports back, and has no handle (the panel's had a 5 dp one).

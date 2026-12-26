@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.11.6
+
+- Sliders no longer have the white handle. The fill alone shows the level, and its end turns lighter while you drag. The light Colour temperature bar shades the part past your setting instead.
+
 ## 2.11.5
 
 - Calendar events from Clive's tasks carry the task, ready for the Tasks app to tick or open it. Nothing changes on screen in this app.

@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.14.1
+
+- Sliders no longer have the white handle. The fill alone shows the level, and its end turns lighter while you drag. The light Colour temperature bar shades the part past your setting instead.
+
 ## 2.14.0
 
 - The Today button on the Calendar page is dressed for special days (England), with a different animation inside the circle for each: snowfall at Christmas (24, 25 Dec); rockets and bursts at New Year (31 Dec, 1 Jan); colour-changing stripes with a white number at Easter (Saturday, Sunday); an orb web and a swinging spider at Halloween; a fire under a night sky on Bonfire Night; a glowing poppy on Remembrance Sunday; floating hearts on Valentine's Day; confetti and balloons on Mother's Day and Father's Day (in different colours); a stack of pancakes with an orange wedge on Pancake Day; and a Tudor rose on Union flag blue on St George's Day. Dates that move (Easter, Mother's Day, Pancake Day, Father's Day, Remembrance Sunday) are worked out in the app. Still when the phone's animations are off.
