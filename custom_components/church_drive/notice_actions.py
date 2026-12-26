@@ -7,7 +7,7 @@ from typing import Any
 
 from homeassistant.core import Event, HomeAssistant, callback
 
-from .notice_actions_logic import HOUSE_VERBS, NOT_REAL, split_action
+from .notice_actions_logic import HOUSE_VERBS, NOT_REAL, is_outside_area, split_action
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -62,10 +62,24 @@ class NoticeActions:
         except Exception as err:  # noqa: BLE001 - a button that fails must not break the listener
             _LOGGER.warning("Notification button %s failed: %s", name, err)
 
+    def _outside(self, entity_id: str) -> bool:
+        """An entity in an outdoor area (its own area, else its device's)."""
+        from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er  # noqa: PLC0415
+        entry = er.async_get(self.hass).async_get(entity_id)
+        area_id = entry.area_id if entry else None
+        if area_id is None and entry and entry.device_id:
+            device = dr.async_get(self.hass).async_get(entry.device_id)
+            area_id = device.area_id if device else None
+        if not area_id:
+            return False
+        area = ar.async_get(self.hass).async_get_area(area_id)
+        return is_outside_area(area.name if area else area_id) or is_outside_area(area_id)
+
     def _on(self, domain: str) -> list[str]:
         return [
             s.entity_id for s in self.hass.states.async_all(domain)
             if s.state in ("on", "playing", "paused") and not NOT_REAL.search(s.entity_id)
+            and not (domain == "light" and self._outside(s.entity_id))
         ]
 
     async def _call(self, domain: str, service: str, data: dict[str, Any]) -> None:

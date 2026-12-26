@@ -125,3 +125,12 @@ class NoticeActionsLogic(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OutsideAreas(unittest.TestCase):
+    def test_outdoor_areas_are_left_alone(self):
+        is_outside_area = na.is_outside_area
+        for name in ("Front", "Garden", "front_garden", " Patio "):
+            self.assertTrue(is_outside_area(name), name)
+        for name in ("Kitchen", "Hayley's Landing", None, ""):
+            self.assertFalse(is_outside_area(name), name)

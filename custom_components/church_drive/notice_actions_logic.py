@@ -20,6 +20,15 @@ PREFIX = "CD_"
 # on, and an air purifier is meant to run (on auto) while nobody is home. The "Everyone's out, something's left on" alert (ha/people-alerts.yaml) uses the same words.
 NOT_REAL = re.compile(r"backlight|display|indicator|status|purifier")
 
+# Lights in these areas are meant to be on outside while nobody is home (Jamie, 2026-12-26): the alert and "Turn them off" leave them alone.
+OUTSIDE_AREAS = ("front", "garden", "outside", "patio", "driveway", "porch", "back garden", "front garden")
+
+
+def is_outside_area(name: str | None) -> bool:
+    """True when an area's name (or id) is one of the outdoor ones."""
+    return (name or "").strip().lower().replace("_", " ") in OUTSIDE_AREAS
+
+
 # Buttons that change something in the house.
 HOUSE_VERBS = ("lights_on", "dock", "all_off", "car_now", "car_pause", "backup", "clive_resume", "approve", "deny", "airer", "rearm", "disarm_ok")
 # Buttons the Church Drive app handles on the phone: hide this kind for a while, or bring this one back later.
