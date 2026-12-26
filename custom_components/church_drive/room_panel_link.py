@@ -131,9 +131,10 @@ class RoomPanelLink:
         if not device:
             device = await self._adopt(digits)
         if not device:
+            # Only a code that doesn't match one on a screen is a guess; a panel still on its way isn't.
+            if not self.codes():
+                raise PairError("no_panel", "No Clive Panel showing a code is on the network yet")
             self._guesses.missed(now)
-            if not self.devices():
-                raise PairError("no_panel", "No Clive Panel is on the network yet")
             raise PairError("wrong_code", "No panel is showing that code")
         node = self.devices()[device]
         panel_id = clean_id(node)

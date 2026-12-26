@@ -98,6 +98,13 @@ class Link(unittest.TestCase):
         self.run_(self.link._tapped(NS(data={"device_id": "d1", "action": "hello", "value": "paired"}, context=None)))
         self.assertEqual([c[:2] for c in self.calls], [("esphome", "clive_panel_unpair")])
 
+    def test_waiting_for_a_panel_never_locks_pairing(self):
+        del self.states["sensor.code"]
+        for _ in range(8):
+            with self.assertRaises(ValueError) as refused:
+                self.run_(self.link.async_pair("482913", "", "office"))
+            self.assertEqual(refused.exception.code, "no_panel")
+
     def test_taps_are_only_taken_from_a_paired_panel(self):
         self.run_(self.link.async_pair("482913", "Desk", "office"))
         self.calls.clear()
