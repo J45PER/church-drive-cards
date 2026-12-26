@@ -20,6 +20,7 @@ export const CLIVE = {
   arming_home: ["#f1b655","#49381d","#5177ec","#f7e0ba","#6c5023"],
   arming_away: ["#f19455","#492f1d","#ef7771","#f7d3ba","#6c4023"],
   media: ["#f47a97","#491d28","#ef61c5","#f7bac9","#6c2334"],
+  tv: ["#a78bfa","#2a1f55","#8b7cf6","#d3c6fd","#3f2f85"],
   people: ["#55f1c4","#1d493c","#61d6ef","#baf7e6","#236c57"],
   tasks: ["#8498f5","#1d2549","#8b61ef","#bac5f7","#23306c"],
   shopping: ["#f59684","#49241d","#ef618e","#f7c4ba","#6c2e23"],

@@ -98,7 +98,20 @@
     "cd:stop",
     "cd:skip-previous",
     "cd:skip-next",
-    "cd:music-note"
+    "cd:music-note",
+    "cd:speaker-plus",
+    "cd:speaker-minus",
+    "cd:remote",
+    "cd:hdmi",
+    "cd:google-tv",
+    "cd:replay-10",
+    "cd:forward-10",
+    "cd:view",
+    "cd:fire-stick",
+    "cd:rewind",
+    "cd:fast-forward",
+    "cd:menu",
+    "cd:subtitles"
    ],
    "pending": []
   },
@@ -1190,7 +1203,20 @@
   "ring:pathlight": "To draw",
   "ring:wall_light": "To draw",
   "cd:font": "Round screen",
-  "cd:laptop": "Personal devices"
+  "cd:laptop": "Personal devices",
+  "cd:speaker-plus": "Volume up, TV card and remote",
+  "cd:speaker-minus": "Volume down, TV card and remote",
+  "cd:remote": "Opens the TV remote",
+  "cd:hdmi": "An HDMI input",
+  "cd:google-tv": "Google TV",
+  "cd:replay-10": "Back 10 seconds",
+  "cd:forward-10": "Forward 10 seconds",
+  "cd:view": "Xbox View button",
+  "cd:fire-stick": "Fire Stick",
+  "cd:rewind": "Rewind",
+  "cd:fast-forward": "Fast-forward",
+  "cd:menu": "Menu key",
+  "cd:subtitles": "Subtitles key"
  },
  "names": {
   "hue:hue_logo": "Philips Hue (logo)",
@@ -1387,7 +1413,20 @@
     "cd:check",
     "cd:sync",
     "cd:collapse-horizontal",
-    "cd:more"
+    "cd:more",
+    "cd:speaker-plus",
+    "cd:speaker-minus",
+    "cd:remote",
+    "cd:hdmi",
+    "cd:google-tv",
+    "cd:replay-10",
+    "cd:forward-10",
+    "cd:view",
+    "cd:fire-stick",
+    "cd:rewind",
+    "cd:fast-forward",
+    "cd:menu",
+    "cd:subtitles"
    ]
   },
   {
@@ -2198,7 +2237,20 @@
   "cd:fork-knife": "Calendar",
   "cd:parcel": "Calendar",
   "cd:person-door": "Calendar",
-  "cd:cup-of-tea": "Calendar"
+  "cd:cup-of-tea": "Calendar",
+  "cd:speaker-plus": "Media controls",
+  "cd:speaker-minus": "Media controls",
+  "cd:remote": "Media controls",
+  "cd:hdmi": "Media controls",
+  "cd:google-tv": "Media controls",
+  "cd:replay-10": "Media controls",
+  "cd:forward-10": "Media controls",
+  "cd:view": "Media controls",
+  "cd:fire-stick": "Media controls",
+  "cd:rewind": "Media controls",
+  "cd:fast-forward": "Media controls",
+  "cd:menu": "Media controls",
+  "cd:subtitles": "Media controls"
  },
  "hidden": [
   "cd_google_g"

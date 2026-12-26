@@ -1065,6 +1065,17 @@
           "#6C2334"
         ]
       },
+      "tv": {
+        "name": "TVs",
+        "group": "Media and people",
+        "colours": [
+          "#A78BFA",
+          "#2A1F55",
+          "#8B7CF6",
+          "#D3C6FD",
+          "#3F2F85"
+        ]
+      },
       "people": {
         "name": "People and presence",
         "group": "Media and people",

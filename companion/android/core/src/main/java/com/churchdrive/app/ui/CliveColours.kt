@@ -47,6 +47,8 @@ object CliveColours {
     val ArmingAway = EntityColours(Color(0xFFF19455), Color(0xFF492F1D), Color(0xFFEF7771), Color(0xFFF7D3BA), Color(0xFF6C4023))
     /** Media and music. */
     val Media = EntityColours(Color(0xFFF47A97), Color(0xFF491D28), Color(0xFFEF61C5), Color(0xFFF7BAC9), Color(0xFF6C2334))
+    /** TVs. */
+    val Tv = EntityColours(Color(0xFFA78BFA), Color(0xFF2A1F55), Color(0xFF8B7CF6), Color(0xFFD3C6FD), Color(0xFF3F2F85))
     /** People and presence. */
     val People = EntityColours(Color(0xFF55F1C4), Color(0xFF1D493C), Color(0xFF61D6EF), Color(0xFFBAF7E6), Color(0xFF236C57))
     /** To-do and lists (My to-do). */
@@ -147,6 +149,7 @@ object CliveColours {
         "arming_home" to ArmingHome,
         "arming_away" to ArmingAway,
         "media" to Media,
+        "tv" to Tv,
         "people" to People,
         "tasks" to Tasks,
         "shopping" to Shopping,

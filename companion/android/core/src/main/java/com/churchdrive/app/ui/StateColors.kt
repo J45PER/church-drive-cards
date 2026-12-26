@@ -27,7 +27,7 @@ enum class Tone {
     Green, Blue, Red, Purple, Amber, Orange, Teal, Indigo, Grey, Coral,
     Lights, Blinds, Plugs, Gregg, Heating, Cooling, Air, Energy, Gas, Car, Alarm, Doors,
     AlarmHome, AlarmAway, AlarmOff, ArmingHome, ArmingAway,
-    Media, People, Tasks, Shopping, Calendar, Agenda, Sunny, Night, Rain, Snow, Storm, Sport,
+    Media, Tv, People, Tasks, Shopping, Calendar, Agenda, Sunny, Night, Rain, Snow, Storm, Sport,
     ListGifts, ListClothes, ListWish, ListDiy, ListGarden, ListPets,
     TodoShared, TodoHouse, PersonJamie, PersonHayley, PersonIan, PersonDiane,
     Eco, Humidity, QualityGood, QualityFair, QualityPoor, PartlyCloudy, Cloudy, Fog, Wind, Hail, Unavailable,
@@ -72,6 +72,7 @@ fun toneSet(tone: Tone): EntityColours? = when (tone) {
     Tone.ArmingHome -> CliveColours.ArmingHome
     Tone.ArmingAway -> CliveColours.ArmingAway
     Tone.Media -> CliveColours.Media
+    Tone.Tv -> CliveColours.Tv
     Tone.People -> CliveColours.People
     Tone.Calendar -> CliveColours.Calendar
     Tone.Agenda -> CliveColours.Agenda
@@ -180,6 +181,7 @@ fun toneForKey(key: String): Tone? = when (key) {
     "arming_home" -> Tone.ArmingHome
     "arming_away" -> Tone.ArmingAway
     "media" -> Tone.Media
+    "tv" -> Tone.Tv
     "people" -> Tone.People
     "tasks" -> Tone.Tasks
     "shopping" -> Tone.Shopping
