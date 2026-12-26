@@ -184,7 +184,10 @@ def clean_panel(raw: Any, current: dict | None = None) -> dict[str, Any]:
     raw = raw if isinstance(raw, dict) else {}
     old = current or {}
     ask = raw.get("ask_normal_rate")
+    # A paired panel remembers which ESPHome device it is.
+    linked = {k: str(raw.get(k) or old.get(k))[:64] for k in ("device", "node") if raw.get(k) or old.get(k)}
     return {
+        **linked,
         "name": clean_name(raw.get("name")) or old.get("name") or "Room panel",
         "area": clean_name(raw["area"], 64) if isinstance(raw.get("area"), str) else old.get("area", ""),
         "colour": clean_name(raw.get("colour"), 16) or old.get("colour") or DEFAULT_COLOUR,
