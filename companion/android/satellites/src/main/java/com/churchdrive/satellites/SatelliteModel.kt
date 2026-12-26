@@ -405,6 +405,29 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Sends a new room panel the Wi-Fi (when a password is given), then has Home Assistant pair it for [area] with the code it shows. */
+    fun pairRoomPanel(code: PairCode, name: String, area: String, colour: String, ssid: String, password: String) {
+        pairStep = PairStep.Working("Setting up the panel…")
+        viewModelScope.launch {
+            if (password.isNotEmpty()) {
+                settings.wifiName = ssid.trim()
+                wifiName = ssid.trim()
+                val sent = ImprovBle(getApplication()).provision(code.device, ssid.trim(), password) { pairStep = PairStep.Working(it) }
+                if (sent.error != null) { pairStep = PairStep.Failed(sent.error); return@launch }
+            }
+            // A panel that has just joined takes a moment to show up; the house doesn't count that as a wrong code.
+            var attempt = 0
+            while (true) {
+                pairStep = PairStep.Working("Pairing…")
+                val paired = api.ask("church_drive/room_panels/pair", com.churchdrive.app.ui.RoomPanelsData.pairFields(code.code, name, area, colour))
+                if (paired != null) { pairStep = PairStep.Done(null, "Manage it on the Panels tab.", "panel"); return@launch }
+                if (api.lastErrorCode != "no_panel" || ++attempt >= 6) break
+                delay(8_000)
+            }
+            pairStep = PairStep.Failed(com.churchdrive.app.ui.RoomPanelsData.pairError(api.lastErrorCode))
+        }
+    }
+
     fun pair(code: PairCode, ssid: String, password: String, key: String) {
         settings.wifiName = ssid.trim()
         wifiName = ssid.trim()

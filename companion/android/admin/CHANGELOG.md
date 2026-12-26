@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.8.1
+
+- **Add a room panel** by typing the code on its screen, then choosing its room and colour (Panels tab). Needs Home Assistant 1.55.0.
+
 ## 2.8.0
 
 - Each TV has its own card in Media, with the new remote (as in the Clive app).

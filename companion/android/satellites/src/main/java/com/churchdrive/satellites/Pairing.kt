@@ -8,8 +8,10 @@ package com.churchdrive.satellites
  *    against, so the person checks the ID on the sticker, and the satellite's own key is in the code, so there is no shared key to type.
  *  - a wall panel (the entrance panel): `clive://pair?kind=panel&d=<panel id>&t=<six digit code>`. It has no Wi-Fi to send (it is already on the
  *    network and signed in to Home Assistant): the app only gives Home Assistant the code, on the Panels tab.
+ *  - a room panel (the small wall panel): `clive://pair?kind=room&d=<device name>&t=<six digit code>`. A new one may need the Wi-Fi sending
+ *    over Bluetooth first; then Home Assistant is given the code and the room.
  */
-data class PairCode(val device: String, val code: String, val id: DeviceId? = null, val key: String? = null, val panel: Boolean = false) {
+data class PairCode(val device: String, val code: String, val id: DeviceId? = null, val key: String? = null, val panel: Boolean = false, val room: Boolean = false) {
     /** "482 913", as the screen shows it. Empty for a sticker. */
     val spaced: String get() = if (code.length == 6) "${code.take(3)} ${code.drop(3)}" else code
 
@@ -28,6 +30,11 @@ data class PairCode(val device: String, val code: String, val id: DeviceId? = nu
                 val panelCode = query["t"]?.takeIf { it.length == 6 && it.all(Char::isDigit) } ?: return null
                 val panelId = query["d"]?.let { com.churchdrive.app.ui.PanelsData.idFor(it) } ?: return null
                 return PairCode(panelId, panelCode, panel = true)
+            }
+            if (query["kind"] == "room") {
+                val roomCode = query["t"]?.takeIf { it.length == 6 && it.all(Char::isDigit) } ?: return null
+                val device = query["d"]?.takeIf { it.isNotBlank() } ?: return null
+                return PairCode(device, roomCode, room = true)
             }
             val id = query["id"]?.let { DeviceId.parse(it) ?: return null }
             val device = (query["d"] ?: id?.deviceName)?.takeIf { it.isNotBlank() } ?: return null

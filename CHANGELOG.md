@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Satellites 2.5.0, Clive 2.12.1, Admin 2.8.1** (2026-12-26): **Set up a room panel** by scanning or typing the code on its screen, with its Wi-Fi sent over Bluetooth if it is new.
 - **HA 1.55.0** (2026-12-26): **Pairing for room panels.** A Clive Panel shows a six-digit code; `church_drive/room_panels/pair` sets it up for a room (adding it to Home Assistant first if it was only discovered), sends it its cards, colour and scenes, and acts on its taps. New panels fetch their screen software from `config/www`.
 - **Satellites 2.4.0** (2026-12-26): **Room panels page** on the Panels tab: layout, colour picker, room scenes, screen and alerts. The panel firmware and pairing are still to come.
 - **HA 1.54.0** (2026-12-26): **Room panels, the Home Assistant side.** Stores each small wall panel's room, cards (four rows a page), colour, screen and alert settings; the saved room colours; and each room's scene list (nine by default). New `church_drive/room_panels` commands. Nothing on screen changes yet: the Satellites page and the panel itself come next.

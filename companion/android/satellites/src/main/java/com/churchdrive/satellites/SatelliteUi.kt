@@ -1,5 +1,8 @@
 package com.churchdrive.satellites
 
+import com.churchdrive.app.ui.ask
+import com.churchdrive.app.ui.rooms
+import com.churchdrive.app.ui.AppDropdown
 import androidx.activity.compose.BackHandler
 import com.churchdrive.app.ui.AppSwitch
 import com.churchdrive.app.ui.AppAlert
@@ -241,6 +244,7 @@ private fun AddPage(vm: SatelliteModel) {
         ToneSectionHeader("Add a satellite or panel", painterResource(R.drawable.sat_device_plus), Tone.Teal)
         when (val step = vm.pairStep) {
             is SatelliteModel.PairStep.Idle -> ToneCard(Tone.Teal) { ink, soft ->
+                SetupBrand(ink)
                 Text("1. On a satellite with a screen, open Settings > Pair or reset (a new one shows the code by itself). On one without a screen, hold its button for 3 seconds until it chimes. A wall panel shows its code when it starts.", color = ink, style = MaterialTheme.typography.bodyLarge)
                 Text("2. Scan the QR code on its screen, or on its sticker if it has no screen.", color = ink, style = MaterialTheme.typography.bodyLarge)
                 Text("3. A satellite is given the home Wi-Fi, joins and is added to Home Assistant for you. A wall panel is already on the network, so it is just paired.", color = ink, style = MaterialTheme.typography.bodyLarge)
@@ -251,7 +255,7 @@ private fun AddPage(vm: SatelliteModel) {
                 }
                 scanError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
             }
-            is SatelliteModel.PairStep.Scanned -> PairForm(vm, step.code)
+            is SatelliteModel.PairStep.Scanned -> if (step.code.room) RoomPairForm(vm, step.code) else PairForm(vm, step.code)
             is SatelliteModel.PairStep.Working -> ToneCard(Tone.Teal) { ink, soft ->
                 androidx.compose.material3.CircularProgressIndicator()
                 Text(step.message, color = ink, style = MaterialTheme.typography.titleMedium)
@@ -280,6 +284,48 @@ private fun AddPage(vm: SatelliteModel) {
                 }
             }
         }
+    }
+}
+
+/** The head of a setup step: Clive's name and the Satellites mark, as on the panel's own setup screen. */
+@Composable
+private fun SetupBrand(ink: androidx.compose.ui.graphics.Color) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.Image(
+            painterResource(R.drawable.clive_wordmark), "Clive", Modifier.height(28.dp),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink),
+        )
+        SatelliteMark(androidx.compose.foundation.isSystemInDarkTheme(), height = 40.dp, animate = false)
+    }
+}
+
+/** A scanned room panel: which room it's for, and the Wi-Fi if it is new. */
+@Composable
+private fun RoomPairForm(vm: SatelliteModel, code: PairCode) {
+    var rooms by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var area by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var name by remember { mutableStateOf("") }
+    var colours by remember { mutableStateOf<List<String>>(emptyList()) }
+    var colour by remember { mutableStateOf("") }
+    var ssid by remember { mutableStateOf(vm.wifiName) }
+    var password by remember { mutableStateOf("") }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        rooms = vm.api.rooms()
+        colours = com.churchdrive.app.ui.RoomPanelsData.parse(vm.api.ask("church_drive/room_panels", org.json.JSONObject()))?.colours?.map { it.name }.orEmpty()
+    }
+    ToneCard(Tone.Teal) { ink, soft ->
+        val tone = toneColors(Tone.Grey)
+        SetupBrand(ink)
+        Text("Found a wall panel", color = ink, style = MaterialTheme.typography.titleMedium)
+        Text("Check the code on its screen says ${code.spaced}.", style = MaterialTheme.typography.bodyMedium, color = soft)
+        AppDropdown(area?.second ?: "Choose a room", rooms.map { it.second }, { picked -> area = rooms.firstOrNull { it.second == picked } }, tone, label = "Room")
+        AppDropdown(colour.ifEmpty { "Choose a colour" }, colours, { colour = it }, tone, label = "Colour")
+        WashField(name, { name = it.take(40) }, "Name (optional)", tone)
+        Text("New panel? Send it the Wi-Fi. Leave the password empty if it's already connected.", style = MaterialTheme.typography.bodySmall, color = soft)
+        WashField(ssid, { ssid = it }, "Home Wi-Fi name", tone)
+        WashField(password, { password = it }, "Wi-Fi password", tone, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+        area?.let { chosen -> ToneTile("Set it up", true, Tone.Teal, ink, Modifier.fillMaxWidth()) { vm.pairRoomPanel(code, name, chosen.first, colour, ssid, password) } }
+        ToneTile("Cancel", false, Tone.Teal, ink, Modifier.fillMaxWidth()) { vm.pairReset() }
     }
 }
 
