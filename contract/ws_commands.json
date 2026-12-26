@@ -148,12 +148,23 @@
   "optional": [],
   "required": []
  },
+ "church_drive/avatar/get": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/avatar/set": {
+  "optional": [],
+  "required": [
+   "image"
+  ]
+ },
  "church_drive/background/get": {
   "optional": [],
   "required": []
  },
  "church_drive/background/set": {
   "optional": [
+   "avatar",
    "colour",
    "design",
    "level",
@@ -549,6 +560,27 @@
    "query"
   ]
  },
+ "church_drive/media_sources": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/media_sources/move": {
+  "optional": [],
+  "required": [
+   "entity_id",
+   "kind",
+   "source"
+  ]
+ },
+ "church_drive/message": {
+  "optional": [
+   "people",
+   "title"
+  ],
+  "required": [
+   "message"
+  ]
+ },
  "church_drive/notices/missed": {
   "optional": [
    "since"
@@ -631,6 +663,13 @@
   "required": [
    "cars",
    "person"
+  ]
+ },
+ "church_drive/people/computer": {
+  "optional": [],
+  "required": [
+   "computer",
+   "entity_id"
   ]
  },
  "church_drive/people/icon": {
@@ -730,6 +769,51 @@
   "required": [
    "list",
    "uid"
+  ]
+ },
+ "church_drive/room_panels": {
+  "optional": [],
+  "required": []
+ },
+ "church_drive/room_panels/colour": {
+  "optional": [],
+  "required": [
+   "hex",
+   "name"
+  ]
+ },
+ "church_drive/room_panels/colour_delete": {
+  "optional": [],
+  "required": [
+   "name"
+  ]
+ },
+ "church_drive/room_panels/remove": {
+  "optional": [],
+  "required": [
+   "panel"
+  ]
+ },
+ "church_drive/room_panels/room": {
+  "optional": [],
+  "required": [
+   "area"
+  ]
+ },
+ "church_drive/room_panels/scenes": {
+  "optional": [
+   "scenes"
+  ],
+  "required": [
+   "area"
+  ]
+ },
+ "church_drive/room_panels/set": {
+  "optional": [
+   "settings"
+  ],
+  "required": [
+   "panel"
   ]
  },
  "church_drive/routines": {

@@ -209,6 +209,13 @@ from .const import (
     WS_CHATS_SENT,
     WS_CLIVE_DEVICES,
     WS_PANEL_LIST,
+    WS_ROOM_PANELS,
+    WS_ROOM_PANELS_ROOM,
+    WS_ROOM_PANELS_SET,
+    WS_ROOM_PANELS_REMOVE,
+    WS_ROOM_PANELS_COLOUR,
+    WS_ROOM_PANELS_COLOUR_DELETE,
+    WS_ROOM_PANELS_SCENES,
     WS_PANEL_ADD,
     WS_PANEL_REMOVE,
     WS_PANEL_PAIR,
@@ -336,6 +343,7 @@ from .edit_tasks import EditTasks
 from .access_logic import can_use, media_call, visible_media
 from .clive_devices_logic import ANSWERING_HOURS, shape_panel, shape_phones, shape_satellite
 from .panels import PanelError, PanelManager, get_manager as get_panels
+from .room_panels import RoomPanels
 from .chats_logic import MAX_LIMIT as CHATS_MAX_LIMIT, RATINGS as CHAT_RATINGS
 from .activity_logic import KINDS as ACTIVITY_KINDS, MAX_LIMIT as ACTIVITY_MAX_LIMIT
 from .alarm_actor import AlarmActor
@@ -3157,6 +3165,92 @@ async def ws_chats_sent(hass: HomeAssistant, connection: websocket_api.ActiveCon
 
 
 
+# ---- room panels (room_panels.py)
+
+
+def _room_panels(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> RoomPanels | None:
+    manager = hass.data.get(DOMAIN, {}).get("room_panels")
+    if manager is None:
+        connection.send_error(msg["id"], "not_ready", "The room panels aren't running")
+    return manager
+
+
+async def _room_panel_change(connection: websocket_api.ActiveConnection, msg: dict[str, Any], change: Any, result: Any) -> None:
+    """Make a change and answer with [result], or with the reason it was refused."""
+    try:
+        await change
+    except ValueError as err:
+        connection.send_error(msg["id"], "refused", str(err))
+        return
+    connection.send_result(msg["id"], result())
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_ROOM_PANELS})
+@callback
+def ws_room_panels(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Every room panel's settings and the saved room colours."""
+    if (manager := _room_panels(hass, connection, msg)) is not None:
+        connection.send_result(msg["id"], manager.listing())
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_ROOM_PANELS_ROOM, vol.Required("area"): str})
+@callback
+def ws_room_panels_room(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """What a panel in a room can show."""
+    if (manager := _room_panels(hass, connection, msg)) is not None:
+        connection.send_result(msg["id"], manager.room(msg["area"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_ROOM_PANELS_SET, vol.Required("panel"): str, vol.Optional("settings", default=dict): dict})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_room_panels_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Add a room panel or change its settings."""
+    if (manager := _room_panels(hass, connection, msg)) is not None:
+        await _room_panel_change(connection, msg, manager.async_set(msg["panel"], msg["settings"]), manager.listing)
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_ROOM_PANELS_REMOVE, vol.Required("panel"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_room_panels_remove(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (manager := _room_panels(hass, connection, msg)) is not None:
+        await _room_panel_change(connection, msg, manager.async_remove(msg["panel"]), manager.listing)
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_ROOM_PANELS_COLOUR, vol.Required("name"): str, vol.Required("hex"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_room_panels_colour(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Save a new room colour to the house's list."""
+    if (manager := _room_panels(hass, connection, msg)) is not None:
+        await _room_panel_change(connection, msg, manager.async_add_colour(msg["name"], msg["hex"]), manager.listing)
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_ROOM_PANELS_COLOUR_DELETE, vol.Required("name"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_room_panels_colour_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (manager := _room_panels(hass, connection, msg)) is not None:
+        await _room_panel_change(connection, msg, manager.async_delete_colour(msg["name"]), manager.listing)
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_ROOM_PANELS_SCENES, vol.Required("area"): str, vol.Optional("scenes"): [str]})
+@websocket_api.async_response
+async def ws_room_panels_scenes(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """A room's scene list; an administrator may send a new one."""
+    if (manager := _room_panels(hass, connection, msg)) is None:
+        return
+    area = msg["area"]
+    if "scenes" not in msg:
+        connection.send_result(msg["id"], {"area": area, "scenes": manager.room_scenes(area)})
+        return
+    if not (connection.user and connection.user.is_admin):
+        connection.send_error(msg["id"], "unauthorized", "Only an administrator can change a room's scenes")
+        return
+    await _room_panel_change(connection, msg, manager.async_set_scenes(area, msg["scenes"]), lambda: {"area": area, "scenes": manager.room_scenes(area)})
+
+
 # ---- wall panels (panels.py)
 
 def _panels_or_error(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> PanelManager | None:
@@ -3642,6 +3736,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_shopping_split, ws_shopping_found, ws_shopping_substitute, ws_shopping_use_substitute, ws_shopping_step_reminder, ws_shopping_overdue_ok, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_aisles, ws_shopping_forget_aisle, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_lookup, ws_snap_apply, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
+            ws_room_panels, ws_room_panels_room, ws_room_panels_set, ws_room_panels_remove, ws_room_panels_colour, ws_room_panels_colour_delete, ws_room_panels_scenes,
             ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design, ws_brand_icons, ws_icons_read, ws_icon_set, ws_icon_reset, ws_brand_group_set, ws_brand_group_set_many, ws_satellite_add, ws_satellite_room, ws_satellite_place,
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_clock, ws_clock_cancel, ws_clock_armed, ws_clock_add, ws_alarm_tests, ws_alarm_tests_set,
         ):
@@ -3748,6 +3843,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         data["panels"] = panels
     except Exception:  # noqa: BLE001
         _LOGGER.exception("The wall panels couldn't load; the rest of the house is not affected")
+
+    # Room panels: optional too.
+    room_panels = RoomPanels(hass)
+    try:
+        await room_panels.async_load()
+        data["room_panels"] = room_panels
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("The room panels couldn't load; the rest of the house is not affected")
 
     # The Manager website's proposals: without them the website's editors have nowhere to send changes, and nothing else is affected.
     proposals = Proposals(hass)

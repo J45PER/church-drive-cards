@@ -233,6 +233,15 @@ WS_CHATS_RATE = "church_drive/chats/rate"
 WS_CHATS_SENT = "church_drive/chats/sent"
 WS_CLIVE_DEVICES = "church_drive/clive/devices"
 
+# Room panels (room_panels.py): each small wall panel's settings, the saved room colours and each room's scene list. Anyone signed in reads; an administrator changes.
+WS_ROOM_PANELS = "church_drive/room_panels"
+WS_ROOM_PANELS_ROOM = "church_drive/room_panels/room"
+WS_ROOM_PANELS_SET = "church_drive/room_panels/set"
+WS_ROOM_PANELS_REMOVE = "church_drive/room_panels/remove"
+WS_ROOM_PANELS_COLOUR = "church_drive/room_panels/colour"
+WS_ROOM_PANELS_COLOUR_DELETE = "church_drive/room_panels/colour_delete"
+WS_ROOM_PANELS_SCENES = "church_drive/room_panels/scenes"
+
 # Wall panels (panels.py): an Assist satellite each, an administrator adds and confirms them. The panel itself reports its state and plays what it is sent.
 WS_PANEL_LIST = "church_drive/panel/list"
 WS_PANEL_ADD = "church_drive/panel/add"
