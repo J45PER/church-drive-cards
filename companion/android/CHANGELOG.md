@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.12.3
+
+- Nothing changes on screen: shared code for the new Satellites app.
+
 ## 2.12.2
 
 - Nothing changes on screen for most people: shared code for the new room panel and board icons.

@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.8.3
+
+- Nothing changes on screen: shared code for the new Satellites app.
+
 ## 2.8.2
 
 - Wall panels show the new panel icon (four tiles) in the device list.
