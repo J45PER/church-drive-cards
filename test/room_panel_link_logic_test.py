@@ -33,7 +33,8 @@ ENTITIES = ("sensor.in", "climate.up", "weather.home", "switch.airer")
 class Codes(unittest.TestCase):
     def test_six_digits_only(self):
         self.assertEqual(link.valid_code("482 913"), "482913")
-        for bad in ("48291", "4829134", "48a913", None, "４８２９１３"):
+        self.assertEqual(link.valid_code("p48 291"), "P48291")
+        for bad in ("48291", "4829134", "48a913", None, "４８２９１３", "S48291", "P4829", "PP8291"):
             self.assertIsNone(link.valid_code(bad))
 
     def test_exactly_one_panel_must_show_it(self):

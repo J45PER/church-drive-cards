@@ -44,7 +44,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
@@ -73,25 +72,25 @@ import java.util.concurrent.Executors
 import kotlin.math.PI
 import kotlin.math.sin
 
-private val Teal = Color(0xFF2FB5A5)
-private val Base = Color(0xFF6A5BC2)
-private val Purple = Color(0xFFAB47BC)
+// The satellites' aqua and the panels' indigo, one squircle each.
+private val Teal = Color(0xFF1F9FB3)
+private val Base = Color(0xFF5C6BC0)
 private val Panel = Color(0xFF14181F)
 
 /**
  * The Clive QR scanner (satellite/design/scanner-b.html, idea B2): the camera fills the screen, dimmed, and shows clearly only through the
- * overlap of two squircles in Clive's glow colours: the cut in Clive's logo. When a satellite's code is read the frame turns teal and a card
- * underneath confirms it, to be checked against the satellite's screen or sticker before going on.
+ * overlap of two squircles, one in the satellites' colour and one in the panels': the cut in Clive's logo. When a code is read the frame turns
+ * aqua and a card underneath confirms it, to be checked against the device's screen or sticker before going on. [onType] is "Can't scan?".
  */
 @Composable
-fun CliveScanner(onResult: (PairCode) -> Unit, onClose: () -> Unit) {
+fun CliveScanner(onResult: (PairCode) -> Unit, onType: () -> Unit, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        ScannerContent(onResult, onClose)
+        ScannerContent(onResult, onType, onClose)
     }
 }
 
 @Composable
-private fun ScannerContent(onResult: (PairCode) -> Unit, onClose: () -> Unit) {
+private fun ScannerContent(onResult: (PairCode) -> Unit, onType: () -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var found by remember { mutableStateOf<PairCode?>(null) }
@@ -142,11 +141,8 @@ private fun ScannerContent(onResult: (PairCode) -> Unit, onClose: () -> Unit) {
             val b = squircle(off, -off)
             drawRect(Color.Black.copy(alpha = 0.72f))
             drawPath(Path.combine(PathOperation.Intersect, a, b), Color.Black, blendMode = BlendMode.Clear)
-            drawPath(
-                Path.combine(PathOperation.Xor, a, b),
-                Brush.radialGradient(listOf(Purple, Base), Offset(cx + s * 0.3f, cy - s * 0.25f), s * 0.8f),
-                alpha = 0.8f - 0.25f * foundAmount,
-            )
+            drawPath(Path.combine(PathOperation.Difference, a, b), Teal, alpha = 0.82f - 0.25f * foundAmount)
+            drawPath(Path.combine(PathOperation.Difference, b, a), Base, alpha = 0.82f - 0.25f * foundAmount)
             val line = lerp(Color.White, Teal, foundAmount)
             drawPath(a, line, style = Stroke(2.5.dp.toPx()))
             drawPath(b, line, style = Stroke(2.5.dp.toPx()))
@@ -158,7 +154,7 @@ private fun ScannerContent(onResult: (PairCode) -> Unit, onClose: () -> Unit) {
                 Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)).clickable(onClickLabel = "Close", onClick = onClose),
                 contentAlignment = Alignment.Center,
             ) { Text("✕", color = Color.White, fontSize = 18.sp) }
-            Text("Add a satellite", color = Color.White, fontFamily = BrandFont, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, modifier = Modifier.align(Alignment.Center))
+            Text("Add a device", color = Color.White, fontFamily = BrandFont, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, modifier = Modifier.align(Alignment.Center))
         }
 
         // The card underneath: the hint while looking, the code to check once found.
@@ -170,11 +166,11 @@ private fun ScannerContent(onResult: (PairCode) -> Unit, onClose: () -> Unit) {
         ) {
             val f = found
             if (f == null) {
-                Text(if (other) "That isn't a satellite's code." else "Point at the satellite's QR code", color = Color.White, fontFamily = BrandFont, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, textAlign = TextAlign.Center)
-                Text("on its screen, or the sticker underneath", color = Color.White.copy(alpha = 0.62f), fontFamily = BrandFont, fontSize = 13.sp)
-                ScanButton("Type the code instead", false, onClose)
+                Text(if (other) "That isn't a device's code." else "Point at its QR code", color = Color.White, fontFamily = BrandFont, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, textAlign = TextAlign.Center)
+                Text("On the satellite's or panel's screen", color = Color.White.copy(alpha = 0.62f), fontFamily = BrandFont, fontSize = 13.sp)
+                ScanButton("Can't scan?", false, onType)
             } else {
-                Text("FOUND A SATELLITE", color = Teal, fontFamily = BrandFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, letterSpacing = 1.4.sp)
+                Text(if (f.panel || f.room) "FOUND A PANEL" else "FOUND A SATELLITE", color = Teal, fontFamily = BrandFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, letterSpacing = 1.4.sp)
                 Text(f.shown, color = Color.White, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium, fontSize = 30.sp, letterSpacing = 2.sp)
                 Text(
                     if (f.code.isNotEmpty()) "${f.id?.text ?: f.device} · check it matches the screen" else "${f.id?.modelName ?: "Satellite"} · check it matches the sticker",

@@ -24,20 +24,11 @@ object PanelsData {
     /** A name for a panel added from its QR code ("entrance" gives "Entrance panel"). */
     fun nameFor(id: String) = id.replace('_', ' ').replaceFirstChar { it.uppercase() } + " panel"
 
-    fun isCode(text: String) = text.length == 6 && text.all { it in '0'..'9' }
+    /** A pairing code: a letter for what it is ("S" satellite, "P" panel) and five digits, or six digits from software older than the letters. */
+    fun isCode(text: String) = text.length == 6 && text.drop(1).all { it in '0'..'9' } && text[0] in "SP0123456789"
 
-    fun stateWord(state: String) = when (state) {
-        "listening" -> "Listening"
-        "processing" -> "Thinking"
-        "responding" -> "Speaking"
-        else -> "Waiting"
-    }
-
-    fun statusLine(p: PanelInfo): String = when {
-        !p.paired -> "Not paired: type the 6 digits the panel shows"
-        !p.connected -> "Paired, but the panel is not connected"
-        else -> "Paired and connected · ${stateWord(p.state)}"
-    }
+    /** What is typed, as a code: capitals and digits only, six at most. */
+    fun cleanCode(text: String) = text.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }.take(6)
 
     /** What to tell the person for the error code Home Assistant gave (its `lastErrorCode`). The last line names the code so a fault can be reported. */
     fun errorText(code: String?): String = when (code) {

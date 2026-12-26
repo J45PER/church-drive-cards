@@ -2,7 +2,9 @@
 
 Status: **written, not tried on a real satellite.** The firmware (`satellite/clive-round.yaml`) has `esp32_ble` + `improv_ble`, opens the pair screen by itself when there is no Wi-Fi, accepts Wi-Fi over Bluetooth only while that screen shows, and has a Reset pairing button. The app's Add tab scans the QR, sends the Wi-Fi over Bluetooth (Improv GATT client in `ImprovBle.kt`), adds the device through Home Assistant's ESPHome configuration flow (`AddToHouse.kt`) and opens it.
 
-How it differs from the proposal below: the QR code's six digits are only for the person to check against the screen (there is no per-device secret); the API encryption key is the one every satellite is built with, typed into the app once and kept on the phone, rather than a fresh key per device; and satellites without a screen (a sticker QR, no button yet) are listed and configurable but their pairing hardware is not designed.
+**Codes (Satellites 2.6.0):** six characters, `S` and five digits on a satellite, `P` and five digits on a panel, so the app knows what it is from the first character. Software from before the letters shows six digits, which the app still takes (it asks which it is if the house doesn't know). The Satellites app has one add button for every device: the scanner, or "Can't scan?" for six code boxes; a typed satellite code finds the satellite over Bluetooth, so only one may be waiting nearby.
+
+How it differs from the proposal below: a satellite's code is only for the person to check against the screen (there is no per-device secret); the API encryption key is the one every satellite is built with, typed into the app once and kept on the phone, rather than a fresh key per device; and satellites without a screen (a sticker QR, no button yet) are listed and configurable but their pairing hardware is not designed.
 
 ## IDs, stickers and keys (0.95.0)
 

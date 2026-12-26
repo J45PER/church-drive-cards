@@ -69,7 +69,7 @@ def _add_panel_codes(hass: HomeAssistant, entry: ConfigEntry, async_add_entities
 
 
 class PanelPairingCode(SensorEntity):
-    """The six digits a wall panel shows on its Pair or reset sheet (the panel's card reads this, config key `pairing_code_entity`).
+    """The code a wall panel shows on its Pair or reset sheet (the panel's card reads this, config key `pairing_code_entity`).
 
     It changes every ten minutes, after a reset and after it has been used. An administrator types it into Clive Admin to confirm the panel in front of them.
     """

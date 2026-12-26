@@ -10,7 +10,7 @@ A voice satellite for **Clive** on the Waveshare ESP32-P4-WIFI6-Touch-LCD-3.4C (
 | The screen, run in ESPHome's desktop simulator (real LVGL rendering) | Yes: all four designs, the glow, the dock and mark, cards, quick settings, menu, pairing QR (see `tools/sim_shots.sh`) |
 | Flashed to a real board | **No.** Touch address, chip revision, audio levels, the glow's frame rate and the mark's animation speed are untested |
 | Home Assistant automations (`ha/`) | Written, templates syntax-checked, **not installed or run** |
-| Pairing (QR, Bluetooth, adopting the device) | Written in the firmware (`improv_ble`, first-boot pair screen, Reset pairing) and the app (Add tab), **not tried on a board**: [`docs/SATELLITE-PAIRING.md`](../docs/SATELLITE-PAIRING.md) |
+| Pairing (QR, Bluetooth, adopting the device) | Written in the firmware (`improv_ble`, first-boot pair screen, Reset pairing) and the app (its add button), **not tried on a board**: [`docs/SATELLITE-PAIRING.md`](../docs/SATELLITE-PAIRING.md) |
 | Companion app | `companion/android/satellites/`: lists and configures satellites; pairing not built |
 
 ## What it does
@@ -23,7 +23,7 @@ A voice satellite for **Clive** on the Waveshare ESP32-P4-WIFI6-Touch-LCD-3.4C (
 | Listening, thinking, speaking | The Clive glow is the background, the resting layout stays on top, and only the mark in the dock changes pose. Nothing he says is written on the screen. |
 | Cards | When an answer needs a graphic the resting layout fades into a card. Plain answers and plain confirmations are only spoken. |
 | Quick settings | Swipe down from the top edge: volume, brightness, mic, spoken answers, follow-up listening, night, clean screen, and a Settings button. |
-| Settings menu, pairing | Settings > Pair or reset shows a QR code and a six digit code for the companion app. |
+| Settings menu, pairing | Settings > Pair or reset shows a QR code and a code (`S` and five digits) for the companion app. |
 
 Settings that Home Assistant and the app can change are ESPHome entities: **Design**, **Glance 1 to 3**, **Backlight day / night**, **Night starts / ends (hour)**, the switches **Microphone**, **Spoken answers**, **Follow-up listening**, **Night mode**, a **Volume** number, the buttons **Restart**, **Identify** and **Clean screen**, and diagnostics (**Wi-Fi signal**, **Uptime**, **IP address**, **Wi-Fi network**, **ESPHome version**). The companion app shows and drives all of them.
 

@@ -19,7 +19,8 @@ import kotlinx.coroutines.withTimeout
 import java.util.UUID
 
 /** How sending the Wi-Fi ended: [error] is a sentence for the person, or null when the satellite joined the network. */
-data class ImprovOutcome(val error: String?)
+/** [name] is the device's name over Bluetooth, which is also its name on the network. */
+data class ImprovOutcome(val error: String?, val name: String? = null)
 
 /**
  * Sends a satellite the home Wi-Fi over Bluetooth with the Improv protocol (the satellite's `improv_ble`). Needs the Bluetooth
@@ -86,7 +87,7 @@ class ImprovBle(private val context: Context) {
         )
         val seen = mutableMapOf<String, ScanResult>()
         try {
-            withTimeout(20_000) {
+            withTimeout(if (device.isBlank()) 8_000 else 20_000) {
                 while (true) {
                     val r = found.receive()
                     seen[r.device.address] = r
@@ -104,10 +105,15 @@ class ImprovBle(private val context: Context) {
 
     suspend fun provision(device: String, ssid: String, password: String, status: (String) -> Unit): ImprovOutcome {
         try {
-            status("Looking for $device over Bluetooth…")
+            val what = device.ifBlank { "the device" }
+            status("Looking for $what over Bluetooth…")
             val target = find(device)
-                ?: return ImprovOutcome("Couldn't find it. Show its code, turn Bluetooth on and stand next to it.")
-            status("Connecting to $device…")
+                ?: return ImprovOutcome(
+                    if (device.isBlank()) "Couldn't find it. Turn Bluetooth on and stand next to it. If more than one is waiting nearby, scan its QR code instead."
+                    else "Couldn't find it. Show its code, turn Bluetooth on and stand next to it.",
+                )
+            val name = device.ifBlank { runCatching { target.name }.getOrNull().orEmpty() }
+            status("Connecting to $what…")
             gatt = target.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
             next<Event.Connection>(15_000) { it.state == BluetoothProfile.STATE_CONNECTED }
             gatt?.requestMtu(185)
@@ -150,8 +156,8 @@ class ImprovBle(private val context: Context) {
                 val v = e.value.firstOrNull()?.toInt()?.and(0xFF) ?: continue
                 when (e.uuid) {
                     error.uuid -> if (v != 0) return ImprovOutcome(Improv.errorText(v))
-                    state.uuid -> if (v == Improv.STATE_PROVISIONED) return ImprovOutcome(null)
-                    else -> if (result != null && e.uuid == result.uuid) return ImprovOutcome(null)
+                    state.uuid -> if (v == Improv.STATE_PROVISIONED) return ImprovOutcome(null, name)
+                    else -> if (result != null && e.uuid == result.uuid) return ImprovOutcome(null, name)
                 }
             }
         } catch (e: kotlinx.coroutines.TimeoutCancellationException) {

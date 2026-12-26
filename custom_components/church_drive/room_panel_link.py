@@ -124,7 +124,7 @@ class RoomPanelLink:
             raise PairError("locked", "Too many wrong codes. Wait five minutes")
         digits = rules.valid_code(code)
         if not digits:
-            raise PairError("bad_code", "Type all six digits")
+            raise PairError("bad_code", "Type all six characters")
         if ar.async_get(self._hass).async_get_area(area) is None:
             raise PairError("no_room", "Choose a room")
         device = rules.match(digits, self.codes())

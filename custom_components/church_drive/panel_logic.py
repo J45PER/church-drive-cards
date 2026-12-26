@@ -20,7 +20,8 @@ STATES = ("idle", "listening", "processing", "responding")
 
 PANEL_ID = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 
-CODE_DIGITS = 6
+CODE_DIGITS = 6  # characters in a code, its letter included
+CODE_PREFIX = "P"
 CODE_SECONDS = 10 * 60
 MAX_WRONG = 5
 LOCK_SECONDS = 5 * 60
@@ -46,8 +47,8 @@ def clean_state(raw: Any) -> str | None:
 
 
 def new_code() -> str:
-    """Six random digits (leading zeros kept)."""
-    return f"{secrets.randbelow(10**CODE_DIGITS):0{CODE_DIGITS}d}"
+    """"P" for panel, then five random digits (leading zeros kept): six characters, and an app can tell what it is from the first."""
+    return f"{CODE_PREFIX}{secrets.randbelow(10**(CODE_DIGITS - 1)):0{CODE_DIGITS - 1}d}"
 
 
 class PairingCode:
@@ -82,8 +83,8 @@ class PairingCode:
         if self.expired(now):
             self.rotate(now)
             return "expired"
-        text = str(guess or "").strip()
-        if len(text) == CODE_DIGITS and text.isdigit() and hmac.compare_digest(text.encode(), self.code.encode()):
+        text = str(guess or "").replace(" ", "").upper()
+        if len(text) == CODE_DIGITS and text.isascii() and hmac.compare_digest(text.encode(), self.code.encode()):
             self.rotate(now)
             return "ok"
         self.wrong += 1

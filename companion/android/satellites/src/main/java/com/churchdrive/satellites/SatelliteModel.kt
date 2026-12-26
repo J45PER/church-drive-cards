@@ -15,6 +15,10 @@ import com.churchdrive.app.ha.HaAuth
 import com.churchdrive.app.ha.HaClient
 import com.churchdrive.app.ha.asApi
 import com.churchdrive.app.ui.ask
+import com.churchdrive.app.ui.DashboardLights
+import com.churchdrive.app.ui.PanelsData
+import com.churchdrive.app.ui.RoomPanelsData
+import org.json.JSONObject
 import com.churchdrive.app.ha.LoginStep
 import com.churchdrive.app.ha.data
 import kotlinx.coroutines.Dispatchers
@@ -250,6 +254,7 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
         signedIn = false
         personName = null
         satellites = emptyList()
+        house = House()
         openSlug = null
     }
 
@@ -269,6 +274,12 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
 
     fun setNumber(sat: Satellite, suffix: String, value: Float) =
         client.callService("number", "set_value", sat.number(suffix), data("value" to value.toDouble()))
+
+    /** The Customise box's changes; a null is left as it is. */
+    fun saveSatellite(sat: Satellite, name: String?, area: String?, design: SatDesign?) {
+        setUp(sat, SatelliteSetup(name.orEmpty(), area, design))
+        viewModelScope.launch { delay(1_500); loadHouse() }
+    }
 
     /** Presses one of the satellite's buttons (restart, identify, clean_screen). */
     fun press(sat: Satellite, suffix: String) = client.callService("button", "press", sat.button(suffix))
@@ -372,13 +383,12 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
         return done.await()
     }
 
-    // ---- Pairing: scan, send the Wi-Fi over Bluetooth, add to Home Assistant, wait for it to appear ----
+    // ---- Pairing: send the Wi-Fi over Bluetooth, add to Home Assistant, wait for it to appear, then name and place it ----
 
     sealed interface PairStep {
         data object Idle : PairStep
-        data class Scanned(val code: PairCode) : PairStep
         data class Working(val message: String) : PairStep
-        data class Done(val slug: String?, val note: String?, val what: String = "satellite") : PairStep
+        data class Done(val note: String?, val what: String) : PairStep
         data class Failed(val message: String) : PairStep
     }
 
@@ -387,48 +397,63 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
     var wifiName by mutableStateOf(settings.wifiName)
     var apiKey by mutableStateOf(settings.apiKey)
 
-    fun pairScanned(code: PairCode) { pairStep = PairStep.Scanned(code) }
     fun pairReset() { pairStep = PairStep.Idle }
 
-    /** A wall panel's QR code: add the panel if the house doesn't know it yet, then pair it with the code it shows. No Wi-Fi to send. */
-    fun pairPanel(code: PairCode) {
-        pairStep = PairStep.Working("Pairing ${com.churchdrive.app.ui.PanelsData.nameFor(code.device)}…")
+    /** An entrance panel is already on the network: add it if the house doesn't know it, pair it with its code, then put it in its room. */
+    fun pairEntrance(id: String, code: String, area: String?) {
+        pairStep = PairStep.Working("Pairing the panel…")
         viewModelScope.launch {
-            val known = com.churchdrive.app.ui.PanelsData.parse(api.ask("church_drive/panel/list", org.json.JSONObject()))
-            if (known == null) { pairStep = PairStep.Failed(com.churchdrive.app.ui.PanelsData.errorText(api.lastErrorCode)); return@launch }
-            if (known.none { it.id == code.device }) {
-                val added = api.ask("church_drive/panel/add", org.json.JSONObject().put("panel", code.device).put("name", com.churchdrive.app.ui.PanelsData.nameFor(code.device)))
-                if (added == null && api.lastErrorCode != "exists") { pairStep = PairStep.Failed(com.churchdrive.app.ui.PanelsData.errorText(api.lastErrorCode)); return@launch }
+            fun fail() { pairStep = PairStep.Failed(PanelsData.errorText(api.lastErrorCode)) }
+            val known = PanelsData.parse(api.ask("church_drive/panel/list", JSONObject())) ?: return@launch fail()
+            if (known.none { it.id == id }) {
+                val added = api.ask("church_drive/panel/add", JSONObject().put("panel", id).put("name", PanelsData.nameFor(id)))
+                if (added == null && api.lastErrorCode != "exists") return@launch fail()
             }
-            val paired = api.ask("church_drive/panel/pair", org.json.JSONObject().put("panel", code.device).put("code", code.code))
-            pairStep = if (paired != null) PairStep.Done(null, "Manage it on the Panels tab.", "panel") else PairStep.Failed(com.churchdrive.app.ui.PanelsData.errorText(api.lastErrorCode))
+            api.ask("church_drive/panel/pair", JSONObject().put("panel", id).put("code", code)) ?: return@launch fail()
+            val placed = area == null || api.ask("church_drive/panel/place", JSONObject().put("panel", id).put("area_id", area)) != null
+            pairStep = PairStep.Done(if (placed) null else "It is paired, but couldn't be put in that room.", "Entrance panel")
+            loadHouse()
         }
     }
 
     /** Sends a new room panel the Wi-Fi (when a password is given), then has Home Assistant pair it for [area] with the code it shows. */
-    fun pairRoomPanel(code: PairCode, name: String, area: String, colour: String, ssid: String, password: String) {
+    fun pairRoomPanel(device: String, code: String, name: String, area: String, colour: String, lightsOnly: Boolean, ssid: String, password: String) {
         pairStep = PairStep.Working("Setting up the panel…")
         viewModelScope.launch {
             if (password.isNotEmpty()) {
                 settings.wifiName = ssid.trim()
                 wifiName = ssid.trim()
-                val sent = ImprovBle(getApplication()).provision(code.device, ssid.trim(), password) { pairStep = PairStep.Working(it) }
+                val sent = ImprovBle(getApplication()).provision(device, ssid.trim(), password) { pairStep = PairStep.Working(it) }
                 if (sent.error != null) { pairStep = PairStep.Failed(sent.error); return@launch }
             }
             // A panel that has just joined takes a moment to show up; the house doesn't count that as a wrong code.
             var attempt = 0
             while (true) {
                 pairStep = PairStep.Working("Pairing…")
-                val paired = api.ask("church_drive/room_panels/pair", com.churchdrive.app.ui.RoomPanelsData.pairFields(code.code, name, area, colour))
-                if (paired != null) { pairStep = PairStep.Done(null, "Manage it on the Panels tab.", "panel"); return@launch }
+                val paired = api.ask("church_drive/room_panels/pair", RoomPanelsData.pairFields(code, name, area, colour))
+                if (paired != null) {
+                    if (lightsOnly) {
+                        val id = (paired as? JSONObject)?.optString("panel").orEmpty()
+                        RoomPanelsData.parse(paired)?.panels?.firstOrNull { it.id == id }?.let { p ->
+                            val items = RoomPanelsData.itemsJson(p.items.filter { it.type == "slider" })
+                            api.ask("church_drive/room_panels/set", JSONObject().put("panel", id).put("settings", JSONObject().put("items", items)))
+                        }
+                    }
+                    pairStep = PairStep.Done(null, "Room panel")
+                    loadHouse()
+                    return@launch
+                }
                 if (api.lastErrorCode != "no_panel" || ++attempt >= 6) break
                 delay(8_000)
             }
-            pairStep = PairStep.Failed(com.churchdrive.app.ui.RoomPanelsData.pairError(api.lastErrorCode))
+            pairStep = PairStep.Failed(RoomPanelsData.pairError(api.lastErrorCode))
         }
     }
 
-    fun pair(code: PairCode, ssid: String, password: String, key: String) {
+    /** What to set on a new satellite once Home Assistant has it. An empty value is left as it is. */
+    data class SatelliteSetup(val name: String = "", val area: String? = null, val design: SatDesign? = null, val assistant: String? = null)
+
+    fun pair(code: PairCode, ssid: String, password: String, key: String, setup: SatelliteSetup) {
         settings.wifiName = ssid.trim()
         wifiName = ssid.trim()
         // A sticker carries the satellite's own key, which is used for it alone; only a key typed in is the shared one kept for next time.
@@ -441,15 +466,17 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
             val ble = withContext(Dispatchers.Main) { ImprovBle(getApplication()) }
             val sent = ble.provision(code.device, ssid.trim(), password, ::say)
             if (sent.error != null) { pairStep = PairStep.Failed(sent.error); return@launch }
+            val device = code.device.ifBlank { sent.name.orEmpty() }
+            if (device.isBlank()) { pairStep = PairStep.Failed("The Wi-Fi was sent, but it didn't give its name. Scan its QR code to finish adding it."); return@launch }
 
-            say("Adding ${code.device} to Home Assistant…")
+            say("Adding $device to Home Assistant…")
             val url = session.url
             var added = AddOutcome("Not signed in.")
             // The satellite needs a little time to join the Wi-Fi and announce itself, so the first tries may not find it.
             for (attempt in 1..6) {
                 val token = session.freshToken()
                 if (url == null || token == null) break
-                added = addViaChurchDrive("${code.device}.local", useKey) ?: AddToHouse.add(url, token, "${code.device}.local", useKey)
+                added = addViaChurchDrive("$device.local", useKey) ?: AddToHouse.add(url, token, "$device.local", useKey)
                 if (added.error == null) break
                 if (!(added.error!!.contains("find") || added.error!!.contains("reach"))) break
                 delay(8_000)
@@ -457,18 +484,68 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
             if (added.error != null) { pairStep = PairStep.Failed(added.error!!); return@launch }
 
             say("Waiting for it to appear…")
-            var slug: String? = null
+            var sat: Satellite? = null
             for (i in 1..30) {
-                slug = satellites.firstOrNull { it.slug !in known }?.slug
-                if (slug != null) break
+                sat = satellites.firstOrNull { it.slug !in known }
+                if (sat != null || added.alreadyThere) break
                 delay(2_000)
             }
+            val found = sat
+            if (found != null) withContext(Dispatchers.Main) { setUp(found, setup) }
             pairStep = PairStep.Done(
-                slug,
-                if (added.alreadyThere) "Home Assistant already had it. Its Wi-Fi is updated." else if (slug == null) "Added. It will show on the list when it has finished starting." else null,
+                when {
+                    added.alreadyThere -> "Home Assistant already had it. Its Wi-Fi is updated."
+                    found == null -> "Added. It will show on the list when it has finished starting; set its name and room there."
+                    else -> null
+                },
+                "Satellite",
+            )
+            loadHouse()
+        }
+    }
+
+    private fun setUp(sat: Satellite, setup: SatelliteSetup) {
+        val entity = if (sat.hasScreen) sat.select("design") else sat.switch("follow_up_listening")
+        val place = JSONObject().put("entity_id", entity)
+        if (setup.name.isNotBlank()) place.put("name", setup.name.trim())
+        if (setup.area != null) place.put("area_id", setup.area)
+        if (place.length() > 1) client.request("church_drive/satellite/place", place) { res -> if (res == null) notice = "Its name and room weren't saved." }
+        if (sat.hasScreen) setup.design?.let { client.callService("select", "select_option", sat.select("design"), data("option" to it.label)) }
+        setup.assistant?.let { client.callService("select", "select_option", "select.${sat.slug}_assistant", data("option" to it)) }
+    }
+
+    // ---- The house: its rooms, floors and panels, for the three pages ----
+
+    var house by mutableStateOf(House())
+        private set
+
+    /** Reads the rooms and every panel, and the Lighting page's floors once (again when [all]). What a read can't get keeps its last answer. */
+    fun loadHouse(all: Boolean = false) {
+        viewModelScope.launch {
+            val areas = House.areas(api.ask("config/area_registry/list", JSONObject()), api.ask("config/floor_registry/list", JSONObject()))
+            val dashboard = if (!all && house.floors.isNotEmpty()) null else api.ask("lovelace/config", JSONObject().put("url_path", DashboardLights.DASHBOARD)) as? JSONObject
+            val devices = HaDevice.parse(api.ask("church_drive/devices", JSONObject()))
+            val panels = if (isAdmin) RoomPanelsData.parse(api.ask("church_drive/room_panels", JSONObject())) else null
+            house = House(
+                areas = areas ?: house.areas,
+                floors = dashboard?.let { House.floors(DashboardLights.parse(it)) } ?: house.floors,
+                devices = devices ?: house.devices,
+                panels = panels ?: house.panels,
             )
         }
     }
+
+    /** One command that changes a panel, then the house read again; a refusal is said. */
+    fun panelCommand(type: String, params: JSONObject, done: String? = null) {
+        viewModelScope.launch {
+            val result = api.ask(type, params)
+            notice = if (result != null) done else PanelsData.errorText(api.lastErrorCode)
+            loadHouse()
+        }
+    }
+
+    /** Presses a panel's button or installs its update, by the entity the house gave. */
+    fun entityCommand(domain: String, service: String, entity: String) = client.callService(domain, service, entity)
 
     /** Removes the satellite from Home Assistant (its ESPHome entry), and from the list. */
     fun remove(sat: Satellite) {

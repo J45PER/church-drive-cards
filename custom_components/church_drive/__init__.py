@@ -220,6 +220,9 @@ from .const import (
     WS_PANEL_ADD,
     WS_PANEL_REMOVE,
     WS_PANEL_PAIR,
+    WS_PAIR_IDENTIFY,
+    WS_DEVICES,
+    WS_PANEL_PLACE,
     WS_PANEL_RESET,
     WS_PANEL_STATE,
     WS_PANEL_SUBSCRIBE,
@@ -3275,6 +3278,52 @@ async def ws_room_panels_pair(hass: HomeAssistant, connection: websocket_api.Act
     connection.send_result(msg["id"], {"panel": panel_id, **manager.listing()})
 
 
+# ---- what a typed pairing code belongs to
+
+@websocket_api.websocket_command({vol.Required("type"): WS_PAIR_IDENTIFY, vol.Required("code"): str})
+@websocket_api.require_admin
+@callback
+def ws_pair_identify(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Which panel is showing a code: "entrance" (with its id), "room", or "" when none the house knows of is. Nothing is paired."""
+    code = str(msg["code"]).replace(" ", "").upper()
+    entrance = get_panels(hass)
+    if entrance is not None and (panel_id := entrance.showing(code)):
+        connection.send_result(msg["id"], {"kind": "entrance", "panel": panel_id})
+        return
+    link = hass.data[DOMAIN].get("room_panel_link")
+    kind = "room" if link is not None and code in link.codes().values() else ""
+    connection.send_result(msg["id"], {"kind": kind})
+
+
+# ---- every Clive device (clive_devices.py)
+
+@websocket_api.websocket_command({vol.Required("type"): WS_DEVICES})
+@callback
+def ws_devices(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Every satellite and panel with its room and how it is doing (any signed-in person; panels only for administrators)."""
+    from . import clive_devices  # noqa: PLC0415
+
+    found = clive_devices.listing(hass, get_panels(hass))
+    if not connection.user.is_admin:
+        found = [d for d in found if d["kind"] == "satellite"]
+    connection.send_result(msg["id"], {"devices": found})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_PANEL_PLACE, vol.Required("panel"): str, vol.Required("area_id"): vol.Any(str, None)})
+@websocket_api.require_admin
+@callback
+def ws_panel_place(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Put an entrance panel in a room."""
+    from . import clive_devices  # noqa: PLC0415
+
+    if (manager := _panels_or_error(hass, connection, msg)) is None:
+        return
+    if not clive_devices.place_entrance(hass, manager, msg["panel"], msg["area_id"]):
+        connection.send_error(msg["id"], "refused", "That panel can't be put there")
+        return
+    connection.send_result(msg["id"], {})
+
+
 # ---- wall panels (panels.py)
 
 def _panels_or_error(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> PanelManager | None:
@@ -3582,7 +3631,7 @@ async def ws_panel_remove(hass: HomeAssistant, connection: websocket_api.ActiveC
 @websocket_api.websocket_command({vol.Required("type"): WS_PANEL_PAIR, vol.Required("panel"): str, vol.Required("code"): str})
 @websocket_api.async_response
 async def ws_panel_pair(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Confirm the six digits the panel shows."""
+    """Confirm the code the panel shows."""
     if (manager := _panels_or_error(hass, connection, msg)) is None:
         return
     try:
@@ -3760,7 +3809,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_shopping_split, ws_shopping_found, ws_shopping_substitute, ws_shopping_use_substitute, ws_shopping_step_reminder, ws_shopping_overdue_ok, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_aisles, ws_shopping_forget_aisle, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_lookup, ws_snap_apply, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
-            ws_room_panels, ws_room_panels_room, ws_room_panels_set, ws_room_panels_remove, ws_room_panels_colour, ws_room_panels_colour_delete, ws_room_panels_scenes, ws_room_panels_pair,
+            ws_room_panels, ws_room_panels_room, ws_room_panels_set, ws_room_panels_remove, ws_room_panels_colour, ws_room_panels_colour_delete, ws_room_panels_scenes, ws_room_panels_pair, ws_pair_identify, ws_devices, ws_panel_place,
             ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design, ws_brand_icons, ws_icons_read, ws_icon_set, ws_icon_reset, ws_brand_group_set, ws_brand_group_set_many, ws_satellite_add, ws_satellite_room, ws_satellite_place,
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_clock, ws_clock_cancel, ws_clock_armed, ws_clock_add, ws_alarm_tests, ws_alarm_tests_set,
         ):
