@@ -9,7 +9,7 @@ CARD = "0x262B29"  # the 8% white wash over the panel's ground, as a solid colou
 ICONS = {  # file -> sizes used
     "thermometer": [20, 26], "thermostat": [20, 26], "fire": [14], "pause": [14], "leaf": [14], "close": [24], "bulb": [26], "bulb-off": [26],
     "palette": [14], "airer": [28], "stop": [18], "sun": [22], "sun-half": [22], "bulb-lit": [22], "bolt": [22], "flower": [22], "moon": [22], "shield-moon": [22],
-    "weather-cloudy": [22, 56], "weather-partly-cloudy": [22, 56], "weather-rainy": [22, 56], "weather-sunny": [22, 56], "weather-night": [22, 56],
+    "weather-cloudy": [22, 56], "weather-partly-cloudy": [22, 56], "weather-rainy": [22, 56], "weather-sunny": [22, 56], "weather-night": [22, 56], "clive-satellites": [34],
 }
 SCENE_PALETTE = ("palette", 22)
 SCENES = [("Bright", "sun"), ("Cool bright", "sun"), ("Dimmed", "sun-half"), ("Concentrate", "bulb-lit"), ("Energise", "bolt"), ("Relax", "flower"),
@@ -112,14 +112,18 @@ def scenes():
 def setup():
     """First start: the code Clive Satellites scans (or types) to set the panel up."""
     return [
-        "\n".join(["qrcode:", "    id: pair_qr", "    x: 16", "    y: 62", "    size: 196", '    text: "clive://pair"',
+        f"image: {{src: i_clive_wordmark, x: 16, y: 12}}",
+        img("clive-satellites", 34, BRASS, ", x: 244, y: 14"),
+        label("Satellites", "f22b", BRASS, ", x: 286, y: 18"),
+        box(16, 58, W - 32, 1, BRASS, 0, extra="bg_opa: 45%"),
+        "\n".join(["qrcode:", "    id: pair_qr", "    x: 16", "    y: 76", "    size: 196", '    text: "clive://pair"',
                    "    dark_color: 0x000000", "    light_color: 0xFFFFFF", "    border_width: 8", "    border_color: 0xFFFFFF"]),
-        label("Set up this panel", "f22b", BRASS, ", x: 16, y: 18"),
-        label("Scan with", "f16", SOFT, ", x: 244, y: 84"),
-        label("Clive Satellites", "f16b", BRASS, ", x: 244, y: 106"),
-        label("or type the code", "f16", SOFT, ", x: 244, y: 150"),
-        label("------", "f36", INK, ", id: pair_code, x: 244, y: 174"),
-        label("Waiting for Wi-Fi", "f12", SOFT, ", id: pair_status, x: 244, y: 236"),
+        label("Set up this panel", "f16b", INK, ", x: 244, y: 82"),
+        label("Scan the code in", "f14b", SOFT, ", x: 244, y: 114"),
+        label("Clive Satellites", "f14b", BRASS, ", x: 244, y: 133"),
+        label("or type", "f14b", SOFT, ", x: 244, y: 170"),
+        label("------", "f36", INK, ", id: pair_code, x: 244, y: 190"),
+        label("Waiting for Wi-Fi", "f12", SOFT, ", id: pair_status, x: 244, y: 262"),
     ]
 
 
@@ -151,6 +155,7 @@ def build():
     images = "\n".join(
         f"  - {{file: '${{icons}}/{name}.svg', id: {iid(name, s)}, resize: {s}x{s}, type: GRAYSCALE, transparency: alpha_channel}}"
         for name, sizes in ICONS.items() for s in sorted(set(sizes)))
+    images += "\n  - {file: '${icons}/clive-wordmark.png', id: i_clive_wordmark, type: RGB565, transparency: alpha_channel, resize: 96x40}"
     # The firmware has to fit its half of 4MB, so the large fonts carry only the characters they show.
     fonts = "\n".join(
         f'  - {{file: "gfonts://Instrument Sans@{weight}", id: {ident}, size: {size}, bpp: 4, ' +

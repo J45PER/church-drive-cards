@@ -31,6 +31,8 @@ image:
   - {file: '${icons}/weather-sunny.svg', id: i_weather_sunny_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/weather-night.svg', id: i_weather_night_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/weather-night.svg', id: i_weather_night_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/clive-satellites.svg', id: i_clive_satellites_34, resize: 34x34, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/clive-wordmark.png', id: i_clive_wordmark, type: RGB565, transparency: alpha_channel, resize: 96x40}
 
 font:
   - {file: "gfonts://Instrument Sans@400", id: f12, size: 12, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
@@ -547,19 +549,34 @@ lvgl:
       pad_all: 0
       scrollable: false
       widgets:
+        - image: {src: i_clive_wordmark, x: 16, y: 12}
+        - image: {src: i_clive_satellites_34, image_recolor: 0xB8975A, image_recolor_opa: cover, x: 244, y: 14}
+        - label: {text: "Satellites", text_font: f22b, text_color: 0xB8975A, x: 286, y: 18}
+        - obj:
+              x: 16
+              y: 58
+              width: 422
+              height: 1
+              bg_color: 0xB8975A
+              radius: 0
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              bg_opa: 45%
         - qrcode:
               id: pair_qr
               x: 16
-              y: 62
+              y: 76
               size: 196
               text: "clive://pair"
               dark_color: 0x000000
               light_color: 0xFFFFFF
               border_width: 8
               border_color: 0xFFFFFF
-        - label: {text: "Set up this panel", text_font: f22b, text_color: 0xB8975A, x: 16, y: 18}
-        - label: {text: "Scan with", text_font: f16, text_color: 0xA8A49B, x: 244, y: 84}
-        - label: {text: "Clive Satellites", text_font: f16b, text_color: 0xB8975A, x: 244, y: 106}
-        - label: {text: "or type the code", text_font: f16, text_color: 0xA8A49B, x: 244, y: 150}
-        - label: {text: "------", text_font: f36, text_color: 0xF2F0EB, id: pair_code, x: 244, y: 174}
-        - label: {text: "Waiting for Wi-Fi", text_font: f12, text_color: 0xA8A49B, id: pair_status, x: 244, y: 236}
+        - label: {text: "Set up this panel", text_font: f16b, text_color: 0xF2F0EB, x: 244, y: 82}
+        - label: {text: "Scan the code in", text_font: f14b, text_color: 0xA8A49B, x: 244, y: 114}
+        - label: {text: "Clive Satellites", text_font: f14b, text_color: 0xB8975A, x: 244, y: 133}
+        - label: {text: "or type", text_font: f14b, text_color: 0xA8A49B, x: 244, y: 170}
+        - label: {text: "------", text_font: f36, text_color: 0xF2F0EB, id: pair_code, x: 244, y: 190}
+        - label: {text: "Waiting for Wi-Fi", text_font: f12, text_color: 0xA8A49B, id: pair_status, x: 244, y: 262}
