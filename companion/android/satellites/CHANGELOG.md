@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.6.1
+
+- **Adding a device: "Can't scan?" is back on the screen.** The card at the foot of the scanner was cut off. It now sits above the navigation bar, which stays in view.
+
 ## 2.6.0
 
 - **Three pages: Satellites, Panels and Status.** Devices are grouped by floor, as on the Lighting page, each on its own card with its room, and Customise and Settings buttons. Status shows software versions (with Update), each connection and the room temperatures.

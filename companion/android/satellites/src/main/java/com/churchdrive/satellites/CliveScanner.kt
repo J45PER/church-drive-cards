@@ -1,5 +1,6 @@
 package com.churchdrive.satellites
 
+import androidx.activity.compose.BackHandler
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
@@ -17,6 +18,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -25,7 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
@@ -51,6 +54,7 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontFamily
@@ -59,8 +63,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import com.churchdrive.app.ui.BrandFont
 import com.google.mlkit.vision.barcode.BarcodeScanner
@@ -83,8 +85,10 @@ private val Panel = Color(0xFF14181F)
  * aqua and a card underneath confirms it, to be checked against the device's screen or sticker before going on. [onType] is "Can't scan?".
  */
 @Composable
-fun CliveScanner(onResult: (PairCode) -> Unit, onType: () -> Unit, onClose: () -> Unit) {
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+fun CliveScanner(onResult: (PairCode) -> Unit, onType: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    BackHandler(onBack = onClose)
+    // Part of the page, not a window of its own, so the app's navigation bar stays below it. Taps stop here rather than reach the page behind.
+    Box(modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { detectTapGestures() }) {
         ScannerContent(onResult, onType, onClose)
     }
 }
@@ -101,7 +105,7 @@ private fun ScannerContent(onResult: (PairCode) -> Unit, onType: () -> Unit, onC
     )
     LaunchedEffect(other) { if (other) { kotlinx.coroutines.delay(2500); other = false } }
 
-    val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
+    val previewView = remember { PreviewView(context).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE; scaleType = PreviewView.ScaleType.FILL_CENTER } }
     DisposableEffect(lifecycleOwner) {
         val executor = Executors.newSingleThreadExecutor()
         val scanner = BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build())
@@ -124,7 +128,7 @@ private fun ScannerContent(onResult: (PairCode) -> Unit, onType: () -> Unit, onC
         onDispose { provider?.unbindAll(); executor.shutdown(); scanner.close() }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().clipToBounds()) {
         AndroidView({ previewView }, Modifier.fillMaxSize())
 
         // The dimmed screen with the camera clear only where the two squircles overlap, and the two squircles in Clive's glow.
@@ -149,7 +153,7 @@ private fun ScannerContent(onResult: (PairCode) -> Unit, onType: () -> Unit, onC
         }
 
         // The close button and title at the top.
-        Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.systemBars).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 12.dp)) {
             Box(
                 Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)).clickable(onClickLabel = "Close", onClick = onClose),
                 contentAlignment = Alignment.Center,
@@ -159,7 +163,7 @@ private fun ScannerContent(onResult: (PairCode) -> Unit, onType: () -> Unit, onC
 
         // The card underneath: the hint while looking, the code to check once found.
         Column(
-            Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.systemBars).padding(16.dp).fillMaxWidth()
+            Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp)).background(Panel.copy(alpha = 0.94f)).padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
