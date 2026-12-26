@@ -75,7 +75,7 @@ switch:
   - {platform: gpio, id: screen_power, pin: {number: GPIO4, inverted: true}, restore_mode: ALWAYS_ON, internal: true}
   # The relays stay closed so smart bulbs keep their power. Relay 1 (the ceiling) is only switched by the button when Home Assistant is away.
   - {platform: gpio, id: relay_1, name: "Ceiling power", pin: GPIO22, restore_mode: ALWAYS_ON}
-  - {platform: gpio, id: relay_2, name: "Second relay", pin: GPIO19, restore_mode: ALWAYS_ON}
+  - {platform: gpio, id: relay_2, name: "Second relay", pin: GPIO19, restore_mode: ALWAYS_OFF}
 
 binary_sensor:
   # The right button: press for all the room's lights, hold for scenes; either closes the scenes. The left button has no job yet.
