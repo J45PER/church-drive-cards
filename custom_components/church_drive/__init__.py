@@ -3270,7 +3270,7 @@ async def ws_room_panels_pair(hass: HomeAssistant, connection: websocket_api.Act
     try:
         panel_id = await hass.data[DOMAIN]["room_panel_link"].async_pair(msg["code"], msg["name"], msg["area"])
     except ValueError as err:
-        connection.send_error(msg["id"], "refused", str(err))
+        connection.send_error(msg["id"], getattr(err, "code", "refused"), str(err))
         return
     connection.send_result(msg["id"], {"panel": panel_id, **manager.listing()})
 

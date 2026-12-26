@@ -39,6 +39,14 @@ SCREEN_BYTES = 264936
 ADOPT_SECONDS = 25
 
 
+class PairError(ValueError):
+    """Why a panel couldn't be paired: [code] for the apps, the message for a person."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
 class RoomPanelLink:
     """The live side of the room panels."""
 
@@ -110,27 +118,27 @@ class RoomPanelLink:
         return out
 
     async def async_pair(self, code: str, name: str, area: str) -> str:
-        """Set up the panel showing [code] for a room; returns its panel id. Raises ValueError with a sentence for the person."""
+        """Set up the panel showing [code] for a room; returns its panel id. Raises PairError."""
         now = time.time()
         if self._guesses.locked(now):
-            raise ValueError("Too many wrong codes. Wait five minutes")
+            raise PairError("locked", "Too many wrong codes. Wait five minutes")
         digits = rules.valid_code(code)
         if not digits:
-            raise ValueError("Type all six digits")
+            raise PairError("bad_code", "Type all six digits")
         if ar.async_get(self._hass).async_get_area(area) is None:
-            raise ValueError("Choose a room")
+            raise PairError("no_room", "Choose a room")
         device = rules.match(digits, self.codes())
         if not device:
             device = await self._adopt(digits)
         if not device:
             self._guesses.missed(now)
             if not self.devices():
-                raise ValueError("No Clive Panel is in Home Assistant yet: add it under Devices and services first")
-            raise ValueError("No panel is showing that code")
+                raise PairError("no_panel", "No Clive Panel is on the network yet")
+            raise PairError("wrong_code", "No panel is showing that code")
         node = self.devices()[device]
         panel_id = clean_id(node)
         if not panel_id:
-            raise ValueError("That panel's device name is too long to use")
+            raise PairError("bad_name", "That panel's device name is too long to use")
         room = ar.async_get(self._hass).async_get_area(area).name
         await self._panels.async_set(panel_id, {"name": name or f"{room} panel", "area": area, "device": device, "node": node})
         self._watch()
