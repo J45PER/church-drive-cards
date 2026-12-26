@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Satellites 2.4.0** (2026-12-26): **Room panels page** on the Panels tab: layout, colour picker, room scenes, screen and alerts. The panel firmware and pairing are still to come.
 - **HA 1.54.0** (2026-12-26): **Room panels, the Home Assistant side.** Stores each small wall panel's room, cards (four rows a page), colour, screen and alert settings; the saved room colours; and each room's scene list (nine by default). New `church_drive/room_panels` commands. Nothing on screen changes yet: the Satellites page and the panel itself come next.
 - **HA 1.53.0, Clive 2.12.0, Tasks 2.15.0, Satellites 2.3.0, Admin 2.8.0** (not released yet): **A card for each TV and a new TV remote.** Each TV has its own violet card (power, volume, mute, Remote; open for volume slider, apps, inputs and the TV lift) and the remote is built from blocks that follow the TV (LG, Google TV, Xbox, TV channel). Thirteen new icons in the set (speaker plus and minus, remote, HDMI, Google TV, back and forward 10, view, Fire Stick, rewind, fast-forward, menu, subtitles) and the TV colour.
 - **Clive app 2.11.6, Tasks 2.14.1, Satellites 2.2.19, Admin 2.7.4, cd-ui-kit 0.1.1** (2026-12-26): **No white handle on sliders.** The fill alone shows the level and its end turns lighter while you drag; the Colour temperature bar shades the part past the setting.

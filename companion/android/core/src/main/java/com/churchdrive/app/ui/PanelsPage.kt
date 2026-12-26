@@ -71,6 +71,7 @@ fun PanelsPage(api: HaApi) {
             list.forEach { p -> PanelCardFor(p, ::run) }
         }
         message?.let { Text(it, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        RoomPanelsSection(api)
     }
 }
 
