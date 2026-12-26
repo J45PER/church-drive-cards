@@ -1,0 +1,65 @@
+# What the screens show. `ha.yaml` feeds these from Home Assistant; `sim.yaml` feeds them sample values.
+globals:
+  - {id: lights_on, type: bool, initial_value: "false"}
+  - {id: main_a, type: int, initial_value: "0"}
+  - {id: main_b, type: int, initial_value: "0"}
+  - {id: desk_a, type: int, initial_value: "0"}
+  - {id: desk_b, type: int, initial_value: "0"}
+  - {id: desk_c, type: int, initial_value: "0"}
+
+script:
+  - id: show_levels
+    mode: restart
+    then:
+      - lambda: |-
+          auto set = [](lv_obj_t *slider, lv_obj_t *label, int level) {
+            if (lv_obj_has_state(slider, LV_STATE_PRESSED)) return;
+            lv_slider_set_value(slider, level, LV_ANIM_OFF);
+            if (level == 0) lv_label_set_text(label, "Off"); else lv_label_set_text_fmt(label, "%d%%", level);
+          };
+          set(id(main_slider), id(main_value), std::max(id(main_a), id(main_b)));
+          set(id(desk_slider), id(desk_value), std::max({id(desk_a), id(desk_b), id(desk_c)}));
+  - id: show_lights_on
+    then:
+      - lambda: |-
+          if (id(lights_on)) { lv_obj_add_flag(id(all_off_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_clear_flag(id(all_on_icon), LV_OBJ_FLAG_HIDDEN); }
+          else { lv_obj_add_flag(id(all_on_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_clear_flag(id(all_off_icon), LV_OBJ_FLAG_HIDDEN); }
+  - id: show_thermostat
+    parameters: {state: string}
+    then:
+      - lambda: |-
+          lv_obj_t *all[] = {id(state_heat), id(state_idle), id(state_eco)};
+          for (auto *o : all) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+          lv_obj_clear_flag(state == "heating" ? id(state_heat) : state == "eco" ? id(state_eco) : id(state_idle), LV_OBJ_FLAG_HIDDEN);
+  - id: show_airer
+    parameters: {running: bool}
+    then:
+      - lambda: |-
+          lv_label_set_text(id(airer_line), running ? "Running" : "Off");
+          if (running) lv_obj_clear_flag(id(airer_stop_btn), LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(id(airer_stop_btn), LV_OBJ_FLAG_HIDDEN);
+  - id: show_clock
+    parameters: {short_time: string, short_date: string, long_date: string}
+    then:
+      - lambda: |-
+          lv_label_set_text(id(clock_small), short_time.c_str());
+          lv_label_set_text(id(clock_big), short_time.c_str());
+          lv_label_set_text(id(date_small), short_date.c_str());
+          lv_label_set_text(id(date_big), long_date.c_str());
+  - id: show_temperatures
+    parameters: {inside: string, target: string, outside: string}
+    then:
+      - lambda: |-
+          if (!inside.empty()) { lv_label_set_text_fmt(id(inside_small), "%s°", inside.c_str()); lv_label_set_text_fmt(id(inside_big), "%s°", inside.c_str()); }
+          if (!target.empty()) { lv_label_set_text_fmt(id(target_small), "%s°", target.c_str()); lv_label_set_text_fmt(id(target_big), "%s°", target.c_str()); }
+          if (!outside.empty()) { lv_label_set_text_fmt(id(outside_small), "%s°", outside.c_str()); lv_label_set_text_fmt(id(outside_big), "%s°", outside.c_str()); }
+  - id: show_weather
+    parameters: {condition: string}
+    then:
+      - lambda: |-
+          const void *small = id(i_weather_cloudy_22)->get_lv_image_dsc(), *big = id(i_weather_cloudy_56)->get_lv_image_dsc();
+          if (condition == "sunny") { small = id(i_weather_sunny_22)->get_lv_image_dsc(); big = id(i_weather_sunny_56)->get_lv_image_dsc(); }
+          else if (condition == "clear-night") { small = id(i_weather_night_22)->get_lv_image_dsc(); big = id(i_weather_night_56)->get_lv_image_dsc(); }
+          else if (condition == "partlycloudy") { small = id(i_weather_partly_cloudy_22)->get_lv_image_dsc(); big = id(i_weather_partly_cloudy_56)->get_lv_image_dsc(); }
+          else if (condition == "rainy" || condition == "pouring" || condition == "lightning-rainy") { small = id(i_weather_rainy_22)->get_lv_image_dsc(); big = id(i_weather_rainy_56)->get_lv_image_dsc(); }
+          lv_image_set_src(id(weather_small), small);
+          lv_image_set_src(id(weather_big), big);

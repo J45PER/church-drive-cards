@@ -1,0 +1,476 @@
+# Written by tools/gen.py: edit that, not this.
+image:
+  - {file: icons/thermometer.svg, id: i_thermometer_20, resize: 20x20, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/thermometer.svg, id: i_thermometer_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/thermostat.svg, id: i_thermostat_20, resize: 20x20, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/thermostat.svg, id: i_thermostat_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/fire.svg, id: i_fire_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/pause.svg, id: i_pause_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/leaf.svg, id: i_leaf_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/close.svg, id: i_close_24, resize: 24x24, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/bulb.svg, id: i_bulb_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/bulb-off.svg, id: i_bulb_off_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/palette.svg, id: i_palette_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/palette.svg, id: i_palette_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/airer.svg, id: i_airer_28, resize: 28x28, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/stop.svg, id: i_stop_18, resize: 18x18, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/sun.svg, id: i_sun_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/sun-half.svg, id: i_sun_half_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/bulb-lit.svg, id: i_bulb_lit_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/bolt.svg, id: i_bolt_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/flower.svg, id: i_flower_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/moon.svg, id: i_moon_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/shield-moon.svg, id: i_shield_moon_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/weather-cloudy.svg, id: i_weather_cloudy_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/weather-cloudy.svg, id: i_weather_cloudy_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/weather-partly-cloudy.svg, id: i_weather_partly_cloudy_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/weather-partly-cloudy.svg, id: i_weather_partly_cloudy_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/weather-rainy.svg, id: i_weather_rainy_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/weather-rainy.svg, id: i_weather_rainy_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/weather-sunny.svg, id: i_weather_sunny_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/weather-sunny.svg, id: i_weather_sunny_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/weather-night.svg, id: i_weather_night_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: icons/weather-night.svg, id: i_weather_night_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
+
+font:
+  - {file: "gfonts://Instrument Sans@400", id: f12, size: 12, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@600", id: f14b, size: 14, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@400", id: f16, size: 16, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@600", id: f16b, size: 16, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@400", id: f22, size: 22, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@600", id: f22b, size: 22, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@400", id: f26, size: 26, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@400", id: f28, size: 28, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@400", id: f36, size: 36, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@400", id: f96, size: 96, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
+
+lvgl:
+  id: panel_ui
+  on_idle:
+    timeout: 60s
+    then:
+      - lvgl.page.show: idle_page
+  pages:
+    - id: idle_page
+      bg_color: 0x000000
+      pad_all: 0
+      scrollable: false
+      widgets:
+        - button:
+              x: 0
+              y: 0
+              width: 454
+              height: 320
+              bg_color: 0x000000
+              radius: 0
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              on_click:
+                - lvgl.page.show: home_page
+              widgets:
+                - label: {text: "--:--", text_font: f96, text_color: 0xFFFFFF, id: clock_big, align: top_mid, x: -44, y: 46}
+                - image: {src: i_weather_partly_cloudy_56, image_recolor: 0xFFFFFF, image_recolor_opa: cover, id: weather_big, align: top_mid, x: 128, y: 56}
+                - label: {text: "--", text_font: f36, text_color: 0xFFFFFF, id: outside_big, align: top_mid, x: 128, y: 114}
+                - label: {text: "", text_font: f22, text_color: 0xFFFFFF, id: date_big, align: top_mid, y: 166}
+                - obj:
+                      x: 70
+                      y: 206
+                      width: 314
+                      height: 36
+                      bg_color: 0x000000
+                      radius: 0
+                      border_width: 0
+                      pad_all: 0
+                      scrollable: false
+                      clickable: false
+                      widgets:
+                        - image: {src: i_thermometer_26, image_recolor: 0xFFFFFF, image_recolor_opa: cover, align: left_mid, x: 14}
+                        - label: {text: "--", text_font: f26, text_color: 0xFFFFFF, id: inside_big, align: left_mid, x: 46}
+                        - image: {src: i_thermostat_26, image_recolor: 0xFFFFFF, image_recolor_opa: cover, align: left_mid, x: 170}
+                        - label: {text: "--", text_font: f26, text_color: 0xFFFFFF, id: target_big, align: left_mid, x: 202}
+    - id: home_page
+      bg_color: 0x0C3A2D
+      bg_grad_color: 0x101211
+      bg_grad_dir: VER
+      pad_all: 0
+      scrollable: false
+      widgets:
+        - label: {text: "--:--", text_font: f28, text_color: 0xF2F0EB, id: clock_small, x: 10, y: 6}
+        - label: {text: "", text_font: f12, text_color: 0xA8A49B, id: date_small, x: 10, y: 38}
+        - obj:
+              x: 112
+              y: 8
+              width: 78
+              height: 36
+              bg_color: 0x262B29
+              radius: 18
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              widgets:
+                - image: {src: i_weather_partly_cloudy_22, image_recolor: 0xF2F0EB, image_recolor_opa: cover, id: weather_small, align: left_mid, x: 10}
+                - label: {text: "--", text_font: f16b, text_color: 0xF2F0EB, id: outside_small, align: right_mid, x: -10}
+        - obj:
+              x: 198
+              y: 8
+              width: 104
+              height: 36
+              bg_color: 0x262B29
+              radius: 18
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              widgets:
+                - image: {src: i_thermometer_20, image_recolor: 0xF2F0EB, image_recolor_opa: cover, align: left_mid, x: 8}
+                - label: {text: "--", text_font: f16b, text_color: 0xF2F0EB, id: inside_small, align: right_mid, x: -10}
+        - obj:
+              x: 310
+              y: 8
+              width: 136
+              height: 36
+              bg_color: 0x262B29
+              radius: 18
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              widgets:
+                - image: {src: i_thermostat_20, image_recolor: 0xF2F0EB, image_recolor_opa: cover, align: left_mid, x: 10}
+                - label: {text: "--", text_font: f16b, text_color: 0xF2F0EB, id: target_small, align: left_mid, x: 36}
+                - obj:
+                      x: 104
+                      y: 6
+                      width: 24
+                      height: 24
+                      bg_color: 0xDADAD8
+                      radius: 12
+                      border_width: 0
+                      pad_all: 0
+                      scrollable: false
+                      clickable: false
+                      id: state_heat
+                      hidden: true
+                      widgets:
+                        - image: {src: i_fire_14, image_recolor: 0x0E0F0F, image_recolor_opa: cover, align: center}
+                - obj:
+                      x: 104
+                      y: 6
+                      width: 24
+                      height: 24
+                      bg_color: 0xDADAD8
+                      radius: 12
+                      border_width: 0
+                      pad_all: 0
+                      scrollable: false
+                      clickable: false
+                      id: state_idle
+                      hidden: false
+                      widgets:
+                        - image: {src: i_pause_14, image_recolor: 0x0E0F0F, image_recolor_opa: cover, align: center}
+                - obj:
+                      x: 104
+                      y: 6
+                      width: 24
+                      height: 24
+                      bg_color: 0xDADAD8
+                      radius: 12
+                      border_width: 0
+                      pad_all: 0
+                      scrollable: false
+                      clickable: false
+                      id: state_eco
+                      hidden: true
+                      widgets:
+                        - image: {src: i_leaf_14, image_recolor: 0x0E0F0F, image_recolor_opa: cover, align: center}
+        - obj:
+              x: 8
+              y: 54
+              width: 438
+              height: 1
+              bg_color: 0xB8975A
+              radius: 0
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              bg_opa: 35%
+        - slider:
+              id: main_slider
+              x: 8
+              y: 62
+              width: 438
+              height: 50
+              min_value: 0
+              max_value: 100
+              bg_color: 0x262B29
+              bg_opa: cover
+              radius: 16
+              pad_all: 0
+              indicator: {bg_color: 0x6E5C36, radius: 16}
+              knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
+              on_release:
+                - script.execute: {id: main_set, level: !lambda 'return (int) x;'}
+              widgets:
+                - label: {text: "Main lights", align: left_mid, x: 18, text_font: f16b, text_color: 0xF2F0EB}
+                - label: {id: main_value, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: 0xA8A49B}
+        - slider:
+              id: desk_slider
+              x: 8
+              y: 118
+              width: 438
+              height: 50
+              min_value: 0
+              max_value: 100
+              bg_color: 0x262B29
+              bg_opa: cover
+              radius: 16
+              pad_all: 0
+              indicator: {bg_color: 0x6E5C36, radius: 16}
+              knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
+              on_release:
+                - script.execute: {id: desk_set, level: !lambda 'return (int) x;'}
+              widgets:
+                - label: {text: "Desk", align: left_mid, x: 18, text_font: f16b, text_color: 0xF2F0EB}
+                - label: {id: desk_value, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: 0xA8A49B}
+        - obj:
+              x: 8
+              y: 174
+              width: 438
+              height: 108
+              bg_color: 0x262B29
+              radius: 16
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              widgets:
+                - image: {src: i_airer_28, image_recolor: 0xA8A49B, image_recolor_opa: cover, id: airer_icon, x: 14, y: 16}
+                - label: {text: "Airer", text_font: f16b, text_color: 0xF2F0EB, x: 52, y: 12}
+                - label: {text: "Off", text_font: f12, text_color: 0xA8A49B, id: airer_line, x: 52, y: 34}
+                - button:
+                      id: airer_stop_btn
+                      x: 10
+                      y: 56
+                      width: 418
+                      height: 44
+                      bg_color: 0xF2C464
+                      radius: 14
+                      shadow_width: 0
+                      border_width: 0
+                      pad_all: 0
+                      on_click:
+                        - script.execute: airer_stop
+                      widgets:
+                        - image: {src: i_stop_18, image_recolor: 0x0E0F0F, image_recolor_opa: cover, align: center, x: -26}
+                        - label: {text: "Stop", text_font: f14b, text_color: 0x0E0F0F, align: center, x: 8}
+        - obj:
+              x: 0
+              y: 291
+              width: 454
+              height: 1
+              bg_color: 0xFFFFFF
+              radius: 0
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              bg_opa: 20%
+        - obj:
+              x: 227
+              y: 292
+              width: 1
+              height: 28
+              bg_color: 0xFFFFFF
+              radius: 0
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              bg_opa: 20%
+        - image: {src: i_bulb_off_26, image_recolor: 0xFFFFFF, image_recolor_opa: cover, id: all_off_icon, x: 300, y: 293}
+        - image: {src: i_bulb_26, image_recolor: 0xFFFFFF, image_recolor_opa: cover, id: all_on_icon, x: 300, y: 293, hidden: true}
+        - obj:
+              x: 352
+              y: 295
+              width: 22
+              height: 22
+              bg_color: 0xDADAD8
+              radius: 11
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              widgets:
+                - image: {src: i_palette_14, image_recolor: 0x0E0F0F, image_recolor_opa: cover, align: center}
+    - id: scenes_page
+      skip: true
+      bg_color: 0x0C3A2D
+      bg_grad_color: 0x101211
+      bg_grad_dir: VER
+      pad_all: 0
+      scrollable: false
+      widgets:
+        - label: {text: "Scenes", text_font: f22b, text_color: 0xF2F0EB, x: 12, y: 14}
+        - button:
+              x: 8
+              y: 54
+              width: 140
+              height: 70
+              bg_color: 0x262B29
+              radius: 16
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              on_click:
+                - script.execute: {id: apply_scene, scene: "Bright"}
+              widgets:
+                - image: {src: i_sun_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
+                - label: {text: "Bright", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+        - button:
+              x: 156
+              y: 54
+              width: 140
+              height: 70
+              bg_color: 0x262B29
+              radius: 16
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              on_click:
+                - script.execute: {id: apply_scene, scene: "Cool bright"}
+              widgets:
+                - image: {src: i_sun_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
+                - label: {text: "Cool bright", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+        - button:
+              x: 304
+              y: 54
+              width: 140
+              height: 70
+              bg_color: 0x262B29
+              radius: 16
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              on_click:
+                - script.execute: {id: apply_scene, scene: "Dimmed"}
+              widgets:
+                - image: {src: i_sun_half_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
+                - label: {text: "Dimmed", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+        - button:
+              x: 8
+              y: 132
+              width: 140
+              height: 70
+              bg_color: 0x262B29
+              radius: 16
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              on_click:
+                - script.execute: {id: apply_scene, scene: "Concentrate"}
+              widgets:
+                - image: {src: i_bulb_lit_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
+                - label: {text: "Concentrate", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+        - button:
+              x: 156
+              y: 132
+              width: 140
+              height: 70
+              bg_color: 0x262B29
+              radius: 16
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              on_click:
+                - script.execute: {id: apply_scene, scene: "Energise"}
+              widgets:
+                - image: {src: i_bolt_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
+                - label: {text: "Energise", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+        - button:
+              x: 304
+              y: 132
+              width: 140
+              height: 70
+              bg_color: 0x262B29
+              radius: 16
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              on_click:
+                - script.execute: {id: apply_scene, scene: "Relax"}
+              widgets:
+                - image: {src: i_flower_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
+                - label: {text: "Relax", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+        - button:
+              x: 8
+              y: 210
+              width: 140
+              height: 70
+              bg_color: 0x262B29
+              radius: 16
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              on_click:
+                - script.execute: {id: apply_scene, scene: "Late glow"}
+              widgets:
+                - image: {src: i_moon_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
+                - label: {text: "Late glow", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+        - button:
+              x: 156
+              y: 210
+              width: 140
+              height: 70
+              bg_color: 0x262B29
+              radius: 16
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              on_click:
+                - script.execute: {id: apply_scene, scene: "Moonlight"}
+              widgets:
+                - image: {src: i_shield_moon_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
+                - label: {text: "Moonlight", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+        - button:
+              x: 304
+              y: 210
+              width: 140
+              height: 70
+              bg_color: 0x262B29
+              radius: 16
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              on_click:
+                - script.execute: {id: apply_scene, scene: "Cyber Fidelity"}
+              widgets:
+                - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
+                - label: {text: "Cyber Fidelity", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+        - obj:
+              x: 0
+              y: 291
+              width: 454
+              height: 1
+              bg_color: 0xFFFFFF
+              radius: 0
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              bg_opa: 20%
+        - obj:
+              x: 227
+              y: 292
+              width: 1
+              height: 28
+              bg_color: 0xFFFFFF
+              radius: 0
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              bg_opa: 20%
+        - image: {src: i_close_24, image_recolor: 0xFFFFFF, image_recolor_opa: cover, x: 328, y: 294}

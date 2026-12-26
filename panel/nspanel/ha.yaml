@@ -1,0 +1,101 @@
+# The office panel's links to Home Assistant. In Home Assistant, allow this device to perform actions (ESPHome integration, the device's Configure).
+substitutions:
+  main_light_1: light.office_ceiling_light
+  main_light_2: light.tall_lamp
+  desk_light_1: light.desk_left
+  desk_light_2: light.desk_lightstrip
+  desk_light_3: light.desk_right
+  room_lights: light.office
+  inside_sensor: sensor.upstairs_temperature
+  thermostat: climate.upstairs
+  weather: weather.forecast_home
+  airer_switch: switch.heated_airer_plug
+
+time:
+  - platform: homeassistant
+    id: ha_time
+    on_time_sync:
+      - script.execute: tick
+    on_time:
+      - seconds: 0
+        then:
+          - script.execute: tick
+
+text_sensor:
+  # A light that is off has no brightness: that reads as 0.
+  - {platform: homeassistant, id: t1, entity_id: "${main_light_1}", attribute: brightness, on_value: [{lambda: "id(main_a) = (atoi(x.c_str()) * 100 + 127) / 255;"}, {script.execute: show_levels}]}
+  - {platform: homeassistant, id: t2, entity_id: "${main_light_2}", attribute: brightness, on_value: [{lambda: "id(main_b) = (atoi(x.c_str()) * 100 + 127) / 255;"}, {script.execute: show_levels}]}
+  - {platform: homeassistant, id: t3, entity_id: "${desk_light_1}", attribute: brightness, on_value: [{lambda: "id(desk_a) = (atoi(x.c_str()) * 100 + 127) / 255;"}, {script.execute: show_levels}]}
+  - {platform: homeassistant, id: t4, entity_id: "${desk_light_2}", attribute: brightness, on_value: [{lambda: "id(desk_b) = (atoi(x.c_str()) * 100 + 127) / 255;"}, {script.execute: show_levels}]}
+  - {platform: homeassistant, id: t5, entity_id: "${desk_light_3}", attribute: brightness, on_value: [{lambda: "id(desk_c) = (atoi(x.c_str()) * 100 + 127) / 255;"}, {script.execute: show_levels}]}
+  - {platform: homeassistant, id: t6, entity_id: "${inside_sensor}", on_value: [{script.execute: {id: show_temperatures, inside: !lambda "return x;", target: "", outside: ""}}]}
+  - {platform: homeassistant, id: t7, entity_id: "${thermostat}", attribute: temperature, on_value: [{script.execute: {id: show_temperatures, inside: "", target: !lambda "return x;", outside: ""}}]}
+  - {platform: homeassistant, id: t8, entity_id: "${thermostat}", attribute: hvac_action, on_value: [{globals.set: {id: hvac_action, value: !lambda "return x;"}}, {script.execute: show_heating}]}
+  - {platform: homeassistant, id: t9, entity_id: "${thermostat}", attribute: preset_mode, on_value: [{globals.set: {id: preset, value: !lambda "return x;"}}, {script.execute: show_heating}]}
+  - {platform: homeassistant, id: t10, entity_id: "${weather}", on_value: [{script.execute: {id: show_weather, condition: !lambda "return x;"}}]}
+  - {platform: homeassistant, id: t11, entity_id: "${weather}", attribute: temperature, on_value: [{script.execute: {id: show_temperatures, inside: "", target: "", outside: !lambda "return str_sprintf(\"%.0f\", atof(x.c_str()));"}}]}
+
+binary_sensor:
+  - platform: homeassistant
+    id: t12
+    entity_id: ${room_lights}
+    publish_initial_state: true
+    on_state:
+      - globals.set: {id: lights_on, value: !lambda "return x;"}
+      - script.execute: show_lights_on
+  - platform: homeassistant
+    id: t13
+    entity_id: ${airer_switch}
+    publish_initial_state: true
+    on_state:
+      - script.execute: {id: show_airer, running: !lambda "return x;"}
+
+globals:
+  - {id: hvac_action, type: std::string}
+  - {id: preset, type: std::string}
+
+script:
+  - id: tick
+    then:
+      - lambda: |-
+          auto now = id(ha_time).now();
+          if (!now.is_valid()) return;
+          id(show_clock)->execute(now.strftime("%H:%M"), now.strftime("%a %-d %b"), now.strftime("%A %-d %B"));
+  - id: show_heating
+    then:
+      - script.execute:
+          id: show_thermostat
+          state: !lambda 'return id(preset) == "eco" ? "eco" : id(hvac_action) == "heating" ? "heating" : "idle";'
+  - id: set_lights
+    parameters: {entities: string, level: int}
+    then:
+      - if:
+          condition: {lambda: "return level > 0;"}
+          then:
+            - homeassistant.action:
+                action: light.turn_on
+                data: {entity_id: !lambda "return entities;", brightness_pct: !lambda "return to_string(level);"}
+          else:
+            - homeassistant.action:
+                action: light.turn_off
+                data: {entity_id: !lambda "return entities;"}
+  - id: main_set
+    parameters: {level: int}
+    then:
+      - script.execute: {id: set_lights, entities: "${main_light_1},${main_light_2}", level: !lambda "return level;"}
+  - id: desk_set
+    parameters: {level: int}
+    then:
+      - script.execute: {id: set_lights, entities: "${desk_light_1},${desk_light_2},${desk_light_3}", level: !lambda "return level;"}
+  - id: apply_scene
+    parameters: {scene: string}
+    then:
+      - homeassistant.action:
+          action: church_drive.apply_scene
+          data: {entity_id: "${room_lights}", scene: !lambda "return scene;"}
+      - lvgl.page.show: home_page
+  - id: airer_stop
+    then:
+      - homeassistant.action:
+          action: switch.turn_off
+          data: {entity_id: "${airer_switch}"}
