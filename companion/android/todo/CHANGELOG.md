@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.15.0
+
+- Nothing changes on screen in this app (shared code for the new TV cards).
+
 ## 2.14.1
 
 - Sliders no longer have the white handle. The fill alone shows the level, and its end turns lighter while you drag. The light Colour temperature bar shades the part past your setting instead.
@@ -1374,6 +1378,7 @@ No change to this app; it ships with the shared version (the house now dims sens
 ## 0.101.0
 
 - No change in this app. Icons and cards are now also available as files from Home Assistant (docs/CLIVE-ASSETS.md); the app does not read them yet.
+
 ## 0.100.1
 
 - The to-do clock icon uses the common clock hands.

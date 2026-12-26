@@ -100,12 +100,17 @@ object Feature { const val SEEK = 2; const val VOLUME_MUTE = 8; const val VOLUME
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MediaCard(config: JSONObject, entities: Map<String, EntityState>, registry: Registry, call: CallService) {
-    val players = mediaPlayers(config, entities)
+    val all = mediaPlayers(config, entities)
+    // Each TV has its own card (TvKit.kt); the card here is the speakers and the rest.
+    val tvs = tvPlayers(all, registry)
+    val players = all - tvs.toSet()
     val tone = toneColors(toneFromColour(config.optString("color")) ?: Tone.Media)
     var open by remember { mutableStateOf<String?>(null) }
     var category by remember { mutableStateOf<String?>(null) }
     val admin = LocalIsAdmin.current
-    EntityCard(tone.container, tone.onContainer) {
+    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    if (tvs.isNotEmpty()) TvCards(tvs, entities, registry, call)
+    if (players.isNotEmpty() || tvs.isEmpty()) EntityCard(tone.container, tone.onContainer) {
         config.optString("title").takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
         if (players.isEmpty()) Text("No TVs or speakers found.", style = MaterialTheme.typography.bodyMedium)
         players.forEach { p ->
@@ -129,6 +134,7 @@ fun MediaCard(config: JSONObject, entities: Map<String, EntityState>, registry: 
                 }
             }
         }
+    }
     }
     entities[open]?.let { player -> MediaRemote(player, registry, tone, call) { open = null } }
     category?.let { id -> CategoryMenu(id, entities[id]?.friendlyName ?: id, false) { category = null } }

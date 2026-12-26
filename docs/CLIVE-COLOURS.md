@@ -58,6 +58,7 @@ Each name has five colours: Colour (the thing's own), Dark (the ground), Accent 
 | Name | Meaning | Colour | Dark | Accent | Light | Deep |
 |---|---|---|---|---|---|---|
 | `media` | Media and music | `#F47A97` | `#491D28` | `#EF61C5` | `#F7BAC9` | `#6C2334` |
+| `tv` | TVs | `#A78BFA` | `#2A1F55` | `#8B7CF6` | `#D3C6FD` | `#3F2F85` |
 | `people` | People and presence | `#55F1C4` | `#1D493C` | `#61D6EF` | `#BAF7E6` | `#236C57` |
 
 ## Lists and time
