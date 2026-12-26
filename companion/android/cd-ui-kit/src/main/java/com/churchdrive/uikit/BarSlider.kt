@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -36,12 +36,12 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 /**
- * A wide bar you drag across (or tap) to set a level; it calls [onSet] when you let go. The slider is part of the bar: the fill is the level and a white
- * handle sits at its end. [snap] moves the level to its nearest step and [valueOf] words the level while you drag.
+ * A wide bar you drag across (or tap) to set a level; it calls [onSet] when you let go. The slider is part of the bar: the fill is the level, with no handle;
+ * while you drag, the end of the fill is lighter. [snap] moves the level to its nearest step and [valueOf] words the level while you drag.
  *
  * By default the [label] (left) and [value] (right) sit in a header above the bar ([header]); with [labelInside] they sit on the bar instead (the wall
- * panel's look). [active] false (a light that is off) greys the text and hides the handle until you drag. [thumbOnly] draws [fill] across the whole bar and
- * only the handle moves (a colour-temperature gradient); [behind] draws under the fill. The level you set stays shown for a few seconds while the host
+ * panel's look). [active] false (a light that is off) greys the text until you drag. [thumbOnly] draws [fill] across the whole bar and
+ * shades what is past the level (a colour-temperature gradient); [behind] draws under the fill. The level you set stays shown for a few seconds while the host
  * catches up with the device.
  */
 @Composable
@@ -80,10 +80,14 @@ fun BarSlider(
                 },
         ) {
             behind?.invoke(this)
-            if (thumbOnly) Box(Modifier.fillMaxSize().background(fill))
-            else Box(Modifier.fillMaxHeight().fillMaxWidth(shown.coerceIn(0f, 1f)).background(fill))
-            if (live) Box(Modifier.align(Alignment.CenterStart).fillMaxWidth(shown.coerceIn(HANDLE_MIN_FRACTION, 1f)), contentAlignment = Alignment.CenterEnd) {
-                Box(Modifier.padding(end = 8.dp).size(width = 4.dp, height = handleHeight(barHeight)).clip(RoundedCornerShape(2.dp)).background(Color.White))
+            if (thumbOnly) {
+                // The whole gradient stays; what is past the level is shaded, so the position shows without a handle.
+                Box(Modifier.fillMaxSize().background(fill))
+                Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(1f - shown.coerceIn(0f, 1f)).background(Color.Black.copy(alpha = PAST_LEVEL_SHADE)))
+            } else Box(Modifier.fillMaxHeight().fillMaxWidth(shown.coerceIn(0f, 1f)).background(fill))
+            // While you drag, the end of the fill is lighter; nothing marks it otherwise.
+            if (drag != null) Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().fillMaxWidth(shown.coerceIn(DRAG_BAND_MIN_FRACTION, 1f)), contentAlignment = Alignment.CenterEnd) {
+                Box(Modifier.fillMaxHeight().width(DRAG_BAND_WIDTH).background(Color.White.copy(alpha = DRAG_BAND_ALPHA)))
             }
             if (labelInside) Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicText(label, Modifier.weight(1f), style = theme.body.copy(color = if (live) theme.value else theme.label), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -96,11 +100,13 @@ fun BarSlider(
 /** How long the level you just set stays shown while the host catches up with the device. */
 internal const val ASK_HOLD_MS = 4000L
 
-/** The handle never sits closer to the start than this share of the bar, so it stays visible at 0. */
-internal const val HANDLE_MIN_FRACTION = 0.04f
+/** The lighter band at the end of the fill while you drag: its width, how much white it has, and the least of the bar it sits in, so it shows at 0. */
+internal val DRAG_BAND_WIDTH = 16.dp
+internal const val DRAG_BAND_ALPHA = 0.24f
+internal const val DRAG_BAND_MIN_FRACTION = 0.05f
+
+/** How dark a [BarSlider] with `thumbOnly` shades the part past its level. */
+internal const val PAST_LEVEL_SHADE = 0.55f
 
 /** The level (0..1) at pixel [x] of a bar [width] px wide, moved to its nearest step by [snap]. */
 internal fun barLevelAt(x: Float, width: Int, snap: ((Float) -> Float)?): Float = (x / width.coerceAtLeast(1)).coerceIn(0f, 1f).let { snap?.invoke(it) ?: it }
-
-/** The white handle's height for a bar [barHeight] tall: 12 dp clear above and below, never under 16 dp. */
-internal fun handleHeight(barHeight: Dp): Dp = (barHeight - 24.dp).coerceAtLeast(16.dp)

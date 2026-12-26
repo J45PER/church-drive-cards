@@ -1,6 +1,5 @@
 package com.churchdrive.uikit
 
-import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -17,11 +16,5 @@ class BarSliderMathTest {
         val fivePercent: (Float) -> Float = { f -> (Math.round(f * 20) / 20f) }
         assertEquals(0.35f, barLevelAt(104f, 300, fivePercent), 0.0001f)
         assertEquals(1f, barLevelAt(299f, 300, fivePercent), 0f)
-    }
-
-    @Test fun theHandleLeavesRoomAboveAndBelow() {
-        assertEquals(36.dp, handleHeight(60.dp))
-        assertEquals(48.dp, handleHeight(72.dp))
-        assertEquals(16.dp, handleHeight(30.dp))
     }
 }

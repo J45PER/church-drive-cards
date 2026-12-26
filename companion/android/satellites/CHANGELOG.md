@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.2.19
+
+- Sliders no longer have the white handle. The fill alone shows the level, and its end turns lighter while you drag. The light Colour temperature bar shades the part past your setting instead.
+
 ## 2.2.18
 
 - Shared update: the Calendar's category list and event fields (the same change as the Tasks app 2.11.0).
