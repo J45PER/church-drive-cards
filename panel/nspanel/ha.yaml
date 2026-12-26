@@ -41,7 +41,7 @@ interval:
   - interval: 15s
     then:
       - if:
-          condition: {lambda: "return !id(configured);"}
+          condition: {lambda: "return id(paired) && !id(configured);"}
           then:
             - script.execute: hello
       - if:
@@ -104,9 +104,13 @@ script:
                 id: pair_qr
                 text: !lambda 'return "clive://pair?kind=room&d=" + std::string(App.get_name().c_str()) + "&t=" + id(code);'
             - lvgl.page.show: setup_page
+  # "I think I'm set up: send my cards." A new panel says nothing until it is paired.
   - id: hello
     then:
-      - script.execute: {id: tell_ha, action: hello, card: 0, value: ""}
+      - if:
+          condition: {lambda: "return id(paired);"}
+          then:
+            - script.execute: {id: tell_ha, action: hello, card: 0, value: paired}
   - id: tell_ha
     mode: queued
     parameters: {action: string, card: int, value: string}

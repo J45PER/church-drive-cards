@@ -1,0 +1,24 @@
+# The firmware for a new panel: nothing about your home is in it. Wi-Fi is sent from Clive Satellites over Bluetooth, and
+# Home Assistant sets the panel up from the code on its screen. See README.md, "A new panel".
+substitutions:
+  icons: https://raw.githubusercontent.com/J45PER/church-drive-cards/main/panel/nspanel/icons
+
+packages:
+  panel: !include nspanel.yaml
+
+esphome:
+  name_add_mac_suffix: true  # each panel gets its own name
+
+wifi:
+  ap: {}
+
+captive_portal:
+
+esp32_improv:
+  authorizer: none
+
+# No password or key: Home Assistant adds it while pairing. Set your own in a device file if you want them.
+api:
+
+ota:
+  - platform: esphome
