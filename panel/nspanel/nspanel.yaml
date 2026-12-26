@@ -157,6 +157,16 @@ script:
                 then:
                   - lvgl.page.show: scenes_page
 
+# How it is doing, for the Satellites app's pages (by these names).
+sensor:
+  - {platform: wifi_signal, name: "Wi-Fi signal", update_interval: 60s, entity_category: diagnostic}
+  - {platform: uptime, name: "Uptime", entity_category: diagnostic}
+text_sensor:
+  - platform: wifi_info
+    ip_address: {name: "IP address", entity_category: diagnostic}
+button:
+  - {platform: restart, name: "Restart"}
+
 packages:
   ui: !include ui.yaml
   scripts: !include scripts.yaml
