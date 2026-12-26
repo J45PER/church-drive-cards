@@ -1,0 +1,95 @@
+import importlib.util
+import json
+import pathlib
+import unittest
+
+PATH = pathlib.Path(__file__).parent.parent / "custom_components" / "church_drive" / "room_panel_link_logic.py"
+spec = importlib.util.spec_from_file_location("room_panel_link_logic", PATH)
+link = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(link)
+
+RECORD = {
+    "name": "Office panel",
+    "items": [
+        {"type": "slider", "name": "Main lights", "lights": ["light.ceiling", "light.tall"]},
+        {"type": "fan", "entity": "fan.x"},
+        {"type": "slider", "name": "Desk", "lights": ["light.desk"]},
+        {"type": "airer"},
+    ],
+    "screen": {"brightness": 80, "idle_s": 60},
+}
+HOUSE = {
+    "light.ceiling": ("on", {"brightness": 128}),
+    "light.tall": ("off", {}),
+    "light.desk": ("off", {}),
+    "sensor.in": ("16.84", {}),
+    "climate.up": ("heat", {"temperature": 18.0, "hvac_action": "heating"}),
+    "weather.home": ("cloudy", {"temperature": 8.4}),
+    "switch.airer": ("on", {}),
+}
+ENTITIES = ("sensor.in", "climate.up", "weather.home", "switch.airer")
+
+
+class Codes(unittest.TestCase):
+    def test_six_digits_only(self):
+        self.assertEqual(link.valid_code("482 913"), "482913")
+        for bad in ("48291", "4829134", "48a913", None, "４８２９１３"):
+            self.assertIsNone(link.valid_code(bad))
+
+    def test_exactly_one_panel_must_show_it(self):
+        self.assertEqual(link.match("123456", {"a": "123456", "b": "654321", "c": ""}), "a")
+        self.assertIsNone(link.match("123456", {"a": "123456", "b": "123456"}))
+        self.assertIsNone(link.match("000000", {"a": "123456"}))
+
+    def test_wrong_guesses_lock(self):
+        guesses = link.Guesses()
+        for _ in range(link.MAX_WRONG - 1):
+            guesses.missed(100)
+        self.assertFalse(guesses.locked(100))
+        guesses.missed(100)
+        self.assertTrue(guesses.locked(100 + link.LOCK_SECONDS - 1))
+        self.assertFalse(guesses.locked(100 + link.LOCK_SECONDS))
+
+
+class Sent(unittest.TestCase):
+    def test_config_leaves_out_cards_the_panel_cannot_draw(self):
+        sent = link.config(RECORD, "#00674F", ["Bright"])
+        self.assertEqual(sent["cards"], [{"k": "s", "n": "Main lights"}, {"k": "s", "n": "Desk"}, {"k": "a", "n": "Airer"}])
+        self.assertEqual((sent["colour"], sent["scenes"], sent["screen"]), ("#00674F", ["Bright"], {"b": 80, "idle": 60}))
+        self.assertNotIn("light.", link.compact(sent))
+
+    def test_state(self):
+        self.assertEqual(link.state(RECORD, HOUSE.get, *ENTITIES),
+                         {"l": [50, 0, 1], "on": True, "in": "16.8", "set": "18", "heat": "heating", "out": "8", "sky": "cloudy"})
+
+    def test_state_with_nothing_available(self):
+        got = link.state(RECORD, {}.get, *ENTITIES)
+        self.assertEqual(got, {"l": [0, 0, 0], "on": False, "in": "", "set": "", "heat": "idle", "out": "", "sky": ""})
+        json.loads(link.compact(got))
+
+    def test_watched(self):
+        self.assertEqual(link.watched(RECORD, *ENTITIES), ["light.ceiling", "light.tall", "light.desk", "sensor.in", "climate.up", "weather.home", "switch.airer"])
+
+
+class Tapped(unittest.TestCase):
+    def act(self, **data):
+        return link.actions(RECORD, data, ["Bright"], "switch.airer")
+
+    def test_slider(self):
+        self.assertEqual(self.act(action="level", card="0", value="40"), [("light", "turn_on", {"entity_id": ["light.ceiling", "light.tall"], "brightness_pct": 40})])
+        self.assertEqual(self.act(action="level", card="1", value="0"), [("light", "turn_off", {"entity_id": ["light.desk"]})])
+
+    def test_nonsense_does_nothing(self):
+        for data in ({"action": "level", "card": "2", "value": "40"}, {"action": "level", "card": "9", "value": "1"}, {"action": "level", "card": "x", "value": "1"},
+                     {"action": "scene", "value": "Nope"}, {"action": "unlock"}, {}):
+            self.assertEqual(self.act(**data), [], data)
+
+    def test_buttons(self):
+        every = ["light.ceiling", "light.tall", "light.desk"]
+        self.assertEqual(self.act(action="toggle_all", value="off"), [("light", "turn_off", {"entity_id": every})])
+        self.assertEqual(self.act(action="scene", value="Bright"), [("church_drive", "apply_scene", {"entity_id": every, "scene": "Bright"})])
+        self.assertEqual(self.act(action="airer_stop"), [("switch", "turn_off", {"entity_id": "switch.airer"})])
+
+
+if __name__ == "__main__":
+    unittest.main()
