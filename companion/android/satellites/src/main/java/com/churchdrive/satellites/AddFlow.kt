@@ -57,7 +57,8 @@ private data class Adding(val kind: DeviceKind, val code: PairCode, val entrance
 private enum class Step { Scan, Type, Which, Name, Yours }
 
 @Composable
-fun AddFlow(vm: SatelliteModel, onClose: () -> Unit) {
+/** [scanner] places the camera step on the page; the steps after it are boxes over the page. */
+fun AddFlow(vm: SatelliteModel, scanner: Modifier = Modifier, onClose: () -> Unit) {
     val context = LocalContext.current
     // The camera reads the code; Bluetooth (on Android 12 and later its own permissions, before that location) sends a new device the Wi-Fi.
     val needed = remember {
@@ -97,6 +98,7 @@ fun AddFlow(vm: SatelliteModel, onClose: () -> Unit) {
             },
             onType = { step = Step.Type },
             onClose = ::close,
+            modifier = scanner,
         )
         Step.Type -> CodeBox(vm, typed, { typed = it }, onCancel = ::close) { kind, entrance ->
             val code = PairCode("", typed)

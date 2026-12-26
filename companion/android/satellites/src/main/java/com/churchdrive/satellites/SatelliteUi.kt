@@ -162,9 +162,9 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
         containerColor = com.churchdrive.app.ui.pageColour(),
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = { AddButton { vm.pairReset(); adding = true } },
+        floatingActionButton = { if (!adding) AddButton { vm.pairReset(); adding = true } },
         topBar = {
-            CliveTopBar(acrylic, titles[page], scroll, logo = com.churchdrive.core.R.drawable.cd_logo_satellites,
+            if (!adding) CliveTopBar(acrylic, titles[page], scroll, logo = com.churchdrive.core.R.drawable.cd_logo_satellites,
                 leading = { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides colours[page].ink) { icons[page]() } },
                 actions = { PersonButton(vm.personName, onPerson) })
         },
@@ -175,7 +175,7 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
                         colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
                             indicatorColor = colours[i].solid.copy(alpha = 0.32f), selectedIconColor = MaterialTheme.colorScheme.onSurface, selectedTextColor = MaterialTheme.colorScheme.onSurface,
                         ),
-                        selected = page == i && !sidebarOpen, onClick = { onPage(); tab = i; toTop() }, icon = icons[i], label = { Text(titles[i], fontSize = 11.sp) },
+                        selected = page == i && !sidebarOpen, onClick = { onPage(); adding = false; tab = i; toTop() }, icon = icons[i], label = { Text(titles[i], fontSize = 11.sp) },
                     )
                 }
             }
@@ -195,6 +195,8 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
             androidx.compose.foundation.layout.Spacer(Modifier.height(padding.calculateBottomPadding() + 80.dp))
         }
         }
+        // Over the page and its title, and stopping above the navigation bar.
+        if (adding) AddFlow(vm, Modifier.padding(bottom = padding.calculateBottomPadding())) { adding = false; vm.loadHouse() }
     }
     }
     fun device(key: String) = if (key.startsWith("satellite:")) satellites.firstOrNull { "satellite:${it.id}" == key } else panels.firstOrNull { "panel:${it.id}" == key }
@@ -205,7 +207,6 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
     }
     settings?.let { key -> device(key)?.let { d -> SettingsBox(vm, d) { settings = null } } }
     roomPanel?.let { id -> com.churchdrive.app.ui.RoomPanelEditor(vm.api, id) { roomPanel = null; vm.loadHouse() } }
-    if (adding) AddFlow(vm) { adding = false; vm.loadHouse() }
 }
 
 // ---------------------------------------------------------------------------------------------------- one satellite
