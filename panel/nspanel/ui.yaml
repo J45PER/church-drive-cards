@@ -49,7 +49,7 @@ font:
   - {file: "gfonts://Instrument Sans@600", id: f18b, size: 18, bpp: 4, glyphsets: [], glyphs: "Clive Pan"}
   - {file: "gfonts://Instrument Sans@400", id: f28r, size: 28, bpp: 4, glyphsets: [], glyphs: "Panel"}
   - {file: "gfonts://Instrument Sans@700", id: f28b, size: 28, bpp: 4, glyphsets: [], glyphs: "Clive"}
-  - {file: "gfonts://Instrument Sans@600", id: f46, size: 46, bpp: 4, glyphsets: [], glyphs: "0123456789- "}
+  - {file: "gfonts://Instrument Sans@600", id: f46, size: 46, bpp: 4, glyphsets: [], glyphs: "0123456789P- "}
 
 lvgl:
   id: panel_ui

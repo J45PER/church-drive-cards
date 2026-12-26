@@ -102,7 +102,7 @@ script:
           else:
             - lambda: |-
                 char digits[7];
-                snprintf(digits, sizeof digits, "%06u", (unsigned) (random_uint32() % 1000000));
+                snprintf(digits, sizeof digits, "P%05u", (unsigned) (random_uint32() % 100000));
                 id(code) = digits;
             - script.execute: publish_code
             - script.execute: {id: draw_ground, rgb: 0x3F51B5, room: false}
