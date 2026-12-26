@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.8.2
+
+- Wall panels show the new panel icon (four tiles) in the device list.
+
 ## 2.8.1
 
 - **Add a room panel** by typing the code on its screen, then choosing its room and colour (Panels tab). Needs Home Assistant 1.55.0.

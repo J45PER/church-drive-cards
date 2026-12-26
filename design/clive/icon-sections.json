@@ -64,6 +64,7 @@
     "cd:system-update",
     "cd:update-arrow",
     "cd:view-dashboard",
+    "cd:board",
     "cd:eyedropper"
    ],
    "pending": []
@@ -869,6 +870,7 @@
   "cd:system-update": "Sidebar Check for updates: solid box, arrow knocked out",
   "cd:update-arrow": "Base for update icons. Used in: Update, Satellite update badge",
   "cd:view-dashboard": "Home panels: four solid squares",
+  "cd:board": "Projects: a board with three columns",
   "cd:arrow-up": "Covers, climate",
   "cd:arrow-down": "Covers, climate",
   "cd:arrow-right": "Sections",
@@ -1384,6 +1386,7 @@
     "cd:system-update",
     "cd:update-arrow",
     "cd:view-dashboard",
+    "cd:board",
     "cd:eyedropper",
     "cd:arrow-up",
     "cd:arrow-down",

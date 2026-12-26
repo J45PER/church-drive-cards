@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.5.1
+
+- **Panels has a new icon**, four tiles.
+
 ## 2.5.0
 
 - The setup steps carry the Clive name and the Satellites mark.
