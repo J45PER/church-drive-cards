@@ -1,4 +1,7 @@
-# The office's SONOFF NSPanel (EU). See README.md before flashing.
+# The office's SONOFF NSPanel (EU). See README.md before flashing. Used as a package by your own device file.
+substitutions:
+  icons: https://raw.githubusercontent.com/J45PER/church-drive-cards/claude/nspanel-firmware/panel/nspanel/icons
+  tft_url: http://homeassistant.local:8123/local/terminal-eu.tft
 esphome:
   name: office-panel
   friendly_name: Office Panel
@@ -24,27 +27,15 @@ psram:
 
 logger:
 
+# Wi-Fi, the API key and the update password live in your own device file (device.example.yaml), not here.
 api:
-  encryption:
-    key: !secret office_panel_key
   actions:
     - action: upload_tft
       then:
         - lambda: "id(panel).request_tft_upload();"
 
-ota:
-  - platform: esphome
-    password: !secret ota_password
-
 wifi:
   power_save_mode: none
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
-  ap:
-    ssid: "Office Panel Setup"
-    password: !secret ap_password
-
-captive_portal:
 
 # The display firmware that lets ESPHome draw every pixel (MIT, third party): https://github.com/ptaru/nspanel-terminal
 external_components:
@@ -69,7 +60,7 @@ display:
     update_interval: never
     auto_clear_enabled: false
     lvgl_iram: true
-    tft_url: !secret tft_url
+    tft_url: ${tft_url}
     brightness: 80
 
 touchscreen:

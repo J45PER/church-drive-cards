@@ -19,6 +19,9 @@ esphome:
       - delay: 3s
       - lvgl.page.show: scenes_page
 
+substitutions:
+  icons: icons
+
 host:
 
 logger:

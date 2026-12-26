@@ -130,7 +130,7 @@ GROUND = """      bg_color: 0x0C3A2D
 
 def build():
     images = "\n".join(
-        f"  - {{file: icons/{name}.svg, id: {iid(name, s)}, resize: {s}x{s}, type: GRAYSCALE, transparency: alpha_channel}}"
+        f"  - {{file: '${{icons}}/{name}.svg', id: {iid(name, s)}, resize: {s}x{s}, type: GRAYSCALE, transparency: alpha_channel}}"
         for name, sizes in ICONS.items() for s in sorted(set(sizes)))
     fonts = "\n".join(
         f'  - {{file: "gfonts://Instrument Sans@{weight}", id: {ident}, size: {size}, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}}'

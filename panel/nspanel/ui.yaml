@@ -1,36 +1,36 @@
 # Written by tools/gen.py: edit that, not this.
 image:
-  - {file: icons/thermometer.svg, id: i_thermometer_20, resize: 20x20, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/thermometer.svg, id: i_thermometer_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/thermostat.svg, id: i_thermostat_20, resize: 20x20, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/thermostat.svg, id: i_thermostat_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/fire.svg, id: i_fire_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/pause.svg, id: i_pause_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/leaf.svg, id: i_leaf_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/close.svg, id: i_close_24, resize: 24x24, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/bulb.svg, id: i_bulb_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/bulb-off.svg, id: i_bulb_off_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/palette.svg, id: i_palette_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/palette.svg, id: i_palette_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/airer.svg, id: i_airer_28, resize: 28x28, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/stop.svg, id: i_stop_18, resize: 18x18, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/sun.svg, id: i_sun_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/sun-half.svg, id: i_sun_half_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/bulb-lit.svg, id: i_bulb_lit_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/bolt.svg, id: i_bolt_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/flower.svg, id: i_flower_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/moon.svg, id: i_moon_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/shield-moon.svg, id: i_shield_moon_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/weather-cloudy.svg, id: i_weather_cloudy_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/weather-cloudy.svg, id: i_weather_cloudy_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/weather-partly-cloudy.svg, id: i_weather_partly_cloudy_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/weather-partly-cloudy.svg, id: i_weather_partly_cloudy_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/weather-rainy.svg, id: i_weather_rainy_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/weather-rainy.svg, id: i_weather_rainy_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/weather-sunny.svg, id: i_weather_sunny_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/weather-sunny.svg, id: i_weather_sunny_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/weather-night.svg, id: i_weather_night_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: icons/weather-night.svg, id: i_weather_night_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/thermometer.svg', id: i_thermometer_20, resize: 20x20, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/thermometer.svg', id: i_thermometer_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/thermostat.svg', id: i_thermostat_20, resize: 20x20, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/thermostat.svg', id: i_thermostat_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/fire.svg', id: i_fire_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/pause.svg', id: i_pause_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/leaf.svg', id: i_leaf_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/close.svg', id: i_close_24, resize: 24x24, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/bulb.svg', id: i_bulb_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/bulb-off.svg', id: i_bulb_off_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/palette.svg', id: i_palette_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/palette.svg', id: i_palette_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/airer.svg', id: i_airer_28, resize: 28x28, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/stop.svg', id: i_stop_18, resize: 18x18, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/sun.svg', id: i_sun_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/sun-half.svg', id: i_sun_half_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/bulb-lit.svg', id: i_bulb_lit_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/bolt.svg', id: i_bolt_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/flower.svg', id: i_flower_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/moon.svg', id: i_moon_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/shield-moon.svg', id: i_shield_moon_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/weather-cloudy.svg', id: i_weather_cloudy_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/weather-cloudy.svg', id: i_weather_cloudy_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/weather-partly-cloudy.svg', id: i_weather_partly_cloudy_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/weather-partly-cloudy.svg', id: i_weather_partly_cloudy_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/weather-rainy.svg', id: i_weather_rainy_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/weather-rainy.svg', id: i_weather_rainy_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/weather-sunny.svg', id: i_weather_sunny_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/weather-sunny.svg', id: i_weather_sunny_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/weather-night.svg', id: i_weather_night_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/weather-night.svg', id: i_weather_night_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
 
 font:
   - {file: "gfonts://Instrument Sans@400", id: f12, size: 12, bpp: 4, glyphsets: [GF_Latin_Core], glyphs: "°·"}
