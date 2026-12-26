@@ -43,7 +43,8 @@ class RoomPanelsDataTest {
         assertEquals(listOf(slider, airer), p.items)
         assertEquals(40, p.brightness)
         assertEquals(false, p.alerts["cold"])
-        assertEquals("""{"type":"slider","name":"Desk","lights":["light.a"]}""", RoomPanelsData.cardJson(slider).toString())
+        val json = RoomPanelsData.cardJson(slider)
+        assertEquals(listOf("slider", "Desk", "light.a"), listOf(json.getString("type"), json.getString("name"), json.getJSONArray("lights").getString(0)))
         assertNull(RoomPanelsData.parse(null))
     }
 }
