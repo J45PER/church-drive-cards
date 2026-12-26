@@ -1,5 +1,7 @@
 package com.churchdrive.satellites
 
+import com.churchdrive.app.ui.rooms
+import com.churchdrive.app.ui.AppDropdown
 import androidx.activity.compose.BackHandler
 import com.churchdrive.app.ui.AppSwitch
 import com.churchdrive.app.ui.AppAlert
@@ -251,7 +253,7 @@ private fun AddPage(vm: SatelliteModel) {
                 }
                 scanError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
             }
-            is SatelliteModel.PairStep.Scanned -> PairForm(vm, step.code)
+            is SatelliteModel.PairStep.Scanned -> if (step.code.room) RoomPairForm(vm, step.code) else PairForm(vm, step.code)
             is SatelliteModel.PairStep.Working -> ToneCard(Tone.Teal) { ink, soft ->
                 androidx.compose.material3.CircularProgressIndicator()
                 Text(step.message, color = ink, style = MaterialTheme.typography.titleMedium)
@@ -280,6 +282,29 @@ private fun AddPage(vm: SatelliteModel) {
                 }
             }
         }
+    }
+}
+
+/** A scanned room panel: which room it's for, and the Wi-Fi if it is new. */
+@Composable
+private fun RoomPairForm(vm: SatelliteModel, code: PairCode) {
+    var rooms by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var area by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var name by remember { mutableStateOf("") }
+    var ssid by remember { mutableStateOf(vm.wifiName) }
+    var password by remember { mutableStateOf("") }
+    androidx.compose.runtime.LaunchedEffect(Unit) { rooms = vm.api.rooms() }
+    ToneCard(Tone.Teal) { ink, soft ->
+        val tone = toneColors(Tone.Grey)
+        Text("Found a wall panel", color = ink, style = MaterialTheme.typography.titleMedium)
+        Text("Check the code on its screen says ${code.spaced}.", style = MaterialTheme.typography.bodyMedium, color = soft)
+        AppDropdown(area?.second ?: "Choose a room", rooms.map { it.second }, { picked -> area = rooms.firstOrNull { it.second == picked } }, tone, label = "Room")
+        WashField(name, { name = it.take(40) }, "Name (optional)", tone)
+        Text("New panel? Send it the Wi-Fi. Leave the password empty if it's already connected.", style = MaterialTheme.typography.bodySmall, color = soft)
+        WashField(ssid, { ssid = it }, "Home Wi-Fi name", tone)
+        WashField(password, { password = it }, "Wi-Fi password", tone, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+        area?.let { chosen -> ToneTile("Set it up", true, Tone.Teal, ink, Modifier.fillMaxWidth()) { vm.pairRoomPanel(code, name, chosen.first, ssid, password) } }
+        ToneTile("Cancel", false, Tone.Teal, ink, Modifier.fillMaxWidth()) { vm.pairReset() }
     }
 }
 

@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.5.0
+
+- **Set up a room panel**: scan the code on its screen from the Add tab, choose its room, and send it the Wi-Fi over Bluetooth if it is new. Or type the code under Room panels. Needs Home Assistant 1.55.0.
+
 ## 2.4.0
 
 - **Room panels** on the Panels tab (needs Home Assistant 1.54.0): add a small wall panel for a room, choose what its Home page shows, its colour (or make a new one), the room's scenes, its screen and its alerts. The panel itself can't be paired yet.

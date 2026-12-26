@@ -21,6 +21,19 @@ data class RoomOffer(val lights: List<Pair<String, String>>, val cards: List<Roo
 
 /** The rules behind the room panel pages (kept apart from the screen so they can be tested). Home Assistant checks everything again. */
 object RoomPanelsData {
+    /** What to tell the person when Home Assistant wouldn't pair a room panel (its error code). */
+    fun pairError(code: String?): String = when (code) {
+        "wrong_code" -> "No panel is showing that code. Check the six digits on its screen."
+        "no_panel" -> "No panel showing a code is on the Wi-Fi yet. If it's new, send it the Wi-Fi, give it a moment and try again."
+        "locked" -> "Too many wrong codes. Wait five minutes and try again."
+        "unknown_command" -> "Update Clive in Home Assistant first: it can't pair room panels yet."
+        "unauthorized" -> "Only an administrator can add a room panel."
+        else -> "The house didn't pair it" + (code?.let { " ($it)" } ?: "") + "."
+    }
+
+    /** The `room_panels/pair` command's fields. An empty name lets Home Assistant call it after the room. */
+    fun pairFields(code: String, name: String, area: String): JSONObject = JSONObject().put("code", code).put("name", name.trim()).put("area", area)
+
     const val PageRows = 4
     const val MaxScenes = 9
 

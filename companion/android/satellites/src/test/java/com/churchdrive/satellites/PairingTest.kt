@@ -60,4 +60,14 @@ class PairingTest {
         assertNull(PairCode.parse("clive://pair?kind=panel&d=123&t=482913"))
         assertNull(PairCode.parse("clive://pair?kind=panel&t=482913"))
     }
+
+    @Test fun aRoomPanelsCode() {
+        val p = PairCode.parse("clive://pair?kind=room&d=clive-panel-a1b2c3&t=482913")!!
+        assertEquals("clive-panel-a1b2c3", p.device)
+        assertEquals("482 913", p.spaced)
+        assertEquals(true, p.room)
+        assertEquals(false, p.panel)
+        assertNull(PairCode.parse("clive://pair?kind=room&d=clive-panel&t=12345"))
+        assertNull(PairCode.parse("clive://pair?kind=room&t=482913"))
+    }
 }
