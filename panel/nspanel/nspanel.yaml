@@ -1,0 +1,164 @@
+# Clive Panel: the SONOFF NSPanel (EU). See README.md before flashing. Used as a package by your own device file.
+substitutions:
+  icons: https://raw.githubusercontent.com/J45PER/church-drive-cards/claude/nspanel-firmware/panel/nspanel/icons
+  tft_url: http://homeassistant.local:8123/local/terminal-eu.tft
+esphome:
+  name: clive-panel
+  friendly_name: Clive Panel
+  # One firmware for every panel. A second panel sets its own name in its device file (clive-panel-2), so wireless updates find each one.
+  loop_interval: 1ms
+  on_boot:
+    - priority: -200
+      then:
+        - script.execute: install_screen
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+    advanced:
+      minimum_chip_revision: "3.0"
+      flash_chip: generic
+    sdkconfig_options:
+      CONFIG_D0WD_PSRAM_CLK_IO: "5"
+      CONFIG_D0WD_PSRAM_CS_IO: "18"
+      CONFIG_LV_THEME_DEFAULT_TRANSITION_TIME: "0"
+      CONFIG_LV_THEME_DEFAULT_GROW: "n"
+
+psram:
+  mode: quad
+  speed: 40MHz
+  ignore_not_found: false
+
+logger:
+
+# The updating screen. Your device file's own ota lines (with the password) add to these.
+ota:
+  - platform: esphome
+    on_begin:
+      - script.execute: updating_show
+    on_progress:
+      - script.execute: {id: updating_step, percent: !lambda "return x;"}
+    on_error:
+      - script.execute: start_screen
+
+# Wi-Fi, the API key and the update password live in your own device file (device.example.yaml), not here.
+api:
+  actions:
+    - action: upload_tft
+      then:
+        - lambda: "id(panel).request_tft_upload();"
+
+wifi:
+  power_save_mode: none
+
+# The display firmware that lets ESPHome draw every pixel (MIT, third party): https://github.com/ptaru/nspanel-terminal
+external_components:
+  - source: github://ptaru/nspanel-terminal@v0.8.0
+    components: [nspanel_terminal]
+
+uart:
+  id: tf_uart
+  tx_pin: GPIO16
+  rx_pin: GPIO17
+  baud_rate: 115200
+  rx_buffer_size: 4096
+  tx_buffer_size: 2048
+  rx_full_threshold: 32
+
+display:
+  - platform: nspanel_terminal
+    id: panel
+    uart_id: tf_uart
+    width: 454
+    height: 320
+    update_interval: never
+    auto_clear_enabled: false
+    lvgl_iram: true
+    tft_url: ${tft_url}
+    brightness: 80
+
+globals:
+  - {id: screen_ok, type: bool, restore_value: true, initial_value: "false"}
+
+touchscreen:
+  - platform: nspanel_terminal
+    id: panel_touch
+    display: panel
+    on_touch:
+      - globals.set: {id: screen_ok, value: "true"}
+    calibration: {x_min: 0, x_max: 453, y_min: 0, y_max: 319}
+
+switch:
+  # Keeps the screen powered.
+  - {platform: gpio, id: screen_power, pin: {number: GPIO4, inverted: true}, restore_mode: ALWAYS_ON, internal: true}
+  # The relays stay closed so smart bulbs keep their power. Relay 1 (the ceiling) is only switched by the button when Home Assistant is away.
+  - {platform: gpio, id: relay_1, name: "Ceiling power", pin: GPIO22, restore_mode: ALWAYS_ON}
+  - {platform: gpio, id: relay_2, name: "Second relay", pin: GPIO19, restore_mode: ALWAYS_OFF}
+
+binary_sensor:
+  # The right button: press for all the room's lights, hold for scenes; either closes the scenes. The left button has no job yet.
+  - platform: gpio
+    id: right_button
+    pin: {number: GPIO27, mode: INPUT_PULLUP, inverted: true}
+    filters:
+      - delayed_on_off: 20ms
+    on_click:
+      max_length: 499ms
+      then:
+        - script.execute: right_press
+    on_multi_click:
+      - timing: ["ON for at least 500ms"]
+        then:
+          - script.execute: right_hold
+
+script:
+  - id: set_brightness
+    parameters: {percent: int}
+    then:
+      - lambda: "id(panel).request_brightness(percent);"
+  # A new panel puts its own screen software on, once it has Wi-Fi: until a touch or a room proves it took, it tries each start.
+  - id: install_screen
+    then:
+      - if:
+          condition: {lambda: "return !id(screen_ok);"}
+          then:
+            - wait_until: {wifi.connected: {}}
+            - delay: 10s
+            - lambda: "if (!id(screen_ok)) id(panel).request_tft_upload();"
+  - id: right_press
+    then:
+      - if:
+          condition: {lvgl.page.is_showing: scenes_page}
+          then:
+            - lvgl.page.show: home_page
+          else:
+            - if:
+                condition:
+                  lambda: "return id(paired) && id(configured) && global_api_server->is_connected();"
+                then:
+                  - if:
+                      condition: {switch.is_off: relay_1}
+                      then:
+                        - switch.turn_on: relay_1
+                      else:
+                        - script.execute: {id: tell_ha, action: toggle_all, card: 0, value: !lambda 'return std::string(id(lights_on) ? "off" : "on");'}
+                else:
+                  - switch.toggle: relay_1
+  - id: right_hold
+    then:
+      - if:
+          condition: {lvgl.page.is_showing: scenes_page}
+          then:
+            - lvgl.page.show: home_page
+          else:
+            - if:
+                condition: {lambda: "return id(paired);"}
+                then:
+                  - lvgl.page.show: scenes_page
+
+packages:
+  ui: !include ui.yaml
+  scripts: !include scripts.yaml
+  ha: !include ha.yaml
+  draw: !include draw.yaml

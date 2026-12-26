@@ -1,0 +1,43 @@
+# The screens on a computer, with sample words from Home Assistant: `esphome compile sim.yaml`, then tools/sim_shots.sh <folder>.
+esphome:
+  name: panel-sim
+  on_boot:
+    - priority: -200
+      then:
+        - delay: 7s
+        - script.execute: {id: show_clock, short_time: "14:32", short_date: "Sat 26 Dec", long_date: "Saturday 26 December"}
+        - script.execute: {id: apply_config, payload: '{"v":1,"name":"Office panel","colour":"#00674F","cards":[{"k":"s","n":"Main lights"},{"k":"s","n":"Desk"},{"k":"a","n":"Airer"}],"scenes":["Bright","Cool bright","Dimmed","Concentrate","Energise","Relax","Late glow","Moonlight","Cyber Fidelity"],"screen":{"b":80,"idle":60}}'}
+        - script.execute: {id: apply_state, payload: '{"l":[70,35,1],"on":true,"in":"16.8","set":"18","heat":"heating","out":"8","sky":"rainy"}'}
+        - lvgl.page.show: home_page
+        - delay: 3s
+        - lvgl.page.show: scenes_page
+        - delay: 3s
+        - script.execute: updating_show
+        - delay: 2s
+        - script.execute: {id: updating_step, percent: 42}
+
+substitutions:
+  icons: icons
+
+host:
+
+logger:
+
+display:
+  - platform: sdl
+    id: panel
+    dimensions: {width: 454, height: 320}
+
+touchscreen:
+  - platform: sdl
+
+packages:
+  ui: !include ui.yaml
+  scripts: !include scripts.yaml
+  ha: !include ha.yaml
+  draw: !include draw.yaml
+
+script:
+  - id: set_brightness
+    parameters: {percent: int}
+    then: [logger.log: "brightness"]

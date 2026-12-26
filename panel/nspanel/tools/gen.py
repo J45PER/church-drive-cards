@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""Writes ui.yaml, the panel's screens (454 x 320, the visible part of an EU NSPanel). Edit this and run it; don't edit ui.yaml."""
+import pathlib
+import re
+
+HERE = pathlib.Path(__file__).resolve().parent
+W, H = 454, 320
+INK, SOFT, BRASS, FILL, ON = "0xF2F0EB", "0xA8A49B", "0xB8975A", "0x6E5C36", "0xF2C464"
+CARD = "0xFFFFFE"  # a white wash, so the pattern shows through (see OPA)
+OPA = "9%"   # 9%
+LIGHT = "0x9FA8DA"  # the panels theme colour (indigo), light enough to read
+INDIGO = 0x3F51B5  # what a panel wears until its room has a colour
+ICONS = {  # file -> sizes used
+    "thermometer": [20, 26], "thermostat": [20, 26], "fire": [14], "pause": [14], "leaf": [14], "close": [24], "bulb": [26], "bulb-off": [26],
+    "palette": [14], "airer": [28], "stop": [18], "sun": [22], "sun-half": [22], "bulb-lit": [22], "bolt": [22], "flower": [22], "moon": [22], "shield-moon": [22],
+    "weather-cloudy": [22, 56], "weather-partly-cloudy": [22, 56], "weather-rainy": [22, 56], "weather-sunny": [22, 56], "weather-night": [22, 56], "clive-satellites": [28],
+}
+SCENE_PALETTE = ("palette", 22)
+SCENES = [("Bright", "sun"), ("Cool bright", "sun"), ("Dimmed", "sun-half"), ("Concentrate", "bulb-lit"), ("Energise", "bolt"), ("Relax", "flower"),
+          ("Late glow", "moon"), ("Moonlight", "shield-moon"), ("Cyber Fidelity", "palette")]
+ICONS["palette"].append(22)
+
+
+def iid(name, size):
+    return f"i_{name.replace('-', '_')}_{size}"
+
+
+def img(name, size, colour=INK, extra=""):
+    return f"image: {{src: {iid(name, size)}, image_recolor: {colour}, image_recolor_opa: cover{extra}}}"
+
+
+def label(text, font, colour=INK, extra=""):
+    return f'label: {{text: "{text}", text_font: {font}, text_color: {colour}{extra}}}'
+
+
+def box(x, y, w, h, colour=CARD, radius=16, extra="", children=(), click="false"):
+    head = [f"obj:", f"    x: {x}", f"    y: {y}", f"    width: {w}", f"    height: {h}", f"    bg_color: {colour}", f"    radius: {radius}",
+            *([f"    bg_opa: {OPA}"] if colour == CARD else []), "    border_width: 0", "    pad_all: 0", "    scrollable: false", f"    clickable: {click}"]
+    if extra:
+        head += ["    " + e for e in extra.split("\n")]
+    if children:
+        head.append("    widgets:")
+        head += ["      - " + c.replace("\n", "\n        ") for c in children]
+    return "\n".join(head)
+
+
+def button(x, y, w, h, on_click, children, colour=CARD, radius=16, ident=None):
+    lines = ["button:", f"    x: {x}", f"    y: {y}", f"    width: {w}", f"    height: {h}", f"    bg_color: {colour}", f"    radius: {radius}",
+             "    shadow_width: 0", "    border_width: 0", "    pad_all: 0"]
+    if colour == CARD:
+        lines.append(f"    bg_opa: {OPA}")
+    if ident:
+        lines.insert(1, f"    id: {ident}")
+    lines.append("    on_click:")
+    lines += ["      " + a for a in on_click.split("\n")]
+    lines.append("    widgets:")
+    lines += ["      - " + c.replace("\n", "\n        ") for c in children]
+    return "\n".join(lines)
+
+
+def slider(n, y):
+    """A room's light slider; Home Assistant says how many there are, what they're called and where they go."""
+    return "\n".join([
+        "slider:", f"    id: slider{n}", "    hidden: true", "    x: 8", f"    y: {y}", f"    width: {W - 16}", "    height: 50", "    min_value: 0", "    max_value: 100",
+        f"    bg_color: {CARD}", f"    bg_opa: {OPA}", "    radius: 16", "    pad_all: 0",
+        f"    indicator: {{bg_color: {FILL}, radius: 16}}",
+        "    knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}",
+        "    on_release:", f"      - script.execute: {{id: tell_ha, action: level, card: !lambda 'return id(card_of)[{n}];', value: !lambda 'return to_string((int) x);'}}",
+        "    widgets:",
+        f'      - label: {{id: name{n}, text: "", align: left_mid, x: 18, text_font: f16b, text_color: {INK}}}',
+        f'      - label: {{id: value{n}, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: {SOFT}}}',
+    ])
+
+
+def pill(x, w, children):
+    return box(x, 8, w, 36, CARD, 18, children=children)
+
+
+def knock(ident, icon, x, visible):
+    """A white circle with the state's icon knocked out of it."""
+    return box(x, 6, 24, 24, "0xDADAD8", 12, extra=f"id: {ident}\nhidden: {'false' if visible else 'true'}",
+               children=[img(icon, 14, "0x0E0F0F", ", align: center")])
+
+
+def home():
+    widgets = [
+        label("--:--", "f28", INK, ', id: clock_small, x: 10, y: 6'),
+        label("", "f12", SOFT, ', id: date_small, x: 10, y: 38'),
+        pill(112, 78, [img("weather-partly-cloudy", 22, INK, ", id: weather_small, align: left_mid, x: 10"),
+                       label("--", "f16b", INK, ", id: outside_small, align: right_mid, x: -10")]),
+        pill(198, 104, [img("thermometer", 20, INK, ", align: left_mid, x: 8"), label("--", "f16b", INK, ", id: inside_small, align: right_mid, x: -10")]),
+        pill(310, 136, [img("thermostat", 20, INK, ", align: left_mid, x: 10"), label("--", "f16b", INK, ", id: target_small, align: left_mid, x: 36"),
+                        knock("state_heat", "fire", 104, False), knock("state_idle", "pause", 104, True), knock("state_eco", "leaf", 104, False)]),
+        box(8, 54, W - 16, 1, BRASS, 0, extra="bg_opa: 35%"),
+        *[slider(n, 62 + 56 * n) for n in range(4)],
+        box(8, 174, W - 16, 108, CARD, 16, extra="id: airer_card\nhidden: true", children=[
+            img("airer", 28, SOFT, ", id: airer_icon, x: 14, y: 16"),
+            label("Airer", "f16b", INK, ", x: 52, y: 12"),
+            label("Off", "f12", SOFT, ", id: airer_line, x: 52, y: 34"),
+            button(10, 56, W - 36, 44, "- script.execute: {id: tell_ha, action: airer_stop, card: 0, value: ''}", [img("stop", 18, "0x0E0F0F", ", align: center, x: -26"),
+                   label("Stop", "f14b", "0x0E0F0F", ", align: center, x: 8")], ON, 14, ident="airer_stop_btn"),
+        ]),
+    ]
+    return widgets
+
+
+def scenes():
+    out = []
+    cw, ch = (W - 32) // 3, 70
+    for n in range(9):
+        x, y = 8 + (n % 3) * (cw + 8), 54 + (n // 3) * (ch + 8)
+        out.append(button(x, y, cw, ch, "- script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name%d)));'}\n- lvgl.page.show: home_page" % n,
+                          [img("palette", 22, BRASS, f", id: scene_icon{n}, align: center, y: -12"), label("", "f14b", INK, f", id: scene_name{n}, align: center, y: 16")],
+                          ident=f"scene{n}"))
+    return [label("Scenes", "f22b", INK, ", x: 12, y: 14")] + out
+
+
+def holder(ident, x, y, size):
+    """An empty square that draw.yaml draws into."""
+    return f"obj: {{id: {ident}, x: {x}, y: {y}, width: {size}, height: {size}, bg_opa: transp, border_width: 0, pad_all: 0, scrollable: false, clickable: false}}"
+
+
+def boot():
+    """Starting up: the Clive mark turns into the panel's icon (draw.yaml, boot_frame)."""
+    return [
+        holder("boot_mark", 161, 56, 132),
+        label("Clive", "f28b", INK, ", x: 154, y: 200"),
+        label("Panel", "f28r", INK, ", id: boot_word, x: 228, y: 200, text_opa: transp"),
+        label("NS Dual · ${version}", "f12", SOFT, ", id: boot_version, align: top_mid, y: 248, text_opa: transp"),
+    ]
+
+
+def updating():
+    return [
+        holder("update_mark", 175, 62, 104),
+        label("Updating", "f22", INK, ", align: top_mid, y: 178"),
+        box(97, 221, 260, 8, CARD, 4, extra="id: update_track"),
+        box(97, 221, 1, 8, LIGHT, 4, extra="id: update_bar\nhidden: true"),
+        label("Keep the power on", "f12", SOFT, ", id: update_text, align: top_mid, y: 243"),
+    ]
+
+
+def setup():
+    """First start: the code Clive Satellites scans (or types) to set the panel up."""
+    return [
+        holder("setup_mark", 123, 15, 22),
+        label("Clive Panel", "f18b", INK, ", x: 154, y: 15"),
+        box(256, 17, 1, 18, LIGHT, 0, extra="bg_opa: 70%"),
+        label("NS Dual", "f18", LIGHT, ", x: 266, y: 15"),
+        box(16, 50, W - 32, 1, "0xFFFFFF", 0, extra="bg_opa: 22%"),
+        label("Set up this panel with", "f14", SOFT, ", align: top_mid, y: 60"),
+        img("clive-satellites", 28, INK, ", x: 122, y: 83"),
+        label("Clive", "f16b", INK, ", x: 160, y: 87"),
+        label("Satellite Manager", "f16", INK, ", x: 202, y: 87"),
+        box(41, 119, 372, 180, "0xFFFFFF", 18),
+        holder("qr_holder", 57, 135, 148),
+        # Kept, unseen, so the QR code maker is in the firmware; qr_holder is what's shown.
+        "qrcode: {id: pair_qr, x: 0, y: 0, size: 21, text: clive, hidden: true}",
+        label("Scan the QR code", "f14", "0x000000", ", x: 225, y: 135"),
+        label("or enter the pairing number", "f14", "0x000000", ", x: 225, y: 154"),
+        label("--- ---", "f46", "0x000000", ", id: pair_code, x: 223, y: 195"),
+        label("Version ${version}", "f12", "0x000000", ", id: build_line, x: 225, y: 269"),
+        label("Waiting for Wi-Fi", "f12", SOFT, ", id: pair_status, align: top_mid, y: 302"),
+    ]
+
+
+def guide(widgets_right):
+    return [
+        box(0, H - 29, W, 1, "0xFFFFFF", 0, extra="bg_opa: 20%"),
+        box(W // 2, H - 28, 1, 28, "0xFFFFFF", 0, extra="bg_opa: 20%"),
+        *widgets_right,
+    ]
+
+
+def listed(widgets, indent):
+    pad = " " * indent
+    return "\n".join(pad + "- " + w.replace("\n", "\n" + pad + "  ") for w in widgets)
+
+
+GROUND = """      bg_color: 0x0E0F0F
+      pad_all: 0
+      scrollable: false"""
+
+
+# Tide, one of the apps' background patterns (tools/gen-backgrounds.mjs): four wave shapes on a 200 x 412 page, with their strength.
+def tide():
+    """The shapes as points on the panel, stretched across it the way the signed-off mock-up covered it."""
+    text = (HERE / "../../../tools/gen-backgrounds.mjs").resolve().read_text()
+    block = text.split("tide: [", 1)[1].split("\n  ],", 1)[0]
+    shapes = []
+    for d, opacity in re.findall(r"\['([^']+)', ([0-9.]+)\]", block):
+        points, at, start = [], (0.0, 0.0), (0.0, 0.0)
+        for cmd, rest in re.findall(r"([MLCHVZ])([^MLCHVZ]*)", d):
+            n = [float(v) for v in re.findall(r"-?[0-9.]+", rest)]
+            if cmd in "ML":
+                at = (n[0], n[1])
+                start = at if cmd == "M" else start
+                points.append(at)
+            elif cmd == "H":
+                at = (n[0], at[1])
+                points.append(at)
+            elif cmd == "V":
+                at = (at[0], n[0])
+                points.append(at)
+            elif cmd == "Z":
+                at = start
+            else:
+                for i in range(0, len(n), 6):
+                    p = [at, (n[i], n[i + 1]), (n[i + 2], n[i + 3]), (n[i + 4], n[i + 5])]
+                    for k in range(1, 13):
+                        t = k / 12
+                        points.append(tuple((1 - t) ** 3 * p[0][j] + 3 * (1 - t) ** 2 * t * p[1][j] + 3 * (1 - t) * t * t * p[2][j] + t ** 3 * p[3][j] for j in (0, 1)))
+                    at = p[3]
+        # The wide drawing is the 200 x 412 one stretched to 640 x 360, then covering the screen.
+        k = H / 360
+        shapes.append(([((x * 640 / 200) * k - (640 * k - W) / 2, y * 360 / 412 * k) for x, y in points], float(opacity)))
+    return shapes
+
+
+def draw():
+    """draw.yaml: the pictures the panel makes itself (tools/draw.tpl.yaml), with the pattern's points put in."""
+    shapes = tide()
+    points = ", ".join(f"{{{x:.0f},{y:.0f}}}" for shape, _ in shapes for x, y in shape)
+    ends, total = [], 0
+    for shape, _ in shapes:
+        total += len(shape)
+        ends.append(total)
+    text = (HERE / "draw.tpl.yaml").read_text()
+    return (text.replace("@POINTS@", points).replace("@ENDS@", ", ".join(map(str, ends))).replace("@COUNT@", str(len(shapes)))
+            .replace("@STRENGTH@", ", ".join(f"{o * 0.16:.3f}f" for _, o in shapes)).replace("@INDIGO@", f"0x{INDIGO:06X}"))
+
+
+def build():
+    images = "\n".join(
+        f"  - {{file: '${{icons}}/{name}.svg', id: {iid(name, s)}, resize: {s}x{s}, type: GRAYSCALE, transparency: alpha_channel}}"
+        for name, sizes in ICONS.items() for s in sorted(set(sizes)))
+    # The firmware has to fit its half of 4MB, so the large fonts carry only the characters they show.
+    fonts = "\n".join(
+        f'  - {{file: "gfonts://Instrument Sans@{weight}", id: {ident}, size: {size}, bpp: 4, ' +
+        (f'glyphsets: [], glyphs: "{"".join(dict.fromkeys(only))}"}}' if only else 'glyphsets: [GF_Latin_Kernel], glyphs: "°·"}')
+        for ident, size, weight, only in [("f12", 12, 400, ""), ("f14b", 14, 600, ""), ("f16", 16, 400, ""), ("f16b", 16, 600, ""),
+                                          ("f22", 22, 400, ""), ("f22b", 22, 600, ""), ("f26", 26, 400, "0123456789.-°"),
+                                          ("f28", 28, 400, "0123456789:-"), ("f96", 96, 400, "0123456789:-"), ("f36", 36, 400, "0123456789.- °"), ("f14", 14, 400, ""),
+                                          ("f18", 18, 400, "NS Dual"), ("f18b", 18, 600, "Clive Panel"), ("f28r", 28, 400, "Panel"), ("f28b", 28, 700, "Clive"),
+                                          ("f46", 46, 600, "0123456789- ")])
+    idle = [
+        label("--:--", "f96", "0xFFFFFF", ", id: clock_big, align: top_mid, x: -44, y: 46"),
+        img("weather-partly-cloudy", 56, "0xFFFFFF", ", id: weather_big, align: top_mid, x: 128, y: 56"),
+        label("--", "f36", "0xFFFFFF", ", id: outside_big, align: top_mid, x: 128, y: 114"),
+        label("", "f22", "0xFFFFFF", ", id: date_big, align: top_mid, y: 166"),
+        box(70, 206, 314, 36, "0x000000", 0, children=[
+            img("thermometer", 26, "0xFFFFFF", ", align: left_mid, x: 14"), label("--", "f26", "0xFFFFFF", ", id: inside_big, align: left_mid, x: 46"),
+            img("thermostat", 26, "0xFFFFFF", ", align: left_mid, x: 170"), label("--", "f26", "0xFFFFFF", ", id: target_big, align: left_mid, x: 202"),
+        ]),
+    ]
+    # Idle is one large button so the first tap only wakes the screen.
+    wake = button(0, 0, W, H, "- lvgl.page.show: home_page", idle, "0x000000", 0)
+    right_home = guide([
+        img("bulb-off", 26, "0xFFFFFF", ", id: all_off_icon, x: 300, y: 293"),
+        img("bulb", 26, "0xFFFFFF", ", id: all_on_icon, x: 300, y: 293, hidden: true"),
+        box(352, H - 25, 22, 22, "0xDADAD8", 11, children=[img("palette", 14, "0x0E0F0F", ", align: center")]),
+    ])
+    right_sheet = guide([img("close", 24, "0xFFFFFF", ", x: 328, y: 294")])
+    return f"""# Written by tools/gen.py: edit that, not this.
+image:
+{images}
+
+font:
+{fonts}
+
+lvgl:
+  id: panel_ui
+  on_idle:
+    timeout: !lambda "return id(idle_ms);"
+    then:
+      - if:
+          condition: {{lambda: "return id(paired);"}}
+          then:
+            - lvgl.page.show: idle_page
+  pages:
+    - id: boot_page
+      skip: true
+{GROUND}
+      widgets:
+{listed(boot(), 8)}
+    - id: idle_page
+      bg_color: 0x000000
+      pad_all: 0
+      scrollable: false
+      widgets:
+{listed([wake], 8)}
+    - id: home_page
+{GROUND}
+      widgets:
+{listed(home() + right_home, 8)}
+    - id: scenes_page
+      skip: true
+{GROUND}
+      widgets:
+{listed(scenes() + right_sheet, 8)}
+    - id: setup_page
+      skip: true
+{GROUND}
+      widgets:
+{listed(setup(), 8)}
+    - id: update_page
+      skip: true
+{GROUND}
+      widgets:
+{listed(updating(), 8)}
+"""
+
+
+(HERE.parent / "ui.yaml").write_text(build())
+(HERE.parent / "draw.yaml").write_text(draw())

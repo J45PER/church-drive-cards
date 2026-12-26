@@ -1,0 +1,138 @@
+# The panel's link to Home Assistant. It knows no entities: the Church Drive integration pairs it by the code on its screen, sends it
+# its room's cards and figures, and acts on what is tapped (custom_components/church_drive/room_panel_link.py).
+substitutions:
+  version: "1.0.0"
+
+esphome:
+  project:
+    name: church_drive.clive_panel
+    version: ${version}
+  on_boot:
+    - priority: -100
+      then:
+        - script.execute: boot_screen
+
+api:
+  on_client_connected:
+    - delay: 3s
+    - script.execute: hello
+  actions:
+    - action: configure
+      variables: {payload: string}
+      then:
+        - script.execute: {id: apply_config, payload: !lambda "return payload;"}
+        - globals.set: {id: configured, value: "true"}
+        - if:
+            condition: {lambda: "return !id(paired);"}
+            then:
+              - globals.set: {id: paired, value: "true"}
+              - script.execute: publish_code
+              - lvgl.page.show: home_page
+    - action: state
+      variables: {payload: string}
+      then:
+        - script.execute: {id: apply_state, payload: !lambda "return payload;"}
+    - action: unpair
+      variables: {payload: string}
+      then:
+        - globals.set: {id: paired, value: "false"}
+        - globals.set: {id: configured, value: "false"}
+        - script.execute: start_screen
+
+# Asked again until Home Assistant answers: it may not be listening yet just after connecting.
+interval:
+  - interval: 15s
+    then:
+      - if:
+          condition: {lambda: "return id(paired) && !id(configured);"}
+          then:
+            - script.execute: hello
+      - if:
+          condition: {lambda: "return !id(paired);"}
+          then:
+            - lvgl.label.update:
+                id: pair_status
+                text: !lambda 'return std::string(network::is_connected() ? "Connected to Wi-Fi" : "Waiting for Wi-Fi");'
+
+time:
+  - platform: homeassistant
+    id: ha_time
+    on_time_sync:
+      - script.execute: tick
+    on_time:
+      - seconds: 0
+        then:
+          - script.execute: tick
+
+text_sensor:
+  # Home Assistant matches the code typed or scanned against this.
+  - platform: template
+    id: pairing_code
+    name: Pairing code
+    entity_category: diagnostic
+
+globals:
+  - {id: paired, type: bool, restore_value: true, initial_value: "false"}
+  - {id: configured, type: bool, initial_value: "false"}  # has had its cards since starting
+  - {id: code, type: std::string}
+
+script:
+  - id: tick
+    then:
+      - lambda: |-
+          auto now = id(ha_time).now();
+          if (!now.is_valid()) return;
+          id(show_clock)->execute(now.strftime("%H:%M"), now.strftime("%a %-d %b"), now.strftime("%A %-d %B"));
+  - id: publish_code
+    then:
+      - lambda: 'id(pairing_code).publish_state(id(paired) ? std::string() : id(code));'
+  # A paired panel starts on its cards; a new one shows its code and QR.
+  - id: start_screen
+    then:
+      - if:
+          condition: {lambda: "return id(paired);"}
+          then:
+            - script.execute: publish_code
+            # A room colour until its cards arrive (they bring its own).
+            - if:
+                condition: {lambda: "return !id(configured);"}
+                then:
+                  - script.execute: {id: draw_ground, rgb: 0x3F51B5, room: true}
+            - lvgl.page.show: home_page
+          else:
+            - lambda: |-
+                char digits[7];
+                snprintf(digits, sizeof digits, "%06u", (unsigned) (random_uint32() % 1000000));
+                id(code) = digits;
+            - script.execute: publish_code
+            - script.execute: {id: draw_ground, rgb: 0x3F51B5, room: false}
+            - script.execute: {id: draw_mark, at: 0, which: 2}
+            - lambda: |-
+                // "Dec 26 2026" as 26.12.26
+                const char *d = __DATE__;
+                const int month = (int) (std::string("JanFebMarAprMayJunJulAugSepOctNovDec").find(std::string(d, 3)) / 3) + 1;
+                lv_label_set_text_fmt(id(build_line), "Version %s · Build %02d.%02d.%s", ESPHOME_PROJECT_VERSION, atoi(d + 4), month, d + 9);
+            - lvgl.label.update:
+                id: pair_code
+                text: !lambda 'return id(code).substr(0, 3) + " " + id(code).substr(3);'
+            - script.execute:
+                id: draw_qr
+                text: !lambda 'return "clive://pair?kind=room&d=" + std::string(App.get_name().c_str()) + "&t=" + id(code);'
+            - lvgl.page.show: setup_page
+  # "I think I'm set up: send my cards." A new panel says nothing until it is paired.
+  - id: hello
+    then:
+      - if:
+          condition: {lambda: "return id(paired);"}
+          then:
+            - script.execute: {id: tell_ha, action: hello, card: 0, value: paired}
+  - id: tell_ha
+    mode: queued
+    parameters: {action: string, card: int, value: string}
+    then:
+      - homeassistant.event:
+          event: esphome.clive_panel
+          data:
+            action: !lambda "return action;"
+            card: !lambda "return to_string(card);"
+            value: !lambda "return value;"
