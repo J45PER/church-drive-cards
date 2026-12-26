@@ -5,8 +5,7 @@ substitutions:
 esphome:
   name: clive-panel
   friendly_name: Clive Panel
-  # One firmware for every panel: each adds the end of its MAC address to its name.
-  name_add_mac_suffix: true
+  # One firmware for every panel. A second panel sets its own name in its device file (clive-panel-2), so wireless updates find each one.
   loop_interval: 1ms
 
 esp32:
