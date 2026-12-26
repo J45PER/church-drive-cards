@@ -12,13 +12,14 @@ ROOT = pathlib.Path(__file__).parent.parent / "custom_components" / "church_driv
 
 def load():
     """room_panel_link.py with just enough of Home Assistant for it to import."""
-    names = ("homeassistant", "homeassistant.core", "homeassistant.helpers", "homeassistant.helpers.event", "rl_pkg")
+    names = ("homeassistant", "homeassistant.core", "homeassistant.helpers", "homeassistant.helpers.event", "homeassistant.helpers.aiohttp_client", "rl_pkg")
     stubs = {name: types.ModuleType(name) for name in names}
     stubs["homeassistant.core"].HomeAssistant = stubs["homeassistant.core"].Event = object
     stubs["homeassistant.core"].callback = lambda f: f
     stubs["homeassistant.helpers.event"].async_track_state_change_event = lambda *a: (lambda: None)
     for name in ("area_registry", "device_registry", "entity_registry"):
         setattr(stubs["homeassistant.helpers"], name, mock.MagicMock())
+    stubs["homeassistant.helpers.aiohttp_client"].async_get_clientsession = mock.MagicMock()
     stubs["rl_pkg"].__path__ = [str(ROOT)]
     with mock.patch.dict(sys.modules, stubs):
         for name in ("room_panel_logic", "room_panel_link_logic", "room_panel_link"):
@@ -58,12 +59,17 @@ class Link(unittest.TestCase):
 
         states = {"sensor.code": NS(state="482913", attributes={}), "light.a": NS(state="on", attributes={"brightness": 255})}
         entry = NS(domain="esphome", data={"device_name": "clive-panel"})
-        hass = NS(states=NS(get=states.get), services=NS(async_call=call, has_service=lambda d, s: True), config_entries=NS(async_get_entry=lambda i: entry))
+        hass = NS(states=NS(get=states.get), services=NS(async_call=call, has_service=lambda d, s: True), config_entries=NS(async_get_entry=lambda i: entry, flow=NS(async_progress_by_handler=lambda d: self.flows, async_configure=self.configure)))
+        self.flows, self.added, self.states = [], [], states
         rl.dr.async_get.return_value = NS(devices={"d1": NS(id="d1", manufacturer="church_drive", model="clive_panel", config_entries={"e1"})})
         rl.er.async_get.return_value = NS(entities={"c": NS(device_id="d1", platform="esphome", original_name="Pairing code", entity_id="sensor.code")})
         rl.ar.async_get.return_value = NS(async_get_area=lambda a: NS(name="Office") if a == "office" else None)
         self.panels = Panels()
         self.link = rl.RoomPanelLink(hass, self.panels, NS(find=lambda key: (key, {"name": key.title()})))
+
+    async def configure(self, flow_id, data):
+        self.added.append(flow_id)
+        self.states["sensor.code"] = NS(state="482913", attributes={})
 
     def run_(self, coroutine):
         return asyncio.run(coroutine)
@@ -80,6 +86,17 @@ class Link(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.run_(self.link.async_pair(code, "", area))
         self.assertEqual((self.panels.panels, self.calls), ({}, []))
+
+    def test_a_discovered_panel_is_added_before_looking_for_its_code(self):
+        del self.states["sensor.code"]
+        self.flows = [{"flow_id": "f1", "context": {"source": "zeroconf", "title_placeholders": {"name": "Clive Panel a1b2c3 (clive-panel-a1b2c3)"}}},
+                      {"flow_id": "f2", "context": {"source": "zeroconf", "title_placeholders": {"name": "kettle"}}}]
+        self.run_(self.link.async_pair("482913", "", "office"))
+        self.assertEqual(self.added, ["f1"])
+
+    def test_a_panel_removed_while_off_is_told_to_unpair(self):
+        self.run_(self.link._tapped(NS(data={"device_id": "d1", "action": "hello", "value": "paired"}, context=None)))
+        self.assertEqual([c[:2] for c in self.calls], [("esphome", "clive_panel_unpair")])
 
     def test_taps_are_only_taken_from_a_paired_panel(self):
         self.run_(self.link.async_pair("482913", "Desk", "office"))
