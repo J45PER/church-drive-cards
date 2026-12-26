@@ -1,7 +1,7 @@
 # Your device file in the ESPHome Device Builder. Keep the Wi-Fi, API and OTA lines the Builder made; add the packages block.
 esphome:
-  name: office-panel
-  friendly_name: Office Panel
+  name: clive-panel
+  friendly_name: Clive Panel
 
 packages:
   panel:

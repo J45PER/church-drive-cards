@@ -1,6 +1,6 @@
-# Office panel: SONOFF NSPanel (EU)
+# Clive Panel: SONOFF NSPanel (EU)
 
-First firmware. **Not yet built for the real panel or flashed**: the screens and Home Assistant links compile and run in ESPHome's simulator (2026.12.2).
+First firmware, still wired to the office's entities (`ha.yaml`): taking the room from the setup in Clive Satellites is still to build. **Not yet built for the real panel or flashed**: the screens and Home Assistant links compile and run in ESPHome's simulator (2026.12.2).
 
 Works: idle screen (tap to wake), Home with the Main lights and Desk sliders and the airer's Stop, the scenes grid, the right button (press: all lights; hold: scenes).
 Not yet: the left button, notifications, quick settings, settings, starting the airer, the background pattern, night dim, and reading the settings made in Clive Satellites.

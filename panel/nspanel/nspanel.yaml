@@ -1,10 +1,12 @@
-# The office's SONOFF NSPanel (EU). See README.md before flashing. Used as a package by your own device file.
+# Clive Panel: the SONOFF NSPanel (EU). See README.md before flashing. Used as a package by your own device file.
 substitutions:
   icons: https://raw.githubusercontent.com/J45PER/church-drive-cards/claude/nspanel-firmware/panel/nspanel/icons
   tft_url: http://homeassistant.local:8123/local/terminal-eu.tft
 esphome:
-  name: office-panel
-  friendly_name: Office Panel
+  name: clive-panel
+  friendly_name: Clive Panel
+  # One firmware for every panel: each adds the end of its MAC address to its name.
+  name_add_mac_suffix: true
   loop_interval: 1ms
 
 esp32:

@@ -1,4 +1,4 @@
-# The office panel's links to Home Assistant. In Home Assistant, allow this device to perform actions (ESPHome integration, the device's Configure).
+# The panel's links (the office's entities for now) to Home Assistant. In Home Assistant, allow this device to perform actions (ESPHome integration, the device's Configure).
 substitutions:
   main_light_1: light.office_ceiling_light
   main_light_2: light.tall_lamp
