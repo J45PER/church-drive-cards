@@ -216,6 +216,7 @@ from .const import (
     WS_ROOM_PANELS_COLOUR,
     WS_ROOM_PANELS_COLOUR_DELETE,
     WS_ROOM_PANELS_SCENES,
+    WS_ROOM_PANELS_PAIR,
     WS_PANEL_ADD,
     WS_PANEL_REMOVE,
     WS_PANEL_PAIR,
@@ -343,6 +344,7 @@ from .edit_tasks import EditTasks
 from .access_logic import can_use, media_call, visible_media
 from .clive_devices_logic import ANSWERING_HOURS, shape_panel, shape_phones, shape_satellite
 from .panels import PanelError, PanelManager, get_manager as get_panels
+from .room_panel_link import RoomPanelLink
 from .room_panels import RoomPanels
 from .chats_logic import MAX_LIMIT as CHATS_MAX_LIMIT, RATINGS as CHAT_RATINGS
 from .activity_logic import KINDS as ACTIVITY_KINDS, MAX_LIMIT as ACTIVITY_MAX_LIMIT
@@ -3176,13 +3178,15 @@ def _room_panels(hass: HomeAssistant, connection: websocket_api.ActiveConnection
 
 
 async def _room_panel_change(connection: websocket_api.ActiveConnection, msg: dict[str, Any], change: Any, result: Any) -> None:
-    """Make a change and answer with [result], or with the reason it was refused."""
+    """Make a change and answer with [result], or with the reason it was refused. The paired panels are redrawn."""
     try:
         await change
     except ValueError as err:
         connection.send_error(msg["id"], "refused", str(err))
         return
     connection.send_result(msg["id"], result())
+    if (link := connection.hass.data.get(DOMAIN, {}).get("room_panel_link")) is not None:
+        connection.hass.async_create_task(link.async_refresh())
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_ROOM_PANELS})
@@ -3214,8 +3218,12 @@ async def ws_room_panels_set(hass: HomeAssistant, connection: websocket_api.Acti
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_room_panels_remove(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    if (manager := _room_panels(hass, connection, msg)) is not None:
-        await _room_panel_change(connection, msg, manager.async_remove(msg["panel"]), manager.listing)
+    if (manager := _room_panels(hass, connection, msg)) is None:
+        return
+    node = (manager.panels.get(msg["panel"]) or {}).get("node")
+    await _room_panel_change(connection, msg, manager.async_remove(msg["panel"]), manager.listing)
+    if node and (link := hass.data[DOMAIN].get("room_panel_link")) is not None:
+        await link.async_unpair(node)
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_ROOM_PANELS_COLOUR, vol.Required("name"): str, vol.Required("hex"): str})
@@ -3249,6 +3257,22 @@ async def ws_room_panels_scenes(hass: HomeAssistant, connection: websocket_api.A
         connection.send_error(msg["id"], "unauthorized", "Only an administrator can change a room's scenes")
         return
     await _room_panel_change(connection, msg, manager.async_set_scenes(area, msg["scenes"]), lambda: {"area": area, "scenes": manager.room_scenes(area)})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_ROOM_PANELS_PAIR, vol.Required("code"): str, vol.Required("area"): str, vol.Optional("name", default=""): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_room_panels_pair(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Set up the room panel showing a code."""
+    manager = _room_panels(hass, connection, msg)
+    if manager is None:
+        return
+    try:
+        panel_id = await hass.data[DOMAIN]["room_panel_link"].async_pair(msg["code"], msg["name"], msg["area"])
+    except ValueError as err:
+        connection.send_error(msg["id"], "refused", str(err))
+        return
+    connection.send_result(msg["id"], {"panel": panel_id, **manager.listing()})
 
 
 # ---- wall panels (panels.py)
@@ -3736,7 +3760,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_shopping_split, ws_shopping_found, ws_shopping_substitute, ws_shopping_use_substitute, ws_shopping_step_reminder, ws_shopping_overdue_ok, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_aisles, ws_shopping_forget_aisle, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_lookup, ws_snap_apply, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
-            ws_room_panels, ws_room_panels_room, ws_room_panels_set, ws_room_panels_remove, ws_room_panels_colour, ws_room_panels_colour_delete, ws_room_panels_scenes,
+            ws_room_panels, ws_room_panels_room, ws_room_panels_set, ws_room_panels_remove, ws_room_panels_colour, ws_room_panels_colour_delete, ws_room_panels_scenes, ws_room_panels_pair,
             ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design, ws_brand_icons, ws_icons_read, ws_icon_set, ws_icon_reset, ws_brand_group_set, ws_brand_group_set_many, ws_satellite_add, ws_satellite_room, ws_satellite_place,
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_clock, ws_clock_cancel, ws_clock_armed, ws_clock_add, ws_alarm_tests, ws_alarm_tests_set,
         ):
@@ -3849,6 +3873,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     try:
         await room_panels.async_load()
         data["room_panels"] = room_panels
+        link = RoomPanelLink(hass, room_panels, data.get("library"))
+        link.async_start()
+        data["room_panel_link"] = link
     except Exception:  # noqa: BLE001
         _LOGGER.exception("The room panels couldn't load; the rest of the house is not affected")
 
@@ -4725,6 +4752,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.services.async_remove(DOMAIN, service)
     if (panels := get_panels(hass)) is not None:
         panels.async_stop()
+    if (link := hass.data.get(DOMAIN, {}).get("room_panel_link")) is not None:
+        link.async_stop()
     if (plan := hass.data.get(DOMAIN, {}).get("update_plan")) is not None:
         plan.async_shutdown()
     hass.services.async_remove(DOMAIN, SERVICE_HEALTH_FIX)

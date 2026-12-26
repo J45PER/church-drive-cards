@@ -1,0 +1,183 @@
+"""Room panels over ESPHome: pairing the one showing a code, then keeping it drawn and doing what is tapped on it.
+
+A Clive Panel is an ESPHome device whose firmware says so (manufacturer church_drive, model clive_panel). It is sent its cards and
+figures with its `configure` and `state` actions, and tells us what was tapped with the `esphome.clive_panel` event
+(rules in room_panel_link_logic.py, settings in room_panels.py).
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Callable
+from typing import Any
+
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
+from homeassistant.helpers.event import async_track_state_change_event
+
+from . import room_panel_link_logic as rules
+from .room_panel_logic import clean_id
+
+_LOGGER = logging.getLogger(__name__)
+
+MANUFACTURER = "church_drive"
+MODEL = "clive_panel"
+EVENT = "esphome.clive_panel"
+CODE_ENTITY = "Pairing code"
+INSIDE = "sensor.upstairs_temperature"
+THERMOSTAT = "climate.upstairs"
+WEATHER = "weather.forecast_home"
+AIRER = "switch.heated_airer_plug"
+
+
+class RoomPanelLink:
+    """The live side of the room panels."""
+
+    def __init__(self, hass: HomeAssistant, panels: Any, library: Any) -> None:
+        self._hass = hass
+        self._panels = panels
+        self._library = library
+        self._guesses = rules.Guesses()
+        self._stop: list[Callable[[], None]] = []
+        self._states: Callable[[], None] | None = None
+
+    @callback
+    def async_start(self) -> None:
+        self._stop.append(self._hass.bus.async_listen(EVENT, self._tapped))
+        self._watch()
+
+    @callback
+    def async_stop(self) -> None:
+        for stop in [*self._stop, self._states]:
+            if stop:
+                stop()
+        self._stop, self._states = [], None
+
+    # ---- the devices
+
+    def devices(self) -> dict[str, str]:
+        """Every Clive Panel Home Assistant knows: device id to its ESPHome name."""
+        out = {}
+        for device in dr.async_get(self._hass).devices.values():
+            if device.manufacturer != MANUFACTURER or device.model != MODEL:
+                continue
+            for entry_id in device.config_entries:
+                entry = self._hass.config_entries.async_get_entry(entry_id)
+                if entry and entry.domain == "esphome" and entry.data.get("device_name"):
+                    out[device.id] = entry.data["device_name"]
+        return out
+
+    def codes(self) -> dict[str, str]:
+        """The code on each panel that is showing one."""
+        out = {}
+        devices = self.devices()
+        for entry in er.async_get(self._hass).entities.values():
+            if entry.device_id in devices and entry.platform == "esphome" and entry.original_name == CODE_ENTITY:
+                state = self._hass.states.get(entry.entity_id)
+                if state and (code := rules.valid_code(state.state)):
+                    out[entry.device_id] = code
+        return out
+
+    async def async_pair(self, code: str, name: str, area: str) -> str:
+        """Set up the panel showing [code] for a room; returns its panel id. Raises ValueError with a sentence for the person."""
+        now = time.time()
+        if self._guesses.locked(now):
+            raise ValueError("Too many wrong codes. Wait five minutes")
+        digits = rules.valid_code(code)
+        if not digits:
+            raise ValueError("Type all six digits")
+        if ar.async_get(self._hass).async_get_area(area) is None:
+            raise ValueError("Choose a room")
+        device = rules.match(digits, self.codes())
+        if not device:
+            self._guesses.missed(now)
+            if not self.devices():
+                raise ValueError("No Clive Panel is in Home Assistant yet: add it under Devices and services first")
+            raise ValueError("No panel is showing that code")
+        node = self.devices()[device]
+        panel_id = clean_id(node)
+        if not panel_id:
+            raise ValueError("That panel's device name is too long to use")
+        room = ar.async_get(self._hass).async_get_area(area).name
+        await self._panels.async_set(panel_id, {"name": name or f"{room} panel", "area": area, "device": device, "node": node})
+        self._watch()
+        await self.async_push(panel_id)
+        return panel_id
+
+    # ---- sending
+
+    def _scene_names(self, area: str) -> list[str]:
+        found = [self._library.find(key) for key in self._panels.room_scenes(area)] if self._library else []
+        return [scene[1]["name"] for scene in found if scene]
+
+    def _get(self, entity_id: str) -> tuple[str, dict] | None:
+        state = self._hass.states.get(entity_id)
+        return None if state is None or state.state in ("unavailable", "unknown") else (state.state, dict(state.attributes))
+
+    async def _call(self, node: str, action: str, payload: dict) -> None:
+        service = f"{node.replace('-', '_')}_{action}"
+        if not self._hass.services.has_service("esphome", service):
+            return  # the panel is off or away; it asks again when it connects
+        try:
+            await self._hass.services.async_call("esphome", service, {"payload": rules.compact(payload)}, blocking=True)
+        except Exception:  # noqa: BLE001
+            _LOGGER.warning("The room panel %s didn't take %s", node, action, exc_info=True)
+
+    async def async_push_state(self, panel_id: str) -> None:
+        record = self._panels.panels.get(panel_id)
+        if record and record.get("node"):
+            await self._call(record["node"], "state", rules.state(record, self._get, INSIDE, THERMOSTAT, WEATHER, AIRER))
+
+    async def async_push(self, panel_id: str) -> None:
+        """Send a panel everything: what to draw, then its figures."""
+        record = self._panels.panels.get(panel_id)
+        if not record or not record.get("node"):
+            return
+        colour = next((c["hex"] for c in self._panels.listing()["colours"] if c["name"] == record["colour"]), "#00674F")
+        await self._call(record["node"], "configure", rules.config(record, colour, self._scene_names(record["area"])))
+        await self.async_push_state(panel_id)
+
+    async def async_refresh(self) -> None:
+        """After settings, colours or scenes changed: watch the right entities and redraw every panel."""
+        self._watch()
+        for panel_id in list(self._panels.panels):
+            await self.async_push(panel_id)
+
+    async def async_unpair(self, node: str) -> None:
+        """A removed panel goes back to showing its code."""
+        await self._call(node, "unpair", {})
+        self._watch()
+
+    @callback
+    def _watch(self) -> None:
+        if self._states:
+            self._states()
+            self._states = None
+        paired = {i: r for i, r in self._panels.panels.items() if r.get("node")}
+        wanted = {i: set(rules.watched(r, INSIDE, THERMOSTAT, WEATHER, AIRER)) for i, r in paired.items()}
+        entities = sorted(set().union(*wanted.values())) if wanted else []
+        if not entities:
+            return
+
+        @callback
+        def changed(event: Event) -> None:
+            for panel_id, its in wanted.items():
+                if event.data["entity_id"] in its:
+                    self._hass.async_create_task(self.async_push_state(panel_id))
+
+        self._states = async_track_state_change_event(self._hass, entities, changed)
+
+    # ---- taps
+
+    async def _tapped(self, event: Event) -> None:
+        device = event.data.get("device_id")
+        found = next(((i, r) for i, r in self._panels.panels.items() if device and r.get("device") == device), None)
+        if not found:
+            return
+        panel_id, record = found
+        if event.data.get("action") == "hello":  # it has just started or reconnected
+            await self.async_push(panel_id)
+            return
+        for domain, service, data in rules.actions(record, dict(event.data), self._scene_names(record["area"]), AIRER):
+            await self._hass.services.async_call(domain, service, data, context=event.context)

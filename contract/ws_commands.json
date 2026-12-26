@@ -788,6 +788,15 @@
    "name"
   ]
  },
+ "church_drive/room_panels/pair": {
+  "optional": [
+   "name"
+  ],
+  "required": [
+   "area",
+   "code"
+  ]
+ },
  "church_drive/room_panels/remove": {
   "optional": [],
   "required": [
