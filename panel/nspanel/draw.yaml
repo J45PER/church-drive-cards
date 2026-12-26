@@ -1,0 +1,262 @@
+# Written by tools/gen.py from tools/draw.tpl.yaml: edit that, not this.
+# The pictures the panel makes itself: the background (the room's colour from the top left, the house's brass from the top right, the
+# Tide pattern over both), the Clive mark changing into the panel's icon, and the rounded QR code.
+esphome:
+  includes:
+    - <src/libs/qrcode/qrcodegen.h>
+
+globals:
+  - {id: boot_at, type: uint32_t, initial_value: "0"}
+  - {id: update_at, type: uint32_t, initial_value: "0"}
+
+script:
+  # The background, for the pages a new panel shows (indigo) and for the room's own pages (its colour).
+  - id: draw_ground
+    parameters: {rgb: int, room: bool}
+    then:
+      - lambda: |-
+          constexpr int W = 454, H = 320;
+          static uint16_t *buffers[2] = {nullptr, nullptr};
+          static lv_image_dsc_t pictures[2];
+          static const int16_t points[][2] = {{-57,0}, {511,0}, {511,92}, {477,87}, {443,85}, {409,85}, {375,86}, {342,89}, {308,92}, {275,95}, {242,98}, {209,99}, {177,99}, {145,98}, {113,93}, {94,90}, {75,88}, {58,86}, {41,85}, {26,85}, {11,86}, {-3,87}, {-16,88}, {-28,90}, {-38,93}, {-48,96}, {-57,99}, {-57,130}, {-14,126}, {29,124}, {71,124}, {113,126}, {156,128}, {199,131}, {245,133}, {292,134}, {342,134}, {395,132}, {451,127}, {511,118}, {511,233}, {471,238}, {430,241}, {391,241}, {352,240}, {313,238}, {275,235}, {238,232}, {201,230}, {164,228}, {128,228}, {92,230}, {56,235}, {43,237}, {30,240}, {18,242}, {7,245}, {-4,248}, {-13,251}, {-22,254}, {-30,257}, {-38,259}, {-45,262}, {-52,265}, {-57,267}, {-57,256}, {-28,253}, {-0,252}, {27,253}, {54,255}, {81,258}, {108,261}, {135,265}, {163,268}, {192,271}, {223,273}, {255,273}, {290,272}, {317,271}, {343,270}, {367,271}, {389,273}, {409,276}, {428,278}, {446,282}, {462,285}, {476,288}, {489,292}, {501,294}, {511,297}, {511,320}, {-57,320}, {284,0}, {306,7}, {328,13}, {351,18}, {374,23}, {397,27}, {419,30}, {440,33}, {459,37}, {476,40}, {491,44}, {503,49}, {511,54}, {511,0}};
+          static const int ends[4] = {27, 65, 92, 106};
+          static const float strength[4] = {0.032f, 0.067f, 0.048f, 0.056f};
+          const int which = room ? 1 : 0;
+          const bool first = buffers[which] == nullptr;
+          if (first) {
+            buffers[which] = esphome::RAMAllocator<uint16_t>().allocate(W * H);
+            if (buffers[which] == nullptr) return;  // no memory: the plain ground stays
+          }
+          uint16_t *out = buffers[which];
+          const float base[3] = {14, 15, 15}, brass[3] = {184, 151, 90};
+          const float accent[3] = {float((rgb >> 16) & 255), float((rgb >> 8) & 255), float(rgb & 255)};
+          static float wave[W];
+          for (int y = 0; y < H; y++) {
+            for (int x = 0; x < W; x++) wave[x] = 0;
+            int start = 0;
+            for (int s = 0; s < 4; s++) {
+              float cross[16];
+              int n = 0;
+              for (int i = start; i < ends[s]; i++) {
+                const int j = i + 1 < ends[s] ? i + 1 : start;
+                const float ay = points[i][1], by = points[j][1], at = y + 0.5f;
+                if ((ay <= at) != (by <= at) && n < 16) cross[n++] = points[i][0] + (at - ay) * (points[j][0] - points[i][0]) / (by - ay);
+              }
+              std::sort(cross, cross + n);
+              for (int k = 0; k + 1 < n; k += 2)
+                for (int x = std::max(0, (int) cross[k]); x < std::min(W, (int) cross[k + 1]); x++) wave[x] += strength[s];
+              start = ends[s];
+            }
+            for (int x = 0; x < W; x++) {
+              auto glow = [&](float cx, float rx, float ry, float stop, float alpha) {
+                const float dx = (x - cx) / rx, dy = y / ry;
+                return alpha * std::max(0.0f, 1.0f - std::sqrt(dx * dx + dy * dy) / stop);
+              };
+              const float b = glow(0.95f * W, 0.60f * W, 0.50f * H, 0.72f, 0.55f);
+              const float a = glow(0.05f * W, 0.75f * W, 0.75f * H, 0.90f, 0.95f);
+              float c[3];
+              for (int i = 0; i < 3; i++) {
+                c[i] = base[i] + (brass[i] - base[i]) * b;
+                c[i] += (accent[i] - c[i]) * a;
+                c[i] += (255 - c[i]) * wave[x];
+              }
+              out[y * W + x] = ((int(c[0]) & 0xF8) << 8) | ((int(c[1]) & 0xFC) << 3) | (int(c[2]) >> 3);
+            }
+          }
+          lv_image_dsc_t &d = pictures[which];
+          d.header.magic = LV_IMAGE_HEADER_MAGIC;
+          d.header.cf = LV_COLOR_FORMAT_RGB565;
+          d.header.w = W;
+          d.header.h = H;
+          d.header.stride = W * 2;
+          d.data_size = W * H * 2;
+          d.data = (const uint8_t *) out;
+          if (first) {
+            lv_obj_t *pages[3] = {id(boot_page)->obj, id(setup_page)->obj, id(update_page)->obj};
+            if (room) { pages[0] = id(home_page)->obj; pages[1] = id(scenes_page)->obj; pages[2] = nullptr; }
+            for (auto *page : pages) {
+              if (page == nullptr) continue;
+              lv_obj_t *picture = lv_image_create(page);
+              lv_image_set_src(picture, &d);
+              lv_obj_set_pos(picture, 0, 0);
+              lv_obj_move_to_index(picture, 0);
+            }
+          } else {
+            lv_obj_invalidate(lv_screen_active());
+          }
+  # The Clive mark (at 0) changing into the panel's icon (at 1): the two squares go to the bottom left and top right, grow into two
+  # full columns, then each splits into a big and a small tile. Drawn from the shapes, so no frames are stored.
+  - id: draw_mark
+    parameters: {at: float, which: int}
+    then:
+      - lambda: |-
+          struct Tile { float cx, cy, hw, hh, tl, tr, br, bl; };
+          static uint8_t *buffers[3] = {nullptr, nullptr, nullptr};
+          static lv_image_dsc_t pictures[3];
+          static lv_obj_t *shown[3] = {nullptr, nullptr, nullptr};
+          lv_obj_t *holders[3] = {id(boot_mark), id(update_mark), id(setup_mark)};
+          const int sizes[3] = {132, 104, 22}, S = sizes[which];
+          const bool first = buffers[which] == nullptr;
+          if (first) {
+            buffers[which] = esphome::RAMAllocator<uint8_t>().allocate(S * S * 3);
+            if (buffers[which] == nullptr) return;
+          }
+          auto ease = [](float t) { return t < 0.5f ? 4 * t * t * t : 1 - std::pow(-2 * t + 2, 3.0f) / 2; };
+          auto cl = [](float t) { return std::min(1.0f, std::max(0.0f, t)); };
+          auto mix = [](float a, float b, float t) { return a + (b - a) * t; };
+          const float m = ease(cl(at / 0.4f)), g = ease(cl((at - 0.45f) / 0.25f)), k = ease(cl((at - 0.75f) / 0.25f));
+          Tile tiles[4];
+          int n = 2;
+          const bool apart = at > 0.45f;
+          if (!apart) {
+            const float half = mix(38, 35.5f, m), r = mix(30, 14, m);
+            tiles[0] = {mix(88.7f, 60.5f, m), mix(111.3f, 139.5f, m), half, half, r, r, r, r};
+            tiles[1] = {mix(111.3f, 139.5f, m), mix(88.7f, 60.5f, m), half, half, r, r, r, r};
+          } else if (k <= 0) {
+            const float h = mix(71, 150, g), top = mix(104, 25, g);
+            tiles[0] = {60.5f, top + h / 2, 35.5f, h / 2, 14, 14, 14, 14};
+            tiles[1] = {139.5f, 25 + h / 2, 35.5f, h / 2, 14, 14, 14, 14};
+          } else {
+            const float gap = 4.5f * k, r = std::max(0.5f, 14 * std::min(1.0f, k * 1.6f));
+            const float xs[2] = {60.5f, 139.5f}, cuts[2] = {117.5f, 82.5f};
+            for (int c = 0; c < 2; c++) {
+              const float upper = cuts[c] - gap - 25, lower = 175 - cuts[c] - gap;
+              tiles[c * 2] = {xs[c], 25 + upper / 2, 35.5f, upper / 2, 14, 14, r, r};
+              tiles[c * 2 + 1] = {xs[c], 175 - lower / 2, 35.5f, lower / 2, r, r, 14, 14};
+            }
+            n = 4;
+          }
+          const float from = mix(42, 16, m), span = mix(116, 168, m), px = span / S;
+          auto cover = [px](const Tile &t, float u, float v) {
+            const float dx = u - t.cx, dy = v - t.cy;
+            const float r = std::min(dx < 0 ? (dy < 0 ? t.tl : t.bl) : (dy < 0 ? t.tr : t.br), std::min(t.hw, t.hh));
+            const float qx = std::fabs(dx) - t.hw + r, qy = std::fabs(dy) - t.hh + r;
+            const float ox = std::max(qx, 0.0f), oy = std::max(qy, 0.0f);
+            const float dist = std::sqrt(ox * ox + oy * oy) + std::min(std::max(qx, qy), 0.0f) - r;
+            return std::min(1.0f, std::max(0.0f, 0.5f - dist / px));
+          };
+          uint16_t *colour = (uint16_t *) buffers[which];
+          uint8_t *alpha = buffers[which] + S * S * 2;
+          for (int y = 0; y < S; y++) {
+            const float v = from + (y + 0.5f) * px;
+            for (int x = 0; x < S; x++) {
+              const float u = from + (x + 0.5f) * px;
+              float c = 0;
+              if (!apart) {  // the two squares cut each other out, as in Clive's mark
+                const float a = cover(tiles[0], u, v), b = cover(tiles[1], u, v);
+                c = a + b - 2 * a * b;
+              } else {
+                for (int i = 0; i < n; i++) c = std::max(c, cover(tiles[i], u, v));
+              }
+              colour[y * S + x] = 0xF79D;  // ink
+              alpha[y * S + x] = (uint8_t) (c * 255);
+            }
+          }
+          lv_image_dsc_t &d = pictures[which];
+          d.header.magic = LV_IMAGE_HEADER_MAGIC;
+          d.header.cf = LV_COLOR_FORMAT_RGB565A8;
+          d.header.w = S;
+          d.header.h = S;
+          d.header.stride = S * 2;
+          d.data_size = S * S * 3;
+          d.data = buffers[which];
+          if (first) {
+            shown[which] = lv_image_create(holders[which]);
+            lv_image_set_src(shown[which], &d);
+          } else {
+            lv_obj_invalidate(shown[which]);
+          }
+  # The QR code with round dots and round corner squares, black on the white card.
+  - id: draw_qr
+    parameters: {text: string}
+    then:
+      - lambda: |-
+          constexpr int S = 148;
+          static uint8_t *buffer = nullptr;
+          static lv_image_dsc_t picture;
+          static lv_obj_t *shown = nullptr;
+          if (buffer == nullptr) buffer = esphome::RAMAllocator<uint8_t>().allocate(S * S * 3);
+          if (buffer == nullptr) return;
+          uint8_t code[qrcodegen_BUFFER_LEN_FOR_VERSION(8)], scratch[qrcodegen_BUFFER_LEN_FOR_VERSION(8)];
+          if (!qrcodegen_encodeText(text.c_str(), scratch, code, qrcodegen_Ecc_MEDIUM, 1, 8, qrcodegen_Mask_AUTO, true)) return;
+          const int n = qrcodegen_getSize(code);
+          const float unit = float(S) / n;
+          // How much of a pixel is inside a rounded square of modules, centred at (cx, cy) with half width h.
+          auto rounded = [unit](float u, float v, float cx, float cy, float h, float r) {
+            const float qx = std::fabs(u - cx) - h + r, qy = std::fabs(v - cy) - h + r;
+            const float ox = std::max(qx, 0.0f), oy = std::max(qy, 0.0f);
+            const float dist = std::sqrt(ox * ox + oy * oy) + std::min(std::max(qx, qy), 0.0f) - r;
+            return std::min(1.0f, std::max(0.0f, 0.5f - dist * unit));
+          };
+          uint16_t *colour = (uint16_t *) buffer;
+          uint8_t *alpha = buffer + S * S * 2;
+          for (int y = 0; y < S; y++) {
+            const float v = (y + 0.5f) / unit;
+            for (int x = 0; x < S; x++) {
+              const float u = (x + 0.5f) / unit;
+              const int i = std::min(n - 1, (int) u), j = std::min(n - 1, (int) v);
+              const bool left = u < 7, top = v < 7, right = u >= n - 7, bottom = v >= n - 7;
+              float c = 0;
+              if ((top && (left || right)) || (bottom && left)) {
+                const float cx = right ? n - 3.5f : 3.5f, cy = bottom ? n - 3.5f : 3.5f;
+                c = std::max(rounded(u, v, cx, cy, 3.5f, 2.5f) - rounded(u, v, cx, cy, 2.5f, 1.5f), rounded(u, v, cx, cy, 1.5f, 1.0f));
+              } else if (qrcodegen_getModule(code, i, j)) {
+                c = rounded(u, v, i + 0.5f, j + 0.5f, 0.46f, 0.4f);
+              }
+              colour[y * S + x] = 0;
+              alpha[y * S + x] = (uint8_t) (c * 255);
+            }
+          }
+          picture.header.magic = LV_IMAGE_HEADER_MAGIC;
+          picture.header.cf = LV_COLOR_FORMAT_RGB565A8;
+          picture.header.w = S;
+          picture.header.h = S;
+          picture.header.stride = S * 2;
+          picture.data_size = S * S * 3;
+          picture.data = buffer;
+          if (shown == nullptr) {
+            shown = lv_image_create(id(qr_holder));
+            lv_image_set_src(shown, &picture);
+          } else {
+            lv_obj_invalidate(shown);
+          }
+  # Starting up: about three seconds, then the cards, or the setup screen for a new panel.
+  - id: boot_screen
+    then:
+      - script.execute: {id: draw_ground, rgb: 0x3F51B5, room: false}
+      - script.execute: {id: draw_mark, at: 0, which: 0}
+      - lvgl.page.show: boot_page
+      - delay: 500ms
+      - globals.set: {id: boot_at, value: !lambda "return millis();"}
+      - while:
+          condition: {lambda: "return millis() - id(boot_at) < 2600;"}
+          then:
+            - lambda: |-
+                const uint32_t ms = millis() - id(boot_at);
+                const float t = std::min(1.0f, ms / 2000.0f);
+                id(draw_mark)->execute(t, 0);
+                lv_obj_set_style_text_opa(id(boot_word), (lv_opa_t) (t * 255), 0);
+                lv_obj_set_style_text_opa(id(boot_version), ms < 2050 ? 0 : (lv_opa_t) std::min(255u, (unsigned) (ms - 2050) * 255 / 400), 0);
+            - delay: 30ms
+      - delay: 600ms
+      - script.execute: start_screen
+  - id: updating_show
+    then:
+      - globals.set: {id: update_at, value: !lambda "return millis();"}
+      - script.execute: {id: draw_ground, rgb: 0x3F51B5, room: false}
+      - script.execute: {id: draw_mark, at: 0, which: 1}
+      - lvgl.page.show: update_page
+      - lambda: "lv_refr_now(nullptr);"
+  # Called as the update arrives (about once a second, while the panel can do nothing else): the still mark, into the panel's icon,
+  # a short hold and back.
+  - id: updating_step
+    parameters: {percent: float}
+    then:
+      - lambda: |-
+          const uint32_t ms = (millis() - id(update_at)) % 5400;
+          const float t = ms < 900 ? 0 : ms < 2700 ? (ms - 900) / 1800.0f : ms < 3600 ? 1 : 1 - (ms - 3600) / 1800.0f;
+          id(draw_mark)->execute(t, 1);
+          lv_obj_clear_flag(id(update_bar), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_width(id(update_bar), std::max(1, (int) (percent * 2.6f)));
+          lv_label_set_text_fmt(id(update_text), "%d%% · keep the power on", (int) percent);
+          lv_refr_now(nullptr);

@@ -1,13 +1,16 @@
 # The panel's link to Home Assistant. It knows no entities: the Church Drive integration pairs it by the code on its screen, sends it
 # its room's cards and figures, and acts on what is tapped (custom_components/church_drive/room_panel_link.py).
+substitutions:
+  version: "1.0.0"
+
 esphome:
   project:
     name: church_drive.clive_panel
-    version: "1.0.0"
+    version: ${version}
   on_boot:
     - priority: -100
       then:
-        - script.execute: start_screen
+        - script.execute: boot_screen
 
 api:
   on_client_connected:
@@ -90,6 +93,11 @@ script:
           condition: {lambda: "return id(paired);"}
           then:
             - script.execute: publish_code
+            # A room colour until its cards arrive (they bring its own).
+            - if:
+                condition: {lambda: "return !id(configured);"}
+                then:
+                  - script.execute: {id: draw_ground, rgb: 0x3F51B5, room: true}
             - lvgl.page.show: home_page
           else:
             - lambda: |-
@@ -97,11 +105,18 @@ script:
                 snprintf(digits, sizeof digits, "%06u", (unsigned) (random_uint32() % 1000000));
                 id(code) = digits;
             - script.execute: publish_code
+            - script.execute: {id: draw_ground, rgb: 0x3F51B5, room: false}
+            - script.execute: {id: draw_mark, at: 0, which: 2}
+            - lambda: |-
+                // "Dec 26 2026" as 26.12.26
+                const char *d = __DATE__;
+                const int month = (int) (std::string("JanFebMarAprMayJunJulAugSepOctNovDec").find(std::string(d, 3)) / 3) + 1;
+                lv_label_set_text_fmt(id(build_line), "Version %s · Build %02d.%02d.%s", ESPHOME_PROJECT_VERSION, atoi(d + 4), month, d + 9);
             - lvgl.label.update:
                 id: pair_code
                 text: !lambda 'return id(code).substr(0, 3) + " " + id(code).substr(3);'
-            - lvgl.qrcode.update:
-                id: pair_qr
+            - script.execute:
+                id: draw_qr
                 text: !lambda 'return "clive://pair?kind=room&d=" + std::string(App.get_name().c_str()) + "&t=" + id(code);'
             - lvgl.page.show: setup_page
   # "I think I'm set up: send my cards." A new panel says nothing until it is paired.

@@ -74,11 +74,8 @@ script:
               }
               card++;
             }
-            // The room's colour, darkened, fades down the screen.
-            const uint32_t rgb = strtoul((root["colour"] | "#00674F") + 1, nullptr, 16);
-            const lv_color_t ground = lv_color_make(((rgb >> 16) & 255) * 4 / 7, ((rgb >> 8) & 255) * 4 / 7, (rgb & 255) * 4 / 7);
-            lv_obj_set_style_bg_color(id(home_page)->obj, ground, 0);
-            lv_obj_set_style_bg_color(id(scenes_page)->obj, ground, 0);
+            // The room's colour glows from the top left of its pages.
+            id(draw_ground)->execute((int) strtoul((root["colour"] | "#00674F") + 1, nullptr, 16), true);
 
             lv_obj_t *buttons[] = {id(scene0), id(scene1), id(scene2), id(scene3), id(scene4), id(scene5), id(scene6), id(scene7), id(scene8)};
             lv_obj_t *labels[] = {id(scene_name0), id(scene_name1), id(scene_name2), id(scene_name3), id(scene_name4), id(scene_name5), id(scene_name6), id(scene_name7), id(scene_name8)};

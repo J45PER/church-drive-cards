@@ -31,8 +31,7 @@ image:
   - {file: '${icons}/weather-sunny.svg', id: i_weather_sunny_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/weather-night.svg', id: i_weather_night_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/weather-night.svg', id: i_weather_night_56, resize: 56x56, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: '${icons}/clive-satellites.svg', id: i_clive_satellites_34, resize: 34x34, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: '${icons}/clive-wordmark.png', id: i_clive_wordmark, type: RGB565, transparency: alpha_channel, resize: 96x40}
+  - {file: '${icons}/clive-satellites.svg', id: i_clive_satellites_28, resize: 28x28, type: GRAYSCALE, transparency: alpha_channel}
 
 font:
   - {file: "gfonts://Instrument Sans@400", id: f12, size: 12, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
@@ -43,8 +42,14 @@ font:
   - {file: "gfonts://Instrument Sans@600", id: f22b, size: 22, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
   - {file: "gfonts://Instrument Sans@400", id: f26, size: 26, bpp: 4, glyphsets: [], glyphs: "0123456789.-°"}
   - {file: "gfonts://Instrument Sans@400", id: f28, size: 28, bpp: 4, glyphsets: [], glyphs: "0123456789:-"}
-  - {file: "gfonts://Instrument Sans@400", id: f36, size: 36, bpp: 4, glyphsets: [], glyphs: "0123456789.- °"}
   - {file: "gfonts://Instrument Sans@400", id: f96, size: 96, bpp: 4, glyphsets: [], glyphs: "0123456789:-"}
+  - {file: "gfonts://Instrument Sans@400", id: f36, size: 36, bpp: 4, glyphsets: [], glyphs: "0123456789.- °"}
+  - {file: "gfonts://Instrument Sans@400", id: f14, size: 14, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@400", id: f18, size: 18, bpp: 4, glyphsets: [], glyphs: "NS Dual"}
+  - {file: "gfonts://Instrument Sans@600", id: f18b, size: 18, bpp: 4, glyphsets: [], glyphs: "Clive Pan"}
+  - {file: "gfonts://Instrument Sans@400", id: f28r, size: 28, bpp: 4, glyphsets: [], glyphs: "Panel"}
+  - {file: "gfonts://Instrument Sans@700", id: f28b, size: 28, bpp: 4, glyphsets: [], glyphs: "Clive"}
+  - {file: "gfonts://Instrument Sans@600", id: f46, size: 46, bpp: 4, glyphsets: [], glyphs: "0123456789- "}
 
 lvgl:
   id: panel_ui
@@ -56,6 +61,16 @@ lvgl:
           then:
             - lvgl.page.show: idle_page
   pages:
+    - id: boot_page
+      skip: true
+      bg_color: 0x0E0F0F
+      pad_all: 0
+      scrollable: false
+      widgets:
+        - obj: {id: boot_mark, x: 161, y: 56, width: 132, height: 132, bg_opa: transp, border_width: 0, pad_all: 0, scrollable: false, clickable: false}
+        - label: {text: "Clive", text_font: f28b, text_color: 0xF2F0EB, x: 154, y: 200}
+        - label: {text: "Panel", text_font: f28r, text_color: 0xF2F0EB, id: boot_word, x: 228, y: 200, text_opa: transp}
+        - label: {text: "NS Dual · ${version}", text_font: f12, text_color: 0xA8A49B, id: boot_version, align: top_mid, y: 248, text_opa: transp}
     - id: idle_page
       bg_color: 0x000000
       pad_all: 0
@@ -95,9 +110,7 @@ lvgl:
                         - image: {src: i_thermostat_26, image_recolor: 0xFFFFFF, image_recolor_opa: cover, align: left_mid, x: 170}
                         - label: {text: "--", text_font: f26, text_color: 0xFFFFFF, id: target_big, align: left_mid, x: 202}
     - id: home_page
-      bg_color: 0x0C3A2D
-      bg_grad_color: 0x101211
-      bg_grad_dir: VER
+      bg_color: 0x0E0F0F
       pad_all: 0
       scrollable: false
       widgets:
@@ -108,8 +121,9 @@ lvgl:
               y: 8
               width: 78
               height: 36
-              bg_color: 0x262B29
+              bg_color: 0xFFFFFE
               radius: 18
+              bg_opa: 9%
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -122,8 +136,9 @@ lvgl:
               y: 8
               width: 104
               height: 36
-              bg_color: 0x262B29
+              bg_color: 0xFFFFFE
               radius: 18
+              bg_opa: 9%
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -136,8 +151,9 @@ lvgl:
               y: 8
               width: 136
               height: 36
-              bg_color: 0x262B29
+              bg_color: 0xFFFFFE
               radius: 18
+              bg_opa: 9%
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -211,8 +227,8 @@ lvgl:
               height: 50
               min_value: 0
               max_value: 100
-              bg_color: 0x262B29
-              bg_opa: cover
+              bg_color: 0xFFFFFE
+              bg_opa: 9%
               radius: 16
               pad_all: 0
               indicator: {bg_color: 0x6E5C36, radius: 16}
@@ -231,8 +247,8 @@ lvgl:
               height: 50
               min_value: 0
               max_value: 100
-              bg_color: 0x262B29
-              bg_opa: cover
+              bg_color: 0xFFFFFE
+              bg_opa: 9%
               radius: 16
               pad_all: 0
               indicator: {bg_color: 0x6E5C36, radius: 16}
@@ -251,8 +267,8 @@ lvgl:
               height: 50
               min_value: 0
               max_value: 100
-              bg_color: 0x262B29
-              bg_opa: cover
+              bg_color: 0xFFFFFE
+              bg_opa: 9%
               radius: 16
               pad_all: 0
               indicator: {bg_color: 0x6E5C36, radius: 16}
@@ -271,8 +287,8 @@ lvgl:
               height: 50
               min_value: 0
               max_value: 100
-              bg_color: 0x262B29
-              bg_opa: cover
+              bg_color: 0xFFFFFE
+              bg_opa: 9%
               radius: 16
               pad_all: 0
               indicator: {bg_color: 0x6E5C36, radius: 16}
@@ -287,8 +303,9 @@ lvgl:
               y: 174
               width: 438
               height: 108
-              bg_color: 0x262B29
+              bg_color: 0xFFFFFE
               radius: 16
+              bg_opa: 9%
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -356,9 +373,7 @@ lvgl:
                 - image: {src: i_palette_14, image_recolor: 0x0E0F0F, image_recolor_opa: cover, align: center}
     - id: scenes_page
       skip: true
-      bg_color: 0x0C3A2D
-      bg_grad_color: 0x101211
-      bg_grad_dir: VER
+      bg_color: 0x0E0F0F
       pad_all: 0
       scrollable: false
       widgets:
@@ -369,11 +384,12 @@ lvgl:
               y: 54
               width: 140
               height: 70
-              bg_color: 0x262B29
+              bg_color: 0xFFFFFE
               radius: 16
               shadow_width: 0
               border_width: 0
               pad_all: 0
+              bg_opa: 9%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name0)));'}
                 - lvgl.page.show: home_page
@@ -386,11 +402,12 @@ lvgl:
               y: 54
               width: 140
               height: 70
-              bg_color: 0x262B29
+              bg_color: 0xFFFFFE
               radius: 16
               shadow_width: 0
               border_width: 0
               pad_all: 0
+              bg_opa: 9%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name1)));'}
                 - lvgl.page.show: home_page
@@ -403,11 +420,12 @@ lvgl:
               y: 54
               width: 140
               height: 70
-              bg_color: 0x262B29
+              bg_color: 0xFFFFFE
               radius: 16
               shadow_width: 0
               border_width: 0
               pad_all: 0
+              bg_opa: 9%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name2)));'}
                 - lvgl.page.show: home_page
@@ -420,11 +438,12 @@ lvgl:
               y: 132
               width: 140
               height: 70
-              bg_color: 0x262B29
+              bg_color: 0xFFFFFE
               radius: 16
               shadow_width: 0
               border_width: 0
               pad_all: 0
+              bg_opa: 9%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name3)));'}
                 - lvgl.page.show: home_page
@@ -437,11 +456,12 @@ lvgl:
               y: 132
               width: 140
               height: 70
-              bg_color: 0x262B29
+              bg_color: 0xFFFFFE
               radius: 16
               shadow_width: 0
               border_width: 0
               pad_all: 0
+              bg_opa: 9%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name4)));'}
                 - lvgl.page.show: home_page
@@ -454,11 +474,12 @@ lvgl:
               y: 132
               width: 140
               height: 70
-              bg_color: 0x262B29
+              bg_color: 0xFFFFFE
               radius: 16
               shadow_width: 0
               border_width: 0
               pad_all: 0
+              bg_opa: 9%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name5)));'}
                 - lvgl.page.show: home_page
@@ -471,11 +492,12 @@ lvgl:
               y: 210
               width: 140
               height: 70
-              bg_color: 0x262B29
+              bg_color: 0xFFFFFE
               radius: 16
               shadow_width: 0
               border_width: 0
               pad_all: 0
+              bg_opa: 9%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name6)));'}
                 - lvgl.page.show: home_page
@@ -488,11 +510,12 @@ lvgl:
               y: 210
               width: 140
               height: 70
-              bg_color: 0x262B29
+              bg_color: 0xFFFFFE
               radius: 16
               shadow_width: 0
               border_width: 0
               pad_all: 0
+              bg_opa: 9%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name7)));'}
                 - lvgl.page.show: home_page
@@ -505,11 +528,12 @@ lvgl:
               y: 210
               width: 140
               height: 70
-              bg_color: 0x262B29
+              bg_color: 0xFFFFFE
               radius: 16
               shadow_width: 0
               border_width: 0
               pad_all: 0
+              bg_opa: 9%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name8)));'}
                 - lvgl.page.show: home_page
@@ -543,40 +567,91 @@ lvgl:
         - image: {src: i_close_24, image_recolor: 0xFFFFFF, image_recolor_opa: cover, x: 328, y: 294}
     - id: setup_page
       skip: true
-      bg_color: 0x3D3220
-      bg_grad_color: 0x000000
-      bg_grad_dir: VER
+      bg_color: 0x0E0F0F
       pad_all: 0
       scrollable: false
       widgets:
-        - image: {src: i_clive_wordmark, x: 16, y: 12}
-        - image: {src: i_clive_satellites_34, image_recolor: 0xB8975A, image_recolor_opa: cover, x: 244, y: 14}
-        - label: {text: "Satellites", text_font: f22b, text_color: 0xB8975A, x: 286, y: 18}
+        - obj: {id: setup_mark, x: 123, y: 15, width: 22, height: 22, bg_opa: transp, border_width: 0, pad_all: 0, scrollable: false, clickable: false}
+        - label: {text: "Clive Panel", text_font: f18b, text_color: 0xF2F0EB, x: 154, y: 15}
         - obj:
-              x: 16
-              y: 58
-              width: 422
-              height: 1
-              bg_color: 0xB8975A
+              x: 256
+              y: 17
+              width: 1
+              height: 18
+              bg_color: 0x9FA8DA
               radius: 0
               border_width: 0
               pad_all: 0
               scrollable: false
               clickable: false
-              bg_opa: 45%
-        - qrcode:
-              id: pair_qr
+              bg_opa: 70%
+        - label: {text: "NS Dual", text_font: f18, text_color: 0x9FA8DA, x: 266, y: 15}
+        - obj:
               x: 16
-              y: 76
-              size: 196
-              text: "clive://pair"
-              dark_color: 0x000000
-              light_color: 0xFFFFFF
-              border_width: 8
-              border_color: 0xFFFFFF
-        - label: {text: "Set up this panel", text_font: f16b, text_color: 0xF2F0EB, x: 244, y: 82}
-        - label: {text: "Scan the code in", text_font: f14b, text_color: 0xA8A49B, x: 244, y: 114}
-        - label: {text: "Clive Satellites", text_font: f14b, text_color: 0xB8975A, x: 244, y: 133}
-        - label: {text: "or type", text_font: f14b, text_color: 0xA8A49B, x: 244, y: 170}
-        - label: {text: "------", text_font: f36, text_color: 0xF2F0EB, id: pair_code, x: 244, y: 190}
-        - label: {text: "Waiting for Wi-Fi", text_font: f12, text_color: 0xA8A49B, id: pair_status, x: 244, y: 262}
+              y: 50
+              width: 422
+              height: 1
+              bg_color: 0xFFFFFF
+              radius: 0
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              bg_opa: 22%
+        - label: {text: "Set up this panel with", text_font: f14, text_color: 0xA8A49B, align: top_mid, y: 60}
+        - image: {src: i_clive_satellites_28, image_recolor: 0xF2F0EB, image_recolor_opa: cover, x: 122, y: 83}
+        - label: {text: "Clive", text_font: f16b, text_color: 0xF2F0EB, x: 160, y: 87}
+        - label: {text: "Satellite Manager", text_font: f16, text_color: 0xF2F0EB, x: 202, y: 87}
+        - obj:
+              x: 41
+              y: 119
+              width: 372
+              height: 180
+              bg_color: 0xFFFFFF
+              radius: 18
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+        - obj: {id: qr_holder, x: 57, y: 135, width: 148, height: 148, bg_opa: transp, border_width: 0, pad_all: 0, scrollable: false, clickable: false}
+        - qrcode: {id: pair_qr, x: 0, y: 0, size: 21, text: clive, hidden: true}
+        - label: {text: "Scan the QR code", text_font: f14, text_color: 0x000000, x: 225, y: 135}
+        - label: {text: "or enter the pairing number", text_font: f14, text_color: 0x000000, x: 225, y: 154}
+        - label: {text: "--- ---", text_font: f46, text_color: 0x000000, id: pair_code, x: 223, y: 195}
+        - label: {text: "Version ${version}", text_font: f12, text_color: 0x000000, id: build_line, x: 225, y: 269}
+        - label: {text: "Waiting for Wi-Fi", text_font: f12, text_color: 0xA8A49B, id: pair_status, align: top_mid, y: 302}
+    - id: update_page
+      skip: true
+      bg_color: 0x0E0F0F
+      pad_all: 0
+      scrollable: false
+      widgets:
+        - obj: {id: update_mark, x: 175, y: 62, width: 104, height: 104, bg_opa: transp, border_width: 0, pad_all: 0, scrollable: false, clickable: false}
+        - label: {text: "Updating", text_font: f22, text_color: 0xF2F0EB, align: top_mid, y: 178}
+        - obj:
+              x: 97
+              y: 221
+              width: 260
+              height: 8
+              bg_color: 0xFFFFFE
+              radius: 4
+              bg_opa: 9%
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: update_track
+        - obj:
+              x: 97
+              y: 221
+              width: 1
+              height: 8
+              bg_color: 0x9FA8DA
+              radius: 4
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: update_bar
+              hidden: true
+        - label: {text: "Keep the power on", text_font: f12, text_color: 0xA8A49B, id: update_text, align: top_mid, y: 243}

@@ -32,6 +32,16 @@ psram:
 
 logger:
 
+# The updating screen. Your device file's own ota lines (with the password) add to these.
+ota:
+  - platform: esphome
+    on_begin:
+      - script.execute: updating_show
+    on_progress:
+      - script.execute: {id: updating_step, percent: !lambda "return x;"}
+    on_error:
+      - script.execute: start_screen
+
 # Wi-Fi, the API key and the update password live in your own device file (device.example.yaml), not here.
 api:
   actions:
@@ -151,3 +161,4 @@ packages:
   ui: !include ui.yaml
   scripts: !include scripts.yaml
   ha: !include ha.yaml
+  draw: !include draw.yaml
