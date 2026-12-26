@@ -37,8 +37,10 @@ class Guesses:
 
 
 def valid_code(code: Any) -> str | None:
-    text = str(code or "").replace(" ", "")
-    return text if len(text) == CODE_DIGITS and text.isascii() and text.isdigit() else None
+    """"P48291" from newer panel firmware, or six digits from older; spaces and small letters are allowed."""
+    text = str(code or "").replace(" ", "").upper()
+    digits = text[1:] if text.startswith("P") else text
+    return text if len(text) == CODE_DIGITS and text.isascii() and digits.isdigit() else None
 
 
 def match(code: str, shown: dict[str, str]) -> str | None:

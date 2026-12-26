@@ -23,7 +23,7 @@ data class RoomOffer(val lights: List<Pair<String, String>>, val cards: List<Roo
 object RoomPanelsData {
     /** What to tell the person when Home Assistant wouldn't pair a room panel (its error code). */
     fun pairError(code: String?): String = when (code) {
-        "wrong_code" -> "No panel is showing that code. Check the six digits on its screen."
+        "wrong_code" -> "No panel is showing that code. Check the code on its screen."
         "no_panel" -> "No panel showing a code is on the Wi-Fi yet. If it's new, send it the Wi-Fi, give it a moment and try again."
         "locked" -> "Too many wrong codes. Wait five minutes and try again."
         "unknown_command" -> "Update Clive in Home Assistant first: it can't pair room panels yet."

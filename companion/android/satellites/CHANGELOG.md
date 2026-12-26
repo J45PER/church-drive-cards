@@ -1,5 +1,12 @@
 # Church Drive Satellites: changelog
 
+## 2.6.0
+
+- **Three pages: Satellites, Panels and Status.** Devices are grouped by floor, as on the Lighting page, each on its own card with its room, and Customise and Settings buttons. Status shows software versions (with Update), each connection and the room temperatures.
+- **One add button for every device.** It opens the scanner; "Can't scan?" gives six boxes for the code. Then its name and room, then what that kind of device needs.
+- **Pairing codes start with a letter:** S for a satellite, P for a panel. Older six-digit codes still work.
+- Needs Home Assistant 1.56.0 for the rooms and the Panels page. A satellite shows S codes once its software is updated.
+
 ## 2.5.1
 
 - **Panels has a new icon**, four tiles.

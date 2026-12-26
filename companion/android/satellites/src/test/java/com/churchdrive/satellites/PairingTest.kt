@@ -13,6 +13,14 @@ class PairingTest {
         assertEquals("482 913", c.spaced)
     }
 
+    @Test fun readsLetterCodes() {
+        assertEquals("S48 291", PairCode.parse("clive://pair?d=clive-round&t=S48291")!!.spaced)
+        assertEquals(true, PairCode.parse("clive://pair?kind=room&d=clive-panel&t=P48291")!!.room)
+        assertEquals(true, PairCode.parse("clive://pair?kind=panel&d=entrance&t=P48291")!!.panel)
+        assertNull(PairCode.parse("clive://pair?kind=room&d=clive-panel&t=S48291"))
+        assertNull(PairCode.parse("clive://pair?d=clive-round&t=P48291"))
+    }
+
     @Test fun refusesOtherCodes() {
         assertNull(PairCode.parse(null))
         assertNull(PairCode.parse("https://example.com"))

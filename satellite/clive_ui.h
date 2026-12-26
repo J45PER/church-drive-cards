@@ -320,9 +320,9 @@ inline void close_menu() {
   pair_until = 0;
 }
 inline void show_pair() {
-  // A single-use token, shown as a QR code and as six digits. The companion app scans it (docs/SATELLITE-PAIRING.md).
+  // A single-use token, "S" for satellite and five digits, shown as a QR code and in words. The companion app scans it (docs/SATELLITE-PAIRING.md).
   char code[8], uri[96];
-  std::snprintf(code, sizeof code, "%06u", (unsigned) (esphome::random_uint32() % 1000000));
+  std::snprintf(code, sizeof code, "S%05u", (unsigned) (esphome::random_uint32() % 100000));
   std::snprintf(uri, sizeof uri, "clive://pair?d=%s&t=%s", device_name.c_str(), code);
   if (w.pair_qr) lv_qrcode_update(w.pair_qr, uri, std::strlen(uri));
   std::string spaced = std::string(code, 3) + " " + std::string(code + 3, 3);

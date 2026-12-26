@@ -1,6 +1,5 @@
 package com.churchdrive.satellites
 
-import com.churchdrive.app.ui.PanelInfo
 import com.churchdrive.app.ui.PanelsData
 
 import org.json.JSONObject
@@ -35,14 +34,9 @@ class PanelsDataTest {
     }
 
     @Test fun codes() {
-        assertTrue(PanelsData.isCode("012345"))
-        listOf("", "12345", "1234567", "12345a").forEach { assertFalse(PanelsData.isCode(it)) }
-    }
-
-    @Test fun status() {
-        assertTrue(PanelsData.statusLine(PanelInfo("a", "A", false, false, "idle")).startsWith("Not paired"))
-        assertEquals("Paired, but the panel is not connected", PanelsData.statusLine(PanelInfo("a", "A", true, false, "idle")))
-        assertEquals("Paired and connected · Speaking", PanelsData.statusLine(PanelInfo("a", "A", true, true, "responding")))
+        listOf("012345", "S48291", "P48291").forEach { assertTrue(PanelsData.isCode(it)) }
+        listOf("", "12345", "1234567", "12345a", "X48291", "PP8291", "s48291").forEach { assertFalse(PanelsData.isCode(it)) }
+        assertEquals("P48291", PanelsData.cleanCode("p48 291 9"))
     }
 
     @Test fun everyKnownErrorHasWords() {

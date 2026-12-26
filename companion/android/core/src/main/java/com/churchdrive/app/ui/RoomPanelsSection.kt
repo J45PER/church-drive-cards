@@ -42,16 +42,14 @@ suspend fun HaApi.rooms(): List<Pair<String, String>> {
 }
 
 /**
- * The room panels (the small wall panels that control one room): add one, and set what it shows, its colour, its room's scenes, its screen
- * and its alerts. Home Assistant keeps it all; each change is saved as it is made. Shown under the voice wall panels, for administrators.
+ * One room panel's page: its room, colour, cards, scenes, screen and alerts. Home Assistant keeps it all; each change is saved as it is made.
+ * Opened from the panel's card on the Satellites app's Panels page, for administrators.
  */
 @Composable
-fun RoomPanelsSection(api: HaApi) {
+fun RoomPanelEditor(api: HaApi, panelId: String, onClose: () -> Unit) {
     var list by remember { mutableStateOf<RoomPanelList?>(null) }
     var rooms by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var problem by remember { mutableStateOf<String?>(null) }
-    var open by remember { mutableStateOf<String?>(null) }
-    var adding by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     /** Runs one command; a result that is the whole list replaces the one shown. */
@@ -72,57 +70,9 @@ fun RoomPanelsSection(api: HaApi) {
         rooms = api.rooms()
     }
 
-    val found = list ?: return // A house without room panel support yet shows nothing here.
-    val grey = toneColors(Tone.Grey)
-
-    ToneSectionHeader("Room panels", CdVectors.Info, Tone.Indigo, found.panels.size.takeIf { it > 0 }?.let { if (it == 1) "1 panel" else "$it panels" })
-    found.panels.forEach { p ->
-        ToneCard(null, onClick = { open = p.id }) { ink, soft ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(24.dp).clip(CircleShape).background(colourOfHex(found.colours.firstOrNull { it.name == p.colour }?.hex ?: "")))
-                Column(Modifier.weight(1f)) {
-                    Text(p.name, style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1)
-                    Text(rooms.firstOrNull { it.first == p.area }?.second ?: "No room", style = MaterialTheme.typography.bodySmall, color = soft)
-                }
-            }
-        }
-    }
-    TileRow(listOf(TileItem("mdi:plus", "Add a room panel", false) { adding = true }), grey, grey.onContainer)
-    problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-
-    if (adding) AddRoomPanel(rooms, found.colours.map { it.name }, onDismiss = { adding = false }) { code, name, area, colour ->
-        adding = false
-        scope.launch {
-            val result = api.ask("church_drive/room_panels/pair", RoomPanelsData.pairFields(code, name, area, colour))
-            if (result == null) problem = RoomPanelsData.pairError(api.lastErrorCode)
-            else {
-                problem = null
-                list = RoomPanelsData.parse(result) ?: list
-                open = (result as? JSONObject)?.optString("panel")
-            }
-        }
-    }
-
-    found.panels.firstOrNull { it.id == open }?.let { panel ->
-        RoomPanelPage(api, panel, found.colours, rooms, problem, ::send, onBack = { open = null })
-    }
-}
-
-@Composable
-private fun AddRoomPanel(rooms: List<Pair<String, String>>, colours: List<String>, onDismiss: () -> Unit, onAdd: (String, String, String, String) -> Unit) {
-    var colour by remember { mutableStateOf("") }
-    var code by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("") }
-    var area by remember { mutableStateOf<Pair<String, String>?>(null) }
-    AppDialog(onDismiss) { tone ->
-        Text("Add a room panel", style = MaterialTheme.typography.headlineSmall, color = tone.onContainer)
-        Text("Type the code on its screen, or scan it from the Add tab.", style = MaterialTheme.typography.bodyMedium, color = tone.onContainer)
-        WashField(code, { code = it.filter(Char::isDigit).take(6) }, "Code", tone, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-        AppDropdown(area?.second ?: "Choose a room", rooms.map { it.second }, { picked -> area = rooms.firstOrNull { it.second == picked } }, tone, label = "Room")
-        AppDropdown(colour.ifEmpty { "Choose a colour" }, colours, { colour = it }, tone, label = "Colour")
-        WashField(name, { name = it.take(40) }, "Name (optional)", tone, placeholder = area?.let { "${it.second} panel" } ?: "Office panel")
-        val ready = code.length == 6 && area != null && colour.isNotEmpty()
-        DialogButtons(tone, onCancel = onDismiss, okLabel = "Add", onOk = if (ready) ({ onAdd(code, name, area!!.first, colour) }) else null)
+    val found = list ?: return
+    found.panels.firstOrNull { it.id == panelId }?.let { panel ->
+        RoomPanelPage(api, panel, found.colours, rooms, problem, ::send, onBack = onClose)
     }
 }
 

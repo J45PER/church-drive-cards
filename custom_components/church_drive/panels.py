@@ -1,7 +1,7 @@
 """Wall panels in Home Assistant: each is an `assist_satellite` (its state is what the panel's card and the house read), has a pairing code
 sensor and its own Clive conversation agent that speaks its answers through the panel (rules in panel_logic.py).
 
-An administrator adds a panel (`church_drive.panel_add`, or the websocket command the Admin app uses), reads the six digits it shows and confirms
+An administrator adds a panel (`church_drive.panel_add`, or the websocket command the Admin app uses), reads the code it shows and confirms
 them (`church_drive.panel_pair`). Until then the panel is not paired and nothing is spoken on it. Reset puts it back there with a new code.
 Nothing Clive says is sent to the panel as text: it gets the audio's address only.
 """
@@ -178,8 +178,15 @@ class PanelManager:
         if panel_id not in self.records:
             raise PanelError("unknown_panel", f"There is no panel called {panel_id}")
 
+    def showing(self, code: str) -> str | None:
+        """The unpaired panel showing [code], without using the code up; None if there isn't one."""
+        now = time.time()
+        found = [panel_id for panel_id, c in self._codes.items()
+                 if not self.records.get(panel_id, {}).get("paired") and not c.expired(now) and c.code == code]
+        return found[0] if len(found) == 1 else None
+
     async def async_pair(self, panel_id: str, code: Any, user: str | None) -> None:
-        """Confirm the six digits the panel shows. Anything but a right code leaves it unpaired."""
+        """Confirm the code the panel shows. Anything but a right code leaves it unpaired."""
         self._need(panel_id)
         outcome = self._codes[panel_id].check(code, time.time())
         async_dispatcher_send(self._hass, panel_signal(panel_id))

@@ -26,10 +26,14 @@ class IdsAndStatesTest(unittest.TestCase):
 
 
 class PairingCodeTest(unittest.TestCase):
-    def test_new_code_is_six_digits(self):
+    def test_new_code_is_a_p_and_five_digits(self):
         for _ in range(200):
             c = p.new_code()
-            self.assertTrue(len(c) == 6 and c.isdigit())
+            self.assertTrue(len(c) == 6 and c[0] == "P" and c[1:].isdigit())
+
+    def test_typed_in_small_letters_with_a_space(self):
+        c = p.PairingCode(1000.0)
+        self.assertEqual(c.check(f"{c.code[:3]} {c.code[3:]}".lower(), 1001.0), "ok")
 
     def test_right_code_is_used_up(self):
         c = p.PairingCode(1000.0)

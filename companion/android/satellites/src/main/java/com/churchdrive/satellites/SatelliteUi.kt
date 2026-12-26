@@ -1,7 +1,5 @@
 package com.churchdrive.satellites
 
-import com.churchdrive.app.ui.ask
-import com.churchdrive.app.ui.rooms
 import com.churchdrive.app.ui.AppDropdown
 import androidx.activity.compose.BackHandler
 import com.churchdrive.app.ui.AppSwitch
@@ -14,7 +12,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import com.churchdrive.app.ui.AppNavigationBar
-import com.churchdrive.app.ui.navBarItemColors
 import com.churchdrive.app.ui.acrylicBehind
 import com.churchdrive.app.ui.rememberToTop
 import com.churchdrive.app.ui.withoutBottom
@@ -139,221 +136,76 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
         vm.notice?.let { snackbar.showSnackbar(it); vm.notice = null }
     }
     val link by vm.link.collectAsState()
+    var adding by remember { mutableStateOf(false) }
+    var customise by remember { mutableStateOf<String?>(null) }
+    var settings by remember { mutableStateOf<String?>(null) }
+    var roomPanel by remember { mutableStateOf<String?>(null) }
+    // Rooms, floors and panels aren't pushed to the app, so they are read again while the pages are open.
+    LaunchedEffect(vm.connected, vm.isAdmin) {
+        while (vm.connected) { vm.loadHouse(); kotlinx.coroutines.delay(20_000) }
+    }
+    // Wall panels are set up by an administrator: Home Assistant refuses their commands to anyone else.
+    val pages = listOfNotNull(0, 1.takeIf { vm.isAdmin }, 2)
+    val page = if (tab in pages) tab else 0
+    val satellites = Devices.satellites(vm.satellites, vm.house)
+    val panels = Devices.panels(vm.house)
+    val colours = listOf(satelliteAccent(), panelAccent(), appAccent())
+    val titles = listOf("Satellites", "Panels", "Status")
+    val icons: List<@Composable () -> Unit> = listOf(
+        { Icon(painterResource(R.drawable.sat_device), null) },
+        { com.churchdrive.app.ui.HaIcon("cd:view-dashboard", com.churchdrive.app.ui.CdVectors.Info, androidx.compose.material3.LocalContentColor.current, 24.dp) },
+        { com.churchdrive.app.ui.HaIcon("cd:device-health", com.churchdrive.app.ui.CdVectors.Info, androidx.compose.material3.LocalContentColor.current, 24.dp) },
+    )
     // The pull is outside the Scaffold so the collapsing title bar hears the drag first and can open before a pull starts.
-    com.churchdrive.app.ui.LinkRefresh(link, vm::refresh, Modifier.fillMaxSize()) {
+    com.churchdrive.app.ui.LinkRefresh(link, { vm.refresh(); vm.loadHouse(all = true) }, Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = com.churchdrive.app.ui.pageColour(),
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButton = { AddButton { vm.pairReset(); adding = true } },
         topBar = {
-            CliveTopBar(acrylic, when (tab) { 0 -> "Satellites"; 1 -> "Add a satellite"; else -> "Panels" }, scroll, logo = com.churchdrive.core.R.drawable.cd_logo_satellites,
-                leading = when (tab) { 0 -> null; 1 -> ({ Icon(painterResource(R.drawable.mdi_plus), null) }); else -> ({ com.churchdrive.app.ui.HaIcon("cd:view-dashboard", com.churchdrive.app.ui.CdVectors.Info, androidx.compose.material3.LocalContentColor.current, 24.dp) }) }, actions = { PersonButton(vm.personName, onPerson) })
+            CliveTopBar(acrylic, titles[page], scroll, logo = com.churchdrive.core.R.drawable.cd_logo_satellites,
+                leading = { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides colours[page].ink) { icons[page]() } },
+                actions = { PersonButton(vm.personName, onPerson) })
         },
         bottomBar = {
             AppNavigationBar(acrylic, sidebarOpen = sidebarOpen, onSidebar = onSidebar) {
-                NavigationBarItem(colors = navBarItemColors(), selected = tab == 0 && !sidebarOpen, onClick = { onPage(); tab = 0; toTop() }, icon = { Icon(painterResource(R.drawable.sat_device), null) }, label = { Text("Satellites", fontSize = 11.sp) })
-                NavigationBarItem(colors = navBarItemColors(), selected = tab == 1 && !sidebarOpen, onClick = { onPage(); tab = 1; toTop() }, icon = { Icon(painterResource(R.drawable.mdi_plus), null) }, label = { Text("Add", fontSize = 11.sp) })
-                // Wall panels (the entrance panel) are set up here, by an administrator: Home Assistant refuses these commands to anyone else.
-                if (vm.isAdmin) NavigationBarItem(colors = navBarItemColors(), selected = tab == 2 && !sidebarOpen, onClick = { onPage(); tab = 2; toTop() }, icon = { com.churchdrive.app.ui.HaIcon("cd:view-dashboard", com.churchdrive.app.ui.CdVectors.Info, androidx.compose.material3.LocalContentColor.current, 24.dp) }, label = { Text("Panels", fontSize = 11.sp) })
+                pages.forEach { i ->
+                    NavigationBarItem(
+                        colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                            indicatorColor = colours[i].solid.copy(alpha = 0.32f), selectedIconColor = MaterialTheme.colorScheme.onSurface, selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        selected = page == i && !sidebarOpen, onClick = { onPage(); tab = i; toTop() }, icon = icons[i], label = { Text(titles[i], fontSize = 11.sp) },
+                    )
+                }
             }
         },
     ) { padding ->
         // The page scrolls under the acrylic bar, so the bar's height is padding at the foot of the page, not around it.
         Box(Modifier.fillMaxSize().acrylicBehind(acrylic)) {
-        Column(Modifier.fillMaxSize().padding(padding.sidesOnly()).verticalScroll(pageScroll).padding(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding.sidesOnly()).verticalScroll(pageScroll).padding(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             com.churchdrive.app.ui.UpdateNotice(BuildConfig.PLAY, vm.updateAvailable, com.churchdrive.app.UpdateCheck.SATELLITES_APK_URL, "Clive Satellites", appKey = "satellites", api = vm.api, appVersion = BuildConfig.VERSION_NAME)
             com.churchdrive.app.ui.CompatNotice(vm.api, BuildConfig.VERSION_NAME, "Clive Satellites")
-            when {
-                tab == 0 -> SatelliteList(vm)
-                tab == 1 -> AddPage(vm)
-                vm.isAdmin -> com.churchdrive.app.ui.PanelsPage(vm.api)
+            when (page) {
+                0 -> DevicesPage(vm, satellites, satelliteAccent(), "No satellites yet", { customise = "satellite:${it.id}" }, { settings = "satellite:${it.id}" })
+                1 -> DevicesPage(vm, panels, panelAccent(), "No panels yet", { customise = "panel:${it.id}" }, { settings = "panel:${it.id}" })
+                else -> StatusPage(vm, satellites + panels)
             }
-            androidx.compose.foundation.layout.Spacer(Modifier.height(padding.calculateBottomPadding()))
+            // Room to scroll the last card clear of the add button.
+            androidx.compose.foundation.layout.Spacer(Modifier.height(padding.calculateBottomPadding() + 80.dp))
         }
         }
     }
     }
-}
-
-@Composable
-private fun SatelliteList(vm: SatelliteModel) {
-    val sats = vm.satellites
-    val online = sats.count { it.online }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ToneSectionHeader("Home", painterResource(com.churchdrive.core.R.drawable.cd_house), Tone.Indigo, if (sats.isEmpty()) null else "$online online")
-        if (sats.isEmpty()) {
-            ToneCard(null) { ink, soft ->
-                SatelliteMark(androidx.compose.foundation.isSystemInDarkTheme(), height = 64.dp, animate = false)
-                Text(if (vm.connected) "No satellites yet" else "Connecting to the house…", style = MaterialTheme.typography.titleMedium, color = ink)
-                Text(
-                    "A satellite appears here once it has been added to Home Assistant. Use the Add tab to pair a new one.",
-                    style = MaterialTheme.typography.bodyMedium, color = soft,
-                )
-            }
-        } else {
-            ToneCard(null) { ink, soft ->
-                sats.forEach { s ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(ToneTileShape).clickable { vm.openSlug = s.slug },
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        val tone = toneColors(Tone.Indigo)
-                        Box(Modifier.size(40.dp).background(tone.accent.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
-                            Icon(painterResource(R.drawable.sat_device), null, tint = tone.accent, modifier = Modifier.size(22.dp))
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text(s.name, style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1)
-                            Text(
-                                if (!s.hasScreen) "No screen" else s.design?.let { "${it.label} design" } ?: "Round 3.4″ display",
-                                style = MaterialTheme.typography.bodySmall, color = soft,
-                            )
-                        }
-                        val warning = s.warning()
-                        if (warning != null) TonePill(warning, if (s.online) Tone.Amber else Tone.Red) else TonePill("Online", Tone.Green)
-                    }
-                }
-            }
+    fun device(key: String) = if (key.startsWith("satellite:")) satellites.firstOrNull { "satellite:${it.id}" == key } else panels.firstOrNull { "panel:${it.id}" == key }
+    customise?.let { key ->
+        device(key)?.let { d ->
+            CustomiseBox(vm, d, onMore = { customise = null; if (d.kind == DeviceKind.Satellite) vm.openSlug = d.id else roomPanel = d.id }, onDismiss = { customise = null })
         }
     }
-}
-
-@Composable
-private fun AddPage(vm: SatelliteModel) {
-    val context = LocalContext.current
-    // Bluetooth is needed to send the Wi-Fi: on Android 12 and later its own permissions, before that location.
-    val btNeeded = if (android.os.Build.VERSION.SDK_INT >= 31) arrayOf(android.Manifest.permission.BLUETOOTH_SCAN, android.Manifest.permission.BLUETOOTH_CONNECT)
-    else arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION)
-    // The camera reads the QR code, in the app's own scanner screen.
-    val needed = btNeeded + android.Manifest.permission.CAMERA
-    var granted by remember { mutableStateOf(needed.all { androidx.core.content.ContextCompat.checkSelfPermission(context, it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) }
-    val askPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        granted = result.values.all { it }
-    }
-    var scanError by remember { mutableStateOf<String?>(null) }
-    var typedName by remember { mutableStateOf("") }
-    var typedCode by remember { mutableStateOf("") }
-
-    var scanning by remember { mutableStateOf(false) }
-    fun scan() { scanError = null; scanning = true }
-    if (scanning) CliveScanner(
-        onResult = { scanning = false; if (it.panel) vm.pairPanel(it) else vm.pairScanned(it) },
-        onClose = { scanning = false },
-    )
-
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ToneSectionHeader("Add a satellite or panel", painterResource(R.drawable.sat_device_plus), Tone.Teal)
-        when (val step = vm.pairStep) {
-            is SatelliteModel.PairStep.Idle -> ToneCard(Tone.Teal) { ink, soft ->
-                SetupBrand(ink)
-                Text("1. On a satellite with a screen, open Settings > Pair or reset (a new one shows the code by itself). On one without a screen, hold its button for 3 seconds until it chimes. A wall panel shows its code when it starts.", color = ink, style = MaterialTheme.typography.bodyLarge)
-                Text("2. Scan the QR code on its screen, or on its sticker if it has no screen.", color = ink, style = MaterialTheme.typography.bodyLarge)
-                Text("3. A satellite is given the home Wi-Fi, joins and is added to Home Assistant for you. A wall panel is already on the network, so it is just paired.", color = ink, style = MaterialTheme.typography.bodyLarge)
-                if (!granted) {
-                    ToneTile("Allow Bluetooth and the camera to continue", false, Tone.Teal, ink, Modifier.fillMaxWidth()) { askPermission.launch(needed) }
-                } else {
-                    ToneTile("Scan the QR code", true, Tone.Teal, ink, Modifier.fillMaxWidth()) { scan() }
-                }
-                scanError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
-            }
-            is SatelliteModel.PairStep.Scanned -> if (step.code.room) RoomPairForm(vm, step.code) else PairForm(vm, step.code)
-            is SatelliteModel.PairStep.Working -> ToneCard(Tone.Teal) { ink, soft ->
-                androidx.compose.material3.CircularProgressIndicator()
-                Text(step.message, color = ink, style = MaterialTheme.typography.titleMedium)
-                Text("Keep phone next to the satellite with code visible, this may take a few minutes", style = MaterialTheme.typography.bodySmall, color = soft)
-            }
-            is SatelliteModel.PairStep.Done -> ToneCard(Tone.Green) { ink, soft ->
-                Text("The ${step.what} is ${if (step.what == "panel") "paired" else "added"}", color = ink, style = MaterialTheme.typography.titleMedium)
-                step.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = soft) }
-                if (step.slug != null) ToneTile("Set it up", true, Tone.Green, ink, Modifier.fillMaxWidth()) { vm.pairReset(); vm.openSlug = step.slug }
-                ToneTile("Done", false, Tone.Green, ink, Modifier.fillMaxWidth()) { vm.pairReset() }
-            }
-            is SatelliteModel.PairStep.Failed -> ToneCard(Tone.Red) { ink, soft ->
-                Text("That didn't work", color = ink, style = MaterialTheme.typography.titleMedium)
-                Text(step.message, style = MaterialTheme.typography.bodyMedium, color = soft)
-                ToneTile("Try again", true, Tone.Red, ink, Modifier.fillMaxWidth()) { vm.pairReset() }
-            }
-        }
-        if (vm.pairStep is SatelliteModel.PairStep.Idle) {
-            ToneCard(null) { ink, soft ->
-                Text("Can't scan?", color = ink, style = MaterialTheme.typography.titleMedium)
-                WashField(typedName, { typedName = it.trim() }, "Name or ID", toneColors(Tone.Grey))
-                WashField(typedCode, { typedCode = it.filter(Char::isDigit).take(6) }, "Code", toneColors(Tone.Grey), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
-                ToneTile("Continue", false, Tone.Teal, ink, Modifier.fillMaxWidth()) {
-                    val typedId = DeviceId.parse(typedName)
-                    if (typedName.isNotBlank() && typedCode.length == 6) vm.pairScanned(PairCode(typedId?.deviceName ?: typedName, typedCode, typedId))
-                }
-            }
-        }
-    }
-}
-
-/** The head of a setup step: Clive's name and the Satellites mark, as on the panel's own setup screen. */
-@Composable
-private fun SetupBrand(ink: androidx.compose.ui.graphics.Color) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.foundation.Image(
-            painterResource(R.drawable.clive_wordmark), "Clive", Modifier.height(28.dp),
-            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink),
-        )
-        SatelliteMark(androidx.compose.foundation.isSystemInDarkTheme(), height = 40.dp, animate = false)
-    }
-}
-
-/** A scanned room panel: which room it's for, and the Wi-Fi if it is new. */
-@Composable
-private fun RoomPairForm(vm: SatelliteModel, code: PairCode) {
-    var rooms by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
-    var area by remember { mutableStateOf<Pair<String, String>?>(null) }
-    var name by remember { mutableStateOf("") }
-    var colours by remember { mutableStateOf<List<String>>(emptyList()) }
-    var colour by remember { mutableStateOf("") }
-    var ssid by remember { mutableStateOf(vm.wifiName) }
-    var password by remember { mutableStateOf("") }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        rooms = vm.api.rooms()
-        colours = com.churchdrive.app.ui.RoomPanelsData.parse(vm.api.ask("church_drive/room_panels", org.json.JSONObject()))?.colours?.map { it.name }.orEmpty()
-    }
-    ToneCard(Tone.Teal) { ink, soft ->
-        val tone = toneColors(Tone.Grey)
-        SetupBrand(ink)
-        Text("Found a wall panel", color = ink, style = MaterialTheme.typography.titleMedium)
-        Text("Check the code on its screen says ${code.spaced}.", style = MaterialTheme.typography.bodyMedium, color = soft)
-        AppDropdown(area?.second ?: "Choose a room", rooms.map { it.second }, { picked -> area = rooms.firstOrNull { it.second == picked } }, tone, label = "Room")
-        AppDropdown(colour.ifEmpty { "Choose a colour" }, colours, { colour = it }, tone, label = "Colour")
-        WashField(name, { name = it.take(40) }, "Name (optional)", tone)
-        Text("New panel? Send it the Wi-Fi. Leave the password empty if it's already connected.", style = MaterialTheme.typography.bodySmall, color = soft)
-        WashField(ssid, { ssid = it }, "Home Wi-Fi name", tone)
-        WashField(password, { password = it }, "Wi-Fi password", tone, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
-        area?.let { chosen -> ToneTile("Set it up", true, Tone.Teal, ink, Modifier.fillMaxWidth()) { vm.pairRoomPanel(code, name, chosen.first, colour, ssid, password) } }
-        ToneTile("Cancel", false, Tone.Teal, ink, Modifier.fillMaxWidth()) { vm.pairReset() }
-    }
-}
-
-@Composable
-private fun PairForm(vm: SatelliteModel, code: PairCode) {
-    var ssid by remember { mutableStateOf(vm.wifiName) }
-    var password by remember { mutableStateOf("") }
-    var key by remember { mutableStateOf(vm.apiKey) }
-    ToneCard(Tone.Teal) { ink, soft ->
-        Text("Found ${code.id?.text ?: code.device}", color = ink, style = MaterialTheme.typography.titleMedium)
-        Text(if (code.code.isNotEmpty()) "Check the code on its screen says ${code.spaced}." else "Check the sticker says ${code.shown}. If the satellite has no screen, hold its button for 3 seconds until it chimes, then tap Pair.", style = MaterialTheme.typography.bodyMedium, color = soft)
-        WashField(ssid, { ssid = it }, "Home Wi-Fi name", toneColors(Tone.Grey))
-        WashField(
-            password, { password = it }, "Wi-Fi password", toneColors(Tone.Grey),
-            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-        )
-        if (code.key == null) {
-            WashField(
-                key, { key = it }, "Satellite API key", toneColors(Tone.Grey),
-                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-            )
-            Text("Kept on this phone. The Wi-Fi password is not.", style = MaterialTheme.typography.bodySmall, color = soft)
-        } else {
-            Text("Key came from the QR code. The Wi-Fi password is not kept.", style = MaterialTheme.typography.bodySmall, color = soft)
-        }
-        ToneTile("Pair", true, Tone.Teal, ink, Modifier.fillMaxWidth()) { if (ssid.isNotBlank() && (code.key != null || key.isNotBlank())) vm.pair(code, ssid, password, key) }
-        ToneTile("Cancel", false, Tone.Teal, ink, Modifier.fillMaxWidth()) { vm.pairReset() }
-    }
+    settings?.let { key -> device(key)?.let { d -> SettingsBox(vm, d) { settings = null } } }
+    roomPanel?.let { id -> com.churchdrive.app.ui.RoomPanelEditor(vm.api, id) { roomPanel = null; vm.loadHouse() } }
+    if (adding) AddFlow(vm) { adding = false; vm.loadHouse() }
 }
 
 // ---------------------------------------------------------------------------------------------------- one satellite
