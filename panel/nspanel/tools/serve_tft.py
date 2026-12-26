@@ -63,9 +63,19 @@ def main():
         with urllib.request.urlopen(SOURCE, timeout=60) as reply:
             path.write_bytes(reply.read())
     data = path.read_bytes()
-    print(f"Ready ({len(data)} bytes). In your device file set:\n\n  tft_url: http://{here}:{PORT}/{NAME}\n")
+    server = None
+    # Windows can refuse a port that is taken or reserved; 0 asks it for any free one.
+    for port in (PORT, 8765, 0):
+        try:
+            server = ThreadingHTTPServer(("0.0.0.0", port), handler(data, {panel, here, "127.0.0.1"}))
+            break
+        except OSError:
+            if not port:
+                raise
+    port = server.server_address[1]
+    print(f"Ready ({len(data)} bytes). In your device file set:\n\n  tft_url: http://{here}:{port}/{NAME}\n")
     print("Leave this window open until the screen has restarted. Ctrl+C stops it.")
-    ThreadingHTTPServer(("0.0.0.0", PORT), handler(data, {panel, here, "127.0.0.1"})).serve_forever()
+    server.serve_forever()
 
 
 if __name__ == "__main__":
