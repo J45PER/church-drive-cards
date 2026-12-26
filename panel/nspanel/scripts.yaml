@@ -1,24 +1,13 @@
-# What the screens show. `ha.yaml` feeds these from Home Assistant; `sim.yaml` feeds them sample values.
+# What the screens show. `ha.yaml` hands these Home Assistant's words; `sim.yaml` hands them sample ones.
+json:
+
 globals:
   - {id: lights_on, type: bool, initial_value: "false"}
-  - {id: main_a, type: int, initial_value: "0"}
-  - {id: main_b, type: int, initial_value: "0"}
-  - {id: desk_a, type: int, initial_value: "0"}
-  - {id: desk_b, type: int, initial_value: "0"}
-  - {id: desk_c, type: int, initial_value: "0"}
+  - {id: idle_ms, type: uint32_t, initial_value: "60000"}
+  - {id: card_of, type: "std::array<int, 4>", initial_value: "{-1, -1, -1, -1}"}  # which card each slider is
+  - {id: airer_at, type: int, initial_value: "-1"}
 
 script:
-  - id: show_levels
-    mode: restart
-    then:
-      - lambda: |-
-          auto set = [](lv_obj_t *slider, lv_obj_t *label, int level) {
-            if (lv_obj_has_state(slider, LV_STATE_PRESSED)) return;
-            lv_slider_set_value(slider, level, LV_ANIM_OFF);
-            if (level == 0) lv_label_set_text(label, "Off"); else lv_label_set_text_fmt(label, "%d%%", level);
-          };
-          set(id(main_slider), id(main_value), std::max(id(main_a), id(main_b)));
-          set(id(desk_slider), id(desk_value), std::max({id(desk_a), id(desk_b), id(desk_c)}));
   - id: show_lights_on
     then:
       - lambda: |-
@@ -45,13 +34,6 @@ script:
           lv_label_set_text(id(clock_big), short_time.c_str());
           lv_label_set_text(id(date_small), short_date.c_str());
           lv_label_set_text(id(date_big), long_date.c_str());
-  - id: show_temperatures
-    parameters: {inside: string, target: string, outside: string}
-    then:
-      - lambda: |-
-          if (!inside.empty()) { lv_label_set_text_fmt(id(inside_small), "%s°", inside.c_str()); lv_label_set_text_fmt(id(inside_big), "%s°", inside.c_str()); }
-          if (!target.empty()) { lv_label_set_text_fmt(id(target_small), "%s°", target.c_str()); lv_label_set_text_fmt(id(target_big), "%s°", target.c_str()); }
-          if (!outside.empty()) { lv_label_set_text_fmt(id(outside_small), "%s°", outside.c_str()); lv_label_set_text_fmt(id(outside_big), "%s°", outside.c_str()); }
   - id: show_weather
     parameters: {condition: string}
     then:
@@ -63,3 +45,91 @@ script:
           else if (condition == "rainy" || condition == "pouring" || condition == "lightning-rainy") { small = id(i_weather_rainy_22)->get_lv_image_dsc(); big = id(i_weather_rainy_56)->get_lv_image_dsc(); }
           lv_image_set_src(id(weather_small), small);
           lv_image_set_src(id(weather_big), big);
+  # The room's cards, colour, scenes and screen settings.
+  - id: apply_config
+    parameters: {payload: string}
+    then:
+      - lambda: |-
+          json::parse_json(payload, [](JsonObject root) -> bool {
+            lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3)};
+            lv_obj_t *names[] = {id(name0), id(name1), id(name2), id(name3)};
+            for (int i = 0; i < 4; i++) { lv_obj_add_flag(sliders[i], LV_OBJ_FLAG_HIDDEN); id(card_of)[i] = -1; }
+            lv_obj_add_flag(id(airer_card), LV_OBJ_FLAG_HIDDEN);
+            id(airer_at) = -1;
+            // Four rows: a slider takes one, the airer two. A card that doesn't fit is left off.
+            int card = 0, row = 0, used = 0;
+            for (JsonObject c : root["cards"].as<JsonArray>()) {
+              const bool airer = c["k"] == "a";
+              if (airer && row <= 2 && id(airer_at) < 0) {
+                lv_obj_set_y(id(airer_card), 62 + 56 * row);
+                lv_obj_clear_flag(id(airer_card), LV_OBJ_FLAG_HIDDEN);
+                id(airer_at) = card;
+                row += 2;
+              } else if (!airer && row < 4 && used < 4) {
+                lv_label_set_text(names[used], c["n"] | "");
+                lv_obj_set_y(sliders[used], 62 + 56 * row);
+                lv_obj_clear_flag(sliders[used], LV_OBJ_FLAG_HIDDEN);
+                id(card_of)[used++] = card;
+                row += 1;
+              }
+              card++;
+            }
+            // The room's colour, darkened, fades down the screen.
+            const uint32_t rgb = strtoul((root["colour"] | "#00674F") + 1, nullptr, 16);
+            const lv_color_t ground = lv_color_make(((rgb >> 16) & 255) * 4 / 7, ((rgb >> 8) & 255) * 4 / 7, (rgb & 255) * 4 / 7);
+            lv_obj_set_style_bg_color(id(home_page)->obj, ground, 0);
+            lv_obj_set_style_bg_color(id(scenes_page)->obj, ground, 0);
+
+            lv_obj_t *buttons[] = {id(scene0), id(scene1), id(scene2), id(scene3), id(scene4), id(scene5), id(scene6), id(scene7), id(scene8)};
+            lv_obj_t *labels[] = {id(scene_name0), id(scene_name1), id(scene_name2), id(scene_name3), id(scene_name4), id(scene_name5), id(scene_name6), id(scene_name7), id(scene_name8)};
+            lv_obj_t *icons[] = {id(scene_icon0), id(scene_icon1), id(scene_icon2), id(scene_icon3), id(scene_icon4), id(scene_icon5), id(scene_icon6), id(scene_icon7), id(scene_icon8)};
+            JsonArray scenes = root["scenes"].as<JsonArray>();
+            for (int i = 0; i < 9; i++) {
+              if (i >= (int) scenes.size()) { lv_obj_add_flag(buttons[i], LV_OBJ_FLAG_HIDDEN); continue; }
+              const std::string name = scenes[i] | "";
+              auto *icon = id(i_palette_22)->get_lv_image_dsc();
+              if (name == "Bright" || name == "Cool bright") icon = id(i_sun_22)->get_lv_image_dsc();
+              else if (name == "Dimmed") icon = id(i_sun_half_22)->get_lv_image_dsc();
+              else if (name == "Concentrate") icon = id(i_bulb_lit_22)->get_lv_image_dsc();
+              else if (name == "Energise") icon = id(i_bolt_22)->get_lv_image_dsc();
+              else if (name == "Relax") icon = id(i_flower_22)->get_lv_image_dsc();
+              else if (name == "Late glow") icon = id(i_moon_22)->get_lv_image_dsc();
+              else if (name == "Moonlight") icon = id(i_shield_moon_22)->get_lv_image_dsc();
+              lv_image_set_src(icons[i], icon);
+              lv_label_set_text(labels[i], name.c_str());
+              lv_obj_clear_flag(buttons[i], LV_OBJ_FLAG_HIDDEN);
+            }
+            id(idle_ms) = (root["screen"]["idle"] | 60) * 1000;
+            id(set_brightness)->execute(root["screen"]["b"] | 80);
+            return true;
+          });
+  # The figures: slider levels, temperatures, heating, weather and the airer.
+  - id: apply_state
+    parameters: {payload: string}
+    then:
+      - lambda: |-
+          json::parse_json(payload, [](JsonObject root) -> bool {
+            lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3)};
+            lv_obj_t *values[] = {id(value0), id(value1), id(value2), id(value3)};
+            for (int i = 0; i < 4; i++) {
+              if (id(card_of)[i] < 0 || lv_obj_has_state(sliders[i], LV_STATE_PRESSED)) continue;
+              const int level = root["l"][id(card_of)[i]] | 0;
+              lv_slider_set_value(sliders[i], level, LV_ANIM_OFF);
+              if (level == 0) lv_label_set_text(values[i], "Off"); else lv_label_set_text_fmt(values[i], "%d%%", level);
+            }
+            const bool running = id(airer_at) >= 0 && (root["l"][id(airer_at)] | 0) != 0;
+            id(show_airer)->execute(running);
+            id(lights_on) = root["on"] | false;
+            id(show_lights_on)->execute();
+            auto degrees = [](lv_obj_t *small, lv_obj_t *big, const char *value) {
+              const std::string text = value[0] == 0 ? std::string("--") : std::string(value) + "°";
+              lv_label_set_text(small, text.c_str());
+              lv_label_set_text(big, text.c_str());
+            };
+            degrees(id(inside_small), id(inside_big), root["in"] | "");
+            degrees(id(target_small), id(target_big), root["set"] | "");
+            degrees(id(outside_small), id(outside_big), root["out"] | "");
+            id(show_thermostat)->execute(root["heat"] | "idle");
+            id(show_weather)->execute(root["sky"] | "");
+            return true;
+          });

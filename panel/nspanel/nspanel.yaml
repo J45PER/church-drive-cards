@@ -7,6 +7,10 @@ esphome:
   friendly_name: Clive Panel
   # One firmware for every panel. A second panel sets its own name in its device file (clive-panel-2), so wireless updates find each one.
   loop_interval: 1ms
+  on_boot:
+    - priority: -200
+      then:
+        - script.execute: install_screen
 
 esp32:
   board: esp32dev
@@ -64,10 +68,15 @@ display:
     tft_url: ${tft_url}
     brightness: 80
 
+globals:
+  - {id: screen_ok, type: bool, restore_value: true, initial_value: "false"}
+
 touchscreen:
   - platform: nspanel_terminal
     id: panel_touch
     display: panel
+    on_touch:
+      - globals.set: {id: screen_ok, value: "true"}
     calibration: {x_min: 0, x_max: 453, y_min: 0, y_max: 319}
 
 switch:
@@ -94,6 +103,19 @@ binary_sensor:
           - script.execute: right_hold
 
 script:
+  - id: set_brightness
+    parameters: {percent: int}
+    then:
+      - lambda: "id(panel).request_brightness(percent);"
+  # A new panel puts its own screen software on, once it has Wi-Fi: until a touch or a room proves it took, it tries each start.
+  - id: install_screen
+    then:
+      - if:
+          condition: {lambda: "return !id(screen_ok);"}
+          then:
+            - wait_until: {wifi.connected: {}}
+            - delay: 10s
+            - lambda: "if (!id(screen_ok)) id(panel).request_tft_upload();"
   - id: right_press
     then:
       - if:
@@ -102,16 +124,15 @@ script:
             - lvgl.page.show: home_page
           else:
             - if:
-                condition: {api.connected: {}}
+                condition:
+                  lambda: "return id(paired) && id(configured) && global_api_server->is_connected();"
                 then:
                   - if:
                       condition: {switch.is_off: relay_1}
                       then:
                         - switch.turn_on: relay_1
                       else:
-                        - homeassistant.action:
-                            action: !lambda 'return id(lights_on) ? std::string("light.turn_off") : std::string("light.turn_on");'
-                            data: {entity_id: "${room_lights}"}
+                        - script.execute: {id: tell_ha, action: toggle_all, card: 0, value: !lambda 'return std::string(id(lights_on) ? "off" : "on");'}
                 else:
                   - switch.toggle: relay_1
   - id: right_hold
@@ -121,7 +142,10 @@ script:
           then:
             - lvgl.page.show: home_page
           else:
-            - lvgl.page.show: scenes_page
+            - if:
+                condition: {lambda: "return id(paired);"}
+                then:
+                  - lvgl.page.show: scenes_page
 
 packages:
   ui: !include ui.yaml

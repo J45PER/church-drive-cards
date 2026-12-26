@@ -52,16 +52,17 @@ def button(x, y, w, h, on_click, children, colour=CARD, radius=16, ident=None):
     return "\n".join(lines)
 
 
-def slider(key, y, name):
+def slider(n, y):
+    """A room's light slider; Home Assistant says how many there are, what they're called and where they go."""
     return "\n".join([
-        "slider:", f"    id: {key}_slider", "    x: 8", f"    y: {y}", f"    width: {W - 16}", "    height: 50", "    min_value: 0", "    max_value: 100",
+        "slider:", f"    id: slider{n}", "    hidden: true", "    x: 8", f"    y: {y}", f"    width: {W - 16}", "    height: 50", "    min_value: 0", "    max_value: 100",
         f"    bg_color: {CARD}", "    bg_opa: cover", "    radius: 16", "    pad_all: 0",
         f"    indicator: {{bg_color: {FILL}, radius: 16}}",
         "    knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}",
-        "    on_release:", f"      - script.execute: {{id: {key}_set, level: !lambda 'return (int) x;'}}",
+        "    on_release:", f"      - script.execute: {{id: tell_ha, action: level, card: !lambda 'return id(card_of)[{n}];', value: !lambda 'return to_string((int) x);'}}",
         "    widgets:",
-        f'      - label: {{text: "{name}", align: left_mid, x: 18, text_font: f16b, text_color: {INK}}}',
-        f'      - label: {{id: {key}_value, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: {SOFT}}}',
+        f'      - label: {{id: name{n}, text: "", align: left_mid, x: 18, text_font: f16b, text_color: {INK}}}',
+        f'      - label: {{id: value{n}, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: {SOFT}}}',
     ])
 
 
@@ -85,13 +86,12 @@ def home():
         pill(310, 136, [img("thermostat", 20, INK, ", align: left_mid, x: 10"), label("--", "f16b", INK, ", id: target_small, align: left_mid, x: 36"),
                         knock("state_heat", "fire", 104, False), knock("state_idle", "pause", 104, True), knock("state_eco", "leaf", 104, False)]),
         box(8, 54, W - 16, 1, BRASS, 0, extra="bg_opa: 35%"),
-        slider("main", 62, "Main lights"),
-        slider("desk", 118, "Desk"),
-        box(8, 174, W - 16, 108, CARD, 16, children=[
+        *[slider(n, 62 + 56 * n) for n in range(4)],
+        box(8, 174, W - 16, 108, CARD, 16, extra="id: airer_card\nhidden: true", children=[
             img("airer", 28, SOFT, ", id: airer_icon, x: 14, y: 16"),
             label("Airer", "f16b", INK, ", x: 52, y: 12"),
             label("Off", "f12", SOFT, ", id: airer_line, x: 52, y: 34"),
-            button(10, 56, W - 36, 44, "- script.execute: airer_stop", [img("stop", 18, "0x0E0F0F", ", align: center, x: -26"),
+            button(10, 56, W - 36, 44, "- script.execute: {id: tell_ha, action: airer_stop, card: 0, value: ''}", [img("stop", 18, "0x0E0F0F", ", align: center, x: -26"),
                    label("Stop", "f14b", "0x0E0F0F", ", align: center, x: 8")], ON, 14, ident="airer_stop_btn"),
         ]),
     ]
@@ -101,11 +101,26 @@ def home():
 def scenes():
     out = []
     cw, ch = (W - 32) // 3, 70
-    for n, (name, icon) in enumerate(SCENES):
+    for n in range(9):
         x, y = 8 + (n % 3) * (cw + 8), 54 + (n // 3) * (ch + 8)
-        out.append(button(x, y, cw, ch, f'- script.execute: {{id: apply_scene, scene: "{name}"}}',
-                          [img(icon, 22, BRASS, ", align: center, y: -12"), label(name, "f14b", INK, ", align: center, y: 16")]))
+        out.append(button(x, y, cw, ch, "- script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name%d)));'}\n- lvgl.page.show: home_page" % n,
+                          [img("palette", 22, BRASS, f", id: scene_icon{n}, align: center, y: -12"), label("", "f14b", INK, f", id: scene_name{n}, align: center, y: 16")],
+                          ident=f"scene{n}"))
     return [label("Scenes", "f22b", INK, ", x: 12, y: 14")] + out
+
+
+def setup():
+    """First start: the code Clive Satellites scans (or types) to set the panel up."""
+    return [
+        "\n".join(["qrcode:", "    id: pair_qr", "    x: 16", "    y: 62", "    size: 196", '    text: "clive://pair"',
+                   "    dark_color: 0x000000", "    light_color: 0xFFFFFF", "    border_width: 8", "    border_color: 0xFFFFFF"]),
+        label("Set up this panel", "f22b", INK, ", x: 16, y: 18"),
+        label("Scan with", "f16", SOFT, ", x: 244, y: 84"),
+        label("Clive Satellites", "f16b", INK, ", x: 244, y: 106"),
+        label("or type the code", "f16", SOFT, ", x: 244, y: 150"),
+        label("------", "f36", INK, ", id: pair_code, x: 244, y: 174"),
+        label("Waiting for Wi-Fi", "f12", SOFT, ", id: pair_status, x: 244, y: 236"),
+    ]
 
 
 def guide(widgets_right):
@@ -138,7 +153,7 @@ def build():
         (f'glyphsets: [], glyphs: "{only}"}}' if only else 'glyphsets: [GF_Latin_Kernel], glyphs: "°·"}')
         for ident, size, weight, only in [("f12", 12, 400, ""), ("f14b", 14, 600, ""), ("f16", 16, 400, ""), ("f16b", 16, 600, ""),
                                           ("f22", 22, 400, ""), ("f22b", 22, 600, ""), ("f26", 26, 400, "0123456789.-°"),
-                                          ("f28", 28, 400, "0123456789:-"), ("f36", 36, 400, "0123456789.-°"), ("f96", 96, 400, "0123456789:-")])
+                                          ("f28", 28, 400, "0123456789:-"), ("f36", 36, 400, "0123456789.- °"), ("f96", 96, 400, "0123456789:-")])
     idle = [
         label("--:--", "f96", "0xFFFFFF", ", id: clock_big, align: top_mid, x: -44, y: 46"),
         img("weather-partly-cloudy", 56, "0xFFFFFF", ", id: weather_big, align: top_mid, x: 128, y: 56"),
@@ -167,9 +182,12 @@ font:
 lvgl:
   id: panel_ui
   on_idle:
-    timeout: 60s
+    timeout: !lambda "return id(idle_ms);"
     then:
-      - lvgl.page.show: idle_page
+      - if:
+          condition: {{lambda: "return id(paired);"}}
+          then:
+            - lvgl.page.show: idle_page
   pages:
     - id: idle_page
       bg_color: 0x000000
@@ -186,6 +204,11 @@ lvgl:
 {GROUND}
       widgets:
 {listed(scenes() + right_sheet, 8)}
+    - id: setup_page
+      skip: true
+{GROUND}
+      widgets:
+{listed(setup(), 8)}
 """
 
 

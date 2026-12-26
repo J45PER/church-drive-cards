@@ -41,15 +41,18 @@ font:
   - {file: "gfonts://Instrument Sans@600", id: f22b, size: 22, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
   - {file: "gfonts://Instrument Sans@400", id: f26, size: 26, bpp: 4, glyphsets: [], glyphs: "0123456789.-°"}
   - {file: "gfonts://Instrument Sans@400", id: f28, size: 28, bpp: 4, glyphsets: [], glyphs: "0123456789:-"}
-  - {file: "gfonts://Instrument Sans@400", id: f36, size: 36, bpp: 4, glyphsets: [], glyphs: "0123456789.-°"}
+  - {file: "gfonts://Instrument Sans@400", id: f36, size: 36, bpp: 4, glyphsets: [], glyphs: "0123456789.- °"}
   - {file: "gfonts://Instrument Sans@400", id: f96, size: 96, bpp: 4, glyphsets: [], glyphs: "0123456789:-"}
 
 lvgl:
   id: panel_ui
   on_idle:
-    timeout: 60s
+    timeout: !lambda "return id(idle_ms);"
     then:
-      - lvgl.page.show: idle_page
+      - if:
+          condition: {lambda: "return id(paired);"}
+          then:
+            - lvgl.page.show: idle_page
   pages:
     - id: idle_page
       bg_color: 0x000000
@@ -198,7 +201,8 @@ lvgl:
               clickable: false
               bg_opa: 35%
         - slider:
-              id: main_slider
+              id: slider0
+              hidden: true
               x: 8
               y: 62
               width: 438
@@ -212,12 +216,13 @@ lvgl:
               indicator: {bg_color: 0x6E5C36, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
               on_release:
-                - script.execute: {id: main_set, level: !lambda 'return (int) x;'}
+                - script.execute: {id: tell_ha, action: level, card: !lambda 'return id(card_of)[0];', value: !lambda 'return to_string((int) x);'}
               widgets:
-                - label: {text: "Main lights", align: left_mid, x: 18, text_font: f16b, text_color: 0xF2F0EB}
-                - label: {id: main_value, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: 0xA8A49B}
+                - label: {id: name0, text: "", align: left_mid, x: 18, text_font: f16b, text_color: 0xF2F0EB}
+                - label: {id: value0, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: 0xA8A49B}
         - slider:
-              id: desk_slider
+              id: slider1
+              hidden: true
               x: 8
               y: 118
               width: 438
@@ -231,10 +236,50 @@ lvgl:
               indicator: {bg_color: 0x6E5C36, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
               on_release:
-                - script.execute: {id: desk_set, level: !lambda 'return (int) x;'}
+                - script.execute: {id: tell_ha, action: level, card: !lambda 'return id(card_of)[1];', value: !lambda 'return to_string((int) x);'}
               widgets:
-                - label: {text: "Desk", align: left_mid, x: 18, text_font: f16b, text_color: 0xF2F0EB}
-                - label: {id: desk_value, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: 0xA8A49B}
+                - label: {id: name1, text: "", align: left_mid, x: 18, text_font: f16b, text_color: 0xF2F0EB}
+                - label: {id: value1, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: 0xA8A49B}
+        - slider:
+              id: slider2
+              hidden: true
+              x: 8
+              y: 174
+              width: 438
+              height: 50
+              min_value: 0
+              max_value: 100
+              bg_color: 0x262B29
+              bg_opa: cover
+              radius: 16
+              pad_all: 0
+              indicator: {bg_color: 0x6E5C36, radius: 16}
+              knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
+              on_release:
+                - script.execute: {id: tell_ha, action: level, card: !lambda 'return id(card_of)[2];', value: !lambda 'return to_string((int) x);'}
+              widgets:
+                - label: {id: name2, text: "", align: left_mid, x: 18, text_font: f16b, text_color: 0xF2F0EB}
+                - label: {id: value2, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: 0xA8A49B}
+        - slider:
+              id: slider3
+              hidden: true
+              x: 8
+              y: 230
+              width: 438
+              height: 50
+              min_value: 0
+              max_value: 100
+              bg_color: 0x262B29
+              bg_opa: cover
+              radius: 16
+              pad_all: 0
+              indicator: {bg_color: 0x6E5C36, radius: 16}
+              knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
+              on_release:
+                - script.execute: {id: tell_ha, action: level, card: !lambda 'return id(card_of)[3];', value: !lambda 'return to_string((int) x);'}
+              widgets:
+                - label: {id: name3, text: "", align: left_mid, x: 18, text_font: f16b, text_color: 0xF2F0EB}
+                - label: {id: value3, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: 0xA8A49B}
         - obj:
               x: 8
               y: 174
@@ -246,6 +291,8 @@ lvgl:
               pad_all: 0
               scrollable: false
               clickable: false
+              id: airer_card
+              hidden: true
               widgets:
                 - image: {src: i_airer_28, image_recolor: 0xA8A49B, image_recolor_opa: cover, id: airer_icon, x: 14, y: 16}
                 - label: {text: "Airer", text_font: f16b, text_color: 0xF2F0EB, x: 52, y: 12}
@@ -262,7 +309,7 @@ lvgl:
                       border_width: 0
                       pad_all: 0
                       on_click:
-                        - script.execute: airer_stop
+                        - script.execute: {id: tell_ha, action: airer_stop, card: 0, value: ''}
                       widgets:
                         - image: {src: i_stop_18, image_recolor: 0x0E0F0F, image_recolor_opa: cover, align: center, x: -26}
                         - label: {text: "Stop", text_font: f14b, text_color: 0x0E0F0F, align: center, x: 8}
@@ -315,6 +362,7 @@ lvgl:
       widgets:
         - label: {text: "Scenes", text_font: f22b, text_color: 0xF2F0EB, x: 12, y: 14}
         - button:
+              id: scene0
               x: 8
               y: 54
               width: 140
@@ -325,11 +373,13 @@ lvgl:
               border_width: 0
               pad_all: 0
               on_click:
-                - script.execute: {id: apply_scene, scene: "Bright"}
+                - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name0)));'}
+                - lvgl.page.show: home_page
               widgets:
-                - image: {src: i_sun_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
-                - label: {text: "Bright", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+                - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon0, align: center, y: -12}
+                - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: scene_name0, align: center, y: 16}
         - button:
+              id: scene1
               x: 156
               y: 54
               width: 140
@@ -340,11 +390,13 @@ lvgl:
               border_width: 0
               pad_all: 0
               on_click:
-                - script.execute: {id: apply_scene, scene: "Cool bright"}
+                - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name1)));'}
+                - lvgl.page.show: home_page
               widgets:
-                - image: {src: i_sun_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
-                - label: {text: "Cool bright", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+                - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon1, align: center, y: -12}
+                - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: scene_name1, align: center, y: 16}
         - button:
+              id: scene2
               x: 304
               y: 54
               width: 140
@@ -355,11 +407,13 @@ lvgl:
               border_width: 0
               pad_all: 0
               on_click:
-                - script.execute: {id: apply_scene, scene: "Dimmed"}
+                - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name2)));'}
+                - lvgl.page.show: home_page
               widgets:
-                - image: {src: i_sun_half_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
-                - label: {text: "Dimmed", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+                - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon2, align: center, y: -12}
+                - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: scene_name2, align: center, y: 16}
         - button:
+              id: scene3
               x: 8
               y: 132
               width: 140
@@ -370,11 +424,13 @@ lvgl:
               border_width: 0
               pad_all: 0
               on_click:
-                - script.execute: {id: apply_scene, scene: "Concentrate"}
+                - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name3)));'}
+                - lvgl.page.show: home_page
               widgets:
-                - image: {src: i_bulb_lit_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
-                - label: {text: "Concentrate", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+                - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon3, align: center, y: -12}
+                - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: scene_name3, align: center, y: 16}
         - button:
+              id: scene4
               x: 156
               y: 132
               width: 140
@@ -385,11 +441,13 @@ lvgl:
               border_width: 0
               pad_all: 0
               on_click:
-                - script.execute: {id: apply_scene, scene: "Energise"}
+                - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name4)));'}
+                - lvgl.page.show: home_page
               widgets:
-                - image: {src: i_bolt_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
-                - label: {text: "Energise", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+                - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon4, align: center, y: -12}
+                - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: scene_name4, align: center, y: 16}
         - button:
+              id: scene5
               x: 304
               y: 132
               width: 140
@@ -400,11 +458,13 @@ lvgl:
               border_width: 0
               pad_all: 0
               on_click:
-                - script.execute: {id: apply_scene, scene: "Relax"}
+                - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name5)));'}
+                - lvgl.page.show: home_page
               widgets:
-                - image: {src: i_flower_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
-                - label: {text: "Relax", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+                - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon5, align: center, y: -12}
+                - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: scene_name5, align: center, y: 16}
         - button:
+              id: scene6
               x: 8
               y: 210
               width: 140
@@ -415,11 +475,13 @@ lvgl:
               border_width: 0
               pad_all: 0
               on_click:
-                - script.execute: {id: apply_scene, scene: "Late glow"}
+                - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name6)));'}
+                - lvgl.page.show: home_page
               widgets:
-                - image: {src: i_moon_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
-                - label: {text: "Late glow", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+                - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon6, align: center, y: -12}
+                - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: scene_name6, align: center, y: 16}
         - button:
+              id: scene7
               x: 156
               y: 210
               width: 140
@@ -430,11 +492,13 @@ lvgl:
               border_width: 0
               pad_all: 0
               on_click:
-                - script.execute: {id: apply_scene, scene: "Moonlight"}
+                - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name7)));'}
+                - lvgl.page.show: home_page
               widgets:
-                - image: {src: i_shield_moon_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
-                - label: {text: "Moonlight", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+                - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon7, align: center, y: -12}
+                - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: scene_name7, align: center, y: 16}
         - button:
+              id: scene8
               x: 304
               y: 210
               width: 140
@@ -445,10 +509,11 @@ lvgl:
               border_width: 0
               pad_all: 0
               on_click:
-                - script.execute: {id: apply_scene, scene: "Cyber Fidelity"}
+                - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name8)));'}
+                - lvgl.page.show: home_page
               widgets:
-                - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, y: -12}
-                - label: {text: "Cyber Fidelity", text_font: f14b, text_color: 0xF2F0EB, align: center, y: 16}
+                - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon8, align: center, y: -12}
+                - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: scene_name8, align: center, y: 16}
         - obj:
               x: 0
               y: 291
@@ -474,3 +539,27 @@ lvgl:
               clickable: false
               bg_opa: 20%
         - image: {src: i_close_24, image_recolor: 0xFFFFFF, image_recolor_opa: cover, x: 328, y: 294}
+    - id: setup_page
+      skip: true
+      bg_color: 0x0C3A2D
+      bg_grad_color: 0x101211
+      bg_grad_dir: VER
+      pad_all: 0
+      scrollable: false
+      widgets:
+        - qrcode:
+              id: pair_qr
+              x: 16
+              y: 62
+              size: 196
+              text: "clive://pair"
+              dark_color: 0x000000
+              light_color: 0xFFFFFF
+              border_width: 8
+              border_color: 0xFFFFFF
+        - label: {text: "Set up this panel", text_font: f22b, text_color: 0xF2F0EB, x: 16, y: 18}
+        - label: {text: "Scan with", text_font: f16, text_color: 0xA8A49B, x: 244, y: 84}
+        - label: {text: "Clive Satellites", text_font: f16b, text_color: 0xF2F0EB, x: 244, y: 106}
+        - label: {text: "or type the code", text_font: f16, text_color: 0xA8A49B, x: 244, y: 150}
+        - label: {text: "------", text_font: f36, text_color: 0xF2F0EB, id: pair_code, x: 244, y: 174}
+        - label: {text: "Waiting for Wi-Fi", text_font: f12, text_color: 0xA8A49B, id: pair_status, x: 244, y: 236}
