@@ -147,14 +147,14 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             CliveTopBar(acrylic, when (tab) { 0 -> "Satellites"; 1 -> "Add a satellite"; else -> "Panels" }, scroll, logo = com.churchdrive.core.R.drawable.cd_logo_satellites,
-                leading = when (tab) { 0 -> null; 1 -> ({ Icon(painterResource(R.drawable.mdi_plus), null) }); else -> ({ com.churchdrive.app.ui.HaIcon("cd:device-screen", com.churchdrive.app.ui.CdVectors.Info, androidx.compose.material3.LocalContentColor.current, 24.dp) }) }, actions = { PersonButton(vm.personName, onPerson) })
+                leading = when (tab) { 0 -> null; 1 -> ({ Icon(painterResource(R.drawable.mdi_plus), null) }); else -> ({ com.churchdrive.app.ui.HaIcon("cd:view-dashboard", com.churchdrive.app.ui.CdVectors.Info, androidx.compose.material3.LocalContentColor.current, 24.dp) }) }, actions = { PersonButton(vm.personName, onPerson) })
         },
         bottomBar = {
             AppNavigationBar(acrylic, sidebarOpen = sidebarOpen, onSidebar = onSidebar) {
                 NavigationBarItem(colors = navBarItemColors(), selected = tab == 0 && !sidebarOpen, onClick = { onPage(); tab = 0; toTop() }, icon = { Icon(painterResource(R.drawable.sat_device), null) }, label = { Text("Satellites", fontSize = 11.sp) })
                 NavigationBarItem(colors = navBarItemColors(), selected = tab == 1 && !sidebarOpen, onClick = { onPage(); tab = 1; toTop() }, icon = { Icon(painterResource(R.drawable.mdi_plus), null) }, label = { Text("Add", fontSize = 11.sp) })
                 // Wall panels (the entrance panel) are set up here, by an administrator: Home Assistant refuses these commands to anyone else.
-                if (vm.isAdmin) NavigationBarItem(colors = navBarItemColors(), selected = tab == 2 && !sidebarOpen, onClick = { onPage(); tab = 2; toTop() }, icon = { com.churchdrive.app.ui.HaIcon("cd:device-screen", com.churchdrive.app.ui.CdVectors.Info, androidx.compose.material3.LocalContentColor.current, 24.dp) }, label = { Text("Panels", fontSize = 11.sp) })
+                if (vm.isAdmin) NavigationBarItem(colors = navBarItemColors(), selected = tab == 2 && !sidebarOpen, onClick = { onPage(); tab = 2; toTop() }, icon = { com.churchdrive.app.ui.HaIcon("cd:view-dashboard", com.churchdrive.app.ui.CdVectors.Info, androidx.compose.material3.LocalContentColor.current, 24.dp) }, label = { Text("Panels", fontSize = 11.sp) })
             }
         },
     ) { padding ->

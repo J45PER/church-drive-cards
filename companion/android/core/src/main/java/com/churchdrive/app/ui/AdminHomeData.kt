@@ -249,7 +249,7 @@ fun cliveDeviceIcon(kind: String): String = when (kind) {
     "tablet" -> "cd:device-tablet"
     "watch" -> "cd:watch"
     "satellite" -> "cd:smart-speaker"
-    "panel" -> "cd:device-screen"
+    "panel" -> "cd:view-dashboard"
     else -> "cd:device-network"
 }
 
@@ -302,7 +302,7 @@ fun cliveDevicesSummary(data: JSONObject?, now: Long): HomeSummary {
         total++
         val answering = s.optBoolean("answering")
         if (!answering) silent++
-        items += HomeItem.Device("cd:device-screen", s.optString("name"), if (answering) "Answering" else if (s.optBoolean("paired")) "Not connected" else "Not paired", if (answering) HealthLevel.Ok else HealthLevel.Bad)
+        items += HomeItem.Device("cd:view-dashboard", s.optString("name"), if (answering) "Answering" else if (s.optBoolean("paired")) "Not connected" else "Not paired", if (answering) HealthLevel.Ok else HealthLevel.Bad)
     }
     val line1 = when { total == 0 -> "No devices yet"; silent == 0 && old == 0 -> "All $total answering"; silent == 0 -> "$old of $total out of date"; else -> "$silent of $total not answering" }
     val wake = data.optString("wake_word").takeIf { it.isNotBlank() && it != "null" }?.let { "Wake word: " + it.replace('_', ' ') }.orEmpty()

@@ -94,7 +94,7 @@ import com.churchdrive.app.ui.taskLine
 import com.churchdrive.app.ui.glowBehind
 import com.churchdrive.app.ui.toneColors
 
-/** A page's icon on the bottom bar: the house's own house for Home, the sparkles for Cleaning, the cart, and the dashboard tiles for Projects. */
+/** A page's icon on the bottom bar: the house's own house for Home, the sparkles for Cleaning, the cart, and a board of columns for Projects. */
 @Composable
 private fun TabIcon(tab: TodoTab) {
     when (tab) {
@@ -102,7 +102,7 @@ private fun TabIcon(tab: TodoTab) {
         TodoTab.Calendar -> com.churchdrive.app.ui.CdIcon("cd:calendar", androidx.compose.material3.LocalContentColor.current, 24.dp)
         TodoTab.Shopping -> Icon(CdVectors.Cart, contentDescription = null)
         TodoTab.Cleaning -> com.churchdrive.app.ui.CdIcon("cd:sparkles", androidx.compose.material3.LocalContentColor.current, 24.dp)
-        TodoTab.Projects -> com.churchdrive.app.ui.CdIcon("cd:view-dashboard", androidx.compose.material3.LocalContentColor.current, 24.dp)
+        TodoTab.Projects -> com.churchdrive.app.ui.CdIcon("cd:board", androidx.compose.material3.LocalContentColor.current, 24.dp)
     }
 }
 
