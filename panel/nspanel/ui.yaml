@@ -541,8 +541,8 @@ lvgl:
         - image: {src: i_close_24, image_recolor: 0xFFFFFF, image_recolor_opa: cover, x: 328, y: 294}
     - id: setup_page
       skip: true
-      bg_color: 0x0C3A2D
-      bg_grad_color: 0x101211
+      bg_color: 0x3D3220
+      bg_grad_color: 0x000000
       bg_grad_dir: VER
       pad_all: 0
       scrollable: false
@@ -557,9 +557,9 @@ lvgl:
               light_color: 0xFFFFFF
               border_width: 8
               border_color: 0xFFFFFF
-        - label: {text: "Set up this panel", text_font: f22b, text_color: 0xF2F0EB, x: 16, y: 18}
+        - label: {text: "Set up this panel", text_font: f22b, text_color: 0xB8975A, x: 16, y: 18}
         - label: {text: "Scan with", text_font: f16, text_color: 0xA8A49B, x: 244, y: 84}
-        - label: {text: "Clive Satellites", text_font: f16b, text_color: 0xF2F0EB, x: 244, y: 106}
+        - label: {text: "Clive Satellites", text_font: f16b, text_color: 0xB8975A, x: 244, y: 106}
         - label: {text: "or type the code", text_font: f16, text_color: 0xA8A49B, x: 244, y: 150}
         - label: {text: "------", text_font: f36, text_color: 0xF2F0EB, id: pair_code, x: 244, y: 174}
         - label: {text: "Waiting for Wi-Fi", text_font: f12, text_color: 0xA8A49B, id: pair_status, x: 244, y: 236}

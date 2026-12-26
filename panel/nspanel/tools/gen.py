@@ -114,9 +114,9 @@ def setup():
     return [
         "\n".join(["qrcode:", "    id: pair_qr", "    x: 16", "    y: 62", "    size: 196", '    text: "clive://pair"',
                    "    dark_color: 0x000000", "    light_color: 0xFFFFFF", "    border_width: 8", "    border_color: 0xFFFFFF"]),
-        label("Set up this panel", "f22b", INK, ", x: 16, y: 18"),
+        label("Set up this panel", "f22b", BRASS, ", x: 16, y: 18"),
         label("Scan with", "f16", SOFT, ", x: 244, y: 84"),
-        label("Clive Satellites", "f16b", INK, ", x: 244, y: 106"),
+        label("Clive Satellites", "f16b", BRASS, ", x: 244, y: 106"),
         label("or type the code", "f16", SOFT, ", x: 244, y: 150"),
         label("------", "f36", INK, ", id: pair_code, x: 244, y: 174"),
         label("Waiting for Wi-Fi", "f12", SOFT, ", id: pair_status, x: 244, y: 236"),
@@ -141,6 +141,10 @@ GROUND = """      bg_color: 0x0C3A2D
       bg_grad_dir: VER
       pad_all: 0
       scrollable: false"""
+
+
+# A new panel has no room colour yet (it is chosen while setting it up): brass fading to black.
+SETUP_GROUND = GROUND.replace("0x0C3A2D", "0x3D3220").replace("0x101211", "0x000000")
 
 
 def build():
@@ -206,7 +210,7 @@ lvgl:
 {listed(scenes() + right_sheet, 8)}
     - id: setup_page
       skip: true
-{GROUND}
+{SETUP_GROUND}
       widgets:
 {listed(setup(), 8)}
 """
