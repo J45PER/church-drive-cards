@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.4.0
+
+- **Room panels** on the Panels tab (needs Home Assistant 1.54.0): add a small wall panel for a room, choose what its Home page shows, its colour (or make a new one), the room's scenes, its screen and its alerts. The panel itself can't be paired yet.
+
 ## 2.3.0
 
 - Nothing changes on screen in this app (shared code for the new TV cards).

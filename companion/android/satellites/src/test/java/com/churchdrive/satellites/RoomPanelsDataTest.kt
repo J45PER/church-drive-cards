@@ -1,0 +1,49 @@
+package com.churchdrive.satellites
+
+import com.churchdrive.app.ui.RoomCard
+import com.churchdrive.app.ui.RoomPanelsData
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class RoomPanelsDataTest {
+    private val slider = RoomCard("slider", "Desk", listOf("light.a"))
+    private val airer = RoomCard("airer")
+
+    @Test
+    fun aSliderTakesOneRowAndACardTwo() {
+        assertEquals(listOf(listOf(slider, slider, airer)), RoomPanelsData.pages(listOf(slider, slider, airer)))
+        assertEquals(listOf(listOf(slider, slider, slider), listOf(airer)), RoomPanelsData.pages(listOf(slider, slider, slider, airer)))
+    }
+
+    @Test
+    fun movingPastAnEndDoesNothing() {
+        assertEquals(listOf(airer, slider), RoomPanelsData.move(listOf(slider, airer), 1, -1))
+        assertEquals(listOf(slider, airer), RoomPanelsData.move(listOf(slider, airer), 0, -1))
+    }
+
+    @Test
+    fun aRoomHasOneToNineScenes() {
+        val nine = (1..9).map { "s$it" }
+        assertEquals(nine, RoomPanelsData.toggleScene(nine, "more"))
+        assertEquals(listOf("a"), RoomPanelsData.toggleScene(listOf("a"), "a"))
+        assertEquals(listOf("a", "b"), RoomPanelsData.toggleScene(listOf("a"), "b"))
+    }
+
+    @Test
+    fun theHouseAnswerIsRead() {
+        val list = RoomPanelsData.parse(
+            JSONObject(
+                """{"panels":[{"panel":"office","name":"Office panel","area":"office","colour":"Teal","items":[{"type":"slider","name":"Desk","lights":["light.a"]},{"type":"airer"}],
+                "screen":{"brightness":40},"alerts":{"cold":false},"scenes":["relax"]}],"colours":[{"name":"Teal","hex":"#14B8A6","builtin":true}]}""",
+            ),
+        )!!
+        val p = list.panels.single()
+        assertEquals(listOf(slider, airer), p.items)
+        assertEquals(40, p.brightness)
+        assertEquals(false, p.alerts["cold"])
+        assertEquals("""{"type":"slider","name":"Desk","lights":["light.a"]}""", RoomPanelsData.cardJson(slider).toString())
+        assertNull(RoomPanelsData.parse(null))
+    }
+}
