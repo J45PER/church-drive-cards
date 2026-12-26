@@ -790,6 +790,7 @@
  },
  "church_drive/room_panels/pair": {
   "optional": [
+   "colour",
    "name"
   ],
   "required": [

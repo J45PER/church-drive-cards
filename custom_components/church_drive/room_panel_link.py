@@ -117,7 +117,7 @@ class RoomPanelLink:
                     out[entry.device_id] = code
         return out
 
-    async def async_pair(self, code: str, name: str, area: str) -> str:
+    async def async_pair(self, code: str, name: str, area: str, colour: str = "") -> str:
         """Set up the panel showing [code] for a room; returns its panel id. Raises PairError."""
         now = time.time()
         if self._guesses.locked(now):
@@ -141,7 +141,7 @@ class RoomPanelLink:
         if not panel_id:
             raise PairError("bad_name", "That panel's device name is too long to use")
         room = ar.async_get(self._hass).async_get_area(area).name
-        await self._panels.async_set(panel_id, {"name": name or f"{room} panel", "area": area, "device": device, "node": node})
+        await self._panels.async_set(panel_id, {"name": name or f"{room} panel", "area": area, "device": device, "node": node, **({"colour": colour} if colour else {})})
         self._watch()
         await self.async_push(panel_id)
         return panel_id

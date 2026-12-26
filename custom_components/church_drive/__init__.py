@@ -3259,7 +3259,7 @@ async def ws_room_panels_scenes(hass: HomeAssistant, connection: websocket_api.A
     await _room_panel_change(connection, msg, manager.async_set_scenes(area, msg["scenes"]), lambda: {"area": area, "scenes": manager.room_scenes(area)})
 
 
-@websocket_api.websocket_command({vol.Required("type"): WS_ROOM_PANELS_PAIR, vol.Required("code"): str, vol.Required("area"): str, vol.Optional("name", default=""): str})
+@websocket_api.websocket_command({vol.Required("type"): WS_ROOM_PANELS_PAIR, vol.Required("code"): str, vol.Required("area"): str, vol.Optional("name", default=""): str, vol.Optional("colour", default=""): str})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_room_panels_pair(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -3268,7 +3268,7 @@ async def ws_room_panels_pair(hass: HomeAssistant, connection: websocket_api.Act
     if manager is None:
         return
     try:
-        panel_id = await hass.data[DOMAIN]["room_panel_link"].async_pair(msg["code"], msg["name"], msg["area"])
+        panel_id = await hass.data[DOMAIN]["room_panel_link"].async_pair(msg["code"], msg["name"], msg["area"], msg["colour"])
     except ValueError as err:
         connection.send_error(msg["id"], getattr(err, "code", "refused"), str(err))
         return
