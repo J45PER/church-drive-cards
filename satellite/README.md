@@ -17,7 +17,7 @@ A voice satellite for **Clive** on the Waveshare ESP32-P4-WIFI6-Touch-LCD-3.4C (
 
 | Part | How |
 |---|---|
-| Wake word | `micro_wake_word` on the device. the published `hey_jarvis` model for now; a trained "Hey Clive" model (a model file) is needed to replace it. |
+| Wake word | `micro_wake_word` on the device, with the "Hey Clive" model in `models/` (trained here, see `training/README.md`: about 84% of test clips heard and about one false wake-up per two hours of busy dinner-party audio; **not yet tried on a real satellite**). |
 | Speech | ESPHome `voice_assistant` sends it to Home Assistant's Assist pipeline, which is the Claude conversation agent with Clive's prompt (`ha/clive-prompt.md`). Nothing about Clive changes. |
 | Resting | Black ground and no glow, in one of four designs (Glance, Clock, Weather, Ring), with Clive's mark small in a dock at the bottom. |
 | Listening, thinking, speaking | The Clive glow is the background, the resting layout stays on top, and only the mark in the dock changes pose. Nothing he says is written on the screen. |
@@ -31,6 +31,8 @@ Settings that Home Assistant and the app can change are ESPHome entities: **Desi
 
 | File | What |
 |---|---|
+| `models/` | The "Hey Clive" wake word: `hey_clive.tflite` (62 KB) and its manifest `hey_clive.json` (cutoff and window). |
+| `training/` | How the wake word was trained and tested, and the scripts to train it again. |
 | `clive-round.yaml` | The device: ESP32-P4, Wi-Fi through the C6, audio, wake word, voice assistant, touch, backlight, entities. Includes `ui.yaml`. |
 | `ui.yaml` | **Generated** by `tools/gen_ui.py`: fonts, the mark's frames, the whole LVGL widget tree, scripts, the design selects. Do not edit; change the generator. |
 | `clive_ui.h` | The UI logic in C++: glow animation, state, cards, shade, menu, pairing token. |
@@ -68,7 +70,7 @@ tools/sim_shots.sh sim-shots                  # a screenshot of every state, hea
 - **Glow frame rate.** The glow is three radial-gradient circles redrawn about 16 times a second in software. If it is choppy or the touch lags, lower the update rate (the 60 ms interval in `tools/gen_ui.py`) or the glow's size.
 - **Mark animation.** The mark plays pre-rendered frames at fixed speeds (4 s, 1.4 s, 1.2 s, 0.7 s loops). It does not yet swell with your voice.
 - **Microphone level.** `mic_gain` (ES7210) and `auto_gain` / `volume_multiplier` (voice assistant) are starting values.
-- **Wake-word model.** `micro_wake_word` downloads `hey_jarvis` at build time from GitHub.
+- **Wake-word model.** The "Hey Clive" model is a local file (`models/hey_clive.json` and `.tflite`), so the build does not download one. Say "Hey Clive" at about 0.5 m, 2 m and 4 m, and with the kitchen noisy, and count the misses. If it misses too often, lower `probability_cutoff` in `models/hey_clive.json` (0.95 hears about 87% of test clips but wakes up about 0.75 times an hour on busy conversation); if it wakes up on its own, raise it (0.99). If the log says the model could not be loaded, raise `tensor_arena_size`.
 
 ## Not done yet
 
@@ -76,4 +78,3 @@ tools/sim_shots.sh sim-shots                  # a screenshot of every state, hea
 - **Which room.** Clive's TV and PC control is held back until a room-aware tool exists (`ha/clive.md`). The satellite's area is the input for that.
 - **The `ask` card.** The Yes / No pills exist on the screen, but `clive_show_card` has no `ask` kind yet, so nothing sends one.
 - **Club badges and weather icons for every condition** on cards. Cards show a white Material icon and text.
-- **A custom "Clive" wake word.**
