@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.12.1
+
+- **Add a room panel** by typing the code on its screen, then choosing its room and colour (Panels tab). Needs Home Assistant 1.55.0.
+
 ## 2.12.0
 
 - Each TV has its own card in Media: power, volume down and up, the volume (tap to mute) and a Remote button; open it for the volume slider, apps, inputs and the TV lift. The new TV remote is built from blocks that follow the TV: Back, Home and four keys by the direction pad, apps, a timeline with skip keys that follow the playing app, colour keys and number pad on a TV channel, and a keyboard and microphone to type on the TV. TVs are violet.
