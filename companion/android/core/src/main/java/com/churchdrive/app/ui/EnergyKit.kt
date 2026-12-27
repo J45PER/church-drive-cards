@@ -944,7 +944,7 @@ fun GridCard(
                     if (fold != null) {
                         val folded = fold.value
                         // The card's own corner, the same place on every card: the centre of column 8 of row 1 (about 24 dp in from the top and the right).
-                        FoldButton(!folded, if (folded) "Expand" else "Collapse", content.copy(alpha = 0.7f), Modifier.offset(cell * 7f + (cell - 44.dp) / 2, (cell - 44.dp) / 2)) { fold.value = !folded }
+                        FoldButton(!folded, if (folded) "Expand" else "Collapse", content.copy(alpha = 0.7f), Modifier.offset(cell * 7f + (cell - 44.dp) / 2, (cell - 44.dp) / 2), memory = fold) { fold.value = !folded }
                     }
                     scope.body()
                 }

@@ -1,7 +1,7 @@
 package com.churchdrive.app.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -9,7 +9,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,10 +35,17 @@ val FoldRoom = 40.dp
 /** The open/close state of a card and what the arrow does: [open] turns the arrow to a ^, [onToggle] is what tapping it does. */
 class CardFoldState(val open: Boolean, val label: String, val onToggle: () -> Unit)
 
-/** The arrow itself: a V when [open] is false, a ^ when true, moving between them. */
+/** Where each card's arrow last was, by the card's fold state, so a card that draws itself differently open and folded still moves its arrow instead of jumping. */
+private object FoldMemory { val last = java.util.WeakHashMap<Any, Float>() }
+
+/** The arrow itself: a V when [open] is false, a ^ when true, moving between them. [memory] is the card's own fold state, when it has one. */
 @Composable
-fun FoldArrow(open: Boolean, tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp) {
-    val p by animateFloatAsState(if (open) 1f else 0f, tween(260, easing = FastOutSlowInEasing), label = "fold")
+fun FoldArrow(open: Boolean, tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp, memory: Any? = null) {
+    val target = if (open) 1f else 0f
+    val anim = remember(memory) { Animatable(memory?.let { FoldMemory.last[it] } ?: target) }
+    LaunchedEffect(target) { anim.animateTo(target, tween(260, easing = FastOutSlowInEasing)) }
+    val p = anim.value
+    if (memory != null) SideEffect { FoldMemory.last[memory] = p }
     Canvas(modifier.size(size)) {
         val k = this.size.width / 200f
         val y1 = (63.5f + 73f * p) * k
@@ -49,10 +57,10 @@ fun FoldArrow(open: Boolean, tint: Color, modifier: Modifier = Modifier, size: D
 
 /** The arrow with its 44 dp touch area and no ripple: the only thing on a card that opens it. */
 @Composable
-fun FoldButton(open: Boolean, label: String, tint: Color, modifier: Modifier = Modifier, onToggle: () -> Unit) {
+fun FoldButton(open: Boolean, label: String, tint: Color, modifier: Modifier = Modifier, memory: Any? = null, onToggle: () -> Unit) {
     Box(
         modifier.size(44.dp).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = label, onClick = onToggle)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
-    ) { FoldArrow(open, tint) }
+    ) { FoldArrow(open, tint, memory = memory) }
 }
