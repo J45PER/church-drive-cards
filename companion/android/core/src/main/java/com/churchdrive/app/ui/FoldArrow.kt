@@ -64,3 +64,21 @@ fun FoldButton(open: Boolean, label: String, tint: Color, modifier: Modifier = M
         contentAlignment = Alignment.Center,
     ) { FoldArrow(open, tint, memory = memory) }
 }
+
+/** How tall each folding card was and how far it had faded in, by its fold state, so a card drawn as two layouts still slides between them. */
+private object FoldHeights { val last = java.util.WeakHashMap<Any, Float>() }
+
+/** What a card's frame does when it opens or closes: [height] slides from where it was to [targetPx], and [alpha] fades the content in when it was just swapped for the other layout. */
+class FoldMotion(val height: Float, val alpha: Float)
+
+@Composable
+fun rememberFoldMotion(memory: Any?, targetPx: Float): FoldMotion {
+    val before = memory?.let { FoldHeights.last[it] }
+    val height = remember(memory) { Animatable(before ?: targetPx) }
+    // A different layout came in on a card that was already showing: fade it in while the frame slides.
+    val alpha = remember(memory) { Animatable(if (before != null && before != targetPx) 0f else 1f) }
+    LaunchedEffect(targetPx) { height.animateTo(targetPx, tween(320, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(Unit) { if (alpha.value < 1f) alpha.animateTo(1f, tween(260, delayMillis = 60)) }
+    if (memory != null) SideEffect { FoldHeights.last[memory] = height.value }
+    return FoldMotion(height.value, alpha.value)
+}

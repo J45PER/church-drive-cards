@@ -44,6 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -933,7 +934,10 @@ fun GridCard(
         Box(modifier = if (wash) Modifier.cliveWash() else Modifier.glowBehind(container)) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val cell = maxWidth / 8f
-                Box(Modifier.fillMaxWidth().height(cell * rows)) {
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val motion = rememberFoldMotion(fold, with(density) { (cell * rows).toPx() })
+                // A card that folds slides between its heights (and fades a new layout in) instead of jumping.
+                Box(Modifier.fillMaxWidth().height(if (fold != null) with(density) { motion.height.toDp() } else cell * rows)) {
                     val scope = GridScope(cell)
                     if (title.isNotBlank()) {
                         Text(
@@ -946,7 +950,7 @@ fun GridCard(
                         // The card's own corner, the same place on every card: the centre of column 8 of row 1 (about 24 dp in from the top and the right).
                         FoldButton(!folded, if (folded) "Expand" else "Collapse", content.copy(alpha = 0.7f), Modifier.offset(cell * 7f + (cell - 44.dp) / 2, (cell - 44.dp) / 2), memory = fold) { fold.value = !folded }
                     }
-                    scope.body()
+                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (fold != null) motion.alpha else 1f }) { scope.body() }
                 }
             }
         }
