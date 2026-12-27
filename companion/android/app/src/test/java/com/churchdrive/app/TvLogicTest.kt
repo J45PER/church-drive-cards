@@ -14,6 +14,8 @@ import com.churchdrive.app.ui.inputLabel
 import com.churchdrive.app.ui.mediaOf
 import com.churchdrive.app.ui.onStreamer
 import com.churchdrive.app.ui.tvUnits
+import com.churchdrive.app.ui.tvLit
+import com.churchdrive.app.ui.streamerActive
 import com.churchdrive.app.ui.tvSourceTiles
 import com.churchdrive.app.ui.showNumbers
 import com.churchdrive.app.ui.sideKeys
@@ -140,6 +142,25 @@ class TvLogicTest {
         val units = tvUnits(listOf(google), registry)
         assertEquals(1, units.size)
         assertNull(units[0].streamer)
+    }
+
+    @Test fun aStreamerInUseBeatsATvThatSaysOffOrTheWrongInput() {
+        fun unit(tvState: String, source: String, app: String, labels: JSONObject = JSONObject()): com.churchdrive.app.ui.TvUnit {
+            val google = tv("on", "app_name" to app, id = "media_player.google_tv", name = "Master bedroom TV")
+            val hisense = tv(tvState, "device_class" to "tv", "source" to source, "custom_labels" to labels, id = "media_player.hisense", name = "Master Bedroom TV")
+            return tvUnits(listOf(google, hisense), registry)[0]
+        }
+        // The Hisense says Off, the streamer has YouTube open: the TV is on and the streamer is on screen.
+        assertTrue(tvLit(unit("off", "HDMI2", "com.google.android.youtube.tv")))
+        assertTrue(onStreamer(unit("off", "HDMI2", "com.google.android.youtube.tv")))
+        // It woke on the channel input for a couple of minutes: still the streamer.
+        assertTrue(onStreamer(unit("on", "TV", "com.google.android.youtube.tv")))
+        // The streamer at its home screen proves nothing.
+        assertFalse(streamerActive(unit("off", "HDMI2", "com.google.android.apps.tv.launcherx")))
+        assertFalse(tvLit(unit("off", "HDMI2", "com.google.android.apps.tv.launcherx")))
+        assertFalse(onStreamer(unit("on", "TV", "com.google.android.apps.tv.launcherx")))
+        // The TV plainly on the Xbox stays on the Xbox.
+        assertFalse(onStreamer(unit("on", "HDMI1", "com.google.android.youtube.tv", JSONObject().put("HDMI1", "Xbox"))))
     }
 
     @Test fun theStreamerIsOnScreenOnItsInputNotTheXbox() {

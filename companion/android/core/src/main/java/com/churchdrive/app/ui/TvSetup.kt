@@ -119,7 +119,7 @@ fun tvInstalledApps(player: EntityState): List<TvAppDef> {
 /** The key of the app a [TvApp] is, for setting it as a quick app. */
 fun tvAppKey(app: TvApp): String = TV_APP_CATALOGUE.firstOrNull { it.pkg == app.pkg || it.name == app.name }?.key ?: "src:${app.name}"
 
-/** Every TV's setup, as the house has it (read when an app connects and again when the Admin app saves). */
+/** Every TV's setup, as the house has it (read when a page that shows TVs opens, when the app comes back to the front, and when this app saves). */
 object TvSetups {
     var all: Map<String, TvSetup> by mutableStateOf(emptyMap())
         private set
@@ -145,6 +145,13 @@ object TvSetups {
 @Composable
 fun rememberTvSetups(): Map<String, TvSetup> {
     val api = LocalHaApi.current
-    LaunchedEffect(api) { api?.let { TvSetups.load(it) } }
+    // Another app (the Admin app) can have changed it since: read it again each time this page is shown and each time the app comes back to the front.
+    LaunchedEffect(api) { api?.let { TvSetups.load(it, force = true) } }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner, api) {
+        val watch = androidx.lifecycle.LifecycleEventObserver { _, event -> if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) api?.let { TvSetups.load(it, force = true) } }
+        owner.lifecycle.addObserver(watch)
+        onDispose { owner.lifecycle.removeObserver(watch) }
+    }
     return TvSetups.all
 }
