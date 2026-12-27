@@ -1,5 +1,7 @@
 package com.churchdrive.app.ui
 
+import com.churchdrive.app.ha.EntityState
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -92,10 +94,30 @@ val TV_APP_CATALOGUE: List<TvAppDef> = listOf(
     TvAppDef("mubi", "MUBI", "cd:television-play", "com.mubi.tv"), TvAppDef("rakuten", "Rakuten TV", "cd:television-play", "tv.wuaki.apptv"),
 )
 
-fun tvAppDef(key: String): TvAppDef? = TV_APP_CATALOGUE.firstOrNull { it.key == key }
+/** An app the TV itself lists (a key starting `src:` and its name): it wears the logo of the nearest catalogue app, else a television, and is opened by its name. */
+fun tvAppDef(key: String): TvAppDef? =
+    if (key.startsWith("src:")) key.removePrefix("src:").let { n -> TvAppDef(key, n, catalogueFor(n)?.icon ?: "cd:television-play", "") }
+    else TV_APP_CATALOGUE.firstOrNull { it.key == key }
+
+private fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+
+/** The catalogue app a TV's own name stands for ("Explore Freeview Play" is Freeview Play, "Tubi: Free Movies & TV" is Tubi). */
+private fun catalogueFor(name: String): TvAppDef? = TV_APP_CATALOGUE.firstOrNull { c ->
+    val n = norm(name); val k = norm(c.name)
+    n == k || n == "explore$k" || name.lowercase().startsWith(c.name.lowercase() + ":")
+}
+
+private val NOT_APPS = setOf("apps", "homedashboard", "mediaplayer", "amazonott", "livetv", "vidaatv", "webbrowser")
+
+/** The apps a TV says are installed (its source list less inputs and its own menus); empty when it does not list any. */
+fun tvInstalledApps(player: EntityState): List<TvAppDef> {
+    val list = player.attributes.optJSONArray("source_list")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+    return splitSources(list).second.filter { norm(it) !in NOT_APPS }.distinct().sortedBy { it.lowercase() }
+        .map { n -> TV_APP_CATALOGUE.firstOrNull { norm(it.name) == norm(n) } ?: tvAppDef("src:$n")!! }
+}
 
 /** The key of the app a [TvApp] is, for setting it as a quick app. */
-fun tvAppKey(app: TvApp): String = TV_APP_CATALOGUE.firstOrNull { it.pkg == app.pkg || it.name == app.name }?.key.orEmpty()
+fun tvAppKey(app: TvApp): String = TV_APP_CATALOGUE.firstOrNull { it.pkg == app.pkg || it.name == app.name }?.key ?: "src:${app.name}"
 
 /** Every TV's setup, as the house has it (read when an app connects and again when the Admin app saves). */
 object TvSetups {

@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,14 +52,15 @@ fun tvInputKeys(tv: EntityState): List<String> =
 @Composable
 fun TvManageRows(tvs: List<TvUnit>, entities: Map<String, EntityState>, registry: Registry) {
     val tone = toneColors(Tone.Tv)
-    var editing by remember { mutableStateOf<String?>(null) }
+    var open by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         tvs.forEach { unit ->
             val lit = unit.tv.state !in setOf("off", "unavailable", "unknown")
             val palette = if (lit) tone else toneColors(Tone.Grey)
             val ink = palette.onContainer
+            val isOpen = open == unit.tv.entityId
             EntityCard(palette.container, ink) {
-                Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Set up ${unit.tv.friendlyName}") { editing = unit.tv.entityId }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (isOpen) "Close ${unit.tv.friendlyName}" else "Set up ${unit.tv.friendlyName}") { open = if (isOpen) null else unit.tv.entityId }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ToneIconName(if (lit) "cd:television-play" else "cd:television", CdVectors.Info, tone, 44)
                     Column(Modifier.weight(1f)) {
                         Text(unit.tv.friendlyName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
@@ -69,19 +71,18 @@ fun TvManageRows(tvs: List<TvUnit>, entities: Map<String, EntityState>, registry
                         )
                     }
                     if (lit) Box(Modifier.clip(CircleShape).background(tone.accent.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 5.dp)) { Text("On", style = MaterialTheme.typography.labelMedium, color = tone.accent) }
-                    CdIcon("cd:chevron", ink.copy(alpha = 0.7f), 20.dp, Modifier.rotate(-90f))
+                    CdIcon("cd:chevron", ink.copy(alpha = 0.7f), 20.dp, Modifier.rotate(if (isOpen) 0f else -90f))
                 }
+                if (isOpen) TvSetupBody(unit, entities, registry, ink) { open = null }
             }
         }
     }
-    editing?.let { id -> tvs.firstOrNull { it.tv.entityId == id }?.let { TvSetupSheet(it, entities, registry) { editing = null } } }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+/** A TV's setup, drawn inside its card: devices, inputs and quick apps, with Cancel and Save at the bottom. */
 @Composable
-private fun TvSetupSheet(unit: TvUnit, entities: Map<String, EntityState>, registry: Registry, onClose: () -> Unit) {
+private fun TvSetupBody(unit: TvUnit, entities: Map<String, EntityState>, registry: Registry, ink: Color, onClose: () -> Unit) {
     val tone = toneColors(Tone.Tv)
-    val ink = tone.onContainer
     val api = LocalHaApi.current
     val keys = remember(unit.tv.entityId) { tvInputKeys(unit.tv) }
     val saved = unit.setup ?: TvSetup()
@@ -96,13 +97,8 @@ private fun TvSetupSheet(unit: TvUnit, entities: Map<String, EntityState>, regis
     var problem by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
 
-    BarSheet(onDismissRequest = onClose) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ToneIconName("cd:television-play", CdVectors.Info, tone, 44)
-                Text("${unit.tv.friendlyName} setup", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            }
-
+    run {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SetupLabel("Devices")
             DeviceLine("TV", unit.tv.friendlyName, "cd:television-play", ink, null)
             DeviceLine(
@@ -153,7 +149,6 @@ private fun TvSetupSheet(unit: TvUnit, entities: Map<String, EntityState>, regis
                 ),
                 tone, ink,
             )
-            Box(Modifier.padding(bottom = 8.dp))
         }
     }
 
@@ -172,10 +167,12 @@ private fun TvSetupSheet(unit: TvUnit, entities: Map<String, EntityState>, regis
             pickDevice = null
         }
     }
+    // What the TV says is installed; a TV that does not list its apps (a Google TV, a Hisense) gets the usual list.
+    val installed = remember(unit.tv.entityId, unit.tv.attributes.optJSONArray("source_list")?.length()) { tvInstalledApps(unit.tv).ifEmpty { TV_APP_CATALOGUE } }
     pickApp?.let { slot ->
         AppDialog(onDismiss = { pickApp = null }) { t ->
             Text("Choose an app", style = MaterialTheme.typography.titleLarge, color = t.onContainer)
-            PickGrid(TV_APP_CATALOGUE.map { PickCell(it.key, it.name, apps.getOrNull(slot) == it.key, it.icon) }, t) { key ->
+            PickGrid(installed.map { PickCell(it.key, it.name, apps.getOrNull(slot) == it.key, it.icon) }, t) { key ->
                 if (slot < apps.size) apps[slot] = key else apps.add(key)
                 pickApp = null
             }
@@ -193,7 +190,7 @@ private fun TvSetupSheet(unit: TvUnit, entities: Map<String, EntityState>, regis
 
 @Composable
 private fun SetupLabel(text: String) {
-    Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+    Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, color = LocalContentColor.current.copy(alpha = 0.7f), modifier = Modifier.padding(start = 4.dp, top = 4.dp))
 }
 
 @Composable

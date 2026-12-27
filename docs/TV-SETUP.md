@@ -6,3 +6,8 @@ Each TV is set up in the **Clive Admin app** (Devices, TVs & speakers). Admin on
 - **What a setup holds** (`tv_setup_logic.py`, `TvSetup` in `core/.../TvSetup.kt`): `streamer` (blank = join by the same name, `none` = no streamer, else a media player), `inputs` by the TV's own name for it (`name`, `icon`, `device`, `hidden`), and `apps` (up to four keys from the app list).
 - **How the apps use it** (`TvLogic.kt`): a name and icon replace the TV's own label; a hidden input leaves the Sources tiles; the **device** on the current input decides the remote (a streamer on screen shows the streamer's keys, an Xbox the Xbox keys, anything else the TV's); the quick apps are the four chosen; a chosen streamer beats joining by name. An older house, or a TV with nothing set, works as before.
 - **Devices and apps lists** (`TvSetup.kt`): `TV_DEVICES` and `TV_APP_CATALOGUE`. Logos are Simple Icons (`si:`) where the set has one, our own (`ol:`, `cd:`) otherwise; a device or app with no logo yet shows a television or HDMI icon until one is drawn. An app's Android package may need correcting if it does not open from its tile.
+
+
+## Update (2026-12-27)
+
+The setup opens inside the TV's card in the Admin app (tap the card; Cancel and Save at the bottom). The quick-app list is what the TV reports in its `source_list` (inputs and its own menus left out); a TV that lists no apps gets the built-in catalogue. An app the catalogue does not know is saved as `src:<the TV's name for it>` and opened by that name (an LG).

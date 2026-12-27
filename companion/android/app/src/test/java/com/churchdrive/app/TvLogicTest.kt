@@ -25,6 +25,8 @@ import com.churchdrive.app.ui.TvSetup
 import com.churchdrive.app.ui.NO_STREAMER
 import com.churchdrive.app.ui.inputNameForDevice
 import com.churchdrive.app.ui.tvDevice
+import com.churchdrive.app.ui.tvInstalledApps
+import com.churchdrive.app.ui.tvAppDef
 import com.churchdrive.app.ui.tvDevicesMatching
 import com.churchdrive.app.ui.unitMode
 import com.churchdrive.app.ui.tvLiftFor
@@ -220,5 +222,19 @@ class TvLogicTest {
         val xbox = tvDevice("Xbox")!!
         assertEquals("Xbox", inputNameForDevice("HDMI1", "HDMI1", xbox))
         assertEquals("Lounge box", inputNameForDevice("Lounge box", "HDMI1", xbox))
+    }
+
+    @Test fun theAppsToPickFromAreWhatTheTvSaysIsInstalled() {
+        val lg = tv("off", "source_list" to org.json.JSONArray(listOf("HDMI 1", "Live TV", "Apps", "Home Dashboard", "Netflix", "Explore Freeview Play", "Tubi: Free Movies & TV", "BBC Sounds")))
+        val names = tvInstalledApps(lg).map { it.name }
+        assertEquals(listOf("BBC Sounds", "Explore Freeview Play", "Netflix", "Tubi: Free Movies & TV"), names)
+        // An app the catalogue knows by name keeps its key; one it does not is kept by the TV's own name, with the nearest logo.
+        assertEquals("netflix", tvInstalledApps(lg).first { it.name == "Netflix" }.key)
+        val freeview = tvInstalledApps(lg).first { it.name.startsWith("Explore") }
+        assertEquals("src:Explore Freeview Play", freeview.key)
+        assertEquals(tvAppDef("freeview")!!.icon, freeview.icon)
+        // A saved TV-named app is opened on an LG by that name; a TV that lists no apps gives an empty list (the usual list is used).
+        assertEquals(listOf("Explore Freeview Play"), tvApps(lg, TvMode.Lg, TvSetup(apps = listOf("src:Explore Freeview Play"))).map { it.name })
+        assertTrue(tvInstalledApps(tv()).isEmpty())
     }
 }

@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Clive 2.13.2, Admin 2.9.2** (2026-12-27): **TV setup is back inside the TV's card, and the app list is what the TV has installed.** Tap a TV in Admin and its card expands with Devices, Inputs and Quick apps and Save and Cancel at the bottom. The quick-app pick list shows the apps the TV reports (an LG lists about 38); a TV that does not list its apps (Google TV, Hisense) shows the usual list.
 - **Clive 2.13.1, Admin 2.9.1** (2026-12-27): **Fix: the TV setup's pick lists no longer crash the Admin app.** The icon, device, app and streamer pop-ups opened a list inside a scrolling pop-up; its height is now limited.
 - **HA 1.57.0, Clive 2.13.0, Tasks 2.15.4, Satellites 2.6.6, Admin 2.9.0** (2026-12-27): **Set up each TV in the Admin app.** On Devices, each TV is one row that opens its setup: a name, icon and device for each input (picked from a long, searchable list), which inputs show, the four quick apps, and which streamer is joined. The Media card and remote use them, so nothing needs renaming on the TV. New commands `church_drive/tv_setup/get` and `church_drive/tv_setup/set`.
 - **Satellites 2.6.5, Clive 2.12.6, Admin 2.8.6** (2026-12-27): **White header icons, and the proper indigo on the panel pages.**
