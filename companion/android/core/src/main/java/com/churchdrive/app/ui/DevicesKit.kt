@@ -99,17 +99,19 @@ object Feature { const val SEEK = 2; const val VOLUME_MUTE = 8; const val VOLUME
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun MediaCard(config: JSONObject, entities: Map<String, EntityState>, registry: Registry, call: CallService) {
+fun MediaCard(config: JSONObject, entities: Map<String, EntityState>, registry: Registry, call: CallService, manage: Boolean = false) {
     val all = mediaPlayers(config, entities)
     // Each TV has its own card (TvKit.kt); the card here is the speakers and the rest.
-    val tvs = tvUnits(all, registry, entities)
+    val setups = rememberTvSetups()
+    val tvs = tvUnits(all, registry, entities, setups)
     val players = all - tvPlayers(all, registry).toSet()
     val tone = toneColors(toneFromColour(config.optString("color")) ?: Tone.Media)
     var open by remember { mutableStateOf<String?>(null) }
     var category by remember { mutableStateOf<String?>(null) }
     val admin = LocalIsAdmin.current
     androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    if (tvs.isNotEmpty()) TvCards(tvs, entities, registry, call)
+    // The Admin app only sets the TVs up (name and icon for inputs, apps, joined devices); controlling them is the Media page's.
+    if (tvs.isNotEmpty()) { if (manage) TvManageRows(tvs, entities, registry) else TvCards(tvs, entities, registry, call) }
     if (players.isNotEmpty() || tvs.isEmpty()) EntityCard(tone.container, tone.onContainer) {
         config.optString("title").takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
         if (players.isEmpty()) Text("No TVs or speakers found.", style = MaterialTheme.typography.bodyMedium)

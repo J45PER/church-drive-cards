@@ -67,6 +67,7 @@ from .alarm_lights_logic import KINDS as ALARM_LIGHT_TESTS, METHODS as ALARM_LIG
 from .apply import async_apply
 from .blind_schedule import BlindSchedule
 from .background_service import COMMANDS as BACKGROUND_COMMANDS, Backgrounds
+from .tv_setup import COMMANDS as TV_SETUP_COMMANDS, TvSetups
 from .calendar_service import COMMANDS as CALENDAR_COMMANDS, CalendarGoogleView, CalendarMicrosoftView, Calendars
 from .heating_guard import HeatingGuard
 from .heating_guard_logic import REASONS as GUARD_REASONS
@@ -3820,6 +3821,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             websocket_api.async_register_command(hass, command)
         for command in BACKGROUND_COMMANDS:
             websocket_api.async_register_command(hass, command)
+        for command in TV_SETUP_COMMANDS:
+            websocket_api.async_register_command(hass, command)
     # The version in the URL makes browsers fetch the new bundle after an
     # update. It's read on every setup, so reloading Church Drive after a
     # card-only update is enough: no Home Assistant restart (restarts are
@@ -4227,6 +4230,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception:  # noqa: BLE001
         _LOGGER.exception("The backgrounds couldn't start; everything else still works")
         data["backgrounds"] = None
+
+    # TV setup: inputs, quick apps and joined streamer for each TV (docs/TV-SETUP.md).
+    tv_setups = TvSetups(hass)
+    try:
+        await tv_setups.async_start()
+        data["tv_setups"] = tv_setups
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("The TV setup couldn't start; everything else still works")
+        data["tv_setups"] = None
 
     # Calendar: people's Google and Outlook calendars for the Tasks app.
     calendars = Calendars(hass)

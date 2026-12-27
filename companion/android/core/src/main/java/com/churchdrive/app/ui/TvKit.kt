@@ -71,7 +71,7 @@ import kotlin.math.roundToInt
 private val KeyShape = RoundedCornerShape(16.dp)
 
 /** What the buttons of one TV need to send. */
-private class TvCtx(val player: EntityState, val pad: TvPad?, val mode: TvMode, val xbox: String?, val call: CallService, val tv: EntityState = player, val media: EntityState = player) {
+private class TvCtx(val player: EntityState, val pad: TvPad?, val mode: TvMode, val xbox: String?, val call: CallService, val tv: EntityState = player, val media: EntityState = player, val setup: TvSetup? = null) {
     /** The device on screen (apps, keys, playback); the TV's own id is [tvId] (power, volume, inputs): the same device unless a streamer is joined to it. */
     val id get() = player.entityId
     val tvId get() = tv.entityId
@@ -132,7 +132,7 @@ private fun TvCard(unit: TvUnit, entities: Map<String, EntityState>, registry: R
     val ink = palette.onContainer
     val pad = tvPadFor(player, registry)
     val mode = unitMode(unit, registry)
-    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call, unit.tv, mediaOf(unit))
+    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call, unit.tv, mediaOf(unit), unit.setup)
     var open by remember { mutableStateOf(false) }
     var remote by remember { mutableStateOf(false) }
     val lift = tvLiftFor(unit.tv, entities)
@@ -142,7 +142,7 @@ private fun TvCard(unit: TvUnit, entities: Map<String, EntityState>, registry: R
             ToneIconName(if (lit) "cd:television-play" else "cd:television", CdVectors.Info, tone, 44)
             Column(Modifier.weight(1f)) {
                 Text(unit.tv.friendlyName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                Text(if (lit) tvLine(ctx.media, mode) else tvLine(unit.tv, mode), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f), maxLines = 1)
+                Text(if (lit) tvLine(ctx.media, mode, unit.setup) else tvLine(unit.tv, mode, unit.setup), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f), maxLines = 1)
             }
             if (lit) Box(Modifier.clip(CircleShape).background(tone.accent.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 5.dp)) { Text("On", style = MaterialTheme.typography.labelMedium, color = tone.accent) }
             CdIcon("cd:chevron", ink.copy(alpha = 0.7f), 20.dp, Modifier.rotate(if (open) 180f else 0f))
@@ -196,7 +196,7 @@ private fun TvExpanded(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral:
         if (p.supports(Feature.VOLUME_SET) || p.supports(Feature.VOLUME_STEP) || p.supports(Feature.VOLUME_MUTE)) {
             TvVolume(ctx, palette, tone, coral, showMute = false)
         }
-        val apps = tvApps(ctx.player, ctx.mode)
+        val apps = tvApps(ctx.player, ctx.mode, ctx.setup)
         if (apps.isNotEmpty()) {
             Label("Apps", ink)
             val current = tvApp(ctx.player).orEmpty().lowercase()
@@ -207,7 +207,7 @@ private fun TvExpanded(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral:
         if (inputs.isNotEmpty() && p.supports(Feature.SELECT_SOURCE)) {
             Label("Sources", ink)
             val current = p.str("source")
-            TileGrid(tvSourceTiles(p, inputs).map { t -> TvTileData(tvSourceIcon(t.label), t.label, current in t.current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.source)) } }, tone, ink, 72.dp)
+            TileGrid(tvSourceTiles(p, inputs, ctx.setup).map { t -> TvTileData(t.icon.ifBlank { tvSourceIcon(t.label) }, t.label, current in t.current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.source)) } }, tone, ink, 72.dp)
         }
     }
     if (lift != null) {
@@ -326,7 +326,7 @@ fun TvRemote(unit: TvUnit, entities: Map<String, EntityState>, registry: Registr
     val player = faceOf(unit)
     val pad = tvPadFor(player, registry)
     val mode = unitMode(unit, registry)
-    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call, unit.tv, mediaOf(unit))
+    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call, unit.tv, mediaOf(unit), unit.setup)
     val ink = MaterialTheme.colorScheme.onSurface
     val wash = ink.copy(alpha = 0.10f)
     val coral = toneColors(Tone.Coral)
@@ -342,7 +342,7 @@ fun TvRemote(unit: TvUnit, entities: Map<String, EntityState>, registry: Registr
                         ToneIconName(if (lit) "cd:television-play" else "cd:television", CdVectors.Info, tone, 44)
                         Column(Modifier.weight(1f)) {
                             Text(unit.tv.friendlyName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                            Text(if (lit) tvLine(ctx.media, mode) else tvLine(unit.tv, mode), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Text(if (lit) tvLine(ctx.media, mode, unit.setup) else tvLine(unit.tv, mode, unit.setup), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                         }
                         RoundKey(if (lit) "cd:power-unavailable" else "cd:power", if (lit) "Turn off" else "Turn on", wash, ink, enabled = player.state != "unavailable") { call("media_player", if (lit) "turn_off" else "turn_on", ctx.tvId, data()) }
                         RoundKey("cd:close", "Close", Color.Transparent, ink, circle = true, onClick = close)
@@ -386,7 +386,7 @@ private fun RemoteSources(ctx: TvCtx, tone: ToneColors, ink: Color) {
     val inputs = splitSources(sources).first
     if (inputs.isEmpty() || !p.supports(Feature.SELECT_SOURCE)) return
     val current = p.str("source")
-    TileGrid(tvSourceTiles(p, inputs).map { t -> TvTileData(tvSourceIcon(t.label), t.label, current in t.current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.source)) } }, tone, ink, 72.dp)
+    TileGrid(tvSourceTiles(p, inputs, ctx.setup).map { t -> TvTileData(t.icon.ifBlank { tvSourceIcon(t.label) }, t.label, current in t.current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.source)) } }, tone, ink, 72.dp)
 }
 
 /** The direction pad with OK, and the six numbered round keys beside it: 1 Back, 4 Home, and 2, 3, 5, 6 by device. */
@@ -453,7 +453,7 @@ private fun RemoteDevice(ctx: TvCtx, tone: ToneColors, ink: Color, wash: Color) 
             }
         }
         else -> {
-            val apps = tvApps(p, ctx.mode)
+            val apps = tvApps(p, ctx.mode, ctx.setup)
             val current = tvApp(p).orEmpty().lowercase().replace(" ", "")
             val items = mutableListOf<TvTileData>()
             if (ctx.mode == TvMode.Tv && ctx.pad is TvPad.Remote) items += TvTileData("cd:subtitles", "Subtitles", false, true) { ctx.key("CAPTIONS") }
