@@ -253,18 +253,15 @@ fun AirerSection() {
 }
 
 @Composable
-private fun AirerHeader(icon: @Composable () -> Unit, title: String, sub: String, pill: String?, tone: ToneColors, folded: Boolean, onFold: () -> Unit) {
+private fun AirerHeader(icon: @Composable () -> Unit, title: String, sub: String, pill: String?, tone: ToneColors) {
     val ink = tone.onContainer
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth().padding(end = FoldRoom), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         icon()
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1)
             Text(sub, style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.85f), maxLines = 1)
         }
         if (pill != null) AccentPill(pill, tone.accent)
-        Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClickLabel = if (folded) "Open" else "Fold", onClick = onFold), contentAlignment = Alignment.Center) {
-            Icon(if (folded) CdVectors.ChevronDown else CdVectors.ChevronUp, contentDescription = null, tint = ink.copy(alpha = 0.6f), modifier = Modifier.size(24.dp))
-        }
     }
 }
 
@@ -310,8 +307,8 @@ private fun AirerControlCard(st: AirerStatus, ctl: AirerController, ringFraction
     val gone = ctl.elapsedSeconds()
     val on = st.state == "on"
     val cooling = st.state == "cooling"
-    EntityCard(tone.container, ink) {
-        AirerHeader({ AirerIcon(ringFraction, tone.accent, 44.dp) }, "Heated Airer", st.summary(ctl), st.pillText(), tone, fold.value) { fold.value = !fold.value }
+    EntityCard(tone.container, ink, fold = CardFoldState(!fold.value, if (fold.value) "Open" else "Fold") { fold.value = !fold.value }) {
+        AirerHeader({ AirerIcon(ringFraction, tone.accent, 44.dp) }, "Heated Airer", st.summary(ctl), st.pillText(), tone)
         // The key bits stay when it is folded: how long, and Start or Stop.
         val actionLabel = when { on -> "Stop"; cooling -> AirerWords.left(((st.cool?.left ?: 0) - gone).coerceAtLeast(0)); else -> "Start" }
         TileRow(
@@ -356,8 +353,8 @@ private fun AirerPlugCard(st: AirerStatus, ctl: AirerController) {
     val fold = rememberFold("airer|plug", true)
     val watts = st.watts
     val wattsText = watts?.let { "${it.roundToInt()} W" } ?: "No reading"
-    EntityCard(tone.container, ink) {
-        AirerHeader({ ToneIconName("cd:plug", CdVectors.Info, tone, 44) }, "Plug and safety", "$wattsText · protected", null, tone, fold.value) { fold.value = !fold.value }
+    EntityCard(tone.container, ink, fold = CardFoldState(!fold.value, if (fold.value) "Open" else "Fold") { fold.value = !fold.value }) {
+        AirerHeader({ ToneIconName("cd:plug", CdVectors.Info, tone, 44) }, "Plug and safety", "$wattsText · protected", null, tone)
         if (fold.value) {
             PresenceBar(((watts ?: 0.0) / st.limit).toFloat().coerceIn(0f, 1f), if (st.state == "on") "${wattsText} of the ${st.limit} W limit" else "$wattsText · plug is off", ink, Modifier.height(38.dp))
         } else {

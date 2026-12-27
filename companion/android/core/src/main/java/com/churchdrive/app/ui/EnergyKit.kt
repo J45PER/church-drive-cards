@@ -943,17 +943,8 @@ fun GridCard(
                     }
                     if (fold != null) {
                         val folded = fold.value
-                        Box(
-                            Modifier.offset(cell * 7f, cell * arrowTop).size(cell).clip(RoundedCornerShape(50))
-                                .clickable(onClickLabel = if (folded) "Expand" else "Collapse") { fold.value = !folded }
-                                .semantics { contentDescription = if (folded) "Expand" else "Collapse" },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            androidx.compose.material3.Icon(
-                                if (folded) CdVectors.ChevronDown else CdVectors.ChevronUp, contentDescription = null,
-                                tint = content.copy(alpha = 0.6f), modifier = Modifier.size(24.dp),
-                            )
-                        }
+                        // The card's own corner, the same place on every card: the centre of column 8 of row 1 (about 24 dp in from the top and the right).
+                        FoldButton(!folded, if (folded) "Expand" else "Collapse", content.copy(alpha = 0.7f), Modifier.offset(cell * 7f + (cell - 44.dp) / 2, (cell - 44.dp) / 2)) { fold.value = !folded }
                     }
                     scope.body()
                 }
@@ -1134,7 +1125,7 @@ fun SectionPanel(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .let { if (onClick != null) it.clickable(onClick = onClick) else if (collapsible) it.clickable(onClickLabel = if (open) "Collapse $title" else "Expand $title") { open = !open } else it }
+                .let { if (onClick != null) it.clickable(onClick = onClick) else it }
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1157,7 +1148,7 @@ fun SectionPanel(
             if (onClick != null) {
                 Icon(CdVectors.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             } else if (collapsible) {
-                Icon(if (open) CdVectors.ChevronUp else CdVectors.ChevronDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                FoldButton(open, if (open) "Collapse $title" else "Expand $title", MaterialTheme.colorScheme.onSurfaceVariant) { open = !open }
             }
         }
         // Folding minimises the cards (each shrinks to a short strip) rather than hiding them.

@@ -291,7 +291,7 @@ private fun HybridEditor(start: HybridDraft, head: String, members: List<EntityS
                     Text("$title lights", style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                     Text("${hybridLookText(look) { sceneNameOf(looks, it) }} · $count light${if (count == 1) "" else "s"} here", style = MaterialTheme.typography.bodySmall, color = muted)
                 }
-                HaIcon("cd:chevron", CdVectors.Bulb, muted, 20.dp, Modifier.rotate(if (isOpen) 180f else 0f))
+                FoldArrow(isOpen, muted)
             }
             if (isOpen) {
                 Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

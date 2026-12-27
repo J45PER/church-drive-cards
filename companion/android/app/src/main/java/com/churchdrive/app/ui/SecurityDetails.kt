@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,9 +81,9 @@ fun AlarmTestRow(test: AlarmTest, tests: MutableState<Map<String, AlarmTest>?>) 
     var day by remember(test) { mutableIntStateOf(test.day) }
     var time by remember(test) { mutableStateOf(test.time) }
     var message by remember(test) { mutableStateOf<String?>(null) }
-    EntityCard(neutral.container, ink) {
+    EntityCard(neutral.container, ink, fold = CardFoldState(open, if (open) "Close the test schedule" else "Change the test schedule") { open = !open }) {
         Row(
-            Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Close the test schedule" else "Change the test schedule") { open = !open },
+            Modifier.fillMaxWidth().padding(end = FoldRoom),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             HaIcon("cd:calendar-clock", CdVectors.Info, ink, 24.dp)
@@ -90,7 +91,6 @@ fun AlarmTestRow(test: AlarmTest, tests: MutableState<Map<String, AlarmTest>?>) 
                 Text("${test.name} test", style = MaterialTheme.typography.titleMedium, color = ink)
                 if (!open) Text(if (test.enabled) test.next?.let { "Next: $it" } ?: test.summary else "Not scheduled", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f))
             }
-            HaIcon(if (open) "cd:chevron-up" else "cd:chevron-right", CdVectors.Info, ink.copy(alpha = 0.7f), 22.dp)
         }
         if (open) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
