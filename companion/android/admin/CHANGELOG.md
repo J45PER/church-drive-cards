@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.9.3
+
+Every card that opens and closes now has the same arrow in the same place: the top-right corner of the card. It morphs from a V to a ^ as the card opens, with no circle or ripple, and only the arrow opens the card.
+
 ## 2.9.2
 
 - **TV setup expands inside the TV's card** instead of a pop-up sheet: tap a TV and its card opens with Devices, Inputs and Quick apps, with Cancel and Save at the bottom.
