@@ -165,7 +165,7 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
         floatingActionButton = { if (!adding) AddButton { vm.pairReset(); adding = true } },
         topBar = {
             if (!adding) CliveTopBar(acrylic, titles[page], scroll, logo = com.churchdrive.core.R.drawable.cd_logo_satellites,
-                leading = { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides colours[page].ink) { icons[page]() } },
+                leading = { icons[page]() },
                 actions = { PersonButton(vm.personName, onPerson) })
         },
         bottomBar = {
