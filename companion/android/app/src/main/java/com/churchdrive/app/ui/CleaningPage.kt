@@ -163,7 +163,7 @@ fun CleaningPage(entities: Map<String, EntityState>, call: CallService, sections
                     Text("${worst.name} ${Math.round(worstLeft)} ${entities[worst.sensor]?.str("unit_of_measurement") ?: "h"} left", style = MaterialTheme.typography.labelMedium, color = worstColour, maxLines = 1,
                         modifier = Modifier.background(worstColour.copy(alpha = 0.18f), CircleShape).padding(horizontal = 10.dp, vertical = 3.dp))
                 }
-                if (!fold.value) Box(Modifier.at(4f, 0.25f, 3.5f, 0.5f), contentAlignment = Alignment.CenterEnd) { StatusPill("Time left", blue) }
+                if (!fold.value) Box(Modifier.at(3.5f, 0.25f, 3.5f, 0.5f), contentAlignment = Alignment.CenterEnd) { StatusPill("Time left", blue) }
                 if (!fold.value) parts.forEachIndexed { k, p ->
                     val e = entities[p.sensor]
                     val leftText = e?.state?.takeIf { it != "unknown" && it != "unavailable" }
