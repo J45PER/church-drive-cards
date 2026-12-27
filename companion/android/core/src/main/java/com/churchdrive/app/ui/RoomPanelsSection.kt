@@ -209,7 +209,7 @@ private fun Group(title: String, body: @Composable ColumnScope.(ToneColors) -> U
     val grey = toneColors(Tone.Grey)
     ToneCard(null) { ink, _ ->
         Text(title, style = MaterialTheme.typography.titleMedium, color = ink)
-        body(grey.copy(onContainer = ink, accent = toneColors(Tone.Indigo).accent, onAccent = toneColors(Tone.Indigo).onAccent))
+        body(grey.copy(onContainer = ink, accent = Color(0xFF5C6BC0), onAccent = Color.White))  // the panels' indigo
     }
 }
 
