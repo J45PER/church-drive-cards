@@ -357,7 +357,7 @@ private fun TaskCard(vm: TodoModel, section: TodoSection) {
             if (finished.isNotEmpty() && section != TodoSection.House) {
                 Row(Modifier.fillMaxWidth().clickable { showDone = !showDone }, verticalAlignment = Alignment.CenterVertically) {
                     Text("Done (${finished.size})", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Icon(if (showDone) CdVectors.ChevronUp else CdVectors.ChevronDown, contentDescription = null)
+                    com.churchdrive.app.ui.FoldArrow(showDone, MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (showDone) finished.forEach { item ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

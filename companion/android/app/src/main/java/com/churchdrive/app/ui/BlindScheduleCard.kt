@@ -106,9 +106,9 @@ private fun ScheduleRow(
 ) {
     val neutral = panelNeutral()
     val ink = neutral.onContainer
-    EntityCard(neutral.container, ink) {
+    EntityCard(neutral.container, ink, fold = CardFoldState(open, if (open) "Close $title" else "Change $title", onToggle)) {
         Row(
-            Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Close $title" else "Change $title", onClick = onToggle),
+            Modifier.fillMaxWidth().padding(end = FoldRoom),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             HaIcon(icon, CdVectors.Info, ink, 24.dp)
@@ -116,7 +116,6 @@ private fun ScheduleRow(
                 Text(title, style = MaterialTheme.typography.titleMedium, color = ink)
                 if (!open) Text(line, style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f))
             }
-            HaIcon(if (open) "cd:chevron-up" else "cd:chevron-right", CdVectors.Info, ink.copy(alpha = 0.7f), 22.dp)
         }
         if (open) editor(neutral)
     }

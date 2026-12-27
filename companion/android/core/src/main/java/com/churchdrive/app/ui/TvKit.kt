@@ -137,15 +137,14 @@ private fun TvCard(unit: TvUnit, entities: Map<String, EntityState>, registry: R
     var remote by remember { mutableStateOf(false) }
     val lift = tvLiftFor(unit.tv, entities)
     val coral = toneColors(Tone.Coral)
-    EntityCard(palette.container, ink) {
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Close" else "Open") { open = !open }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    EntityCard(palette.container, ink, fold = CardFoldState(open, if (open) "Close" else "Open") { open = !open }) {
+        Row(Modifier.fillMaxWidth().padding(end = FoldRoom), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ToneIconName(if (lit) "cd:television-play" else "cd:television", CdVectors.Info, tone, 44)
             Column(Modifier.weight(1f)) {
                 Text(unit.tv.friendlyName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 Text(if (lit) tvLine(ctx.media, mode, unit.setup) else tvLine(unit.tv, mode, unit.setup), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f), maxLines = 1)
             }
             if (lit) Box(Modifier.clip(CircleShape).background(tone.accent.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 5.dp)) { Text("On", style = MaterialTheme.typography.labelMedium, color = tone.accent) }
-            CdIcon("cd:chevron", ink.copy(alpha = 0.7f), 20.dp, Modifier.rotate(if (open) 180f else 0f))
         }
         TvButtons(ctx, palette, tone, coral, lit, open, onRemote = { remote = true })
         if (lift != null) Text("On also raises / Off also lowers the TV", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f))

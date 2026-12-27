@@ -110,17 +110,7 @@ fun CollapsibleCard(key: String, ownStrip: Boolean, plainTitle: String = "", pla
             if (collapsed && !ownStrip) CompactStrip(panelNeutral(), plainTitle, null, plainStatus, dense = true) else content()
             // The same corner, the same size, open or folded, so it does not move. matchParentSize: a card that draws nothing keeps no stray button.
             Box(Modifier.matchParentSize(), contentAlignment = Alignment.TopEnd) {
-                Box(
-                    modifier = Modifier.padding(top = 22.dp, end = 16.dp).size(32.dp).clip(CircleShape)
-                        .clickable(onClickLabel = if (collapsed) "Expand" else "Collapse", onClick = fold.toggle)
-                        .semantics { contentDescription = if (collapsed) "Expand" else "Collapse" },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        if (collapsed) CdVectors.ChevronDown else CdVectors.ChevronUp, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), modifier = Modifier.size(18.dp),
-                    )
-                }
+                FoldButton(!collapsed, if (collapsed) "Expand" else "Collapse", MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), Modifier.padding(top = 2.dp, end = 2.dp), fold.toggle)
             }
         }
     }

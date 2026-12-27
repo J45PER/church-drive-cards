@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.13.3
+
+Every card that opens and closes now has the same arrow in the same place: the top-right corner of the card. It morphs from a V to a ^ as the card opens, with no circle or ripple, and only the arrow opens the card.
+
 ## 2.13.2
 
 - Shared code: the TV setup now lives in the card and lists the apps a TV has installed (Admin app).

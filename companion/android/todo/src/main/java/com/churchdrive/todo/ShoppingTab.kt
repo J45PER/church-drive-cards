@@ -192,7 +192,7 @@ private fun MainListCard(vm: TodoModel, state: ShoppingState, main: ShoppingList
             if (bought.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().clickable { showBought = !showBought }.padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("IN THE BASKET (${bought.size})", style = MaterialTheme.typography.labelMedium, color = tone.onContainer.copy(alpha = 0.75f), modifier = Modifier.weight(1f))
-                    Icon(if (showBought) CdVectors.ChevronUp else CdVectors.ChevronDown, contentDescription = null)
+                    com.churchdrive.app.ui.FoldArrow(showBought, MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (showBought) bought.forEach { item ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp)) {

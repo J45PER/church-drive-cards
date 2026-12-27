@@ -97,7 +97,7 @@ fun TaskListCard(config: JSONObject, entities: Map<String, EntityState>, call: C
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Done (${finished.size})", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                HaIcon(if (showDone) "mdi:chevron-up" else "mdi:chevron-down", CdVectors.Info, tone.onContainer, 22.dp)
+                FoldArrow(showDone, tone.onContainer.copy(alpha = 0.7f))
             }
             if (showDone) finished.forEach { item ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

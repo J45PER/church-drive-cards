@@ -1,5 +1,10 @@
 # Church Drive Satellites: changelog
 
+
+## 2.6.8
+
+Every card that opens and closes now has the same arrow in the same place: the top-right corner of the card. It morphs from a V to a ^ as the card opens, with no circle or ripple, and only the arrow opens the card.
+
 ## 2.6.7
 
 - Nothing changes on screen: shared code.

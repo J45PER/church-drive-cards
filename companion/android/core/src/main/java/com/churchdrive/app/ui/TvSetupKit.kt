@@ -59,8 +59,8 @@ fun TvManageRows(tvs: List<TvUnit>, entities: Map<String, EntityState>, registry
             val palette = if (lit) tone else toneColors(Tone.Grey)
             val ink = palette.onContainer
             val isOpen = open == unit.tv.entityId
-            EntityCard(palette.container, ink) {
-                Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (isOpen) "Close ${unit.tv.friendlyName}" else "Set up ${unit.tv.friendlyName}") { open = if (isOpen) null else unit.tv.entityId }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            EntityCard(palette.container, ink, fold = CardFoldState(isOpen, if (isOpen) "Close ${unit.tv.friendlyName}" else "Set up ${unit.tv.friendlyName}") { open = if (isOpen) null else unit.tv.entityId }) {
+                Row(Modifier.fillMaxWidth().padding(end = FoldRoom), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ToneIconName(if (lit) "cd:television-play" else "cd:television", CdVectors.Info, tone, 44)
                     Column(Modifier.weight(1f)) {
                         Text(unit.tv.friendlyName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
@@ -71,7 +71,6 @@ fun TvManageRows(tvs: List<TvUnit>, entities: Map<String, EntityState>, registry
                         )
                     }
                     if (lit) Box(Modifier.clip(CircleShape).background(tone.accent.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 5.dp)) { Text("On", style = MaterialTheme.typography.labelMedium, color = tone.accent) }
-                    CdIcon("cd:chevron", ink.copy(alpha = 0.7f), 20.dp, Modifier.rotate(if (isOpen) 0f else -90f))
                 }
                 if (isOpen) TvSetupBody(unit, entities, registry, ink) { open = null }
             }

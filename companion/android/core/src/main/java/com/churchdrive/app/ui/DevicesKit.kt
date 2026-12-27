@@ -191,7 +191,7 @@ fun MediaRemote(player: EntityState, registry: Registry, tone: ToneColors, call:
                 if (pad != null) {
                     Row(Modifier.fillMaxWidth().clickable { remoteOpen = !remoteOpen }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("REMOTE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                        HaIcon(if (remoteOpen) "mdi:chevron-up" else "mdi:chevron-down", CdVectors.Info, MaterialTheme.colorScheme.onSurfaceVariant, 22.dp)
+                        FoldArrow(remoteOpen, MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (remoteOpen) RemotePad(pad, id, tone, call)
                 }

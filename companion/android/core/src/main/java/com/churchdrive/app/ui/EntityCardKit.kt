@@ -39,6 +39,8 @@ fun EntityCard(
     modifier: Modifier = Modifier,
     /** An entity of the device this card shows: pressing and holding the card opens that device's health page. */
     deviceEntity: String? = null,
+    /** A card that opens and closes: its arrow is drawn here, in the card's top-right corner, and only the arrow opens it. Leave [FoldRoom] at the end of the top row. */
+    fold: CardFoldState? = null,
     body: @Composable () -> Unit,
 ) {
     val openDevice = LocalOpenDevice.current
@@ -58,6 +60,7 @@ fun EntityCard(
     ) {
         Box(modifier = Modifier.glowBehind(container)) {
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { body() }
+            if (fold != null) FoldButton(fold.open, fold.label, content.copy(alpha = 0.7f), Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 2.dp), fold.onToggle)
         }
     }
 }

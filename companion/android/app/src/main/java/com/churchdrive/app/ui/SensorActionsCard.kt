@@ -62,15 +62,14 @@ private fun sensorReadings(sensor: SensorInfo, entities: Map<String, EntityState
 @Composable
 private fun AreaCard(icon: String, title: String, summary: String, key: String, startOpen: Boolean, tone: ToneColors, content: @Composable () -> Unit) {
     var open by rememberSaveable(key) { mutableStateOf(startOpen) }
-    EntityCard(tone.container, tone.onContainer) {
+    EntityCard(tone.container, tone.onContainer, fold = CardFoldState(open, if (open) "Fold $title" else "Open $title") { open = !open }) {
         Row(
-            Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Fold $title" else "Open $title") { open = !open },
+            Modifier.fillMaxWidth().padding(end = FoldRoom),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(Modifier.size(40.dp).background(tone.accent, CircleShape), contentAlignment = Alignment.Center) { HaIcon(icon, CdVectors.Info, tone.onAccent, 22.dp) }
             Text(title, style = MaterialTheme.typography.titleMedium, color = tone.onContainer, modifier = Modifier.weight(1f))
             StatusPill(summary, tone)
-            HaIcon("cd:chevron", CdVectors.ChevronDown, tone.onContainer.copy(alpha = 0.6f), 22.dp, Modifier.rotate(if (open) 180f else 0f))
         }
         if (open) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
     }
@@ -116,7 +115,7 @@ private fun SlotRow(slot: SensorSlot, look: String, bar: Color, ink: Color, open
             Text("${slot.start}–${slot.end}", style = MaterialTheme.typography.titleSmall, color = ink)
             Text(look, style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = 0.75f))
         }
-        HaIcon("cd:chevron", CdVectors.ChevronDown, ink.copy(alpha = 0.6f), 20.dp, Modifier.rotate(if (open) 180f else -90f))
+        FoldArrow(open, ink.copy(alpha = 0.7f))
     }
 }
 
