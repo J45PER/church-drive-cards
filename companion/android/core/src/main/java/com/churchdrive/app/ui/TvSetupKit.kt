@@ -225,7 +225,7 @@ private class PickCell(val key: String, val label: String, val selected: Boolean
 /** A grid of icon cells (four to a row), the chosen one in the strong colour. */
 @Composable
 private fun PickGrid(cells: List<PickCell>, tone: ToneColors, onPick: (String) -> Unit) {
-    Column(Modifier.padding(top = 12.dp).verticalScroll(rememberScrollState()).heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(top = 12.dp).heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         cells.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { c ->
@@ -251,7 +251,7 @@ private fun DevicePicker(key: String, current: String, onDismiss: () -> Unit, on
         var query by remember { mutableStateOf("") }
         Text("What is on $key?", style = MaterialTheme.typography.titleLarge, color = t.onContainer)
         TitledField(query, { query = it }, "Search", t, Modifier.padding(top = 8.dp), placeholder = "Type to search")
-        Column(Modifier.padding(top = 12.dp).verticalScroll(rememberScrollState()).heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(top = 12.dp).heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (query.isBlank()) DeviceRow("Nothing connected", "mdi:minus", current.isBlank(), t) { onPick(null) }
             var group = ""
             tvDevicesMatching(query).forEach { d ->

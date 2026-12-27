@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.6.7
+
+- Nothing changes on screen: shared code fix.
+
 ## 2.6.6
 
 - Nothing changes on screen: shared code for the TV setup.
