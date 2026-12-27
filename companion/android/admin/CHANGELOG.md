@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.8.4
+
+- **A TV and the streamer plugged into it are one card.** The Master bedroom's Hisense TV and its Google TV now share a card: power, volume and inputs come from the TV, and what's playing, the apps and the remote keys from the Google TV while it's on screen (a Xbox input shows the Xbox keys). Inputs use the names set on the TV. Each TV card also has the expand arrow like the other cards.
+
 ## 2.8.3
 
 - Nothing changes on screen: shared code for the new Satellites app.

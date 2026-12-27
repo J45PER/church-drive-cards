@@ -102,8 +102,8 @@ object Feature { const val SEEK = 2; const val VOLUME_MUTE = 8; const val VOLUME
 fun MediaCard(config: JSONObject, entities: Map<String, EntityState>, registry: Registry, call: CallService) {
     val all = mediaPlayers(config, entities)
     // Each TV has its own card (TvKit.kt); the card here is the speakers and the rest.
-    val tvs = tvPlayers(all, registry)
-    val players = all - tvs.toSet()
+    val tvs = tvUnits(all, registry)
+    val players = all - tvPlayers(all, registry).toSet()
     val tone = toneColors(toneFromColour(config.optString("color")) ?: Tone.Media)
     var open by remember { mutableStateOf<String?>(null) }
     var category by remember { mutableStateOf<String?>(null) }

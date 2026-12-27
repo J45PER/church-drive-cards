@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Clive 2.12.4, Tasks 2.15.2, Satellites 2.6.2, Admin 2.8.4** (2026-12-27): **A TV and the streamer plugged into it are one card.** The Master bedroom's Hisense and Google TV share a card (power, volume and inputs from the TV; playing, apps and keys from the Google TV when it is on screen), inputs use the names set on the TV, and each TV card has the expand arrow.
 - **Satellites 2.6.1** (2026-12-26): **"Can't scan?" is back on the screen when adding a device**, with the navigation bar kept below the scanner.
 - **HA 1.56.0, Satellites 2.6.0, Clive 2.12.3, Admin 2.8.3** (2026-12-26): **A new Satellites app: Satellites, Panels and Status pages, grouped by floor, with one add button for every device.** Pairing codes now start with a letter (S satellite, P panel); older six-digit codes still work. New commands `church_drive/devices`, `church_drive/panel/place` and `church_drive/pair/identify`.
 - **HA 1.55.1, Clive 2.12.2, Tasks 2.15.1, Satellites 2.5.1, Admin 2.8.2** (2026-12-26): **New icons.** Panels is four tiles (Satellites and Admin); Projects is a board with columns (Tasks).

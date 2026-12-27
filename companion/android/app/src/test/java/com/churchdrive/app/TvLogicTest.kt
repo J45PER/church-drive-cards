@@ -8,6 +8,11 @@ import com.churchdrive.app.ui.TvMode
 import com.churchdrive.app.ui.canDictate
 import com.churchdrive.app.ui.canType
 import com.churchdrive.app.ui.TvPad
+import com.churchdrive.app.ha.Registry
+import com.churchdrive.app.ui.faceOf
+import com.churchdrive.app.ui.inputLabel
+import com.churchdrive.app.ui.onStreamer
+import com.churchdrive.app.ui.tvUnits
 import com.churchdrive.app.ui.showNumbers
 import com.churchdrive.app.ui.sideKeys
 import com.churchdrive.app.ui.skipStyle
@@ -104,5 +109,42 @@ class TvLogicTest {
         val entities = mapOf(lift.entityId to lift)
         assertEquals(lift, tvLiftFor(tv(name = "Master bedroom TV"), entities))
         assertNull(tvLiftFor(tv(name = "Living Room TV"), entities))
+    }
+
+    private val registry = Registry(emptyMap(), emptyMap(), entityPlatform = mapOf("media_player.hisense" to "vidaa", "media_player.google_tv" to "androidtv_remote", "media_player.lg" to "webostv"))
+
+    @Test fun aStreamerJoinsTheTvOfTheSameName() {
+        val hisense = tv("on", "device_class" to "tv", "source" to "HDMI2", id = "media_player.hisense", name = "Master Bedroom TV")
+        val google = tv("on", id = "media_player.google_tv", name = "Master bedroom TV")
+        val lg = tv("on", id = "media_player.lg", name = "Living Room TV")
+        val units = tvUnits(listOf(google, lg, hisense), registry)
+        assertEquals(2, units.size)
+        assertEquals("media_player.lg", units[0].tv.entityId)
+        assertEquals("media_player.hisense", units[1].tv.entityId)
+        assertEquals("media_player.google_tv", units[1].streamer?.entityId)
+    }
+
+    @Test fun aStreamerWithNoTvStandsAlone() {
+        val google = tv("on", id = "media_player.google_tv", name = "Den TV")
+        val units = tvUnits(listOf(google), registry)
+        assertEquals(1, units.size)
+        assertNull(units[0].streamer)
+    }
+
+    @Test fun theStreamerIsOnScreenOnItsInputNotTheXbox() {
+        val google = tv("on", id = "media_player.google_tv", name = "Master bedroom TV")
+        fun unit(source: String, labels: JSONObject = JSONObject()) = tvUnits(listOf(google, tv("on", "device_class" to "tv", "source" to source, "custom_labels" to labels, id = "media_player.hisense", name = "Master Bedroom TV")), registry)[0]
+        assertTrue(onStreamer(unit("HDMI2")))
+        assertFalse(onStreamer(unit("HDMI1", JSONObject().put("HDMI1", "Xbox"))))
+        assertTrue(onStreamer(unit("HDMI3", JSONObject().put("HDMI3", "Google TV"))))
+        assertFalse(onStreamer(unit("TV")))
+        assertEquals("media_player.hisense", faceOf(unit("TV")).entityId)
+        assertEquals("media_player.google_tv", faceOf(unit("HDMI2")).entityId)
+    }
+
+    @Test fun anInputIsKnownByTheNameSetOnTheTv() {
+        val t = tv("on", "custom_labels" to JSONObject().put("HDMI2", "Master bedroom"))
+        assertEquals("Master bedroom", inputLabel(t, "HDMI2"))
+        assertEquals("HDMI1", inputLabel(t, "HDMI1"))
     }
 }

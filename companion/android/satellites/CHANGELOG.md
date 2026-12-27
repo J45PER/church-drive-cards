@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.6.2
+
+- Nothing changes on screen: shared code for the TV cards.
+
 ## 2.6.1
 
 - **Adding a device: "Can't scan?" is back on the screen.** The card at the foot of the scanner was cut off. It now sits above the navigation bar, which stays in view.
