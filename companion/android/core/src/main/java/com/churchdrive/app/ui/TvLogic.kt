@@ -30,6 +30,49 @@ fun isTv(player: EntityState, registry: Registry): Boolean =
 /** The players that are TVs, in the order the media list gives them. */
 fun tvPlayers(players: List<EntityState>, registry: Registry): List<EntityState> = players.filter { isTv(it, registry) }
 
+/** One screen: the TV itself and the streamer on one of its inputs, which the house knows as two devices with the same name. */
+class TvUnit(val tv: EntityState, val streamer: EntityState? = null)
+
+private val STREAMER_PLATFORMS = setOf("androidtv_remote")
+private fun sameName(a: EntityState, b: EntityState) = a.friendlyName.trim().equals(b.friendlyName.trim(), ignoreCase = true)
+
+/** The TVs as screens: a Google TV or Android TV with the same name as a TV joins that TV's card, else it stands alone. */
+fun tvUnits(players: List<EntityState>, registry: Registry): List<TvUnit> {
+    val tvs = tvPlayers(players, registry)
+    val streamers = tvs.filter { registry.platformOf(it.entityId) in STREAMER_PLATFORMS }
+    val screens = tvs.filter { registry.platformOf(it.entityId) !in STREAMER_PLATFORMS }
+    return tvs.mapNotNull { p ->
+        if (p in streamers) (if (screens.any { sameName(it, p) }) null else TvUnit(p))
+        else TvUnit(p, streamers.firstOrNull { sameName(it, p) })
+    }
+}
+
+private val OFF_STATES = setOf("off", "unavailable", "unknown")
+
+/** What a TV calls one of its inputs (set on the TV: "Xbox", "Google TV"), else the input's own name. */
+fun inputLabel(player: EntityState, source: String): String =
+    player.attributes.optJSONObject("custom_labels")?.optString(source)?.takeIf { it.isNotBlank() } ?: source
+
+/** Whether the streamer is what the TV is showing: its input is named for it, or the TV is on an HDMI input that is not the Xbox. */
+fun onStreamer(unit: TvUnit): Boolean {
+    val s = unit.streamer ?: return false
+    if (s.state in OFF_STATES || unit.tv.state in OFF_STATES) return false
+    val source = unit.tv.str("source").orEmpty()
+    val label = inputLabel(unit.tv, source).lowercase()
+    return when {
+        "xbox" in label -> false
+        "google" in label || "chromecast" in label -> true
+        else -> HDMI.containsMatchIn(source)
+    }
+}
+
+private val HDMI = Regex("hdmi", RegexOption.IGNORE_CASE)
+
+/** The device the buttons talk to: the streamer when it is on screen, else the TV. */
+fun faceOf(unit: TvUnit): EntityState = if (onStreamer(unit)) unit.streamer!! else unit.tv
+
+fun unitMode(unit: TvUnit, registry: Registry): TvMode = if (onStreamer(unit)) TvMode.Streamer else tvMode(unit.tv, registry)
+
 fun tvPadFor(player: EntityState, registry: Registry): TvPad? {
     if (registry.platformOf(player.entityId) == "webostv") return TvPad.Webos
     return registry.siblings(player.entityId).firstOrNull { it.startsWith("remote.") }?.let { TvPad.Remote(it) }
@@ -42,7 +85,7 @@ fun tvMode(player: EntityState, registry: Registry): TvMode {
     if (registry.platformOf(player.entityId) == "webostv") return TvMode.Lg
     val source = player.str("source").orEmpty()
     return when {
-        "xbox" in source.lowercase() -> TvMode.Xbox
+        "xbox" in source.lowercase() || "xbox" in inputLabel(player, source).lowercase() -> TvMode.Xbox
         source.isNotBlank() && INPUT.containsMatchIn(source) -> TvMode.Tv
         else -> TvMode.Streamer
     }
@@ -95,7 +138,7 @@ enum class Timeline { Position, Live, None }
 /** What is said under the name at the top of the remote and on the card. */
 fun tvLine(player: EntityState, mode: TvMode): String = when {
     player.state in setOf("off", "unavailable", "unknown") -> presetLabel(player.state)
-    mode == TvMode.Tv -> player.str("source")?.let { "On $it" } ?: "Watching TV"
+    mode == TvMode.Tv -> player.str("source")?.let { "On ${inputLabel(player, it)}" } ?: "Watching TV"
     mode == TvMode.Xbox -> "On Xbox"
     else -> {
         val app = appLabel(tvApp(player))

@@ -71,8 +71,10 @@ import kotlin.math.roundToInt
 private val KeyShape = RoundedCornerShape(16.dp)
 
 /** What the buttons of one TV need to send. */
-private class TvCtx(val player: EntityState, val pad: TvPad?, val mode: TvMode, val xbox: String?, val call: CallService) {
+private class TvCtx(val player: EntityState, val pad: TvPad?, val mode: TvMode, val xbox: String?, val call: CallService, val tv: EntityState = player) {
+    /** The device on screen (apps, keys, playback); the TV's own id is [tvId] (power, volume, inputs): the same device unless a streamer is joined to it. */
     val id get() = player.entityId
+    val tvId get() = tv.entityId
 
     /** A key by its Android TV name; translated for an LG and an Xbox. */
     fun key(k: String) {
@@ -114,46 +116,48 @@ private fun on(p: EntityState) = p.state !in setOf("off", "unavailable", "unknow
 
 /** The TV cards: one card for each TV. */
 @Composable
-fun TvCards(tvs: List<EntityState>, entities: Map<String, EntityState>, registry: Registry, call: CallService) {
+fun TvCards(tvs: List<TvUnit>, entities: Map<String, EntityState>, registry: Registry, call: CallService) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         tvs.forEach { TvCard(it, entities, registry, call) }
     }
 }
 
 @Composable
-private fun TvCard(player: EntityState, entities: Map<String, EntityState>, registry: Registry, call: CallService) {
+private fun TvCard(unit: TvUnit, entities: Map<String, EntityState>, registry: Registry, call: CallService) {
     val tone = toneColors(Tone.Tv)
-    val lit = on(player)
+    val player = faceOf(unit)
+    val lit = on(unit.tv)
     val palette = if (lit) tone else toneColors(Tone.Grey)
     val ink = palette.onContainer
     val pad = tvPadFor(player, registry)
-    val mode = tvMode(player, registry)
-    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call)
+    val mode = unitMode(unit, registry)
+    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call, unit.tv)
     var open by remember { mutableStateOf(false) }
     var remote by remember { mutableStateOf(false) }
-    val lift = tvLiftFor(player, entities)
+    val lift = tvLiftFor(unit.tv, entities)
     val coral = toneColors(Tone.Coral)
     EntityCard(palette.container, ink) {
         Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Close" else "Open") { open = !open }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ToneIconName(if (lit) "cd:television-play" else "cd:television", CdVectors.Info, tone, 44)
             Column(Modifier.weight(1f)) {
-                Text(player.friendlyName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                Text(tvLine(player, mode), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f), maxLines = 1)
+                Text(unit.tv.friendlyName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(if (lit) tvLine(player, mode) else tvLine(unit.tv, mode), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f), maxLines = 1)
             }
             if (lit) Box(Modifier.clip(CircleShape).background(tone.accent.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 5.dp)) { Text("On", style = MaterialTheme.typography.labelMedium, color = tone.accent) }
+            CdIcon("cd:chevron", ink.copy(alpha = 0.7f), 20.dp, Modifier.rotate(if (open) 180f else 0f))
         }
         TvButtons(ctx, palette, tone, coral, lit, open, onRemote = { remote = true })
         if (lift != null) Text("On also raises / Off also lowers the TV", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f))
         if (open) TvExpanded(ctx, palette, tone, coral, lit, lift, entities)
         if (!lit && open) Text("Turn the TV on to see volume, sources and apps.", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f))
     }
-    if (remote) TvRemote(player, entities, registry, tone, call) { remote = false }
+    if (remote) TvRemote(unit, entities, registry, tone, call) { remote = false }
 }
 
 /** The buttons under the name: power, volume down and up, the level (a tap mutes) and Remote. */
 @Composable
 private fun TvButtons(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral: ToneColors, lit: Boolean, open: Boolean, onRemote: () -> Unit) {
-    val p = ctx.player
+    val p = ctx.tv
     val ink = palette.onContainer
     val wash = ink.copy(alpha = 0.10f)
     val muted = p.attributes.optBoolean("is_volume_muted", false)
@@ -161,14 +165,14 @@ private fun TvButtons(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral: 
     val canVolume = lit && (p.supports(Feature.VOLUME_STEP) || p.supports(Feature.VOLUME_SET))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundKey(if (lit) "cd:power-unavailable" else "cd:power", if (lit) "Turn off" else "Turn on", wash, ink, enabled = p.state != "unavailable" && (p.supports(Feature.TURN_ON) || p.supports(Feature.TURN_OFF))) {
-            ctx.call("media_player", if (lit) "turn_off" else "turn_on", ctx.id, data())
+            ctx.call("media_player", if (lit) "turn_off" else "turn_on", ctx.tvId, data())
         }
-        RoundKey("cd:speaker-minus", "Quieter", wash, ink, enabled = canVolume) { ctx.call("media_player", "volume_down", ctx.id, data()) }
-        RoundKey("cd:speaker-plus", "Louder", wash, ink, enabled = canVolume) { ctx.call("media_player", "volume_up", ctx.id, data()) }
+        RoundKey("cd:speaker-minus", "Quieter", wash, ink, enabled = canVolume) { ctx.call("media_player", "volume_down", ctx.tvId, data()) }
+        RoundKey("cd:speaker-plus", "Louder", wash, ink, enabled = canVolume) { ctx.call("media_player", "volume_up", ctx.tvId, data()) }
         // The level: a speaker that changes with the level, and the number; a tap mutes (the box then fills with coral).
         Box(
             Modifier.weight(1f).size(Ui.TileHeight).clip(KeyShape).background(if (muted && lit) coral.accent else wash)
-                .clickable(enabled = lit && p.supports(Feature.VOLUME_MUTE), onClickLabel = if (muted) "Unmute" else "Mute") { ctx.call("media_player", "volume_mute", ctx.id, data("is_volume_muted" to !muted)) },
+                .clickable(enabled = lit && p.supports(Feature.VOLUME_MUTE), onClickLabel = if (muted) "Unmute" else "Mute") { ctx.call("media_player", "volume_mute", ctx.tvId, data("is_volume_muted" to !muted)) },
             contentAlignment = Alignment.Center,
         ) {
             val shown = if (muted && lit) coral.onAccent else ink
@@ -185,25 +189,25 @@ private fun TvButtons(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral: 
 /** What the open card adds: the volume slider, the apps, the sources and the TV lift. */
 @Composable
 private fun TvExpanded(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral: ToneColors, lit: Boolean, lift: EntityState?, entities: Map<String, EntityState>) {
-    val p = ctx.player
+    val p = ctx.tv
     val ink = palette.onContainer
     if (lit) {
         if (p.supports(Feature.VOLUME_SET) || p.supports(Feature.VOLUME_STEP) || p.supports(Feature.VOLUME_MUTE)) {
             Label("Volume", ink)
             TvVolume(ctx, palette, tone, coral)
         }
-        val apps = tvApps(p, ctx.mode)
+        val apps = tvApps(ctx.player, ctx.mode)
         if (apps.isNotEmpty()) {
             Label("Apps", ink)
-            val current = tvApp(p).orEmpty().lowercase()
-            TileGrid(apps.map { a -> TvTileData(a.icon, a.name, current.isNotBlank() && (a.name.lowercase().replace(" ", "") in current.replace(" ", "") || a.pkg == p.str("app_id")), false) { ctx.launch(a) } }, tone, ink, 72.dp)
+            val current = tvApp(ctx.player).orEmpty().lowercase()
+            TileGrid(apps.map { a -> TvTileData(a.icon, a.name, current.isNotBlank() && (a.name.lowercase().replace(" ", "") in current.replace(" ", "") || a.pkg == ctx.player.str("app_id")), false) { ctx.launch(a) } }, tone, ink, 72.dp)
         }
         val sources = p.attributes.optJSONArray("source_list")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
         val inputs = splitSources(sources).first
         if (inputs.isNotEmpty() && p.supports(Feature.SELECT_SOURCE)) {
             Label("Sources", ink)
             val current = p.str("source")
-            TileGrid(inputs.map { s -> TvTileData(tvSourceIcon(s), s, s == current, true) { ctx.call("media_player", "select_source", ctx.id, data("source" to s)) } }, tone, ink, 72.dp)
+            TileGrid(inputs.map { s -> inputLabel(p, s).let { l -> TvTileData(tvSourceIcon(l), l, s == current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to s)) } } }, tone, ink, 72.dp)
         }
     }
     if (lift != null) {
@@ -220,7 +224,7 @@ private fun Label(text: String, ink: Color) {
 /** Mute, then a slider; a TV that can only step volume has its slider walk the keys towards the level you set. */
 @Composable
 private fun TvVolume(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral: ToneColors) {
-    val p = ctx.player
+    val p = ctx.tv
     val latest by rememberUpdatedState(p)
     val scope = rememberCoroutineScope()
     val ink = palette.onContainer
@@ -230,10 +234,10 @@ private fun TvVolume(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral: T
     val canStep = p.supports(Feature.VOLUME_STEP)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         RoundKey(volumeIcon(level, muted), if (muted) "Unmute" else "Mute", if (muted) coral.accent else ink.copy(alpha = 0.10f), if (muted) coral.onAccent else ink, enabled = p.supports(Feature.VOLUME_MUTE), iconShift = 4.dp) {
-            ctx.call("media_player", "volume_mute", ctx.id, data("is_volume_muted" to !muted))
+            ctx.call("media_player", "volume_mute", ctx.tvId, data("is_volume_muted" to !muted))
         }
         if ((canSet || canStep) && level != null) {
-            var volume by remember(ctx.id, level) { mutableStateOf(level.toFloat()) }
+            var volume by remember(ctx.tvId, level) { mutableStateOf(level.toFloat()) }
             Box(Modifier.weight(1f)) {
                 com.churchdrive.uikit.BarSlider(
                     "", "", if (muted) 0f else volume,
@@ -242,7 +246,7 @@ private fun TvVolume(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral: T
                     thumbOnly = false, height = Ui.TileHeight, header = false,
                     onSet = { target ->
                         volume = target
-                        if (canSet) ctx.call("media_player", "volume_set", ctx.id, data("volume_level" to target.toDouble()))
+                        if (canSet) ctx.call("media_player", "volume_set", ctx.tvId, data("volume_level" to target.toDouble()))
                         else scope.launch {
                             // Step to the level: press, look at what the TV says, and press again until it is there.
                             var tries = 0
@@ -250,7 +254,7 @@ private fun TvVolume(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral: T
                                 val now = latest.num("volume_level") ?: break
                                 val (up, n) = volumeSteps(now, target.toDouble())
                                 if (n == 0) break
-                                ctx.call("media_player", if (up) "volume_up" else "volume_down", ctx.id, data())
+                                ctx.call("media_player", if (up) "volume_up" else "volume_down", ctx.tvId, data())
                                 delay(160)
                             }
                         }
@@ -318,16 +322,17 @@ private fun RoundKey(icon: String, label: String, bg: Color, tint: Color, size: 
 // ---- The remote ----
 
 @Composable
-fun TvRemote(player: EntityState, entities: Map<String, EntityState>, registry: Registry, tone: ToneColors, call: CallService, onClose: () -> Unit) {
+fun TvRemote(unit: TvUnit, entities: Map<String, EntityState>, registry: Registry, tone: ToneColors, call: CallService, onClose: () -> Unit) {
+    val player = faceOf(unit)
     val pad = tvPadFor(player, registry)
-    val mode = tvMode(player, registry)
-    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call)
+    val mode = unitMode(unit, registry)
+    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call, unit.tv)
     val ink = MaterialTheme.colorScheme.onSurface
     val wash = ink.copy(alpha = 0.10f)
     val coral = toneColors(Tone.Coral)
     var typing by remember { mutableStateOf<String?>(null) }  // null closed; "keyboard" or "mic"
     val maxHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp - 120.dp
-    val lit = on(player)
+    val lit = on(unit.tv)
     PopupWindow(onDismissRequest = onClose, shape = PopupShape.Top) { close ->
         Card(Modifier.statusBarsPadding().padding(top = 64.dp, start = 24.dp, end = 24.dp).heightIn(max = maxHeight)) {
             Box {
@@ -336,10 +341,10 @@ fun TvRemote(player: EntityState, entities: Map<String, EntityState>, registry: 
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         ToneIconName(if (lit) "cd:television-play" else "cd:television", CdVectors.Info, tone, 44)
                         Column(Modifier.weight(1f)) {
-                            Text(player.friendlyName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                            Text(tvLine(player, mode), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Text(unit.tv.friendlyName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                            Text(if (lit) tvLine(player, mode) else tvLine(unit.tv, mode), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                         }
-                        RoundKey(if (lit) "cd:power-unavailable" else "cd:power", if (lit) "Turn off" else "Turn on", wash, ink, enabled = player.state != "unavailable") { call("media_player", if (lit) "turn_off" else "turn_on", ctx.id, data()) }
+                        RoundKey(if (lit) "cd:power-unavailable" else "cd:power", if (lit) "Turn off" else "Turn on", wash, ink, enabled = player.state != "unavailable") { call("media_player", if (lit) "turn_off" else "turn_on", ctx.tvId, data()) }
                         RoundKey("cd:close", "Close", Color.Transparent, ink, circle = true, onClick = close)
                     }
                     if (!lit) return@Column
@@ -355,7 +360,7 @@ fun TvRemote(player: EntityState, entities: Map<String, EntityState>, registry: 
                     // 6 Colours, numbers, keyboard and microphone
                     RemoteNumbers(ctx, tone, ink, onType = { typing = it })
                     // 7 Bed lift
-                    tvLiftFor(player, entities)?.let { lift -> Label("TV lift", ink); TvLift(lift, tone, ink, call) }
+                    tvLiftFor(unit.tv, entities)?.let { lift -> Label("TV lift", ink); TvLift(lift, tone, ink, call) }
                 }
                 typing?.let { how -> TypeSheet(ctx, how == "mic", tone, Modifier.align(Alignment.BottomCenter)) { typing = null } }
             }
@@ -365,7 +370,7 @@ fun TvRemote(player: EntityState, entities: Map<String, EntityState>, registry: 
 
 @Composable
 private fun RemoteVolume(ctx: TvCtx, tone: ToneColors, coral: ToneColors) {
-    val p = ctx.player
+    val p = ctx.tv
     if (!(p.supports(Feature.VOLUME_SET) || p.supports(Feature.VOLUME_STEP) || p.supports(Feature.VOLUME_MUTE))) return
     TvVolume(ctx, TvPalette(tone), tone, coral)
 }
@@ -376,12 +381,12 @@ private fun TvPalette(tone: ToneColors): ToneColors = tone.copy(onContainer = Ma
 
 @Composable
 private fun RemoteSources(ctx: TvCtx, tone: ToneColors, ink: Color) {
-    val p = ctx.player
+    val p = ctx.tv
     val sources = p.attributes.optJSONArray("source_list")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
     val inputs = splitSources(sources).first
     if (inputs.isEmpty() || !p.supports(Feature.SELECT_SOURCE)) return
     val current = p.str("source")
-    TileGrid(inputs.map { s -> TvTileData(tvSourceIcon(s), s, s == current, true) { ctx.call("media_player", "select_source", ctx.id, data("source" to s)) } }, tone, ink, 72.dp)
+    TileGrid(inputs.map { s -> inputLabel(p, s).let { l -> TvTileData(tvSourceIcon(l), l, s == current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to s)) } } }, tone, ink, 72.dp)
 }
 
 /** The direction pad with OK, and the six numbered round keys beside it: 1 Back, 4 Home, and 2, 3, 5, 6 by device. */
