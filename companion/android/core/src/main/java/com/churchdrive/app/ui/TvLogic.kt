@@ -66,11 +66,29 @@ private val OFF_STATES = setOf("off", "unavailable", "unknown")
 fun inputLabel(player: EntityState, source: String, setup: TvSetup? = null): String =
     setup?.inputs?.get(source)?.name?.takeIf { it.isNotBlank() } ?: player.attributes.optJSONObject("custom_labels")?.optString(source)?.takeIf { it.isNotBlank() } ?: source
 
+private val STREAMER_IDLE_APPS = setOf("launcher", "setupwraith", "tvlauncher", "screensaver", "backdrop")
+
+/** Whether the streamer is plainly in use: playing, paused or buffering (itself or its Cast player), or awake with an app open that is not its home screen. The TV's own reports lag (it can say Off, or the wrong input, for minutes), the streamer's do not. */
+fun streamerActive(unit: TvUnit): Boolean {
+    val s = unit.streamer ?: return false
+    if (s.state in OFF_STATES) return false
+    val playing = setOf("playing", "paused", "buffering")
+    if (s.state in playing || unit.cast?.state in playing) return true
+    val app = s.str("app_name").orEmpty().lowercase()
+    return app.isNotBlank() && STREAMER_IDLE_APPS.none { it in app }
+}
+
+/** Whether the TV is on: it says so, or the streamer is in use (the TV can say Off while it is showing the streamer). */
+fun tvLit(unit: TvUnit): Boolean = unit.tv.state !in OFF_STATES || streamerActive(unit)
+
 /** Whether the streamer is what the TV is showing: its input is named for it, or the TV is on an HDMI input that is not the Xbox. */
 fun onStreamer(unit: TvUnit): Boolean {
     val s = unit.streamer ?: return false
-    if (s.state in OFF_STATES || unit.tv.state in OFF_STATES) return false
+    if (s.state in OFF_STATES) return false
     val source = unit.tv.str("source").orEmpty()
+    // The streamer in use beats a TV that says Off, or is still on the channel input it woke on, unless the TV is plainly on the Xbox.
+    if (streamerActive(unit) && (unit.tv.state in OFF_STATES || !HDMI.containsMatchIn(source)) && "xbox" !in inputLabel(unit.tv, source, unit.setup).lowercase()) return true
+    if (unit.tv.state in OFF_STATES) return false
     val label = inputLabel(unit.tv, source, unit.setup).lowercase()
     // A device the person has said is on this input decides it: a streamer is on screen, anything else (an Xbox, a Sky box) is not.
     val device = unit.setup?.inputs?.get(source)?.device.orEmpty()

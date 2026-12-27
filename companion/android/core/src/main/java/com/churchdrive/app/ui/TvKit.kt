@@ -127,7 +127,7 @@ fun TvCards(tvs: List<TvUnit>, entities: Map<String, EntityState>, registry: Reg
 private fun TvCard(unit: TvUnit, entities: Map<String, EntityState>, registry: Registry, call: CallService) {
     val tone = toneColors(Tone.Tv)
     val player = faceOf(unit)
-    val lit = on(unit.tv)
+    val lit = tvLit(unit)
     val palette = if (lit) tone else toneColors(Tone.Grey)
     val ink = palette.onContainer
     val pad = tvPadFor(player, registry)
@@ -331,7 +331,7 @@ fun TvRemote(unit: TvUnit, entities: Map<String, EntityState>, registry: Registr
     val coral = toneColors(Tone.Coral)
     var typing by remember { mutableStateOf<String?>(null) }  // null closed; "keyboard" or "mic"
     val maxHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp - 120.dp
-    val lit = on(unit.tv)
+    val lit = tvLit(unit)
     PopupWindow(onDismissRequest = onClose, shape = PopupShape.Top) { close ->
         Card(Modifier.statusBarsPadding().padding(top = 64.dp, start = 24.dp, end = 24.dp).heightIn(max = maxHeight)) {
             Box {

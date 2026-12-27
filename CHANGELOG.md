@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Clive 2.14.1, Tasks 2.16.1, Satellites 2.7.1, Admin 2.10.1** (2026-12-27): **TV card trusts the streamer, and TV settings refresh.** The Master Bedroom TV card no longer says Off, or the wrong input, while the Google TV is in use. TV input and device settings made in the Admin app show in the main app without a restart.
 - **Clive 2.14.0, Tasks 2.16.0, Satellites 2.7.0, Admin 2.10.0** (2026-12-27): **Cards slide open and closed, and Tasks gets eye icons.** Cards slide to their new height and a card with a different folded layout fades the new one in. The Tasks Done and in-the-basket rows use an eye and an eye with a line through it.
 - **Clive 2.13.5, Tasks 2.15.7, Satellites 2.6.9, Admin 2.9.4** (2026-12-27): **The card arrow now moves on every card.** On cards that redraw when they open and close (alarm, climate, Gregg, cars, charger, Security page) it used to jump; it now turns from a V to a ^ like the others.
 - **Clive 2.13.4** (2026-12-27): **Fix: the Time left pill on the Parts card no longer overlaps the card's arrow.**
