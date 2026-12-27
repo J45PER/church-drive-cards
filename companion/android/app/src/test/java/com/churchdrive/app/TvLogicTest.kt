@@ -20,6 +20,13 @@ import com.churchdrive.app.ui.sideKeys
 import com.churchdrive.app.ui.skipStyle
 import com.churchdrive.app.ui.timelineOf
 import com.churchdrive.app.ui.tvApps
+import com.churchdrive.app.ui.TvInputSetup
+import com.churchdrive.app.ui.TvSetup
+import com.churchdrive.app.ui.NO_STREAMER
+import com.churchdrive.app.ui.inputNameForDevice
+import com.churchdrive.app.ui.tvDevice
+import com.churchdrive.app.ui.tvDevicesMatching
+import com.churchdrive.app.ui.unitMode
 import com.churchdrive.app.ui.tvLiftFor
 import com.churchdrive.app.ui.tvSourceIcon
 import com.churchdrive.app.ui.typedChange
@@ -168,5 +175,50 @@ class TvLogicTest {
         assertTrue("TV" in tiles.last().current)
         val plain = tvSourceTiles(tv("on"), listOf("HDMI1", "TV"))
         assertEquals("TV", plain.last().source)
+    }
+
+    private val hisenseTv = tv("on", "device_class" to "tv", "source" to "HDMI1", "source_list" to JSONArray(listOf("AV", "HDMI1", "HDMI2", "HDMI3", "TV")), id = "media_player.hisense", name = "Master Bedroom TV")
+    private val googleTv = tv("on", id = "media_player.google_tv", name = "Master bedroom TV")
+
+    @Test fun aSetupNameAndIconReplaceTheTvsOwn() {
+        val setup = TvSetup(inputs = mapOf("HDMI1" to TvInputSetup(name = "Xbox", icon = "si:xbox"), "AV" to TvInputSetup(hidden = false, name = "Old box")))
+        val tiles = tvSourceTiles(hisenseTv, listOf("AV", "HDMI1", "HDMI2"), setup)
+        assertEquals(listOf("Old box", "Xbox", "HDMI2"), tiles.map { it.label })
+        assertEquals("si:xbox", tiles[1].icon)
+    }
+
+    @Test fun anInputSetToHiddenLeavesTheTiles() {
+        val setup = TvSetup(inputs = mapOf("HDMI3" to TvInputSetup(hidden = true)))
+        assertEquals(listOf("HDMI1", "HDMI2"), tvSourceTiles(hisenseTv, listOf("HDMI1", "HDMI2", "HDMI3"), setup).map { it.label })
+    }
+
+    @Test fun theDeviceOnAnInputDecidesWhatIsOnScreen() {
+        val xbox = TvSetup(inputs = mapOf("HDMI1" to TvInputSetup(device = "Xbox")))
+        assertFalse(onStreamer(tvUnits(listOf(googleTv, hisenseTv), registry, emptyMap(), mapOf("media_player.hisense" to xbox))[0]))
+        assertEquals(TvMode.Xbox, unitMode(tvUnits(listOf(googleTv, hisenseTv), registry, emptyMap(), mapOf("media_player.hisense" to xbox))[0], registry))
+        val streamer = TvSetup(inputs = mapOf("HDMI1" to TvInputSetup(device = "Google TV Streamer")))
+        assertTrue(onStreamer(tvUnits(listOf(googleTv, hisenseTv), registry, emptyMap(), mapOf("media_player.hisense" to streamer))[0]))
+    }
+
+    @Test fun aChosenStreamerBeatsTheNameAndNoneLeavesItAlone() {
+        val other = tv("on", id = "media_player.other_streamer", name = "Somewhere else")
+        val chosen = tvUnits(listOf(googleTv, other, hisenseTv), registry, mapOf(other.entityId to other), mapOf("media_player.hisense" to TvSetup(streamer = "media_player.other_streamer")))
+        assertEquals("media_player.other_streamer", chosen.first { it.tv.entityId == "media_player.hisense" }.streamer?.entityId)
+        val none = tvUnits(listOf(googleTv, hisenseTv), registry, emptyMap(), mapOf("media_player.hisense" to TvSetup(streamer = NO_STREAMER)))
+        assertNull(none.first { it.tv.entityId == "media_player.hisense" }.streamer)
+        assertEquals(2, none.size)
+    }
+
+    @Test fun theQuickAppsAreTheOnesPickedElseTheUsualFour() {
+        assertEquals(listOf("BBC iPlayer", "Plex"), tvApps(tv(), TvMode.Streamer, TvSetup(apps = listOf("bbciplayer", "plex"))).map { it.name })
+        assertEquals(4, tvApps(tv(), TvMode.Streamer, TvSetup()).size)
+    }
+
+    @Test fun devicesAreFoundByTypingAndNameTheInputOnlyWhenItIsPlain() {
+        assertEquals(listOf("Sky Q", "Sky Glass"), tvDevicesMatching("sky").map { it.name })
+        assertTrue(tvDevice("xbox")!!.name == "Xbox" && !tvDevice("Xbox")!!.streamer && tvDevice("Roku")!!.streamer)
+        val xbox = tvDevice("Xbox")!!
+        assertEquals("Xbox", inputNameForDevice("HDMI1", "HDMI1", xbox))
+        assertEquals("Lounge box", inputNameForDevice("Lounge box", "HDMI1", xbox))
     }
 }

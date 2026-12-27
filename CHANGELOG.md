@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.57.0, Clive 2.13.0, Tasks 2.15.4, Satellites 2.6.6, Admin 2.9.0** (2026-12-27): **Set up each TV in the Admin app.** On Devices, each TV is one row that opens its setup: a name, icon and device for each input (picked from a long, searchable list), which inputs show, the four quick apps, and which streamer is joined. The Media card and remote use them, so nothing needs renaming on the TV. New commands `church_drive/tv_setup/get` and `church_drive/tv_setup/set`.
 - **Satellites 2.6.5, Clive 2.12.6, Admin 2.8.6** (2026-12-27): **White header icons, and the proper indigo on the panel pages.**
 - **Clive 2.12.5, Tasks 2.15.3, Satellites 2.6.4, Admin 2.8.5** (2026-12-27): **TV remote and card fixes.** The open TV card has only the volume slider; the remote shows pause while a video plays, a timeline and the title; the round keys sit at the card's edges with even gaps; inputs leave out AV and TV opens the VIDAA home page; one row of apps (Disney+ logo fixed).
 - **Satellites 2.6.3** (2026-12-27): **The add button moves like the other apps' round button**, with the same drifting cloud in the Satellites colours.

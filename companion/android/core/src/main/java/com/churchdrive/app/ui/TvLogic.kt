@@ -31,37 +31,51 @@ fun isTv(player: EntityState, registry: Registry): Boolean =
 fun tvPlayers(players: List<EntityState>, registry: Registry): List<EntityState> = players.filter { isTv(it, registry) }
 
 /** One screen: the TV itself and the streamer on one of its inputs, which the house knows as two devices with the same name. */
-class TvUnit(val tv: EntityState, val streamer: EntityState? = null, val cast: EntityState? = null)
+class TvUnit(val tv: EntityState, val streamer: EntityState? = null, val cast: EntityState? = null, val setup: TvSetup? = null)
 
 private val STREAMER_PLATFORMS = setOf("androidtv_remote")
 private fun sameName(a: EntityState, b: EntityState) = a.friendlyName.trim().equals(b.friendlyName.trim(), ignoreCase = true)
 
 /** The TVs as screens: a Google TV or Android TV with the same name as a TV joins that TV's card, else it stands alone. */
-fun tvUnits(players: List<EntityState>, registry: Registry, entities: Map<String, EntityState> = emptyMap()): List<TvUnit> {
+fun tvUnits(players: List<EntityState>, registry: Registry, entities: Map<String, EntityState> = emptyMap(), setups: Map<String, TvSetup> = emptyMap()): List<TvUnit> {
     // The Google TV's built-in Cast player (same name) says what is playing, how far, and is the one that pauses and seeks.
     fun castOf(p: EntityState) = entities.values.firstOrNull { it.entityId.startsWith("media_player.") && registry.platformOf(it.entityId) == "cast" && sameName(it, p) }
     val tvs = tvPlayers(players, registry)
     val streamers = tvs.filter { registry.platformOf(it.entityId) in STREAMER_PLATFORMS }
     val screens = tvs.filter { registry.platformOf(it.entityId) !in STREAMER_PLATFORMS }
+    // A streamer a person has joined to a TV (in the Admin app's setup) wins over joining by name; "none" leaves it unjoined.
+    fun chosen(p: EntityState) = setups[p.entityId]?.streamer.orEmpty()
+    val taken = screens.map { chosen(it) }.filter { it.isNotBlank() && it != NO_STREAMER }.toSet()
     return tvs.mapNotNull { p ->
-        if (p in streamers) (if (screens.any { sameName(it, p) }) null else TvUnit(p, null, castOf(p)))
-        else TvUnit(p, streamers.firstOrNull { sameName(it, p) }, castOf(p))
+        if (p in streamers) (if (p.entityId in taken || screens.any { sameName(it, p) && chosen(it).isBlank() }) null else TvUnit(p, null, castOf(p), setups[p.entityId]))
+        else {
+            val c = chosen(p)
+            val s = when {
+                c == NO_STREAMER -> null
+                c.isNotBlank() -> entities[c] ?: players.firstOrNull { it.entityId == c }
+                else -> streamers.firstOrNull { sameName(it, p) }
+            }
+            TvUnit(p, s, castOf(p), setups[p.entityId])
+        }
     }
 }
 
 private val OFF_STATES = setOf("off", "unavailable", "unknown")
 
 /** What a TV calls one of its inputs (set on the TV: "Xbox", "Google TV"), else the input's own name. */
-fun inputLabel(player: EntityState, source: String): String =
-    player.attributes.optJSONObject("custom_labels")?.optString(source)?.takeIf { it.isNotBlank() } ?: source
+fun inputLabel(player: EntityState, source: String, setup: TvSetup? = null): String =
+    setup?.inputs?.get(source)?.name?.takeIf { it.isNotBlank() } ?: player.attributes.optJSONObject("custom_labels")?.optString(source)?.takeIf { it.isNotBlank() } ?: source
 
 /** Whether the streamer is what the TV is showing: its input is named for it, or the TV is on an HDMI input that is not the Xbox. */
 fun onStreamer(unit: TvUnit): Boolean {
     val s = unit.streamer ?: return false
     if (s.state in OFF_STATES || unit.tv.state in OFF_STATES) return false
     val source = unit.tv.str("source").orEmpty()
-    val label = inputLabel(unit.tv, source).lowercase()
+    val label = inputLabel(unit.tv, source, unit.setup).lowercase()
+    // A device the person has said is on this input decides it: a streamer is on screen, anything else (an Xbox, a Sky box) is not.
+    val device = unit.setup?.inputs?.get(source)?.device.orEmpty()
     return when {
+        device.isNotBlank() && !device.equals(NO_DEVICE, ignoreCase = true) -> tvDevice(device)?.streamer ?: false
         "xbox" in label -> false
         "google" in label || "chromecast" in label -> true
         else -> HDMI.containsMatchIn(source)
@@ -77,7 +91,7 @@ fun faceOf(unit: TvUnit): EntityState = if (onStreamer(unit)) unit.streamer!! el
 fun mediaOf(unit: TvUnit): EntityState =
     unit.cast?.takeIf { onStreamer(unit) && it.state in setOf("playing", "paused", "buffering") } ?: faceOf(unit)
 
-fun unitMode(unit: TvUnit, registry: Registry): TvMode = if (onStreamer(unit)) TvMode.Streamer else tvMode(unit.tv, registry)
+fun unitMode(unit: TvUnit, registry: Registry): TvMode = if (onStreamer(unit)) TvMode.Streamer else tvMode(unit.tv, registry, unit.setup)
 
 fun tvPadFor(player: EntityState, registry: Registry): TvPad? {
     if (registry.platformOf(player.entityId) == "webostv") return TvPad.Webos
@@ -87,11 +101,12 @@ fun tvPadFor(player: EntityState, registry: Registry): TvPad? {
 private val INPUT = Regex("""hdmi|live\s*tv|^tv$|antenna|aerial|tuner|\bav\b""", RegexOption.IGNORE_CASE)
 
 /** The remote's mode: an LG is its own; a source that is a TV channel or HDMI input is Tv; Xbox by name; anything else is a streamer. */
-fun tvMode(player: EntityState, registry: Registry): TvMode {
+fun tvMode(player: EntityState, registry: Registry, setup: TvSetup? = null): TvMode {
     if (registry.platformOf(player.entityId) == "webostv") return TvMode.Lg
     val source = player.str("source").orEmpty()
     return when {
-        "xbox" in source.lowercase() || "xbox" in inputLabel(player, source).lowercase() -> TvMode.Xbox
+        setup?.inputs?.get(source)?.device.equals("Xbox", ignoreCase = true) -> TvMode.Xbox
+        "xbox" in source.lowercase() || "xbox" in inputLabel(player, source, setup).lowercase() -> TvMode.Xbox
         source.isNotBlank() && INPUT.containsMatchIn(source) -> TvMode.Tv
         else -> TvMode.Streamer
     }
@@ -142,9 +157,9 @@ fun timelineOf(player: EntityState, mode: TvMode): Timeline = when {
 enum class Timeline { Position, Live, None }
 
 /** What is said under the name at the top of the remote and on the card. */
-fun tvLine(player: EntityState, mode: TvMode): String = when {
+fun tvLine(player: EntityState, mode: TvMode, setup: TvSetup? = null): String = when {
     player.state in setOf("off", "unavailable", "unknown") -> presetLabel(player.state)
-    mode == TvMode.Tv -> player.str("source")?.let { "On ${inputLabel(player, it)}" } ?: "Watching TV"
+    mode == TvMode.Tv -> player.str("source")?.let { "On ${inputLabel(player, it, setup)}" } ?: "Watching TV"
     mode == TvMode.Xbox -> "On Xbox"
     else -> {
         val app = appLabel(tvApp(player))
@@ -191,21 +206,27 @@ val DEFAULT_TV_APPS = listOf(
 )
 
 /** The quick-launch apps this TV has: an LG only those in its source list, an Android TV all of them. */
-fun tvApps(player: EntityState, mode: TvMode): List<TvApp> {
-    if (mode != TvMode.Lg) return DEFAULT_TV_APPS
+fun tvApps(player: EntityState, mode: TvMode, setup: TvSetup? = null): List<TvApp> {
+    // The four a person picked in the Admin app's setup, else the usual four.
+    val own = setup?.apps.orEmpty().mapNotNull { k -> tvAppDef(k)?.let { TvApp(it.name, it.icon, it.pkg) } }
+    val wanted = own.ifEmpty { DEFAULT_TV_APPS }
+    if (mode != TvMode.Lg) return wanted
     val list = player.attributes.optJSONArray("source_list")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
-    return DEFAULT_TV_APPS.filter { app -> list.any { it.equals(app.name, ignoreCase = true) || it.replace(" ", "").equals(app.name.replace(" ", ""), ignoreCase = true) } }
+    return wanted.filter { app -> list.any { it.equals(app.name, ignoreCase = true) || it.replace(" ", "").equals(app.name.replace(" ", ""), ignoreCase = true) } }
 }
 
 /** One source tile: what it says, the source it selects, and the names that make it the current one. */
-class TvSourceTile(val label: String, val source: String, val current: Set<String>)
+class TvSourceTile(val label: String, val source: String, val current: Set<String>, val icon: String = "")
 
 /** The input tiles: AV is left out, and TV opens the VIDAA home page (the TV's "VIDAA tv" entry) where it has one. */
-fun tvSourceTiles(player: EntityState, inputs: List<String>): List<TvSourceTile> {
+fun tvSourceTiles(player: EntityState, inputs: List<String>, setup: TvSetup? = null): List<TvSourceTile> {
     val all = player.attributes.optJSONArray("source_list")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
-    return inputs.filterNot { it.trim().equals("AV", ignoreCase = true) }.map { s ->
+    // An input the person has set up is shown or hidden as they said; one they have not touched keeps the rule (AV is left out).
+    return inputs.filter { s -> setup?.inputs?.get(s)?.let { !it.hidden } ?: !s.trim().equals("AV", ignoreCase = true) }.map { s ->
+        val mine = setup?.inputs?.get(s)
+        val icon = mine?.icon.orEmpty().ifBlank { mine?.device?.takeIf { it.isNotBlank() && !it.equals(NO_DEVICE, ignoreCase = true) }?.let { tvDevice(it)?.icon }.orEmpty() }
         val home = if (s.trim().equals("TV", ignoreCase = true)) all.firstOrNull { it.trim().equals("VIDAA tv", ignoreCase = true) } else null
-        if (home != null) TvSourceTile("TV", home, setOf(s, home)) else TvSourceTile(inputLabel(player, s), s, setOf(s))
+        if (home != null) TvSourceTile(mine?.name?.takeIf { it.isNotBlank() } ?: "TV", home, setOf(s, home), icon) else TvSourceTile(inputLabel(player, s, setup), s, setOf(s), icon)
     }
 }
 

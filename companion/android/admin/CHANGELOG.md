@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.9.0
+
+- **Set up each TV.** Devices lists each TV as one row; tapping it opens its setup: a name, icon and device for every input (a searchable list of devices), which inputs show, the four quick apps and the joined streamer. Power, volume and the remote are no longer here: they are on the Media page.
+
 ## 2.8.6
 
 - Nothing changes on screen: shared code for the room panel pages.

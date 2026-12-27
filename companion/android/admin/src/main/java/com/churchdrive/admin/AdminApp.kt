@@ -269,7 +269,7 @@ private fun EnergyCardView(card: ManagerCard, vm: AdminModel) {
         "custom:car-card" -> com.churchdrive.app.ui.CarCard(card.config, vm.entities, vm.registry, vm.call)
         "custom:ev-charger-card" -> com.churchdrive.app.ui.ChargerCard(vm.entities, vm.call)
         "custom:octopus-plan-card" -> com.churchdrive.app.ui.OctopusPlanCard(vm.entities)
-        "custom:media-card" -> com.churchdrive.app.ui.MediaCard(card.config, vm.entities, vm.registry, vm.call)
+        "custom:media-card" -> com.churchdrive.app.ui.MediaCard(card.config, vm.entities, vm.registry, vm.call, manage = true)
         "custom:system-card" -> com.churchdrive.app.ui.SystemCard(vm.entities)
         else -> Unit
     }

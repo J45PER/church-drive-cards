@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.13.0
+
+- **The Media card uses each TV's setup.** Input names, icons, hidden inputs, the quick apps and the joined streamer come from the TV's setup in the Admin app (an older house keeps what the TV says).
+
 ## 2.12.6
 
 - Nothing changes on screen: shared code for the room panel pages.
