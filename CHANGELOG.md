@@ -2,7 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
-- **Satellites 2.6.5** (2026-12-27): **White header icons, and the proper indigo on the panel pages.**
+- **Satellites 2.6.5, Clive 2.12.6, Admin 2.8.6** (2026-12-27): **White header icons, and the proper indigo on the panel pages.**
 - **Clive 2.12.5, Tasks 2.15.3, Satellites 2.6.4, Admin 2.8.5** (2026-12-27): **TV remote and card fixes.** The open TV card has only the volume slider; the remote shows pause while a video plays, a timeline and the title; the round keys sit at the card's edges with even gaps; inputs leave out AV and TV opens the VIDAA home page; one row of apps (Disney+ logo fixed).
 - **Satellites 2.6.3** (2026-12-27): **The add button moves like the other apps' round button**, with the same drifting cloud in the Satellites colours.
 - **Clive 2.12.4, Tasks 2.15.2, Satellites 2.6.2, Admin 2.8.4** (2026-12-27): **A TV and the streamer plugged into it are one card.** The Master bedroom's Hisense and Google TV share a card (power, volume and inputs from the TV; playing, apps and keys from the Google TV when it is on screen), inputs use the names set on the TV, and each TV card has the expand arrow.
