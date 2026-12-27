@@ -3,6 +3,11 @@
 
 
 
+
+## 2.7.1
+
+The TV card now trusts the streamer: when the Google TV is in use, the card shows the TV on and on the Google TV even while the TV itself says Off or is still on the channel input. The TV settings from the Admin app (input names and devices) are read again each time the Media page opens and the app comes back to the front, so a change shows in the main app without restarting it.
+
 ## 2.7.0
 
 Cards that open and close now slide to their new height, and a card that changes layout (the alarm, climate, Gregg, cars, charger and Security page cards) fades the new layout in. In Tasks, the Done and in-the-basket rows show an eye (to show the list) and an eye with a line through it (to hide it) in place of an arrow.
