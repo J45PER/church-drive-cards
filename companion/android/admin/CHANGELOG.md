@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.9.1
+
+- **Fix: the TV setup's pick lists no longer crash.** Choosing an input's icon or device, a quick app or the streamer opened a list that could not be measured; it now scrolls inside a set height.
+
 ## 2.9.0
 
 - **Set up each TV.** Devices lists each TV as one row; tapping it opens its setup: a name, icon and device for every input (a searchable list of devices), which inputs show, the four quick apps and the joined streamer. Power, volume and the remote are no longer here: they are on the Media page.
