@@ -57,7 +57,7 @@ data class Accent(val solid: Color, val onSolid: Color, val ink: Color)
 fun satelliteAccent() = if (isSystemInDarkTheme()) Accent(SatelliteAqua, Color(0xFF06272C), SatelliteAqua) else Accent(Color(0xFF00838F), Color.White, Color(0xFF006A75))
 
 @Composable
-fun panelAccent() = Accent(PanelIndigo, Color.White, if (isSystemInDarkTheme()) Color(0xFF9AA6E8) else Color(0xFF3F4EA8))
+fun panelAccent() = Accent(PanelIndigo, Color.White, if (isSystemInDarkTheme()) PanelIndigo else Color(0xFF3F4EA8))
 
 @Composable
 fun appAccent() = if (isSystemInDarkTheme()) Accent(AppBrass, Color(0xFF231A07), AppBrass) else Accent(Color(0xFF80652E), Color.White, Color(0xFF6B5325))

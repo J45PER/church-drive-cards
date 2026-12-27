@@ -1,8 +1,13 @@
 # Church Drive Satellites: changelog
 
-## 2.6.5
+## 2.6.6
 
 - Nothing changes on screen: shared code for the TV setup.
+
+## 2.6.5
+
+- **Header icons are white**, as in the other apps.
+- **Panels use the proper indigo**, not a lilac shade.
 
 ## 2.6.4
 
