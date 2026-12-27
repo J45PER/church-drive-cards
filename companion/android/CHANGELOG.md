@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.13.5
+
+The card arrow now moves (V to ^) on every card, including the ones that redraw themselves when they open and close (the alarm, climate, Gregg, cars, charger and the Security page cards). Before, it jumped.
+
 ## 2.13.4
 
 The Time left pill on the Parts card no longer overlaps the card's arrow.

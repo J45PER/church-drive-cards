@@ -60,7 +60,7 @@ fun EntityCard(
     ) {
         Box(modifier = Modifier.glowBehind(container)) {
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { body() }
-            if (fold != null) FoldButton(fold.open, fold.label, content.copy(alpha = 0.7f), Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 2.dp), fold.onToggle)
+            if (fold != null) FoldButton(fold.open, fold.label, content.copy(alpha = 0.7f), Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 2.dp), onToggle = fold.onToggle)
         }
     }
 }

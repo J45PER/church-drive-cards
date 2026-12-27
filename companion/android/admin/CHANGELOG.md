@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.9.4
+
+The card arrow now moves (V to ^) on every card, including the ones that redraw themselves when they open and close (the alarm, climate, Gregg, cars, charger and the Security page cards). Before, it jumped.
+
 ## 2.9.3
 
 Every card that opens and closes now has the same arrow in the same place: the top-right corner of the card. It morphs from a V to a ^ as the card opens, with no circle or ripple, and only the arrow opens the card.

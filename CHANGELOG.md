@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Clive 2.13.5, Tasks 2.15.7, Satellites 2.6.9, Admin 2.9.4** (2026-12-27): **The card arrow now moves on every card.** On cards that redraw when they open and close (alarm, climate, Gregg, cars, charger, Security page) it used to jump; it now turns from a V to a ^ like the others.
 - **Clive 2.13.4** (2026-12-27): **Fix: the Time left pill on the Parts card no longer overlaps the card's arrow.**
 - **Clive 2.13.3, Tasks 2.15.6, Satellites 2.6.8, Admin 2.9.3** (2026-12-27): **One arrow for every card that opens and closes.** It sits in the card's top-right corner, morphs from a V to a ^ (the shape of the Clive chevron icon), has no circle or ripple, and only the arrow opens the card.
 - **Clive 2.13.2, Tasks 2.15.5, Satellites 2.6.7, Admin 2.9.2** (2026-12-27): **TV setup is back inside the TV's card, and the app list is what the TV has installed.** Tap a TV in Admin and its card expands with Devices, Inputs and Quick apps and Save and Cancel at the bottom. The quick-app pick list shows the apps the TV reports (an LG lists about 38); a TV that does not list its apps (Google TV, Hisense) shows the usual list.
