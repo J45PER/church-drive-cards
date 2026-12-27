@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.12.5
+
+- **TV remote and card fixes.** The open TV card shows only the volume slider (the level box above it mutes). The remote now follows what the Google TV is playing: the play key shows pause while a video plays, there is a timeline you can drag, and the title and channel show above it. The round keys beside the direction pad sit at the edges of the card with even gaps. The inputs leave out AV, TV opens the VIDAA home page, the apps are one row without Subtitles, and Disney+ shows its logo.
+
 ## 2.12.4
 
 - **A TV and the streamer plugged into it are one card.** The Master bedroom's Hisense TV and its Google TV now share a card: power, volume and inputs come from the TV, and what's playing, the apps and the remote keys from the Google TV while it's on screen (a Xbox input shows the Xbox keys). Inputs use the names set on the TV. Each TV card also has the expand arrow like the other cards.

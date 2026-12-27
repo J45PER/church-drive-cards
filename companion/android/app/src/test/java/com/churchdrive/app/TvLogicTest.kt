@@ -11,8 +11,10 @@ import com.churchdrive.app.ui.TvPad
 import com.churchdrive.app.ha.Registry
 import com.churchdrive.app.ui.faceOf
 import com.churchdrive.app.ui.inputLabel
+import com.churchdrive.app.ui.mediaOf
 import com.churchdrive.app.ui.onStreamer
 import com.churchdrive.app.ui.tvUnits
+import com.churchdrive.app.ui.tvSourceTiles
 import com.churchdrive.app.ui.showNumbers
 import com.churchdrive.app.ui.sideKeys
 import com.churchdrive.app.ui.skipStyle
@@ -111,7 +113,7 @@ class TvLogicTest {
         assertNull(tvLiftFor(tv(name = "Living Room TV"), entities))
     }
 
-    private val registry = Registry(emptyMap(), emptyMap(), entityPlatform = mapOf("media_player.hisense" to "vidaa", "media_player.google_tv" to "androidtv_remote", "media_player.lg" to "webostv"))
+    private val registry = Registry(emptyMap(), emptyMap(), entityPlatform = mapOf("media_player.hisense" to "vidaa", "media_player.google_tv" to "androidtv_remote", "media_player.lg" to "webostv", "media_player.cast" to "cast"))
 
     @Test fun aStreamerJoinsTheTvOfTheSameName() {
         val hisense = tv("on", "device_class" to "tv", "source" to "HDMI2", id = "media_player.hisense", name = "Master Bedroom TV")
@@ -146,5 +148,25 @@ class TvLogicTest {
         val t = tv("on", "custom_labels" to JSONObject().put("HDMI2", "Master bedroom"))
         assertEquals("Master bedroom", inputLabel(t, "HDMI2"))
         assertEquals("HDMI1", inputLabel(t, "HDMI1"))
+    }
+
+    @Test fun whatIsPlayingComesFromTheCastPlayerWhileItHasSomething() {
+        val hisense = tv("on", "device_class" to "tv", "source" to "HDMI2", id = "media_player.hisense", name = "Master Bedroom TV")
+        val google = tv("on", id = "media_player.google_tv", name = "Master bedroom TV")
+        fun cast(state: String) = tv(state, "media_title" to "A video", "media_position" to 10.0, "media_duration" to 100.0, id = "media_player.cast", name = "Master bedroom TV")
+        fun unit(c: EntityState) = tvUnits(listOf(google, hisense), registry, mapOf(c.entityId to c))[0]
+        assertEquals("media_player.cast", mediaOf(unit(cast("playing"))).entityId)
+        assertEquals("media_player.cast", mediaOf(unit(cast("paused"))).entityId)
+        assertEquals("media_player.google_tv", mediaOf(unit(cast("idle"))).entityId)
+    }
+
+    @Test fun sourceTilesLeaveOutAvAndTvOpensTheVidaaHome() {
+        val t = tv("on", "source_list" to JSONArray(listOf("AV", "HDMI1", "HDMI2", "HDMI3", "TV", "VIDAA tv", "YouTube")))
+        val tiles = tvSourceTiles(t, listOf("AV", "HDMI1", "HDMI2", "HDMI3", "TV"))
+        assertEquals(listOf("HDMI1", "HDMI2", "HDMI3", "TV"), tiles.map { it.label })
+        assertEquals("VIDAA tv", tiles.last().source)
+        assertTrue("TV" in tiles.last().current)
+        val plain = tvSourceTiles(tv("on"), listOf("HDMI1", "TV"))
+        assertEquals("TV", plain.last().source)
     }
 }

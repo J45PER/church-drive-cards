@@ -71,10 +71,11 @@ import kotlin.math.roundToInt
 private val KeyShape = RoundedCornerShape(16.dp)
 
 /** What the buttons of one TV need to send. */
-private class TvCtx(val player: EntityState, val pad: TvPad?, val mode: TvMode, val xbox: String?, val call: CallService, val tv: EntityState = player) {
+private class TvCtx(val player: EntityState, val pad: TvPad?, val mode: TvMode, val xbox: String?, val call: CallService, val tv: EntityState = player, val media: EntityState = player) {
     /** The device on screen (apps, keys, playback); the TV's own id is [tvId] (power, volume, inputs): the same device unless a streamer is joined to it. */
     val id get() = player.entityId
     val tvId get() = tv.entityId
+    val mediaId get() = media.entityId
 
     /** A key by its Android TV name; translated for an LG and an Xbox. */
     fun key(k: String) {
@@ -131,7 +132,7 @@ private fun TvCard(unit: TvUnit, entities: Map<String, EntityState>, registry: R
     val ink = palette.onContainer
     val pad = tvPadFor(player, registry)
     val mode = unitMode(unit, registry)
-    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call, unit.tv)
+    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call, unit.tv, mediaOf(unit))
     var open by remember { mutableStateOf(false) }
     var remote by remember { mutableStateOf(false) }
     val lift = tvLiftFor(unit.tv, entities)
@@ -141,7 +142,7 @@ private fun TvCard(unit: TvUnit, entities: Map<String, EntityState>, registry: R
             ToneIconName(if (lit) "cd:television-play" else "cd:television", CdVectors.Info, tone, 44)
             Column(Modifier.weight(1f)) {
                 Text(unit.tv.friendlyName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                Text(if (lit) tvLine(player, mode) else tvLine(unit.tv, mode), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f), maxLines = 1)
+                Text(if (lit) tvLine(ctx.media, mode) else tvLine(unit.tv, mode), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f), maxLines = 1)
             }
             if (lit) Box(Modifier.clip(CircleShape).background(tone.accent.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 5.dp)) { Text("On", style = MaterialTheme.typography.labelMedium, color = tone.accent) }
             CdIcon("cd:chevron", ink.copy(alpha = 0.7f), 20.dp, Modifier.rotate(if (open) 180f else 0f))
@@ -193,8 +194,7 @@ private fun TvExpanded(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral:
     val ink = palette.onContainer
     if (lit) {
         if (p.supports(Feature.VOLUME_SET) || p.supports(Feature.VOLUME_STEP) || p.supports(Feature.VOLUME_MUTE)) {
-            Label("Volume", ink)
-            TvVolume(ctx, palette, tone, coral)
+            TvVolume(ctx, palette, tone, coral, showMute = false)
         }
         val apps = tvApps(ctx.player, ctx.mode)
         if (apps.isNotEmpty()) {
@@ -207,7 +207,7 @@ private fun TvExpanded(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral:
         if (inputs.isNotEmpty() && p.supports(Feature.SELECT_SOURCE)) {
             Label("Sources", ink)
             val current = p.str("source")
-            TileGrid(inputs.map { s -> inputLabel(p, s).let { l -> TvTileData(tvSourceIcon(l), l, s == current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to s)) } } }, tone, ink, 72.dp)
+            TileGrid(tvSourceTiles(p, inputs).map { t -> TvTileData(tvSourceIcon(t.label), t.label, current in t.current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.source)) } }, tone, ink, 72.dp)
         }
     }
     if (lift != null) {
@@ -221,9 +221,9 @@ private fun Label(text: String, ink: Color) {
     Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = ink.copy(alpha = 0.7f))
 }
 
-/** Mute, then a slider; a TV that can only step volume has its slider walk the keys towards the level you set. */
+/** Mute, then a slider; a TV that can only step volume has its slider walk the keys towards the level you set. On the card the open section has only the slider (the level box above it mutes). */
 @Composable
-private fun TvVolume(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral: ToneColors) {
+private fun TvVolume(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral: ToneColors, showMute: Boolean = true) {
     val p = ctx.tv
     val latest by rememberUpdatedState(p)
     val scope = rememberCoroutineScope()
@@ -233,7 +233,7 @@ private fun TvVolume(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral: T
     val canSet = p.supports(Feature.VOLUME_SET)
     val canStep = p.supports(Feature.VOLUME_STEP)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        RoundKey(volumeIcon(level, muted), if (muted) "Unmute" else "Mute", if (muted) coral.accent else ink.copy(alpha = 0.10f), if (muted) coral.onAccent else ink, enabled = p.supports(Feature.VOLUME_MUTE), iconShift = 4.dp) {
+        if (showMute) RoundKey(volumeIcon(level, muted), if (muted) "Unmute" else "Mute", if (muted) coral.accent else ink.copy(alpha = 0.10f), if (muted) coral.onAccent else ink, enabled = p.supports(Feature.VOLUME_MUTE), iconShift = 4.dp) {
             ctx.call("media_player", "volume_mute", ctx.tvId, data("is_volume_muted" to !muted))
         }
         if ((canSet || canStep) && level != null) {
@@ -273,10 +273,10 @@ private class TvTileData(val icon: String, val label: String, val selected: Bool
 
 /** Tiles in rows of up to four that share the width (like TileRow, but taller, 72 dp, with the icon above its name). */
 @Composable
-private fun TileGrid(items: List<TvTileData>, tone: ToneColors, ink: Color, height: Dp) {
+private fun TileGrid(items: List<TvTileData>, tone: ToneColors, ink: Color, height: Dp, perRow: Int = Ui.TilesPerRow) {
     var index = 0
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        tileRowSizes(items.size).forEach { n ->
+        tileRowSizes(items.size, perRow).forEach { n ->
             val row = items.subList(index, index + n); index += n
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { t ->
@@ -326,7 +326,7 @@ fun TvRemote(unit: TvUnit, entities: Map<String, EntityState>, registry: Registr
     val player = faceOf(unit)
     val pad = tvPadFor(player, registry)
     val mode = unitMode(unit, registry)
-    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call, unit.tv)
+    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call, unit.tv, mediaOf(unit))
     val ink = MaterialTheme.colorScheme.onSurface
     val wash = ink.copy(alpha = 0.10f)
     val coral = toneColors(Tone.Coral)
@@ -342,7 +342,7 @@ fun TvRemote(unit: TvUnit, entities: Map<String, EntityState>, registry: Registr
                         ToneIconName(if (lit) "cd:television-play" else "cd:television", CdVectors.Info, tone, 44)
                         Column(Modifier.weight(1f)) {
                             Text(unit.tv.friendlyName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                            Text(if (lit) tvLine(player, mode) else tvLine(unit.tv, mode), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Text(if (lit) tvLine(ctx.media, mode) else tvLine(unit.tv, mode), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                         }
                         RoundKey(if (lit) "cd:power-unavailable" else "cd:power", if (lit) "Turn off" else "Turn on", wash, ink, enabled = player.state != "unavailable") { call("media_player", if (lit) "turn_off" else "turn_on", ctx.tvId, data()) }
                         RoundKey("cd:close", "Close", Color.Transparent, ink, circle = true, onClick = close)
@@ -386,7 +386,7 @@ private fun RemoteSources(ctx: TvCtx, tone: ToneColors, ink: Color) {
     val inputs = splitSources(sources).first
     if (inputs.isEmpty() || !p.supports(Feature.SELECT_SOURCE)) return
     val current = p.str("source")
-    TileGrid(inputs.map { s -> inputLabel(p, s).let { l -> TvTileData(tvSourceIcon(l), l, s == current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to s)) } } }, tone, ink, 72.dp)
+    TileGrid(tvSourceTiles(p, inputs).map { t -> TvTileData(tvSourceIcon(t.label), t.label, current in t.current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.source)) } }, tone, ink, 72.dp)
 }
 
 /** The direction pad with OK, and the six numbered round keys beside it: 1 Back, 4 Home, and 2, 3, 5, 6 by device. */
@@ -397,14 +397,14 @@ private fun RemoteNavigation(ctx: TvCtx, tone: ToneColors) {
     val side = sideKeys(ctx.mode)
     val xboxless = ctx.mode == TvMode.Xbox && ctx.xbox == null
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val pad = minOf(192.dp, maxWidth - 112.dp)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        val pad = minOf(192.dp, maxWidth - 112.dp - 32.dp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 RoundKey("cd:back", "Back", wash, ink, circle = true) { ctx.key("BACK") }
                 SideSlot(side[0], ctx, wash, ink)
                 SideSlot(side[1], ctx, wash, ink)
             }
-            Box(Modifier.padding(horizontal = 8.dp).size(pad).clip(CircleShape).background(wash)) {
+            Box(Modifier.size(pad).clip(CircleShape).background(wash)) {
                 Box(Modifier.align(Alignment.TopCenter)) { PadChevron("cd:chevron-up", "Up", 0f) { ctx.key("DPAD_UP") } }
                 Box(Modifier.align(Alignment.BottomCenter)) { PadChevron("cd:chevron-up", "Down", 180f) { ctx.key("DPAD_DOWN") } }
                 Box(Modifier.align(Alignment.CenterStart)) { PadChevron("cd:chevron-up", "Left", 270f) { ctx.key("DPAD_LEFT") } }
@@ -457,7 +457,6 @@ private fun RemoteDevice(ctx: TvCtx, tone: ToneColors, ink: Color, wash: Color) 
             val current = tvApp(p).orEmpty().lowercase().replace(" ", "")
             val items = mutableListOf<TvTileData>()
             if (ctx.mode == TvMode.Tv && ctx.pad is TvPad.Remote) items += TvTileData("cd:subtitles", "Subtitles", false, true) { ctx.key("CAPTIONS") }
-            if (ctx.mode == TvMode.Streamer) items += TvTileData("cd:subtitles", "Subtitles", false, true) { ctx.key("CAPTIONS") }
             if (ctx.mode == TvMode.Tv && ctx.pad is TvPad.Remote) items += TvTileData("cd:television-play", "Guide", false, true) { ctx.key("GUIDE") }
             apps.forEach { a -> items += TvTileData(a.icon, a.name, a.name.lowercase().replace(" ", "") in current, false) { ctx.launch(a) } }
             if (items.isNotEmpty()) TileGrid(items, tone, ink, 72.dp)
@@ -468,9 +467,10 @@ private fun RemoteDevice(ctx: TvCtx, tone: ToneColors, ink: Color, wash: Color) 
 /** The timeline, then Previous, back, Play/Pause, forward and Next as round keys; the keys the TV cannot do are left out. */
 @Composable
 private fun RemotePlayback(ctx: TvCtx, tone: ToneColors) {
-    val p = ctx.player
+    val p = ctx.media
     val ink = MaterialTheme.colorScheme.onSurface
     val wash = ink.copy(alpha = 0.10f)
+    NowPlaying(p)
     val line = timelineOf(p, ctx.mode)
     val style = skipStyle(ctx.mode, tvApp(p))
     if (line == Timeline.Position) PositionLine(p, tone, ctx.call)
@@ -479,28 +479,39 @@ private fun RemotePlayback(ctx: TvCtx, tone: ToneColors) {
     val canPlay = p.supports(Feature.PAUSE) || p.supports(Feature.PLAY)
     if (!canPlay && !p.supports(Feature.PREVIOUS) && !p.supports(Feature.NEXT)) return
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        if (p.supports(Feature.PREVIOUS)) RoundKey("cd:skip-previous", "Previous", wash, ink, circle = true) { ctx.call("media_player", "media_previous_track", ctx.id, data()) }
+        if (p.supports(Feature.PREVIOUS)) RoundKey("cd:skip-previous", "Previous", wash, ink, circle = true) { ctx.call("media_player", "media_previous_track", ctx.mediaId, data()) }
         when (style) {
             SkipStyle.Seconds -> RoundKey("cd:replay-10", "Back 10 seconds", wash, ink, circle = true) { skipBy(ctx, -10.0) }
             SkipStyle.Rewind -> RoundKey("cd:rewind", "Rewind", wash, ink, circle = true) { ctx.rewind() }
             SkipStyle.None -> {}
         }
-        if (canPlay) RoundKey(if (p.state == "playing") "cd:pause" else "cd:play", if (p.state == "playing") "Pause" else "Play", tone.accent, tone.onAccent, size = 64.dp, circle = true) { ctx.call("media_player", "media_play_pause", ctx.id, data()) }
+        if (canPlay) RoundKey(if (p.state == "playing") "cd:pause" else "cd:play", if (p.state == "playing") "Pause" else "Play", tone.accent, tone.onAccent, size = 64.dp, circle = true) { ctx.call("media_player", "media_play_pause", ctx.mediaId, data()) }
         when (style) {
             SkipStyle.Seconds -> RoundKey("cd:forward-10", "Forward 10 seconds", wash, ink, circle = true) { skipBy(ctx, 10.0) }
             SkipStyle.Rewind -> RoundKey("cd:fast-forward", "Fast-forward", wash, ink, circle = true) { ctx.fastForward() }
             SkipStyle.None -> {}
         }
-        if (p.supports(Feature.NEXT)) RoundKey("cd:skip-next", "Next", wash, ink, circle = true) { ctx.call("media_player", "media_next_track", ctx.id, data()) }
+        if (p.supports(Feature.NEXT)) RoundKey("cd:skip-next", "Next", wash, ink, circle = true) { ctx.call("media_player", "media_next_track", ctx.mediaId, data()) }
     }
 }
 
 /** 10 seconds on: move the position when the player can be moved, else the arrow key (the streaming apps jump 10 seconds on it). */
 private fun skipBy(ctx: TvCtx, seconds: Double) {
-    val p = ctx.player
+    val p = ctx.media
     val pos = p.num("media_position")
-    if (pos != null && p.supports(Feature.SEEK)) ctx.call("media_player", "media_seek", ctx.id, data("seek_position" to (pos + seconds).coerceAtLeast(0.0)))
+    if (pos != null && p.supports(Feature.SEEK)) ctx.call("media_player", "media_seek", ctx.mediaId, data("seek_position" to (pos + seconds).coerceAtLeast(0.0)))
     else ctx.key(if (seconds < 0) "DPAD_LEFT" else "DPAD_RIGHT")
+}
+
+/** What is playing: the title, and the channel or artist under it. */
+@Composable
+private fun NowPlaying(p: EntityState) {
+    val title = p.str("media_title")?.takeIf { it.isNotBlank() } ?: return
+    val by = listOfNotNull(p.str("media_artist"), p.str("app_name")).filter { it.isNotBlank() }.distinct().joinToString(" · ")
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+        if (by.isNotBlank()) Text(by, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
 }
 
 /** The timeline: a thin pill track with a round handle, the time gone on the left under it and the time left on the right. */
