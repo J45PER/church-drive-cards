@@ -1,5 +1,10 @@
 # Clive Admin: changelog
 
+## 2.9.2
+
+- **TV setup expands inside the TV's card** instead of a pop-up sheet: tap a TV and its card opens with Devices, Inputs and Quick apps, with Cancel and Save at the bottom.
+- **Quick apps come from the TV.** The list to choose from is what the TV says is installed (an LG lists its own apps, such as Freeview Play, Pluto TV and BBC Sounds). A TV that does not list its apps shows the usual list.
+
 ## 2.9.1
 
 - **Fix: the TV setup's pick lists no longer crash.** Choosing an input's icon or device, a quick app or the streamer opened a list that could not be measured; it now scrolls inside a set height.

@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.13.2
+
+- Shared code: the TV setup now lives in the card and lists the apps a TV has installed (Admin app).
+
 ## 2.13.1
 
 - Shared code fix for the TV setup's pick lists (no change on screen here).
