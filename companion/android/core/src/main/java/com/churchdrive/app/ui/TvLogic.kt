@@ -31,19 +31,21 @@ fun isTv(player: EntityState, registry: Registry): Boolean =
 fun tvPlayers(players: List<EntityState>, registry: Registry): List<EntityState> = players.filter { isTv(it, registry) }
 
 /** One screen: the TV itself and the streamer on one of its inputs, which the house knows as two devices with the same name. */
-class TvUnit(val tv: EntityState, val streamer: EntityState? = null)
+class TvUnit(val tv: EntityState, val streamer: EntityState? = null, val cast: EntityState? = null)
 
 private val STREAMER_PLATFORMS = setOf("androidtv_remote")
 private fun sameName(a: EntityState, b: EntityState) = a.friendlyName.trim().equals(b.friendlyName.trim(), ignoreCase = true)
 
 /** The TVs as screens: a Google TV or Android TV with the same name as a TV joins that TV's card, else it stands alone. */
-fun tvUnits(players: List<EntityState>, registry: Registry): List<TvUnit> {
+fun tvUnits(players: List<EntityState>, registry: Registry, entities: Map<String, EntityState> = emptyMap()): List<TvUnit> {
+    // The Google TV's built-in Cast player (same name) says what is playing, how far, and is the one that pauses and seeks.
+    fun castOf(p: EntityState) = entities.values.firstOrNull { it.entityId.startsWith("media_player.") && registry.platformOf(it.entityId) == "cast" && sameName(it, p) }
     val tvs = tvPlayers(players, registry)
     val streamers = tvs.filter { registry.platformOf(it.entityId) in STREAMER_PLATFORMS }
     val screens = tvs.filter { registry.platformOf(it.entityId) !in STREAMER_PLATFORMS }
     return tvs.mapNotNull { p ->
-        if (p in streamers) (if (screens.any { sameName(it, p) }) null else TvUnit(p))
-        else TvUnit(p, streamers.firstOrNull { sameName(it, p) })
+        if (p in streamers) (if (screens.any { sameName(it, p) }) null else TvUnit(p, null, castOf(p)))
+        else TvUnit(p, streamers.firstOrNull { sameName(it, p) }, castOf(p))
     }
 }
 
@@ -70,6 +72,10 @@ private val HDMI = Regex("hdmi", RegexOption.IGNORE_CASE)
 
 /** The device the buttons talk to: the streamer when it is on screen, else the TV. */
 fun faceOf(unit: TvUnit): EntityState = if (onStreamer(unit)) unit.streamer!! else unit.tv
+
+/** What is playing, for the line, the timeline, pause and seek: the Cast player while it has something, else the device on screen. */
+fun mediaOf(unit: TvUnit): EntityState =
+    unit.cast?.takeIf { onStreamer(unit) && it.state in setOf("playing", "paused", "buffering") } ?: faceOf(unit)
 
 fun unitMode(unit: TvUnit, registry: Registry): TvMode = if (onStreamer(unit)) TvMode.Streamer else tvMode(unit.tv, registry)
 

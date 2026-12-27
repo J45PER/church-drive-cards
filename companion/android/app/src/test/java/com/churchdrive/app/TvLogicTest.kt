@@ -11,6 +11,7 @@ import com.churchdrive.app.ui.TvPad
 import com.churchdrive.app.ha.Registry
 import com.churchdrive.app.ui.faceOf
 import com.churchdrive.app.ui.inputLabel
+import com.churchdrive.app.ui.mediaOf
 import com.churchdrive.app.ui.onStreamer
 import com.churchdrive.app.ui.tvUnits
 import com.churchdrive.app.ui.showNumbers
@@ -111,7 +112,7 @@ class TvLogicTest {
         assertNull(tvLiftFor(tv(name = "Living Room TV"), entities))
     }
 
-    private val registry = Registry(emptyMap(), emptyMap(), entityPlatform = mapOf("media_player.hisense" to "vidaa", "media_player.google_tv" to "androidtv_remote", "media_player.lg" to "webostv"))
+    private val registry = Registry(emptyMap(), emptyMap(), entityPlatform = mapOf("media_player.hisense" to "vidaa", "media_player.google_tv" to "androidtv_remote", "media_player.lg" to "webostv", "media_player.cast" to "cast"))
 
     @Test fun aStreamerJoinsTheTvOfTheSameName() {
         val hisense = tv("on", "device_class" to "tv", "source" to "HDMI2", id = "media_player.hisense", name = "Master Bedroom TV")
@@ -146,5 +147,15 @@ class TvLogicTest {
         val t = tv("on", "custom_labels" to JSONObject().put("HDMI2", "Master bedroom"))
         assertEquals("Master bedroom", inputLabel(t, "HDMI2"))
         assertEquals("HDMI1", inputLabel(t, "HDMI1"))
+    }
+
+    @Test fun whatIsPlayingComesFromTheCastPlayerWhileItHasSomething() {
+        val hisense = tv("on", "device_class" to "tv", "source" to "HDMI2", id = "media_player.hisense", name = "Master Bedroom TV")
+        val google = tv("on", id = "media_player.google_tv", name = "Master bedroom TV")
+        fun cast(state: String) = tv(state, "media_title" to "A video", "media_position" to 10.0, "media_duration" to 100.0, id = "media_player.cast", name = "Master bedroom TV")
+        fun unit(c: EntityState) = tvUnits(listOf(google, hisense), registry, mapOf(c.entityId to c))[0]
+        assertEquals("media_player.cast", mediaOf(unit(cast("playing"))).entityId)
+        assertEquals("media_player.cast", mediaOf(unit(cast("paused"))).entityId)
+        assertEquals("media_player.google_tv", mediaOf(unit(cast("idle"))).entityId)
     }
 }
