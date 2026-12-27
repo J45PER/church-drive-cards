@@ -14,6 +14,7 @@ import com.churchdrive.app.ui.inputLabel
 import com.churchdrive.app.ui.mediaOf
 import com.churchdrive.app.ui.onStreamer
 import com.churchdrive.app.ui.tvUnits
+import com.churchdrive.app.ui.tvSourceTiles
 import com.churchdrive.app.ui.showNumbers
 import com.churchdrive.app.ui.sideKeys
 import com.churchdrive.app.ui.skipStyle
@@ -157,5 +158,15 @@ class TvLogicTest {
         assertEquals("media_player.cast", mediaOf(unit(cast("playing"))).entityId)
         assertEquals("media_player.cast", mediaOf(unit(cast("paused"))).entityId)
         assertEquals("media_player.google_tv", mediaOf(unit(cast("idle"))).entityId)
+    }
+
+    @Test fun sourceTilesLeaveOutAvAndTvOpensTheVidaaHome() {
+        val t = tv("on", "source_list" to JSONArray(listOf("AV", "HDMI1", "HDMI2", "HDMI3", "TV", "VIDAA tv", "YouTube")))
+        val tiles = tvSourceTiles(t, listOf("AV", "HDMI1", "HDMI2", "HDMI3", "TV"))
+        assertEquals(listOf("HDMI1", "HDMI2", "HDMI3", "TV"), tiles.map { it.label })
+        assertEquals("VIDAA tv", tiles.last().source)
+        assertTrue("TV" in tiles.last().current)
+        val plain = tvSourceTiles(tv("on"), listOf("HDMI1", "TV"))
+        assertEquals("TV", plain.last().source)
     }
 }

@@ -187,7 +187,7 @@ val DEFAULT_TV_APPS = listOf(
     TvApp("YouTube", "si:youtube", "com.google.android.youtube.tv"),
     TvApp("Netflix", "si:netflix", "com.netflix.ninja"),
     TvApp("Prime Video", "si:primevideo", "com.amazon.amazonvideo.livingroom"),
-    TvApp("Disney+", "si:disneyplus", "com.disney.disneyplus"),
+    TvApp("Disney+", "ol:disneyplus", "com.disney.disneyplus"),
 )
 
 /** The quick-launch apps this TV has: an LG only those in its source list, an Android TV all of them. */
@@ -195,6 +195,18 @@ fun tvApps(player: EntityState, mode: TvMode): List<TvApp> {
     if (mode != TvMode.Lg) return DEFAULT_TV_APPS
     val list = player.attributes.optJSONArray("source_list")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
     return DEFAULT_TV_APPS.filter { app -> list.any { it.equals(app.name, ignoreCase = true) || it.replace(" ", "").equals(app.name.replace(" ", ""), ignoreCase = true) } }
+}
+
+/** One source tile: what it says, the source it selects, and the names that make it the current one. */
+class TvSourceTile(val label: String, val source: String, val current: Set<String>)
+
+/** The input tiles: AV is left out, and TV opens the VIDAA home page (the TV's "VIDAA tv" entry) where it has one. */
+fun tvSourceTiles(player: EntityState, inputs: List<String>): List<TvSourceTile> {
+    val all = player.attributes.optJSONArray("source_list")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+    return inputs.filterNot { it.trim().equals("AV", ignoreCase = true) }.map { s ->
+        val home = if (s.trim().equals("TV", ignoreCase = true)) all.firstOrNull { it.trim().equals("VIDAA tv", ignoreCase = true) } else null
+        if (home != null) TvSourceTile("TV", home, setOf(s, home)) else TvSourceTile(inputLabel(player, s), s, setOf(s))
+    }
 }
 
 /** An icon for an input: its own for HDMI, Google TV, Fire Stick, Xbox; a television for a channel. */

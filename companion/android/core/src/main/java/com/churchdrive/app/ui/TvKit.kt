@@ -207,7 +207,7 @@ private fun TvExpanded(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral:
         if (inputs.isNotEmpty() && p.supports(Feature.SELECT_SOURCE)) {
             Label("Sources", ink)
             val current = p.str("source")
-            TileGrid(inputs.map { s -> inputLabel(p, s).let { l -> TvTileData(tvSourceIcon(l), l, s == current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to s)) } } }, tone, ink, 72.dp)
+            TileGrid(tvSourceTiles(p, inputs).map { t -> TvTileData(tvSourceIcon(t.label), t.label, current in t.current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.source)) } }, tone, ink, 72.dp)
         }
     }
     if (lift != null) {
@@ -273,10 +273,10 @@ private class TvTileData(val icon: String, val label: String, val selected: Bool
 
 /** Tiles in rows of up to four that share the width (like TileRow, but taller, 72 dp, with the icon above its name). */
 @Composable
-private fun TileGrid(items: List<TvTileData>, tone: ToneColors, ink: Color, height: Dp) {
+private fun TileGrid(items: List<TvTileData>, tone: ToneColors, ink: Color, height: Dp, perRow: Int = Ui.TilesPerRow) {
     var index = 0
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        tileRowSizes(items.size).forEach { n ->
+        tileRowSizes(items.size, perRow).forEach { n ->
             val row = items.subList(index, index + n); index += n
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { t ->
@@ -386,7 +386,7 @@ private fun RemoteSources(ctx: TvCtx, tone: ToneColors, ink: Color) {
     val inputs = splitSources(sources).first
     if (inputs.isEmpty() || !p.supports(Feature.SELECT_SOURCE)) return
     val current = p.str("source")
-    TileGrid(inputs.map { s -> inputLabel(p, s).let { l -> TvTileData(tvSourceIcon(l), l, s == current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to s)) } } }, tone, ink, 72.dp)
+    TileGrid(tvSourceTiles(p, inputs).map { t -> TvTileData(tvSourceIcon(t.label), t.label, current in t.current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.source)) } }, tone, ink, 72.dp)
 }
 
 /** The direction pad with OK, and the six numbered round keys beside it: 1 Back, 4 Home, and 2, 3, 5, 6 by device. */
@@ -457,7 +457,6 @@ private fun RemoteDevice(ctx: TvCtx, tone: ToneColors, ink: Color, wash: Color) 
             val current = tvApp(p).orEmpty().lowercase().replace(" ", "")
             val items = mutableListOf<TvTileData>()
             if (ctx.mode == TvMode.Tv && ctx.pad is TvPad.Remote) items += TvTileData("cd:subtitles", "Subtitles", false, true) { ctx.key("CAPTIONS") }
-            if (ctx.mode == TvMode.Streamer) items += TvTileData("cd:subtitles", "Subtitles", false, true) { ctx.key("CAPTIONS") }
             if (ctx.mode == TvMode.Tv && ctx.pad is TvPad.Remote) items += TvTileData("cd:television-play", "Guide", false, true) { ctx.key("GUIDE") }
             apps.forEach { a -> items += TvTileData(a.icon, a.name, a.name.lowercase().replace(" ", "") in current, false) { ctx.launch(a) } }
             if (items.isNotEmpty()) TileGrid(items, tone, ink, 72.dp)

@@ -2,7 +2,7 @@
 
 ## 2.8.5
 
-- **TV remote and card fixes.** The open TV card shows only the volume slider (the level box above it mutes). The remote now follows what the Google TV is playing: the play key shows pause while a video plays, there is a timeline you can drag, and the title and channel show above it. The round keys beside the direction pad sit at the edges of the card with even gaps.
+- **TV remote and card fixes.** The open TV card shows only the volume slider (the level box above it mutes). The remote now follows what the Google TV is playing: the play key shows pause while a video plays, there is a timeline you can drag, and the title and channel show above it. The round keys beside the direction pad sit at the edges of the card with even gaps. The inputs leave out AV, TV opens the VIDAA home page, the apps are one row without Subtitles, and Disney+ shows its logo.
 
 ## 2.8.4
 
