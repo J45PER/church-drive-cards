@@ -1,13 +1,6 @@
 package com.churchdrive.satellites
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,31 +23,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.churchdrive.app.ui.AppDialog
+import com.churchdrive.app.ui.AssistPalette
+import com.churchdrive.app.ui.AssistantRound
 import com.churchdrive.app.ui.AppDropdown
 import com.churchdrive.app.ui.CdVectors
 import com.churchdrive.app.ui.HaIcon
-import com.churchdrive.app.ui.RoomPanelsData
 import com.churchdrive.app.ui.Tone
 import com.churchdrive.app.ui.ToneCard
 import com.churchdrive.app.ui.ToneColors
 import com.churchdrive.app.ui.WashField
 import com.churchdrive.app.ui.toneColors
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 import org.json.JSONObject
 
 // The three pages: Satellites (aqua), Panels (indigo) and Status (brass, the app's own colour). Devices are grouped by floor as the
@@ -233,25 +218,11 @@ private fun Fact(label: String, value: String?, ink: Color, soft: Color) {
     }
 }
 
-/** The round add button, like the other apps' Clive button, glowing with the three colours. */
+/** The round add button: the same drifting cloud as the other apps' floating buttons, in the satellite, panel and app colours. */
 @Composable
 fun AddButton(onClick: () -> Unit) {
-    val turn by rememberInfiniteTransition(label = "add").animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "turn")
-    Box(
-        Modifier.size(58.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(NavigationBarDefaults.containerColor)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).clickable(onClickLabel = "Add a device", onClick = onClick)
-            .semantics { contentDescription = "Add a device" },
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(56.dp)) {
-            listOf(SatelliteAqua, PanelIndigo, Color(0xFFB8975A)).forEachIndexed { i, colour ->
-                val angle = turn + i * (2 * PI).toFloat() / 3
-                val at = Offset(center.x + cos(angle) * size.width * 0.17f, center.y + sin(angle) * size.height * 0.17f)
-                val r = size.minDimension * 0.34f
-                drawCircle(Brush.radialGradient(listOf(colour, colour.copy(alpha = 0.6f), Color.Transparent), at, r), r, at)
-            }
-        }
-        HaIcon("cd:plus", CdVectors.Info, Color.White, 24.dp)
+    AssistantRound("Add a device", onClick, AssistPalette(SatelliteAqua, PanelIndigo, Color(0xFFB8975A))) {
+        HaIcon("cd:plus", CdVectors.Info, Color.White, 28.dp)
     }
 }
 

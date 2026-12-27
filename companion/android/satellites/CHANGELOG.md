@@ -1,5 +1,9 @@
 # Church Drive Satellites: changelog
 
+## 2.6.3
+
+- **The add button moves like the other apps' round button**: the same drifting, breathing cloud, in aqua, indigo and brass.
+
 ## 2.6.2
 
 - Nothing changes on screen: shared code for the TV cards.
