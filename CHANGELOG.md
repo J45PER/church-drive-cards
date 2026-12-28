@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Clive 2.15.0** (2026-12-28): **Timer countdown in notifications, and ringing until stopped.** A running timer shows a countdown with +1 min and Cancel (and in the status bar on Android 16); a finished timer or an alarm rings until Stop, with +1 min or Snooze 10 min. A minute added to a timer is no longer undone at the next sync.
 - **Clive 2.14.2** (2026-12-28): **Timers asked for after "Hey Clive" now work.** Home Assistant's own timer handler answered first and said timers are not supported on this device; the phone now sets the timer itself, and it shows on Coming up.
 - **Clive 2.14.1, Tasks 2.16.1, Satellites 2.7.1, Admin 2.10.1** (2026-12-27): **TV card trusts the streamer, and TV settings refresh.** The Master Bedroom TV card no longer says Off, or the wrong input, while the Google TV is in use. TV input and device settings made in the Admin app show in the main app without a restart.
 - **Clive 2.14.0, Tasks 2.16.0, Satellites 2.7.0, Admin 2.10.0** (2026-12-27): **Cards slide open and closed, and Tasks gets eye icons.** Cards slide to their new height and a card with a different folded layout fades the new one in. The Tasks Done and in-the-basket rows use an eye and an eye with a line through it.

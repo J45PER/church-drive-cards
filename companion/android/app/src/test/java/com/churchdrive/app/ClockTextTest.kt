@@ -196,6 +196,11 @@ class ClockTextTest {
         assertNull(ClockText.refusedByHouse(end(true, "error"), "turn on the moon"))
     }
 
+    @Test fun aSnoozedAlarmRingsTenMinutesOnAtAWholeMinute() {
+        assertEquals(LocalDateTime.of(2026, 12, 12, 7, 11), ClockRinger.snoozeUntil(LocalDateTime.of(2026, 12, 12, 7, 0, 20)))
+        assertEquals(LocalDateTime.of(2026, 12, 13, 0, 5), ClockRinger.snoozeUntil(LocalDateTime.of(2026, 12, 12, 23, 55)))
+    }
+
     @Test fun aCardFollowsItsTimerOrAlarmOnThePhone() {
         val nowMs = ms(now)
         val ph = com.churchdrive.app.ui.ClockCards.Phase.values().associateBy { it.name }
