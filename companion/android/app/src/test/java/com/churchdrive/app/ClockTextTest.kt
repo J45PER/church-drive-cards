@@ -183,6 +183,19 @@ class ClockTextTest {
         assertEquals("There is no timer running here.", ClockRinger.answer(ClockRequest.Query("timer", "", true), emptyList(), nowMs, zone).speech)
     }
 
+    @Test fun aTimerTheHouseRefusesIsSetOnThePhone() {
+        fun end(local: Boolean, type: String) = org.json.JSONObject(
+            """{"type":"intent-end","data":{"processed_locally":$local,"intent_output":{"response":{"response_type":"$type"}}}}""",
+        )
+        val said = "Set a 30 minute timer."
+        assertEquals(ClockRequest.Timer(1800, ""), ClockText.refusedByHouse(end(true, "error"), said))
+        // Clive on the house did it: it is already made, and must not be made twice
+        assertNull(ClockText.refusedByHouse(end(false, "action_done"), said))
+        assertNull(ClockText.refusedByHouse(end(true, "action_done"), said))
+        // some other failure is left to the house's own words
+        assertNull(ClockText.refusedByHouse(end(true, "error"), "turn on the moon"))
+    }
+
     @Test fun aCardFollowsItsTimerOrAlarmOnThePhone() {
         val nowMs = ms(now)
         val ph = com.churchdrive.app.ui.ClockCards.Phase.values().associateBy { it.name }

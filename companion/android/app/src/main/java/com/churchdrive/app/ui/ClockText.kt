@@ -153,6 +153,19 @@ object ClockText {
         return null
     }
 
+    /**
+     * The timer or alarm request when Home Assistant's own handler answered what was [said] and could not do it. With the house's speech-to-text
+     * (after "Hey Clive") the sentence goes straight to the house, whose built-in timers refuse a phone ("timers are not supported on this device")
+     * before Clive sees it. Null for any other event, and when the house did it (then it has already made the item, and this phone copies it).
+     */
+    fun refusedByHouse(event: org.json.JSONObject, said: String): ClockRequest? {
+        if (event.optString("type") != "intent-end") return null
+        val data = event.optJSONObject("data") ?: return null
+        if (!data.optBoolean("processed_locally")) return null
+        if (data.optJSONObject("intent_output")?.optJSONObject("response")?.optString("response_type") != "error") return null
+        return parse(said)
+    }
+
     /** What the list calls it: "Timer", "Pasta timer", "Alarm", "Weekday alarm". */
     fun title(kind: String, name: String): String {
         val word = if (kind == "timer") "timer" else "alarm"
