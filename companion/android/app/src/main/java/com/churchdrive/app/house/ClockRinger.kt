@@ -1,23 +1,16 @@
 package com.churchdrive.app.house
 
 import android.app.AlarmManager
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.RingtoneManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.core.app.NotificationCompat
-import com.churchdrive.app.R
 import com.churchdrive.app.ui.AssistantCard
 import com.churchdrive.app.ui.ClockCards
 import com.churchdrive.app.ui.ClockRequest
 import com.churchdrive.app.ui.ClockText
-import androidx.core.app.NotificationManagerCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.DayOfWeek
@@ -32,7 +25,6 @@ import java.time.ZoneId
  */
 object ClockRinger {
     private const val PREFS = "clock_ring"
-    private const val CHANNEL = "clock"
     const val EXTRA_ID = "clock_id"
 
     /**
@@ -80,6 +72,7 @@ object ClockRinger {
         }
         prefs(context).edit().putString("items", list.toString()).apply()
         version++
+        runCatching { ClockNotices.showRunning(context, items.values) }
     }
 
     /** What this phone has set and has not yet told the house about cancelling (kept until the house has heard). */
@@ -171,6 +164,8 @@ object ClockRinger {
                 card = ClockCards.single(a, millis(now, zone), zone)
             }
             is ClockRequest.Cancel -> {
+                // "Stop the timer" while it is ringing means the ringing.
+                if (ClockRingService.stopKind(context, request.what)) return ClockReply("Stopped.")
                 var mine = known.values.filter { it.kind == request.what }
                 if (request.name.isNotBlank()) mine = mine.filter { request.name.lowercase() in it.name.lowercase() }
                 if (mine.isEmpty()) return ClockReply("There is no ${request.what} to cancel here.")
@@ -218,6 +213,24 @@ object ClockRinger {
         save(context, known)
     }
 
+    /** "+1 min" on a timer that is ringing: a new one of a minute, with the same name. */
+    fun minuteMore(context: Context, name: String) {
+        reply(context, ClockRequest.Timer(60, name))
+    }
+
+    /** When a snoozed alarm rings again: ten minutes on, to the next whole minute. */
+    fun snoozeUntil(now: LocalDateTime): LocalDateTime = now.plusMinutes(10).plusSeconds(59).withSecond(0).withNano(0)
+
+    /** "Snooze 10 min" on an alarm that is ringing: a one-off alarm of the same name. */
+    fun snooze(context: Context, name: String, now: LocalDateTime = LocalDateTime.now(), zone: ZoneId = ZoneId.systemDefault()) {
+        val known = load(context)
+        val at = snoozeUntil(now)
+        val a = Armed(newId(), ClockText.title("alarm", name), "alarm", name, millis(at, zone), "", 0, "%02d:%02d".format(at.hour, at.minute), emptyList(), false)
+        known[a.id] = a
+        schedule(context, a)
+        save(context, known)
+    }
+
     /** How this phone talks to the house: send a request (type, body) and be told the answer (null when there is none). */
     fun interface House { fun ask(type: String, body: JSONObject, done: (Any?) -> Unit) }
 
@@ -230,11 +243,14 @@ object ClockRinger {
         queue.toList().forEach { id -> house.ask("church_drive/clock/cancel", JSONObject().put("id", id)) { _ -> saveCancelQueue(context, cancelQueue(context) - id) } }
         load(context).values.filter { !it.synced }.forEach { a ->
             val body = JSONObject().put("id", a.id).put("kind", a.kind).put("name", a.name).put("ends", a.ends).put("duration", a.duration).put("time", a.time).put("days", JSONArray(a.days))
-            house.ask("church_drive/clock/add", body) { r ->
-                if (r != null) {
-                    val known = load(context)
-                    known[a.id]?.let { known[a.id] = it.copy(synced = true); save(context, known) }
-                    house.ask("church_drive/clock/armed", JSONObject().put("id", a.id).put("armed", true)) { }
+            // Cancel first: the house keeps its old copy of an id it knows, so a minute added or a new time would be lost. (Nothing to cancel is fine.)
+            house.ask("church_drive/clock/cancel", JSONObject().put("id", a.id)) { _ ->
+                house.ask("church_drive/clock/add", body) { r ->
+                    if (r != null) {
+                        val known = load(context)
+                        known[a.id]?.let { known[a.id] = it.copy(synced = true); save(context, known) }
+                        house.ask("church_drive/clock/armed", JSONObject().put("id", a.id).put("armed", true)) { }
+                    }
                 }
             }
         }
@@ -302,28 +318,7 @@ object ClockRinger {
 
     private fun ring(context: Context, a: Armed) {
         if (!Permissions.canNotify(context)) return
-        val manager = context.getSystemService(NotificationManager::class.java)
-        if (manager.getNotificationChannel(CHANNEL) == null) {
-            val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Timers and alarms", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Timers and alarms you asked the assistant for on this phone"
-                    setSound(sound, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                    enableVibration(true)
-                },
-            )
-        }
-        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-            PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        }
-        val text = if (a.kind == "timer") "${a.title} is done" else a.time
-        val builder = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(a.title).setContentText(text)
-            .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX)
-            .setAutoCancel(true).setContentIntent(open)
-        val tag = "clock-${a.id}"
-        runCatching { NotificationManagerCompat.from(context).notify(tag, tag.hashCode(), builder.build()) }
+        ClockRingService.ring(context, a)
     }
 }
 
