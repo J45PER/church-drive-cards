@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.14.2
+
+Timers asked for after "Hey Clive" now work. Home Assistant's own timer handler was answering first and saying timers are not supported on this device; the phone now sets the timer itself, as it does for a typed one, and it shows on Coming up.
+
 ## 2.14.1
 
 The TV card now trusts the streamer: when the Google TV is in use, the card shows the TV on and on the Google TV even while the TV itself says Off or is still on the channel input. The TV settings from the Admin app (input names and devices) are read again each time the Media page opens and the app comes back to the front, so a change shows in the main app without restarting it.

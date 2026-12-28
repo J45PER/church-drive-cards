@@ -248,10 +248,7 @@ class AssistModel(private val context: Context, private val api: HaApi, private 
             partial = ""
             notice = ""
             messages += AssistMessage(true, sentence)
-            val reply = com.churchdrive.app.house.ClockRinger.reply(context, request)
-            messages += AssistMessage(false, reply.speech, reply.card?.let { AssistantShow(null, null, null, it) })
-            state = AssistState.Idle
-            speak(reply.speech)
+            setClock(request)
             return
         }
         messages += AssistMessage(true, sentence)
@@ -280,6 +277,14 @@ class AssistModel(private val context: Context, private val api: HaApi, private 
             state = AssistState.Idle
             notice = "Can't reach the house right now."
         }
+    }
+
+    /** Does a timer or alarm request on this phone, and shows and says what was done. */
+    private fun setClock(request: ClockRequest) {
+        val reply = com.churchdrive.app.house.ClockRinger.reply(context, request)
+        messages += AssistMessage(false, reply.speech, reply.card?.let { AssistantShow(null, null, null, it) })
+        state = AssistState.Idle
+        speak(reply.speech)
     }
 
     /** Says [text] aloud in the voice of the house's Assist pipeline (without adding it to the conversation). Tries again while the line to the house comes up. */
@@ -412,6 +417,15 @@ class AssistModel(private val context: Context, private val api: HaApi, private 
     // ---- what the house says back ----
 
     private fun onEvent(event: JSONObject) {
+        // Heard by the house (after "Hey Clive"), a timer is refused by Home Assistant's own handler: it is set here instead, as a typed one is.
+        ClockText.refusedByHouse(event, said)?.let { request ->
+            note("timer or alarm set on this phone")
+            answered = true
+            continueAfter = false
+            pendingShow = null
+            setClock(request) // (this also closes the house's run, so its refusal is never heard)
+            return
+        }
         when (val e = parseAssistEvent(event)) {
             is AssistEvent.Started -> {
                 note("run-start")
