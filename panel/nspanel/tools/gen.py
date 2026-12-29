@@ -250,7 +250,7 @@ def tile(n, icon, name, on_click):
 
 
 def quick():
-    return sheet("Quick settings", [bright_bar("bright_quick", 56, 64), tile(0, "moon", "Night dim", "- script.execute: night_flip"),
+    return sheet("Quick settings", [bright_bar("bright_quick", 56, 64), tile(0, "moon", "Night dim", "- script.execute: night_now_flip"),
                                     tile(1, "pause", "Do not disturb", "- script.execute: dnd_flip"), tile(2, "fire", "Heating boost", "- script.execute: boost_flip")])
 
 

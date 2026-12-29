@@ -1638,7 +1638,7 @@ lvgl:
               border_width: 0
               pad_all: 0
               on_click:
-                - script.execute: night_flip
+                - script.execute: night_now_flip
               widgets:
                 - image: {src: i_moon_30, image_recolor: 0xF2F0EB, image_recolor_opa: cover, id: tile0_icon, align: center, y: -34}
                 - label: {text: "Night dim", text_font: f14b, text_color: 0xF2F0EB, id: tile0_name, align: center, y: 10}

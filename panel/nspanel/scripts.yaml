@@ -11,6 +11,7 @@ globals:
   - {id: held_at, type: "std::array<uint32_t, 4>", initial_value: "{0, 0, 0, 0}"}  # when it was last set here
   - {id: bright, type: int, initial_value: "80"}
   - {id: night_on, type: bool, initial_value: "true"}
+  - {id: night_now, type: bool, initial_value: "false"}  # dimmed now, from quick settings, whatever the schedule says
   - {id: night_from, type: std::string, initial_value: '"22:00"'}
   - {id: night_to, type: std::string, initial_value: '"07:00"'}
   - {id: minute_now, type: int, initial_value: "-1"}  # minutes since midnight, -1 until the time is known
@@ -177,7 +178,7 @@ script:
       - lambda: |-
           auto minutes = [](const std::string &t) { return t.size() == 5 ? atoi(t.c_str()) * 60 + atoi(t.c_str() + 3) : 0; };
           const int from = minutes(id(night_from)), to = minutes(id(night_to)), now = id(minute_now);
-          const bool night = id(night_on) && now >= 0 && (from <= to ? now >= from && now < to : now >= from || now < to);
+          const bool night = id(night_now) || (id(night_on) && now >= 0 && (from <= to ? now >= from && now < to : now >= from || now < to));
           id(set_brightness)->execute(night && asleep ? 10 : id(bright));
   - id: show_settings
     then:
@@ -201,7 +202,7 @@ script:
           lv_obj_set_x(id(night_knob), id(night_on) ? 24 : 6);
           lv_obj_t *tiles[] = {id(tile0), id(tile1), id(tile2)}, *icons[] = {id(tile0_icon), id(tile1_icon), id(tile2_icon)};
           lv_obj_t *names[] = {id(tile0_name), id(tile1_name), id(tile2_name)}, *subs[] = {id(tile0_sub), id(tile1_sub), id(tile2_sub)};
-          const bool on[] = {id(night_on), id(dnd), id(boost_left) > 0};
+          const bool on[] = {id(night_now), id(dnd), id(boost_left) > 0};
           for (int i = 0; i < 3; i++) {
             const uint32_t ink = on[i] ? 0x0E0F0F : 0xF2F0EB;
             lv_obj_set_style_bg_color(tiles[i], lv_color_hex(on[i] ? 0xB8975A : 0x262927), 0);
@@ -209,7 +210,7 @@ script:
             lv_obj_set_style_text_color(names[i], lv_color_hex(ink), 0);
             lv_obj_set_style_text_color(subs[i], lv_color_hex(on[i] ? 0x0E0F0F : 0xA8A49B), 0);
           }
-          lv_label_set_text_fmt(subs[0], id(night_on) ? "%s to %s" : "Off", id(night_from).c_str(), id(night_to).c_str());
+          lv_label_set_text(subs[0], id(night_now) ? "Now" : "Use schedule");
           lv_label_set_text(subs[1], id(dnd) ? "Alerts hidden" : "Off");
           if (id(boost_left) > 0) lv_label_set_text_fmt(subs[2], "%d min left", id(boost_left)); else lv_label_set_text(subs[2], "Off");
   - id: open_settings
@@ -239,6 +240,13 @@ script:
           id(idle_ms) = seconds * 1000;
           id(show_settings)->execute();
           id(tell_ha)->execute("screen", 0, "idle:" + to_string(seconds));
+  # Quick settings: dim straight away, or go back to the schedule. A touch still wakes the screen, as at night.
+  - id: night_now_flip
+    then:
+      - lambda: |-
+          id(night_now) = !id(night_now);
+          id(apply_brightness)->execute(id(night_now));
+      - script.execute: show_settings
   - id: night_flip
     then:
       - lambda: |-
