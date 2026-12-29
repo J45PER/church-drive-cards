@@ -46,7 +46,7 @@ suspend fun HaApi.rooms(): List<Pair<String, String>> {
 }
 
 /**
- * One room panel's floating card: its name, room, colour, cards, scenes, screen and alerts. Home Assistant keeps it all; each change is saved
+ * One room panel's page: its name, room, colour, cards, scenes, screen and alerts. Home Assistant keeps it all; each change is saved
  * as it is made. Opened from Customise on the panel's card in the Satellites app, for administrators. [head] is the top of the card (which panel,
  * and Preview) and [done] its closing button, both drawn by the app.
  */
@@ -112,9 +112,9 @@ private fun RoomPanelPage(
     }
     val close = { keepName(); onBack() }
 
-    AppDialog(close) { dialog ->
-      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        head(p, dialog)
+    // A page, not a floating card: its cards need the screen's width, and a card this long couldn't be scrolled to its end.
+    FullPage(p.name, close) {
+        head(p, toneColors(Tone.Grey))
         problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface) }
 
         Group("Name and room") { tone ->
@@ -201,7 +201,6 @@ private fun RoomPanelPage(
         }
 
         done(close)
-      }
     }
 
     lightsFor?.let { i ->

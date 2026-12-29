@@ -52,14 +52,13 @@ import com.churchdrive.app.ui.RoomPanelsData
 import com.churchdrive.app.ui.ask
 import org.json.JSONObject
 
-/** A room panel's Customise card, with Preview at the top and Done at the foot. */
+/** A room panel's Customise page, with Preview at the top and Done at the foot. */
 @Composable
 fun RoomPanelCustomise(vm: SatelliteModel, panelId: String, onClose: () -> Unit) {
     var preview by remember { mutableStateOf<String?>(null) }
     RoomPanelEditor(
         vm.api, panelId, onClose,
         head = { panel, tone ->
-            BoxHead(DeviceKind.Room, "Customise ${panel.name}", tone.onContainer)
             PageButton("Preview", Modifier.fillMaxWidth(), ink = tone.onContainer) { preview = panel.name }
         },
         done = { close -> PageButton("Done", Modifier.fillMaxWidth(), accentOf(DeviceKind.Room), onClick = close) },
