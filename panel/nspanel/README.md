@@ -14,6 +14,12 @@ Not yet: the left button, notifications, quick settings, settings, starting the 
 
 A new panel puts its own screen software on the first time it has Wi-Fi, from Home Assistant's `config/www/terminal-eu.tft` (the Church Drive integration fetches it). If the screen stays on Sonoff's software, run the device's `upload_tft` action.
 
+## Updates
+
+A panel running `factory.yaml` updates itself. A push that changes `panel/nspanel/` makes GitHub build it (`.github/workflows/panel-firmware.yml`) and publish it to the `panel-firmware` release; within six hours each panel offers it in Home Assistant as "Panel software".
+
+`factory.yaml` holds no Wi-Fi details, so give the panel its Wi-Fi after installing it (Clive Satellites over Bluetooth, or its "Clive Panel" hotspot). Wi-Fi compiled in from a device file is not carried over to the published build.
+
 ## Before you start
 
 The screen is drawn with [nspanel-terminal](https://github.com/ptaru/nspanel-terminal) (MIT), someone else's experimental firmware for the NSPanel's display. It replaces the Sonoff screen software.

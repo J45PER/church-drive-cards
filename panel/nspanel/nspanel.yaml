@@ -54,7 +54,8 @@ wifi:
 
 # The display firmware that lets ESPHome draw every pixel (MIT, third party): https://github.com/ptaru/nspanel-terminal
 external_components:
-  - source: github://ptaru/nspanel-terminal@v0.8.0
+  # v0.8.0, held to that exact commit: GitHub builds this into the software every panel installs.
+  - source: {type: git, url: "https://github.com/ptaru/nspanel-terminal", ref: 9d7e970a6b7fe5e1fe4ae4bd4e159eefb1b4a50f}
     components: [nspanel_terminal]
 
 uart:
