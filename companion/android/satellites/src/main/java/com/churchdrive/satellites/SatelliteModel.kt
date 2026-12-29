@@ -519,6 +519,18 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
     var house by mutableStateOf(House())
         private set
 
+    /** A device's code from outside the app (its QR code read by the phone's camera), waiting for the add flow to take it. */
+    var linked by mutableStateOf<PairCode?>(null)
+    /** Counts the links, so one that arrives while the add flow is open starts it again. */
+    var links by mutableStateOf(0)
+        private set
+
+    fun openLink(text: String?) {
+        linked = PairCode.parse(text) ?: return
+        links++
+        openSlug = null
+    }
+
     /** Why the rooms couldn't be read (Home Assistant's code, or null when they could), for the room picker to say. */
     var roomsError by mutableStateOf<String?>(null)
         private set

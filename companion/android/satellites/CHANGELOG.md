@@ -7,6 +7,7 @@
 ## 2.7.2
 
 - **Choosing a room:** the rooms are now listed as soon as they are read, and are read again if the list is empty, with the reason shown if Home Assistant refuses.
+- **Scanning a satellite's or panel's QR code with the phone's camera opens its setup in the app.**
 
 ## 2.7.1
 

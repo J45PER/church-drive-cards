@@ -37,9 +37,16 @@ class MainActivity : ComponentActivity() {
     private val vm: SatelliteModel by viewModels()
     private var showingCrash = false
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        vm.openLink(intent.dataString)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         CrashNote.install(this)
         super.onCreate(savedInstanceState)
+        // A device's QR code read by the camera; not again when the app is brought back from the recent apps.
+        if (savedInstanceState == null && intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) vm.openLink(intent.dataString)
         // If the app crashed last time, say what happened on a plain screen before starting anything that could crash again.
         val crash = CrashNote.take(this)
         if (crash != null) {
