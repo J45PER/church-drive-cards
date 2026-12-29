@@ -31,7 +31,7 @@ ota:
     on_error:
       - script.execute: morph_stop
       - script.execute: start_screen
-    on_end:
+    on_end:  # the looping mark is stopped before the restart
       - script.execute: morph_stop
 
 # Self-updating: GitHub builds this file (.github/workflows/panel-firmware.yml) and publishes it; each panel reads what is newest
