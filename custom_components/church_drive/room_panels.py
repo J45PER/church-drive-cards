@@ -28,6 +28,7 @@ class RoomPanels:
         self.panels: dict[str, dict[str, Any]] = {}
         self.colours: list[dict[str, str]] = []
         self.scenes: dict[str, list[str]] = {}
+        self.boost: dict | None = None  # a heating boost under way, so a restart still puts the temperature back
 
     async def async_load(self) -> None:
         saved = await self._store.async_load() or {}
@@ -40,9 +41,15 @@ class RoomPanels:
             except (ValueError, AttributeError):
                 continue
         self.scenes = {str(a): rules.clean_scenes(k) for a, k in (saved.get("scenes") or {}).items()}
+        boost = saved.get("boost")
+        self.boost = boost if isinstance(boost, dict) and {"until", "before", "raised"} <= set(boost) else None
 
     async def _save(self) -> None:
-        await self._store.async_save({"panels": self.panels, "colours": self.colours, "scenes": self.scenes})
+        await self._store.async_save({"panels": self.panels, "colours": self.colours, "scenes": self.scenes, "boost": self.boost})
+
+    async def async_set_boost(self, boost: dict | None) -> None:
+        self.boost = boost
+        await self._save()
 
     # ---- panels
 

@@ -12,11 +12,13 @@ ROOT = pathlib.Path(__file__).parent.parent / "custom_components" / "church_driv
 
 def load():
     """room_panel_link.py with just enough of Home Assistant for it to import."""
-    names = ("homeassistant", "homeassistant.core", "homeassistant.helpers", "homeassistant.helpers.event", "homeassistant.helpers.aiohttp_client", "rl_pkg")
+    names = ("homeassistant", "homeassistant.core", "homeassistant.helpers", "homeassistant.helpers.event", "homeassistant.helpers.aiohttp_client", "homeassistant.util", "homeassistant.util.dt", "rl_pkg")
     stubs = {name: types.ModuleType(name) for name in names}
     stubs["homeassistant.core"].HomeAssistant = stubs["homeassistant.core"].Event = object
     stubs["homeassistant.core"].callback = lambda f: f
-    stubs["homeassistant.helpers.event"].async_track_state_change_event = lambda *a: (lambda: None)
+    for name in ("async_track_state_change_event", "async_track_time_interval", "async_call_later"):
+        setattr(stubs["homeassistant.helpers.event"], name, lambda *a: (lambda: None))
+    stubs["homeassistant.util"].dt = stubs["homeassistant.util.dt"]
     for name in ("area_registry", "device_registry", "entity_registry"):
         setattr(stubs["homeassistant.helpers"], name, mock.MagicMock())
     stubs["homeassistant.helpers.aiohttp_client"].async_get_clientsession = mock.MagicMock()
@@ -38,6 +40,10 @@ NS = types.SimpleNamespace
 class Panels:
     def __init__(self):
         self.panels = {}
+        self.boost = None
+
+    async def async_set_boost(self, boost):
+        self.boost = boost
 
     async def async_set(self, panel_id, settings):
         self.panels[panel_id] = {"name": settings["name"], "area": settings["area"], "colour": "Emerald", "device": settings["device"], "node": settings["node"],
@@ -59,7 +65,7 @@ class Link(unittest.TestCase):
 
         states = {"sensor.code": NS(state="482913", attributes={}), "light.a": NS(state="on", attributes={"brightness": 255})}
         entry = NS(domain="esphome", data={"device_name": "clive-panel"})
-        hass = NS(states=NS(get=states.get), services=NS(async_call=call, has_service=lambda d, s: True), config_entries=NS(async_get_entry=lambda i: entry, flow=NS(async_progress_by_handler=lambda d: self.flows, async_configure=self.configure)))
+        hass = NS(states=NS(get=states.get, async_all=lambda domain: []), services=NS(async_call=call, has_service=lambda d, s: True), config_entries=NS(async_get_entry=lambda i: entry, flow=NS(async_progress_by_handler=lambda d: self.flows, async_configure=self.configure)))
         self.flows, self.added, self.states = [], [], states
         rl.dr.async_get.return_value = NS(devices={"d1": NS(id="d1", manufacturer="church_drive", model="clive_panel", config_entries={"e1"})})
         rl.er.async_get.return_value = NS(entities={"c": NS(device_id="d1", platform="esphome", original_name="Pairing code", entity_id="sensor.code")})

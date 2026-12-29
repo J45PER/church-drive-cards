@@ -65,8 +65,67 @@ def config(record: dict, colour_hex: str, scene_names: list[str]) -> dict[str, A
         "colour": colour_hex,
         "cards": [{"k": CARD_KINDS[c["type"]], "n": c.get("name", "Airer")} for c in cards(record)],
         "scenes": scene_names,
-        "screen": {"b": record["screen"]["brightness"], "idle": record["screen"]["idle_s"]},
+        "screen": _screen(record["screen"]),
     }
+
+
+def _screen(screen: dict) -> dict[str, Any]:
+    return {"b": screen["brightness"], "idle": screen["idle_s"], "night": bool(screen.get("night_dim", True)),
+            "from": screen.get("night_from", "22:00"), "to": screen.get("night_to", "07:00")}
+
+
+def screen_change(value: str) -> dict[str, Any]:
+    """One screen setting changed on the panel ("b:70", "idle:60", "night:1", "from:22:00", "to:07:00"), or nothing."""
+    key, _, text = str(value or "").partition(":")
+    if key == "night":
+        return {"night_dim": text == "1"}
+    if key in ("from", "to"):
+        return {f"night_{key}": text}
+    number = _number(text)
+    if number is None:
+        return {}
+    return {"brightness": number} if key == "b" else {"idle_s": int(number)} if key == "idle" else {}
+
+
+COLD_BY = 1.0  # degrees under the set temperature before the room counts as cold
+
+
+def notes(record: dict, get: Get, room: str, inside: str, thermostat: str, airer: str, away: bool, airer_since: str) -> list[dict[str, str]]:
+    """What the panel's notifications list: each with an id, two lines and the button that fixes it ("" for none)."""
+    alerts = record.get("alerts") or {}
+    out = []
+    running = get(airer) if airer else None
+    if alerts.get("airer", True) and any(c["type"] == "airer" for c in cards(record)) and running and running[0] == "on":
+        out.append({"i": "airer", "t": "Airer on", "s": f"Since {airer_since}" if airer_since else "Running", "a": "Stop"})
+    if alerts.get("lights", True) and away and any(level([e], get) for e in room_lights(record)):
+        out.append({"i": "lights", "t": "Lights left on", "s": "Nobody's home", "a": "Turn off"})
+    here, wanted = get(inside) if inside else None, get(thermostat) if thermostat else None
+    now = _number(here[0]) if here else None
+    target = _number(wanted[1].get("temperature")) if wanted else None
+    if alerts.get("cold", True) and now is not None and target is not None and now <= target - COLD_BY:
+        out.append({"i": "cold", "t": f"{room} is getting cold", "s": f"{now:.1f}°, below the set temperature", "a": ""})
+    return out
+
+
+def air(status: dict, on: bool, clock: Callable[[Any], str]) -> dict[str, Any]:
+    """The airer card, from the heated airer's status. [clock] writes a time of day."""
+    run, waiting, cooling, ahead = status.get("run"), status.get("waiting"), status.get("cooldown"), status.get("next")
+    cheap, settings = status.get("cheap") or {}, status.get("settings") or {}
+    if on or run:
+        line = f"Running until {clock(run['end'])}" if run else "Running"
+    elif waiting:
+        line = f"Starts at {clock(waiting['not_before'])}"
+    elif cooling:
+        line = f"Cooling down, {cooling['words']}"
+    elif ahead and ahead.get("answered"):
+        line = f"Starts at {ahead['time']}"
+    else:
+        line = "Off"
+    dear = bool(settings.get("cheap") and cheap.get("known") and cheap.get("on") is False)
+    rate = _number(cheap.get("rate_p"))
+    return {"on": bool(on or run), "line": line, "wait": bool(waiting), "tonight": bool(waiting or (ahead and ahead.get("answered"))),
+            "mins": int(settings.get("minutes") or 120), "dear": dear,
+            "cheap_at": clock(cheap["start"]) if dear and cheap.get("start") else "", "rate": f"{rate:.0f}p" if rate is not None else ""}
 
 
 def _number(value: Any) -> float | None:
