@@ -963,11 +963,11 @@ lvgl:
               indicator: {bg_color: 0xB8975A, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
               on_value:
-                - lambda: 'const int p = lv_slider_get_value(id(bright_set)) * 5; lv_label_set_text_fmt(id(bright_set_value), "%d%%", p); lv_obj_set_style_text_color(id(bright_set_value), lv_color_hex(p >= 90 ? 0x0E0F0F : 0xF2F0EB), 0);'
+                - lambda: 'const int p = lv_slider_get_value(id(bright_set)) * 5; lv_label_set_text_fmt(id(bright_set_value), "%d%%", p); id(split_text)->execute(4);'
               on_release:
                 - script.execute: {id: set_bright, percent: !lambda 'return lv_slider_get_value(id(bright_set)) * 5;'}
               widgets:
-                - label: {id: bright_set_name, text: "Screen brightness", align: left_mid, x: 18, text_font: f16b, text_color: 0x0E0F0F}
+                - label: {id: bright_set_name, text: "Screen brightness", align: left_mid, x: 18, text_font: f16b, text_color: 0xF2F0EB}
                 - label: {id: bright_set_value, text: "80%", align: right_mid, x: -18, text_font: f16, text_color: 0xF2F0EB}
         - obj:
               x: 8
@@ -1575,11 +1575,11 @@ lvgl:
               indicator: {bg_color: 0xB8975A, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
               on_value:
-                - lambda: 'const int p = lv_slider_get_value(id(bright_quick)) * 5; lv_label_set_text_fmt(id(bright_quick_value), "%d%%", p); lv_obj_set_style_text_color(id(bright_quick_value), lv_color_hex(p >= 90 ? 0x0E0F0F : 0xF2F0EB), 0);'
+                - lambda: 'const int p = lv_slider_get_value(id(bright_quick)) * 5; lv_label_set_text_fmt(id(bright_quick_value), "%d%%", p); id(split_text)->execute(5);'
               on_release:
                 - script.execute: {id: set_bright, percent: !lambda 'return lv_slider_get_value(id(bright_quick)) * 5;'}
               widgets:
-                - label: {id: bright_quick_name, text: "Screen brightness", align: left_mid, x: 18, text_font: f16b, text_color: 0x0E0F0F}
+                - label: {id: bright_quick_name, text: "Screen brightness", align: left_mid, x: 18, text_font: f16b, text_color: 0xF2F0EB}
                 - label: {id: bright_quick_value, text: "80%", align: right_mid, x: -18, text_font: f16, text_color: 0xF2F0EB}
         - button:
               id: tile0

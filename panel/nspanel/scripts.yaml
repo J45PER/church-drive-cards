@@ -26,6 +26,39 @@ globals:
   - {id: restart_armed, type: uint32_t, initial_value: "0"}
 
 script:
+  # A slider's words are light, and dark just where the brass runs under them, part of a letter if need be: a second, dark set sits
+  # in a window the width of the fill. n 0 to 3 are the lights, 4 and 5 the screen brightness bars.
+  - id: split_text
+    mode: restart
+    parameters: {n: int}
+    then:
+      - lambda: |-
+          lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3), id(bright_set), id(bright_quick)};
+          lv_obj_t *left[] = {id(name0), id(name1), id(name2), id(name3), id(bright_set_name), id(bright_quick_name)};
+          lv_obj_t *right[] = {id(value0), id(value1), id(value2), id(value3), id(bright_set_value), id(bright_quick_value)};
+          static lv_obj_t *windows[6] = {};
+          lv_obj_t *slider = sliders[n];
+          const int width = lv_obj_get_style_width(slider, LV_PART_MAIN), height = lv_obj_get_style_height(slider, LV_PART_MAIN);
+          if (windows[n] == nullptr) {
+            windows[n] = lv_obj_create(slider);
+            lv_obj_remove_style_all(windows[n]);
+            lv_obj_remove_flag(windows[n], (lv_obj_flag_t) (LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE));
+            for (int i = 0; i < 2; i++) {
+              lv_obj_t *copy = lv_label_create(windows[n]);
+              lv_obj_set_style_text_font(copy, lv_obj_get_style_text_font(i == 0 ? left[n] : right[n], LV_PART_MAIN), 0);
+              lv_obj_set_style_text_color(copy, lv_color_hex(0x0E0F0F), 0);
+            }
+          }
+          const int low = lv_slider_get_min_value(slider), high = lv_slider_get_max_value(slider);
+          const int fill = width * (lv_slider_get_value(slider) - low) / (high - low);
+          lv_obj_set_size(windows[n], fill, height);
+          lv_obj_t *name = lv_obj_get_child(windows[n], 0), *value = lv_obj_get_child(windows[n], 1);
+          lv_label_set_text(name, lv_label_get_text(left[n]));
+          lv_label_set_text(value, lv_label_get_text(right[n]));
+          lv_obj_align(name, LV_ALIGN_LEFT_MID, 18, 0);
+          lv_obj_align(value, LV_ALIGN_RIGHT_MID, width - fill - 18, 0);
+          lv_obj_set_style_text_color(left[n], lv_color_hex(0xF2F0EB), 0);
+          lv_obj_set_style_text_color(right[n], lv_color_hex(0xF2F0EB), 0);
   # A slider's figure and its power button, from levels.
   - id: show_slider
     parameters: {n: int}
@@ -38,12 +71,10 @@ script:
           const int level = id(levels)[n];
           if (level > 0) id(last_on)[n] = level;
           lv_slider_set_value(sliders[n], level / 5, LV_ANIM_OFF);
-          lv_obj_t *names[] = {id(name0), id(name1), id(name2), id(name3)};
-          lv_obj_set_style_text_color(names[n], lv_color_hex(level >= 20 ? 0x0E0F0F : 0xF2F0EB), 0);
-          lv_obj_set_style_text_color(values[n], lv_color_hex(level >= 90 ? 0x0E0F0F : 0xF2F0EB), 0);
           // As in the app: a slider only drags while its lights are on; the power button turns them on.
           if (level > 0) lv_obj_add_flag(sliders[n], LV_OBJ_FLAG_CLICKABLE); else lv_obj_clear_flag(sliders[n], LV_OBJ_FLAG_CLICKABLE);
           if (level == 0) lv_label_set_text(values[n], "Off"); else lv_label_set_text_fmt(values[n], "%d%%", level);
+          id(split_text)->execute(n);
           lv_obj_set_style_bg_color(buttons[n], lv_color_hex(level > 0 ? 0xB8975A : 0xFFFFFE), 0);
           lv_obj_set_style_bg_opa(buttons[n], level > 0 ? LV_OPA_COVER : 36, 0);
           // The slider's track is the same wash as the button when both are off.
@@ -58,10 +89,8 @@ script:
           lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3)};
           lv_obj_t *values[] = {id(value0), id(value1), id(value2), id(value3)};
           const int level = lv_slider_get_value(sliders[n]) * 5;
-          lv_obj_t *names[] = {id(name0), id(name1), id(name2), id(name3)};
-          lv_obj_set_style_text_color(names[n], lv_color_hex(level >= 20 ? 0x0E0F0F : 0xF2F0EB), 0);
-          lv_obj_set_style_text_color(values[n], lv_color_hex(level >= 90 ? 0x0E0F0F : 0xF2F0EB), 0);
           if (level == 0) lv_label_set_text(values[n], "Off"); else lv_label_set_text_fmt(values[n], "%d%%", level);
+          id(split_text)->execute(n);
   # Set on the panel: shown at once, and held against older figures while the lights catch up.
   - id: slider_set
     parameters: {n: int}
@@ -154,7 +183,7 @@ script:
           for (int i = 0; i < 2; i++) {
             lv_slider_set_value(bars[i], id(bright) / 5, LV_ANIM_OFF);
             lv_label_set_text_fmt(values[i], "%d%%", id(bright));
-            lv_obj_set_style_text_color(values[i], lv_color_hex(id(bright) >= 90 ? 0x0E0F0F : 0xF2F0EB), 0);
+            id(split_text)->execute(4 + i);
           }
           lv_obj_t *idles[] = {id(idle0), id(idle1), id(idle2)};
           const uint32_t secs[] = {30, 60, 300};
@@ -363,6 +392,7 @@ script:
                 row += 2;
               } else if (!airer && row < 4 && used < 4) {
                 lv_label_set_text(names[used], c["n"] | "");
+                id(split_text)->execute(used);
                 lv_obj_set_y(sliders[used], 62 + 56 * row);
                 lv_obj_clear_flag(sliders[used], LV_OBJ_FLAG_HIDDEN);
                 lv_obj_set_y(buttons_power[used], 62 + 56 * row);

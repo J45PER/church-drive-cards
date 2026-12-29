@@ -10,6 +10,8 @@ globals:
   # True while the starting-up animation plays: nothing else takes over the screen until it has finished.
   - {id: booting, type: bool, initial_value: "true"}
   - {id: boot_frames, type: "std::vector<lv_image_dsc_t>"}
+  - {id: morph_run, type: bool, initial_value: "false"}  # the updating mark is moving
+  - {id: ui_lock, type: "void *", initial_value: "nullptr"}  # held by whoever is drawing while an update arrives
 
 script:
   # The background, for the pages a new panel shows (indigo) and for the room's own pages (its colour).
@@ -309,24 +311,83 @@ script:
       - script.execute: {id: draw_mark, at: 0, which: 1}
       - lvgl.page.show: update_page
       - lambda: "lv_refr_now(nullptr);"
-      # The mark's animation plays before the download starts: once it is arriving, the panel can only redraw about once a second.
+  # The mock-up's Updating loop: the Clive mark held, into the panel icon, held, and back (5.4 s a go). A download keeps the main
+  # loop busy, so a task of its own shows the frames; it and updating_step take turns to draw. Only downloads use it: an update
+  # sent from a computer keeps the still mark, so there is always a plain way in.
+  - id: morph_start
+    then:
       - lambda: |-
-          const uint32_t start = millis();
-          for (;;) {
-            const float t = std::min(1.0f, (millis() - start) / 2000.0f);
-            id(draw_mark)->execute(t, 1);
-            lv_refr_now(nullptr);
-            App.feed_wdt();
-            if (t >= 1.0f) break;
-            delay(20);
+          #ifdef USE_ESP32
+          if (id(morph_run)) return;
+          lv_obj_t *image = lv_obj_get_child(id(update_mark), 0);
+          if (image == nullptr) return;
+          constexpr int STEPS = 24;
+          static std::vector<lv_image_dsc_t> frames;
+          static const void *still = nullptr;
+          if (frames.empty()) {
+            still = lv_image_get_src(image);
+            const lv_image_dsc_t *drawn = (const lv_image_dsc_t *) still;
+            esphome::RAMAllocator<uint8_t> memory(esphome::RAMAllocator<uint8_t>::ALLOC_EXTERNAL);
+            for (int i = 0; i < STEPS; i++) {
+              uint8_t *buffer = memory.allocate(drawn->data_size);
+              if (buffer == nullptr) break;
+              id(draw_mark)->execute(float(i) / (STEPS - 1), 1);  // draws into the still picture's own buffer
+              memcpy(buffer, drawn->data, drawn->data_size);
+              lv_image_dsc_t frame = *drawn;
+              frame.data = buffer;
+              frames.push_back(frame);
+              App.feed_wdt();
+            }
+            id(draw_mark)->execute(0, 1);
           }
-  # Called as the update arrives (about once a second, while the panel can do nothing else): the mark stays still and only the bar
-  # and the figure move.
+          if ((int) frames.size() < STEPS) return;
+          if (id(ui_lock) == nullptr) id(ui_lock) = xSemaphoreCreateMutex();
+          if (id(ui_lock) == nullptr) return;
+          id(morph_run) = true;
+          const BaseType_t made = xTaskCreate([](void *) {
+            const uint32_t start = millis();
+            int shown = -1;
+            while (id(morph_run)) {
+              const int ms = (millis() - start) % 5400;
+              const float t = ms < 900 ? 0 : ms < 2700 ? (ms - 900) / 1800.0f : ms < 3600 ? 1 : 1 - (ms - 3600) / 1800.0f;
+              const int at = (int) (t * (frames.size() - 1) + 0.5f);
+              xSemaphoreTake((SemaphoreHandle_t) id(ui_lock), portMAX_DELAY);
+              if (id(morph_run) && at != shown) {
+                shown = at;
+                lv_image_set_src(lv_obj_get_child(id(update_mark), 0), &frames[at]);
+                lv_refr_now(nullptr);
+              }
+              xSemaphoreGive((SemaphoreHandle_t) id(ui_lock));
+              vTaskDelay(pdMS_TO_TICKS(50));
+            }
+            vTaskDelete(nullptr);
+          }, "morph", 10240, nullptr, 1, nullptr);
+          if (made != pdPASS) id(morph_run) = false;
+          #endif
+  - id: morph_stop
+    then:
+      - lambda: |-
+          #ifdef USE_ESP32
+          if (id(ui_lock) == nullptr) return;
+          xSemaphoreTake((SemaphoreHandle_t) id(ui_lock), portMAX_DELAY);
+          id(morph_run) = false;
+          lv_obj_t *image = lv_obj_get_child(id(update_mark), 0);
+          const lv_image_dsc_t *now = (const lv_image_dsc_t *) lv_image_get_src(image);
+          if (now != nullptr) id(draw_mark)->execute(0, 1);
+          xSemaphoreGive((SemaphoreHandle_t) id(ui_lock));
+          #endif
+  # Called as the update arrives (about once a second): the bar and the figure move.
   - id: updating_step
     parameters: {percent: float}
     then:
       - lambda: |-
+          #ifdef USE_ESP32
+          if (id(ui_lock) != nullptr) xSemaphoreTake((SemaphoreHandle_t) id(ui_lock), portMAX_DELAY);
+          #endif
           lv_obj_clear_flag(id(update_bar), LV_OBJ_FLAG_HIDDEN);
           lv_obj_set_width(id(update_bar), std::max(1, (int) (percent * 2.0f)));
           lv_label_set_text_fmt(id(update_text), "%d%% · keep the power on", (int) percent);
           lv_refr_now(nullptr);
+          #ifdef USE_ESP32
+          if (id(ui_lock) != nullptr) xSemaphoreGive((SemaphoreHandle_t) id(ui_lock));
+          #endif

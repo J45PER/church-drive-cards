@@ -172,10 +172,10 @@ def bright_bar(ident, y, h):
         f"    bg_color: {CARD}", f"    bg_opa: {OPA}", "    radius: 16", "    pad_all: 0",
         f"    indicator: {{bg_color: {FILL}, radius: 16}}",
         "    knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}",
-        "    on_value:", f"      - lambda: 'const int p = lv_slider_get_value(id({ident})) * 5; lv_label_set_text_fmt(id({ident}_value), \"%d%%\", p); lv_obj_set_style_text_color(id({ident}_value), lv_color_hex(p >= 90 ? 0x0E0F0F : 0xF2F0EB), 0);'",
+        "    on_value:", f"      - lambda: 'const int p = lv_slider_get_value(id({ident})) * 5; lv_label_set_text_fmt(id({ident}_value), \"%d%%\", p); id(split_text)->execute({4 if ident == "bright_set" else 5});'",
         "    on_release:", f"      - script.execute: {{id: set_bright, percent: !lambda 'return lv_slider_get_value(id({ident})) * 5;'}}",
         "    widgets:",
-        f'      - label: {{id: {ident}_name, text: "Screen brightness", align: left_mid, x: 18, text_font: f16b, text_color: 0x0E0F0F}}',
+        f'      - label: {{id: {ident}_name, text: "Screen brightness", align: left_mid, x: 18, text_font: f16b, text_color: {INK}}}',
         f'      - label: {{id: {ident}_value, text: "80%", align: right_mid, x: -18, text_font: f16, text_color: {INK}}}',
     ])
 

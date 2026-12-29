@@ -25,10 +25,14 @@ ota:
   - platform: http_request
     on_begin:
       - script.execute: updating_show
+      - script.execute: morph_start
     on_progress:
       - script.execute: {id: updating_step, percent: !lambda "return x;"}
     on_error:
+      - script.execute: morph_stop
       - script.execute: start_screen
+    on_end:
+      - script.execute: morph_stop
 
 # Self-updating: GitHub builds this file (.github/workflows/panel-firmware.yml) and publishes it; each panel reads what is newest
 # and offers it in Home Assistant as "Panel software". It holds no Wi-Fi name or password: the panel keeps the ones it was given.
