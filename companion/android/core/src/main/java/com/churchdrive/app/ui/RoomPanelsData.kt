@@ -58,6 +58,20 @@ object RoomPanelsData {
         else -> card.name.ifBlank { card.entity.substringAfter('.').replace('_', ' ').replaceFirstChar { c -> c.uppercase() } }
     }
 
+    /** The line under a card's name in the editor. */
+    fun describe(card: RoomCard, lights: List<Pair<String, String>>): String = when (card.type) {
+        "slider" -> "Slider · " + card.lights.joinToString { id -> lights.firstOrNull { it.first == id }?.second ?: id.substringAfter('.').replace('_', ' ') }.ifEmpty { "No lights yet" }
+        "airer" -> "Airer card"
+        "climate" -> "Thermostat card"
+        else -> "Fan card"
+    }
+
+    /** What "Add entities" makes of the ticks: the lights together on one slider, then the airer. */
+    fun added(lights: List<String>, name: String, airer: Boolean): List<RoomCard> = listOfNotNull(
+        if (lights.isNotEmpty()) RoomCard("slider", name.trim().ifEmpty { "Lights" }, lights) else null,
+        if (airer) RoomCard("airer") else null,
+    )
+
     fun move(items: List<RoomCard>, at: Int, by: Int): List<RoomCard> {
         val to = at + by
         if (at !in items.indices || to !in items.indices) return items
