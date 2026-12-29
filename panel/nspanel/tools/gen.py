@@ -11,7 +11,7 @@ OPA = "9%"   # 9%
 LIGHT = "0x9FA8DA"  # the panels theme colour (indigo), light enough to read
 INDIGO = 0x3F51B5  # what a panel wears until its room has a colour
 ICONS = {  # file -> sizes used
-    "thermometer": [20, 26], "thermostat": [20, 26], "fire": [14], "pause": [14], "leaf": [14], "close": [24], "bulb": [26], "bulb-off": [26],
+    "thermometer": [20, 26], "thermostat": [20, 26], "fire": [14], "pause": [14], "leaf": [14], "close": [24], "bulb": [26], "bulb-off": [26], "power": [22],
     "palette": [14], "airer": [28], "stop": [18], "sun": [22], "sun-half": [22], "bulb-lit": [22], "bolt": [22], "flower": [22], "moon": [22], "shield-moon": [22],
     "weather-cloudy": [22, 56], "weather-partly-cloudy": [22, 56], "weather-rainy": [22, 56], "weather-sunny": [22, 56], "weather-night": [22, 56], "clive-satellites": [28],
 }
@@ -59,16 +59,26 @@ def button(x, y, w, h, on_click, children, colour=CARD, radius=16, ident=None):
 
 
 def slider(n, y):
-    """A room's light slider; Home Assistant says how many there are, what they're called and where they go."""
+    """A room's light slider, 0 to 100 in fives (20 steps); Home Assistant says how many there are, what they're called and where they go."""
     return "\n".join([
-        "slider:", f"    id: slider{n}", "    hidden: true", "    x: 8", f"    y: {y}", f"    width: {W - 16}", "    height: 50", "    min_value: 0", "    max_value: 100",
+        "slider:", f"    id: slider{n}", "    hidden: true", "    x: 8", f"    y: {y}", f"    width: {W - 74}", "    height: 50", "    min_value: 0", "    max_value: 20",
         f"    bg_color: {CARD}", f"    bg_opa: {OPA}", "    radius: 16", "    pad_all: 0",
         f"    indicator: {{bg_color: {FILL}, radius: 16}}",
         "    knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}",
-        "    on_release:", f"      - script.execute: {{id: tell_ha, action: level, card: !lambda 'return id(card_of)[{n}];', value: !lambda 'return to_string((int) x);'}}",
+        "    on_value:", f"      - script.execute: {{id: slider_moved, n: {n}}}",
+        "    on_release:", f"      - script.execute: {{id: slider_set, n: {n}}}",
         "    widgets:",
         f'      - label: {{id: name{n}, text: "", align: left_mid, x: 18, text_font: f16b, text_color: {INK}}}',
         f'      - label: {{id: value{n}, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: {SOFT}}}',
+    ])
+
+
+def power(n, y):
+    """The slider's on and off button: amber while its lights are on."""
+    return "\n".join([
+        "button:", f"    id: power{n}", "    hidden: true", f"    x: {W - 58}", f"    y: {y}", "    width: 50", "    height: 50", f"    bg_color: {CARD}", f"    bg_opa: {OPA}",
+        "    radius: 16", "    shadow_width: 0", "    border_width: 0", "    pad_all: 0", "    on_click:", f"      - script.execute: {{id: slider_power, n: {n}}}",
+        "    widgets:", "      - " + img("power", 22, INK, f", id: power_icon{n}, align: center"),
     ])
 
 
@@ -93,6 +103,7 @@ def home():
                         knock("state_heat", "fire", 104, False), knock("state_idle", "pause", 104, True), knock("state_eco", "leaf", 104, False)]),
         box(8, 54, W - 16, 1, BRASS, 0, extra="bg_opa: 35%"),
         *[slider(n, 62 + 56 * n) for n in range(4)],
+        *[power(n, 62 + 56 * n) for n in range(4)],
         box(8, 174, W - 16, 108, CARD, 16, extra="id: airer_card\nhidden: true", children=[
             img("airer", 28, SOFT, ", id: airer_icon, x: 14, y: 16"),
             label("Airer", "f16b", INK, ", x: 52, y: 12"),

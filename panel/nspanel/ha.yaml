@@ -82,7 +82,8 @@ script:
       - lambda: |-
           auto now = id(ha_time).now();
           if (!now.is_valid()) return;
-          id(show_clock)->execute(now.strftime("%H:%M"), now.strftime("%a %-d %b"), now.strftime("%A %-d %B"));
+          id(show_clock)->execute(now.strftime("%H:%M"), now.strftime("%a ") + to_string(now.day_of_month) + now.strftime(" %b"),
+                               now.strftime("%A ") + to_string(now.day_of_month) + now.strftime(" %B"));
   - id: publish_code
     then:
       - lambda: 'id(pairing_code).publish_state(id(paired) ? std::string() : id(code));'

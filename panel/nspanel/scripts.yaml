@@ -6,8 +6,54 @@ globals:
   - {id: idle_ms, type: uint32_t, initial_value: "60000"}
   - {id: card_of, type: "std::array<int, 4>", initial_value: "{-1, -1, -1, -1}"}  # which card each slider is
   - {id: airer_at, type: int, initial_value: "-1"}
+  - {id: levels, type: "std::array<int, 4>", initial_value: "{0, 0, 0, 0}"}  # what each slider shows, in percent
+  - {id: last_on, type: "std::array<int, 4>", initial_value: "{100, 100, 100, 100}"}  # where the power button brings it back to
+  - {id: held_at, type: "std::array<uint32_t, 4>", initial_value: "{0, 0, 0, 0}"}  # when it was last set here
 
 script:
+  # A slider's figure and its power button, from levels.
+  - id: show_slider
+    parameters: {n: int}
+    then:
+      - lambda: |-
+          lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3)};
+          lv_obj_t *values[] = {id(value0), id(value1), id(value2), id(value3)};
+          lv_obj_t *buttons[] = {id(power0), id(power1), id(power2), id(power3)};
+          lv_obj_t *icons[] = {id(power_icon0), id(power_icon1), id(power_icon2), id(power_icon3)};
+          const int level = id(levels)[n];
+          if (level > 0) id(last_on)[n] = level;
+          lv_slider_set_value(sliders[n], level / 5, LV_ANIM_OFF);
+          if (level == 0) lv_label_set_text(values[n], "Off"); else lv_label_set_text_fmt(values[n], "%d%%", level);
+          lv_obj_set_style_bg_color(buttons[n], lv_color_hex(level > 0 ? 0xF2C464 : 0xFFFFFE), 0);
+          lv_obj_set_style_bg_opa(buttons[n], level > 0 ? LV_OPA_COVER : 23, 0);
+          lv_obj_set_style_image_recolor(icons[n], lv_color_hex(level > 0 ? 0x0E0F0F : 0xF2F0EB), 0);
+  # While it is dragged, the figure follows the finger.
+  - id: slider_moved
+    parameters: {n: int}
+    then:
+      - lambda: |-
+          lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3)};
+          lv_obj_t *values[] = {id(value0), id(value1), id(value2), id(value3)};
+          const int level = lv_slider_get_value(sliders[n]) * 5;
+          if (level == 0) lv_label_set_text(values[n], "Off"); else lv_label_set_text_fmt(values[n], "%d%%", level);
+  # Set on the panel: shown at once, and held against older figures while the lights catch up.
+  - id: slider_set
+    parameters: {n: int}
+    then:
+      - lambda: |-
+          lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3)};
+          id(levels)[n] = lv_slider_get_value(sliders[n]) * 5;
+          id(held_at)[n] = millis() | 1;
+          id(show_slider)->execute(n);
+      - script.execute: {id: tell_ha, action: level, card: !lambda 'return id(card_of)[n];', value: !lambda 'return to_string(id(levels)[n]);'}
+  - id: slider_power
+    parameters: {n: int}
+    then:
+      - lambda: |-
+          id(levels)[n] = id(levels)[n] > 0 ? 0 : id(last_on)[n];
+          id(held_at)[n] = millis() | 1;
+          id(show_slider)->execute(n);
+      - script.execute: {id: tell_ha, action: level, card: !lambda 'return id(card_of)[n];', value: !lambda 'return to_string(id(levels)[n]);'}
   - id: show_lights_on
     then:
       - lambda: |-
@@ -53,7 +99,8 @@ script:
           json::parse_json(payload, [](JsonObject root) -> bool {
             lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3)};
             lv_obj_t *names[] = {id(name0), id(name1), id(name2), id(name3)};
-            for (int i = 0; i < 4; i++) { lv_obj_add_flag(sliders[i], LV_OBJ_FLAG_HIDDEN); id(card_of)[i] = -1; }
+            lv_obj_t *buttons_power[] = {id(power0), id(power1), id(power2), id(power3)};
+            for (int i = 0; i < 4; i++) { lv_obj_add_flag(sliders[i], LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(buttons_power[i], LV_OBJ_FLAG_HIDDEN); id(card_of)[i] = -1; id(held_at)[i] = 0; }
             lv_obj_add_flag(id(airer_card), LV_OBJ_FLAG_HIDDEN);
             id(airer_at) = -1;
             // Four rows: a slider takes one, the airer two. A card that doesn't fit is left off.
@@ -69,6 +116,8 @@ script:
                 lv_label_set_text(names[used], c["n"] | "");
                 lv_obj_set_y(sliders[used], 62 + 56 * row);
                 lv_obj_clear_flag(sliders[used], LV_OBJ_FLAG_HIDDEN);
+                lv_obj_set_y(buttons_power[used], 62 + 56 * row);
+                lv_obj_clear_flag(buttons_power[used], LV_OBJ_FLAG_HIDDEN);
                 id(card_of)[used++] = card;
                 row += 1;
               }
@@ -107,12 +156,13 @@ script:
       - lambda: |-
           json::parse_json(payload, [](JsonObject root) -> bool {
             lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3)};
-            lv_obj_t *values[] = {id(value0), id(value1), id(value2), id(value3)};
             for (int i = 0; i < 4; i++) {
               if (id(card_of)[i] < 0 || lv_obj_has_state(sliders[i], LV_STATE_PRESSED)) continue;
+              // Just set here: the lights may still be on their way, so an older figure doesn't pull it back.
+              if (id(held_at)[i] != 0 && millis() - id(held_at)[i] < 5000) continue;
               const int level = root["l"][id(card_of)[i]] | 0;
-              lv_slider_set_value(sliders[i], level, LV_ANIM_OFF);
-              if (level == 0) lv_label_set_text(values[i], "Off"); else lv_label_set_text_fmt(values[i], "%d%%", level);
+              id(levels)[i] = level == 0 ? 0 : std::max(5, (level + 2) / 5 * 5);  // in fives, and on stays on
+              id(show_slider)->execute(i);
             }
             const bool running = id(airer_at) >= 0 && (root["l"][id(airer_at)] | 0) != 0;
             id(show_airer)->execute(running);

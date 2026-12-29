@@ -10,6 +10,7 @@ image:
   - {file: '${icons}/close.svg', id: i_close_24, resize: 24x24, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/bulb.svg', id: i_bulb_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/bulb-off.svg', id: i_bulb_off_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/power.svg', id: i_power_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/palette.svg', id: i_palette_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/palette.svg', id: i_palette_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/airer.svg', id: i_airer_28, resize: 28x28, type: GRAYSCALE, transparency: alpha_channel}
@@ -223,18 +224,20 @@ lvgl:
               hidden: true
               x: 8
               y: 62
-              width: 438
+              width: 380
               height: 50
               min_value: 0
-              max_value: 100
+              max_value: 20
               bg_color: 0xFFFFFE
               bg_opa: 9%
               radius: 16
               pad_all: 0
               indicator: {bg_color: 0x6E5C36, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
+              on_value:
+                - script.execute: {id: slider_moved, n: 0}
               on_release:
-                - script.execute: {id: tell_ha, action: level, card: !lambda 'return id(card_of)[0];', value: !lambda 'return to_string((int) x);'}
+                - script.execute: {id: slider_set, n: 0}
               widgets:
                 - label: {id: name0, text: "", align: left_mid, x: 18, text_font: f16b, text_color: 0xF2F0EB}
                 - label: {id: value0, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: 0xA8A49B}
@@ -243,18 +246,20 @@ lvgl:
               hidden: true
               x: 8
               y: 118
-              width: 438
+              width: 380
               height: 50
               min_value: 0
-              max_value: 100
+              max_value: 20
               bg_color: 0xFFFFFE
               bg_opa: 9%
               radius: 16
               pad_all: 0
               indicator: {bg_color: 0x6E5C36, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
+              on_value:
+                - script.execute: {id: slider_moved, n: 1}
               on_release:
-                - script.execute: {id: tell_ha, action: level, card: !lambda 'return id(card_of)[1];', value: !lambda 'return to_string((int) x);'}
+                - script.execute: {id: slider_set, n: 1}
               widgets:
                 - label: {id: name1, text: "", align: left_mid, x: 18, text_font: f16b, text_color: 0xF2F0EB}
                 - label: {id: value1, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: 0xA8A49B}
@@ -263,18 +268,20 @@ lvgl:
               hidden: true
               x: 8
               y: 174
-              width: 438
+              width: 380
               height: 50
               min_value: 0
-              max_value: 100
+              max_value: 20
               bg_color: 0xFFFFFE
               bg_opa: 9%
               radius: 16
               pad_all: 0
               indicator: {bg_color: 0x6E5C36, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
+              on_value:
+                - script.execute: {id: slider_moved, n: 2}
               on_release:
-                - script.execute: {id: tell_ha, action: level, card: !lambda 'return id(card_of)[2];', value: !lambda 'return to_string((int) x);'}
+                - script.execute: {id: slider_set, n: 2}
               widgets:
                 - label: {id: name2, text: "", align: left_mid, x: 18, text_font: f16b, text_color: 0xF2F0EB}
                 - label: {id: value2, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: 0xA8A49B}
@@ -283,21 +290,91 @@ lvgl:
               hidden: true
               x: 8
               y: 230
-              width: 438
+              width: 380
               height: 50
               min_value: 0
-              max_value: 100
+              max_value: 20
               bg_color: 0xFFFFFE
               bg_opa: 9%
               radius: 16
               pad_all: 0
               indicator: {bg_color: 0x6E5C36, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
+              on_value:
+                - script.execute: {id: slider_moved, n: 3}
               on_release:
-                - script.execute: {id: tell_ha, action: level, card: !lambda 'return id(card_of)[3];', value: !lambda 'return to_string((int) x);'}
+                - script.execute: {id: slider_set, n: 3}
               widgets:
                 - label: {id: name3, text: "", align: left_mid, x: 18, text_font: f16b, text_color: 0xF2F0EB}
                 - label: {id: value3, text: "Off", align: right_mid, x: -18, text_font: f16, text_color: 0xA8A49B}
+        - button:
+              id: power0
+              hidden: true
+              x: 396
+              y: 62
+              width: 50
+              height: 50
+              bg_color: 0xFFFFFE
+              bg_opa: 9%
+              radius: 16
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              on_click:
+                - script.execute: {id: slider_power, n: 0}
+              widgets:
+                - image: {src: i_power_22, image_recolor: 0xF2F0EB, image_recolor_opa: cover, id: power_icon0, align: center}
+        - button:
+              id: power1
+              hidden: true
+              x: 396
+              y: 118
+              width: 50
+              height: 50
+              bg_color: 0xFFFFFE
+              bg_opa: 9%
+              radius: 16
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              on_click:
+                - script.execute: {id: slider_power, n: 1}
+              widgets:
+                - image: {src: i_power_22, image_recolor: 0xF2F0EB, image_recolor_opa: cover, id: power_icon1, align: center}
+        - button:
+              id: power2
+              hidden: true
+              x: 396
+              y: 174
+              width: 50
+              height: 50
+              bg_color: 0xFFFFFE
+              bg_opa: 9%
+              radius: 16
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              on_click:
+                - script.execute: {id: slider_power, n: 2}
+              widgets:
+                - image: {src: i_power_22, image_recolor: 0xF2F0EB, image_recolor_opa: cover, id: power_icon2, align: center}
+        - button:
+              id: power3
+              hidden: true
+              x: 396
+              y: 230
+              width: 50
+              height: 50
+              bg_color: 0xFFFFFE
+              bg_opa: 9%
+              radius: 16
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              on_click:
+                - script.execute: {id: slider_power, n: 3}
+              widgets:
+                - image: {src: i_power_22, image_recolor: 0xF2F0EB, image_recolor_opa: cover, id: power_icon3, align: center}
         - obj:
               x: 8
               y: 174
