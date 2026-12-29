@@ -198,7 +198,14 @@ class RoomPanelLink:
     async def async_push_state(self, panel_id: str) -> None:
         record = self._panels.panels.get(panel_id)
         if record and record.get("node"):
-            await self._call(record["node"], "state", self._state_for(record))
+            await self._call(await self._node(panel_id, record), "state", self._state_for(record))
+
+    async def _node(self, panel_id: str, record: dict) -> str:
+        """The panel's ESPHome name now: new software can rename it (the self-updating build adds its address to the name)."""
+        node = self.devices().get(record.get("device"), record["node"])
+        if node != record["node"]:
+            await self._panels.async_set(panel_id, {"node": node})
+        return node
 
     def _state_for(self, record: dict) -> dict[str, Any]:
         out = rules.state(record, self._get, INSIDE, THERMOSTAT, WEATHER, AIRER)
@@ -307,7 +314,7 @@ class RoomPanelLink:
         if not record or not record.get("node"):
             return
         colour = next((c["hex"] for c in self._panels.listing()["colours"] if c["name"] == record["colour"]), "#00674F")
-        await self._call(record["node"], "configure", rules.config(record, colour, self._scene_names(record["area"])))
+        await self._call(await self._node(panel_id, record), "configure", rules.config(record, colour, self._scene_names(record["area"])))
         await self.async_push_state(panel_id)
 
     async def async_refresh(self) -> None:
