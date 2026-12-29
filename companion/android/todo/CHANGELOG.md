@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.16.3
+
+- Shared code only: the room panel editor in Clive Satellites changed.
+
 ## 2.16.2
 
 Opening a project, steps list or shopping list no longer gets stuck on "Couldn't read the shopping lists" if the line to the house drops for a moment: the page tries again every few seconds, and says it can't reach the house while the line is down.

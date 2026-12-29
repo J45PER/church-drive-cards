@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.10.4
+
+- Shared code only: the room panel editor in Clive Satellites changed.
+
 ## 2.10.3
 
 - Shared code only: the room panel editor in Clive Satellites changed.
