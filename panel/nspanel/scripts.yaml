@@ -38,9 +38,11 @@ script:
           const int level = id(levels)[n];
           if (level > 0) id(last_on)[n] = level;
           lv_slider_set_value(sliders[n], level / 5, LV_ANIM_OFF);
+          // As in the app: a slider only drags while its lights are on; the power button turns them on.
+          if (level > 0) lv_obj_add_flag(sliders[n], LV_OBJ_FLAG_CLICKABLE); else lv_obj_clear_flag(sliders[n], LV_OBJ_FLAG_CLICKABLE);
           if (level == 0) lv_label_set_text(values[n], "Off"); else lv_label_set_text_fmt(values[n], "%d%%", level);
           lv_obj_set_style_bg_color(buttons[n], lv_color_hex(level > 0 ? 0xF2C464 : 0xFFFFFE), 0);
-          lv_obj_set_style_bg_opa(buttons[n], level > 0 ? LV_OPA_COVER : 23, 0);
+          lv_obj_set_style_bg_opa(buttons[n], level > 0 ? LV_OPA_COVER : 36, 0);
           lv_obj_set_style_image_recolor(icons[n], lv_color_hex(level > 0 ? 0x0E0F0F : 0xF2F0EB), 0);
   # While it is dragged, the figure follows the finger.
   - id: slider_moved
@@ -94,7 +96,7 @@ script:
           lv_obj_set_x(id(tonight_knob), id(airer_tonight_on) ? 24 : 6);
           lv_label_set_text(id(airer_go_text), id(airer_on) ? "Stop" : id(airer_wait) ? "Cancel" : "Start");
           lv_obj_set_style_bg_color(id(airer_go_btn), lv_color_hex(id(airer_on) ? 0xF2C464 : 0xFFFFFE), 0);
-          lv_obj_set_style_bg_opa(id(airer_go_btn), id(airer_on) ? LV_OPA_COVER : 23, 0);
+          lv_obj_set_style_bg_opa(id(airer_go_btn), id(airer_on) ? LV_OPA_COVER : 36, 0);
           lv_obj_set_style_text_color(id(airer_go_text), lv_color_hex(id(airer_on) ? 0x0E0F0F : 0xF2F0EB), 0);
           lv_obj_set_style_image_recolor(id(airer_icon), lv_color_hex(id(airer_on) ? 0xF2C464 : 0xA8A49B), 0);
   - id: airer_go

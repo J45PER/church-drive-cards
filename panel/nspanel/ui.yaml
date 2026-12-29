@@ -16,9 +16,9 @@ image:
   - {file: '${icons}/bulb.svg', id: i_bulb_28, resize: 28x28, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/bulb-off.svg', id: i_bulb_off_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/power.svg', id: i_power_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
-  - {file: '${icons}/cog.svg', id: i_cog_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/message-alert.svg', id: i_message_alert_26, resize: 26x26, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/sliders.svg', id: i_sliders_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/sliders.svg', id: i_sliders_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/ring.svg', id: i_ring_28, resize: 28x28, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/chevron.svg', id: i_chevron_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/clock.svg', id: i_clock_24, resize: 24x24, type: GRAYSCALE, transparency: alpha_channel}
@@ -141,7 +141,7 @@ lvgl:
               height: 36
               bg_color: 0xFFFFFE
               radius: 18
-              bg_opa: 9%
+              bg_opa: 14%
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -156,7 +156,7 @@ lvgl:
               height: 36
               bg_color: 0xFFFFFE
               radius: 18
-              bg_opa: 9%
+              bg_opa: 14%
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -171,7 +171,7 @@ lvgl:
               height: 36
               bg_color: 0xFFFFFE
               radius: 18
-              bg_opa: 9%
+              bg_opa: 14%
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -234,11 +234,11 @@ lvgl:
               shadow_width: 0
               border_width: 0
               pad_all: 0
-              bg_opa: 9%
+              bg_opa: 14%
               on_click:
                 - script.execute: open_settings
               widgets:
-                - image: {src: i_cog_22, image_recolor: 0xF2F0EB, image_recolor_opa: cover, align: center}
+                - image: {src: i_sliders_22, image_recolor: 0xF2F0EB, image_recolor_opa: cover, align: center}
         - obj:
               x: 8
               y: 54
@@ -261,10 +261,10 @@ lvgl:
               min_value: 0
               max_value: 20
               bg_color: 0xFFFFFE
-              bg_opa: 9%
+              bg_opa: 14%
               radius: 16
               pad_all: 0
-              indicator: {bg_color: 0x6E5C36, radius: 16}
+              indicator: {bg_color: 0x957C45, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
               on_value:
                 - script.execute: {id: slider_moved, n: 0}
@@ -283,10 +283,10 @@ lvgl:
               min_value: 0
               max_value: 20
               bg_color: 0xFFFFFE
-              bg_opa: 9%
+              bg_opa: 14%
               radius: 16
               pad_all: 0
-              indicator: {bg_color: 0x6E5C36, radius: 16}
+              indicator: {bg_color: 0x957C45, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
               on_value:
                 - script.execute: {id: slider_moved, n: 1}
@@ -305,10 +305,10 @@ lvgl:
               min_value: 0
               max_value: 20
               bg_color: 0xFFFFFE
-              bg_opa: 9%
+              bg_opa: 14%
               radius: 16
               pad_all: 0
-              indicator: {bg_color: 0x6E5C36, radius: 16}
+              indicator: {bg_color: 0x957C45, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
               on_value:
                 - script.execute: {id: slider_moved, n: 2}
@@ -327,10 +327,10 @@ lvgl:
               min_value: 0
               max_value: 20
               bg_color: 0xFFFFFE
-              bg_opa: 9%
+              bg_opa: 14%
               radius: 16
               pad_all: 0
-              indicator: {bg_color: 0x6E5C36, radius: 16}
+              indicator: {bg_color: 0x957C45, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
               on_value:
                 - script.execute: {id: slider_moved, n: 3}
@@ -347,7 +347,7 @@ lvgl:
               width: 50
               height: 50
               bg_color: 0xFFFFFE
-              bg_opa: 9%
+              bg_opa: 14%
               radius: 16
               shadow_width: 0
               border_width: 0
@@ -364,7 +364,7 @@ lvgl:
               width: 50
               height: 50
               bg_color: 0xFFFFFE
-              bg_opa: 9%
+              bg_opa: 14%
               radius: 16
               shadow_width: 0
               border_width: 0
@@ -381,7 +381,7 @@ lvgl:
               width: 50
               height: 50
               bg_color: 0xFFFFFE
-              bg_opa: 9%
+              bg_opa: 14%
               radius: 16
               shadow_width: 0
               border_width: 0
@@ -398,7 +398,7 @@ lvgl:
               width: 50
               height: 50
               bg_color: 0xFFFFFE
-              bg_opa: 9%
+              bg_opa: 14%
               radius: 16
               shadow_width: 0
               border_width: 0
@@ -414,7 +414,7 @@ lvgl:
               height: 108
               bg_color: 0xFFFFFE
               radius: 16
-              bg_opa: 9%
+              bg_opa: 14%
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -474,7 +474,7 @@ lvgl:
                       shadow_width: 0
                       border_width: 0
                       pad_all: 0
-                      bg_opa: 9%
+                      bg_opa: 14%
                       on_click:
                         - lvgl.widget.show: airer_durations
                       widgets:
@@ -491,7 +491,7 @@ lvgl:
                       shadow_width: 0
                       border_width: 0
                       pad_all: 0
-                      bg_opa: 9%
+                      bg_opa: 14%
                       on_click:
                         - script.execute: airer_go
                       widgets:
@@ -673,7 +673,7 @@ lvgl:
               shadow_width: 0
               border_width: 0
               pad_all: 0
-              bg_opa: 9%
+              bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name0)));'}
                 - lvgl.page.show: home_page
@@ -691,7 +691,7 @@ lvgl:
               shadow_width: 0
               border_width: 0
               pad_all: 0
-              bg_opa: 9%
+              bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name1)));'}
                 - lvgl.page.show: home_page
@@ -709,7 +709,7 @@ lvgl:
               shadow_width: 0
               border_width: 0
               pad_all: 0
-              bg_opa: 9%
+              bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name2)));'}
                 - lvgl.page.show: home_page
@@ -727,7 +727,7 @@ lvgl:
               shadow_width: 0
               border_width: 0
               pad_all: 0
-              bg_opa: 9%
+              bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name3)));'}
                 - lvgl.page.show: home_page
@@ -745,7 +745,7 @@ lvgl:
               shadow_width: 0
               border_width: 0
               pad_all: 0
-              bg_opa: 9%
+              bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name4)));'}
                 - lvgl.page.show: home_page
@@ -763,7 +763,7 @@ lvgl:
               shadow_width: 0
               border_width: 0
               pad_all: 0
-              bg_opa: 9%
+              bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name5)));'}
                 - lvgl.page.show: home_page
@@ -781,7 +781,7 @@ lvgl:
               shadow_width: 0
               border_width: 0
               pad_all: 0
-              bg_opa: 9%
+              bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name6)));'}
                 - lvgl.page.show: home_page
@@ -799,7 +799,7 @@ lvgl:
               shadow_width: 0
               border_width: 0
               pad_all: 0
-              bg_opa: 9%
+              bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name7)));'}
                 - lvgl.page.show: home_page
@@ -817,7 +817,7 @@ lvgl:
               shadow_width: 0
               border_width: 0
               pad_all: 0
-              bg_opa: 9%
+              bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name8)));'}
                 - lvgl.page.show: home_page
@@ -880,10 +880,10 @@ lvgl:
               min_value: 2
               max_value: 20
               bg_color: 0xFFFFFE
-              bg_opa: 9%
+              bg_opa: 14%
               radius: 16
               pad_all: 0
-              indicator: {bg_color: 0x6E5C36, radius: 16}
+              indicator: {bg_color: 0x957C45, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
               on_value:
                 - lambda: 'lv_label_set_text_fmt(id(bright_set_value), "%d%%", (int) lv_slider_get_value(id(bright_set)) * 5);'
@@ -899,7 +899,7 @@ lvgl:
               height: 52
               bg_color: 0xFFFFFE
               radius: 16
-              bg_opa: 9%
+              bg_opa: 14%
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -959,7 +959,7 @@ lvgl:
               height: 52
               bg_color: 0xFFFFFE
               radius: 16
-              bg_opa: 9%
+              bg_opa: 14%
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -1042,7 +1042,7 @@ lvgl:
               height: 52
               bg_color: 0xFFFFFE
               radius: 16
-              bg_opa: 9%
+              bg_opa: 14%
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -1293,7 +1293,7 @@ lvgl:
                       shadow_width: 0
                       border_width: 0
                       pad_all: 0
-                      bg_opa: 9%
+                      bg_opa: 14%
                       on_click:
                         - script.execute: {id: note_act, n: 0}
                       widgets:
@@ -1339,7 +1339,7 @@ lvgl:
                       shadow_width: 0
                       border_width: 0
                       pad_all: 0
-                      bg_opa: 9%
+                      bg_opa: 14%
                       on_click:
                         - script.execute: {id: note_act, n: 1}
                       widgets:
@@ -1385,7 +1385,7 @@ lvgl:
                       shadow_width: 0
                       border_width: 0
                       pad_all: 0
-                      bg_opa: 9%
+                      bg_opa: 14%
                       on_click:
                         - script.execute: {id: note_act, n: 2}
                       widgets:
@@ -1492,10 +1492,10 @@ lvgl:
               min_value: 2
               max_value: 20
               bg_color: 0xFFFFFE
-              bg_opa: 9%
+              bg_opa: 14%
               radius: 16
               pad_all: 0
-              indicator: {bg_color: 0x6E5C36, radius: 16}
+              indicator: {bg_color: 0x957C45, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
               on_value:
                 - lambda: 'lv_label_set_text_fmt(id(bright_quick_value), "%d%%", (int) lv_slider_get_value(id(bright_quick)) * 5);'
@@ -1651,7 +1651,7 @@ lvgl:
               height: 8
               bg_color: 0xFFFFFE
               radius: 4
-              bg_opa: 9%
+              bg_opa: 14%
               border_width: 0
               pad_all: 0
               scrollable: false

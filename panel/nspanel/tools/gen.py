@@ -5,13 +5,13 @@ import re
 
 HERE = pathlib.Path(__file__).resolve().parent
 W, H = 454, 320
-INK, SOFT, BRASS, FILL, ON = "0xF2F0EB", "0xA8A49B", "0xB8975A", "0x6E5C36", "0xF2C464"
+INK, SOFT, BRASS, FILL, ON = "0xF2F0EB", "0xA8A49B", "0xB8975A", "0x957C45", "0xF2C464"
 CARD = "0xFFFFFE"  # a white wash, so the pattern shows through (see OPA)
-OPA = "9%"   # 9%
+OPA = "14%"  # low enough for the pattern, solid enough to read
 LIGHT = "0x9FA8DA"  # the panels theme colour (indigo), light enough to read
 INDIGO = 0x3F51B5  # what a panel wears until its room has a colour
 ICONS = {  # file -> sizes used
-    "thermometer": [20, 26, 28], "thermostat": [20, 26], "fire": [14, 30], "pause": [14, 30], "leaf": [14], "close": [20, 24], "bulb": [26, 28], "bulb-off": [26], "power": [22], "cog": [22], "message-alert": [26], "sliders": [14], "ring": [28], "chevron": [14], "clock": [24], "update": [28], "wifi-4": [24],
+    "thermometer": [20, 26, 28], "thermostat": [20, 26], "fire": [14, 30], "pause": [14, 30], "leaf": [14], "close": [20, 24], "bulb": [26, 28], "bulb-off": [26], "power": [22], "message-alert": [26], "sliders": [14, 22], "ring": [28], "chevron": [14], "clock": [24], "update": [28], "wifi-4": [24],
     "palette": [14], "airer": [28], "stop": [18], "sun": [22], "sun-half": [22], "bulb-lit": [22], "bolt": [22], "flower": [22], "moon": [22, 24, 30], "shield-moon": [22],
     "weather-cloudy": [22, 56], "weather-partly-cloudy": [22, 56], "weather-rainy": [22, 56], "weather-sunny": [22, 56], "weather-night": [22, 56], "clive-satellites": [28],
 }
@@ -101,7 +101,7 @@ def home():
         pill(176, 94, [img("thermometer", 20, INK, ", align: left_mid, x: 6"), label("--", "f16b", INK, ", id: inside_small, align: right_mid, x: -8")]),
         pill(276, 120, [img("thermostat", 20, INK, ", align: left_mid, x: 8"), label("--", "f16b", INK, ", id: target_small, align: left_mid, x: 34"),
                         knock("state_heat", "fire", 90, False), knock("state_idle", "pause", 90, True), knock("state_eco", "leaf", 90, False)]),
-        button(402, 4, 44, 44, "- script.execute: open_settings", [img("cog", 22, INK, ", align: center")], radius=14),
+        button(402, 4, 44, 44, "- script.execute: open_settings", [img("sliders", 22, INK, ", align: center")], radius=14),
         box(8, 54, W - 16, 1, BRASS, 0, extra="bg_opa: 35%"),
         *[slider(n, 62 + 56 * n) for n in range(4)],
         *[power(n, 62 + 56 * n) for n in range(4)],
