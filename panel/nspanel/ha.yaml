@@ -78,8 +78,13 @@ globals:
   - {id: paired, type: bool, restore_value: true, initial_value: "false"}
   - {id: configured, type: bool, initial_value: "false"}  # has had its cards since starting
   - {id: code, type: std::string}
+  - {id: newer, type: std::string}  # the newer software waiting to be applied, if any
 
 script:
+  # Fetches and applies the newer software. A panel built from a device file has none to fetch: factory.yaml fills this in.
+  - id: install_update
+    then:
+      - logger.log: "This build is updated from the ESPHome Device Builder"
   - id: tick
     then:
       - lambda: |-

@@ -11,7 +11,7 @@ OPA = "9%"   # 9%
 LIGHT = "0x9FA8DA"  # the panels theme colour (indigo), light enough to read
 INDIGO = 0x3F51B5  # what a panel wears until its room has a colour
 ICONS = {  # file -> sizes used
-    "thermometer": [20, 26, 28], "thermostat": [20, 26], "fire": [14, 30], "pause": [14, 30], "leaf": [14], "close": [20, 24], "bulb": [26, 28], "bulb-off": [26], "power": [22], "cog": [22], "message-alert": [26], "sliders": [14], "ring": [28], "chevron": [14], "clock": [24], "wifi-4": [24],
+    "thermometer": [20, 26, 28], "thermostat": [20, 26], "fire": [14, 30], "pause": [14, 30], "leaf": [14], "close": [20, 24], "bulb": [26, 28], "bulb-off": [26], "power": [22], "cog": [22], "message-alert": [26], "sliders": [14], "ring": [28], "chevron": [14], "clock": [24], "update": [28], "wifi-4": [24],
     "palette": [14], "airer": [28], "stop": [18], "sun": [22], "sun-half": [22], "bulb-lit": [22], "bolt": [22], "flower": [22], "moon": [22, 24, 30], "shield-moon": [22],
     "weather-cloudy": [22, 56], "weather-partly-cloudy": [22, 56], "weather-rainy": [22, 56], "weather-sunny": [22, 56], "weather-night": [22, 56], "clive-satellites": [28],
 }
@@ -224,9 +224,19 @@ def note(n):
     ])
 
 
+def update_ask():
+    """New panel software waits for a yes here (or the button in Clive Satellites)."""
+    return box(0, 0, W, H - 29, "0x1B1D1C", 0, extra="id: update_confirm\nhidden: true", click="true", children=[
+        label("Update this panel?", "f22b", INK, ", align: top_mid, y: 62"),
+        label("It restarts when done. Keep the power on.", "f16", SOFT, ", align: top_mid, y: 108"),
+        button(40, 170, 180, 56, "- lvgl.widget.hide: update_confirm", [label("Cancel", "f16b", INK, ", align: center")], colour="0x262927", radius=16),
+        button(234, 170, 180, 56, "- lvgl.widget.hide: update_confirm\n- script.execute: install_update", [label("Update now", "f16b", "0x0E0F0F", ", align: center")], colour=ON, radius=16),
+    ])
+
+
 def notes():
     clear = button(296, 6, 98, 44, "- script.execute: notes_clear", [label("Clear all", "f14b", INK, ", align: center")], colour="0x262927", radius=14, ident="notes_clear_btn")
-    return sheet("Notifications", [*[note(n) for n in range(3)], label("All clear", "f16", SOFT, ", id: all_clear, align: top_mid, y: 150")], extra=[clear])
+    return sheet("Notifications", [*[note(n) for n in range(3)], label("All clear", "f16", SOFT, ", id: all_clear, align: top_mid, y: 150"), update_ask()], extra=[clear])
 
 
 def tile(n, icon, name, on_click):

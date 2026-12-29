@@ -238,15 +238,22 @@ script:
           for (auto *r : rows) lv_obj_add_flag(r, LV_OBJ_FLAG_HIDDEN);
           int shown = 0;
           std::string listed = ";";
-          json::parse_json("{\"n\":" + id(notes_json) + "}", [&](JsonObject root) -> bool {
+          // Newer software waiting is listed first.
+          std::string list = id(notes_json);
+          if (!id(newer).empty()) {
+            const std::string item = "{\"i\":\"update-" + id(newer) + "\",\"t\":\"Update ready\",\"s\":\"Version " + id(newer) + "\",\"a\":\"Update\"}";
+            list = list.size() > 2 ? "[" + item + "," + list.substr(1) : "[" + item + "]";
+          }
+          json::parse_json("{\"n\":" + list + "}", [&](JsonObject root) -> bool {
             for (JsonObject n : root["n"].as<JsonArray>()) {
               const std::string key = n["i"] | "";
               listed += key + ";";
               if (shown >= 3 || id(dnd) || id(dismissed).find(";" + key + ";") != std::string::npos) continue;
               id(note_ids)[shown] = key;
-              const uint32_t tint = key == "airer" ? 0x44341F : key == "lights" ? 0x43391F : 0x2A3A45;
+              const bool software = key.rfind("update-", 0) == 0;
+              const uint32_t tint = key == "airer" ? 0x44341F : key == "lights" ? 0x43391F : software ? 0x2B3052 : 0x2A3A45;
               lv_obj_set_style_bg_color(rows[shown], lv_color_hex(tint), 0);
-              lv_image_set_src(icons[shown], (key == "airer" ? id(i_airer_28) : key == "lights" ? id(i_bulb_28) : id(i_thermometer_28))->get_lv_image_dsc());
+              lv_image_set_src(icons[shown], (software ? id(i_update_28) : key == "airer" ? id(i_airer_28) : key == "lights" ? id(i_bulb_28) : id(i_thermometer_28))->get_lv_image_dsc());
               lv_label_set_text(titles[shown], n["t"] | "");
               lv_label_set_text(subs[shown], n["s"] | "");
               const char *act = n["a"] | "";
@@ -280,6 +287,10 @@ script:
     parameters: {n: int}
     then:
       - lambda: |-
+          if (id(note_ids)[n].rfind("update-", 0) == 0) {  // asks first, and stays listed until it is done
+            lv_obj_clear_flag(id(update_confirm), LV_OBJ_FLAG_HIDDEN);
+            return;
+          }
           if (id(note_ids)[n] == "airer") id(tell_ha)->execute("airer_stop", 0, "");
           else if (id(note_ids)[n] == "lights") id(tell_ha)->execute("toggle_all", 0, "off");
           id(note_dismiss)->execute(n);
