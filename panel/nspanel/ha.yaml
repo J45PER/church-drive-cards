@@ -82,8 +82,13 @@ script:
       - lambda: |-
           auto now = id(ha_time).now();
           if (!now.is_valid()) return;
+          id(minute_now) = now.hour * 60 + now.minute;
           id(show_clock)->execute(now.strftime("%H:%M"), now.strftime("%a ") + to_string(now.day_of_month) + now.strftime(" %b"),
                                now.strftime("%A ") + to_string(now.day_of_month) + now.strftime(" %B"));
+      - if:
+          condition: {lvgl.page.is_showing: idle_page}
+          then:
+            - script.execute: {id: apply_brightness, asleep: true}
   - id: publish_code
     then:
       - lambda: 'id(pairing_code).publish_state(id(paired) ? std::string() : id(code));'

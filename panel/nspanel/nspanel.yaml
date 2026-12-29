@@ -98,7 +98,21 @@ switch:
   - {platform: gpio, id: relay_2, name: "Second relay", pin: GPIO19, restore_mode: ALWAYS_OFF}
 
 binary_sensor:
-  # The right button: press for all the room's lights, hold for scenes; either closes the scenes. The left button has no job yet.
+  # The left button: press for notifications, hold for quick settings. The right: press for all the room's lights, hold for scenes.
+  # While any of those pages is open, either button only closes it.
+  - platform: gpio
+    id: left_button
+    pin: {number: GPIO14, mode: INPUT_PULLUP, inverted: true}
+    filters:
+      - delayed_on_off: 20ms
+    on_click:
+      max_length: 499ms
+      then:
+        - script.execute: left_press
+    on_multi_click:
+      - timing: ["ON for at least 500ms"]
+        then:
+          - script.execute: left_hold
   - platform: gpio
     id: right_button
     pin: {number: GPIO27, mode: INPUT_PULLUP, inverted: true}
@@ -127,10 +141,49 @@ script:
             - wait_until: {wifi.connected: {}}
             - delay: 10s
             - lambda: "if (!id(screen_ok)) id(panel).request_tft_upload();"
+  - id: left_press
+    then:
+      - if:
+          condition: {lambda: "return id(paired);"}
+          then:
+            - if:
+                condition:
+            or:
+              - lvgl.page.is_showing: scenes_page
+              - lvgl.page.is_showing: settings_page
+              - lvgl.page.is_showing: notes_page
+              - lvgl.page.is_showing: quick_page
+                then:
+                  - lvgl.page.show: home_page
+                else:
+                  - lvgl.page.show: notes_page
+            - script.execute: {id: apply_brightness, asleep: false}
+  - id: left_hold
+    then:
+      - if:
+          condition: {lambda: "return id(paired);"}
+          then:
+            - if:
+                condition:
+            or:
+              - lvgl.page.is_showing: scenes_page
+              - lvgl.page.is_showing: settings_page
+              - lvgl.page.is_showing: notes_page
+              - lvgl.page.is_showing: quick_page
+                then:
+                  - lvgl.page.show: home_page
+                else:
+                  - script.execute: open_quick
+            - script.execute: {id: apply_brightness, asleep: false}
   - id: right_press
     then:
       - if:
-          condition: {lvgl.page.is_showing: scenes_page}
+          condition:
+            or:
+              - lvgl.page.is_showing: scenes_page
+              - lvgl.page.is_showing: settings_page
+              - lvgl.page.is_showing: notes_page
+              - lvgl.page.is_showing: quick_page
           then:
             - lvgl.page.show: home_page
           else:
@@ -149,7 +202,12 @@ script:
   - id: right_hold
     then:
       - if:
-          condition: {lvgl.page.is_showing: scenes_page}
+          condition:
+            or:
+              - lvgl.page.is_showing: scenes_page
+              - lvgl.page.is_showing: settings_page
+              - lvgl.page.is_showing: notes_page
+              - lvgl.page.is_showing: quick_page
           then:
             - lvgl.page.show: home_page
           else:
@@ -157,10 +215,19 @@ script:
                 condition: {lambda: "return id(paired);"}
                 then:
                   - lvgl.page.show: scenes_page
+  - id: show_about
+    then:
+      - lambda: |-
+          const float rssi = id(wifi_rssi).state;
+          const char *signal = !wifi::global_wifi_component->is_connected() ? "off" : rssi > -60 ? "strong" : rssi > -72 ? "fair" : "weak";
+          lv_label_set_text_fmt(id(about_line), "Wi-Fi %s · Version %s", signal, ESPHOME_PROJECT_VERSION);
+  - id: restart_panel
+    then:
+      - lambda: "App.safe_reboot();"
 
 # How it is doing, for the Satellites app's pages (by these names).
 sensor:
-  - {platform: wifi_signal, name: "Wi-Fi signal", update_interval: 60s, entity_category: diagnostic}
+  - {platform: wifi_signal, id: wifi_rssi, name: "Wi-Fi signal", update_interval: 60s, entity_category: diagnostic}
   - {platform: uptime, name: "Uptime", entity_category: diagnostic}
 text_sensor:
   - platform: wifi_info

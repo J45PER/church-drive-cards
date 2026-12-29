@@ -6,11 +6,23 @@ esphome:
       then:
         - delay: 7s
         - script.execute: {id: show_clock, short_time: "14:32", short_date: "Sat 26 Dec", long_date: "Saturday 26 December"}
-        - script.execute: {id: apply_config, payload: '{"v":1,"name":"Office panel","colour":"#00674F","cards":[{"k":"s","n":"Main lights"},{"k":"s","n":"Desk"},{"k":"a","n":"Airer"}],"scenes":["Bright","Cool bright","Dimmed","Concentrate","Energise","Relax","Late glow","Moonlight","Cyber Fidelity"],"screen":{"b":80,"idle":60}}'}
-        - script.execute: {id: apply_state, payload: '{"l":[70,35,1],"on":true,"in":"16.8","set":"18","heat":"heating","out":"8","sky":"rainy"}'}
+        - script.execute: {id: apply_config, payload: '{"v":1,"name":"Office panel","colour":"#00674F","cards":[{"k":"s","n":"Main lights"},{"k":"s","n":"Desk"},{"k":"a","n":"Airer"}],"scenes":["Bright","Cool bright","Dimmed","Concentrate","Energise","Relax","Late glow","Moonlight","Cyber Fidelity"],"screen":{"b":80,"idle":60,"night":true,"from":"22:00","to":"07:00"}}'}
+        - script.execute: {id: apply_state, payload: '{"l":[70,35,1],"on":true,"in":"16.8","set":"18","heat":"heating","out":"8","sky":"rainy","boost":0,"air":{"on":false,"line":"Off","mins":120,"tonight":true,"wait":false,"dear":true,"cheap_at":"00:30","rate":"25p"},"n":[{"i":"airer","t":"Airer on","s":"Since 11:10","a":"Stop"},{"i":"lights","t":"Lights left on","s":"Nobody\u0027s home","a":"Turn off"},{"i":"cold","t":"Office is getting cold","s":"16.8°, below the set temperature","a":""}]}'}
         - lvgl.page.show: home_page
         - delay: 3s
         - lvgl.page.show: scenes_page
+        - delay: 3s
+        - script.execute: open_settings
+        - delay: 3s
+        - lvgl.page.show: notes_page
+        - delay: 3s
+        - script.execute: open_quick
+        - delay: 3s
+        - lvgl.page.show: home_page
+        - lvgl.widget.show: airer_confirm
+        - delay: 3s
+        - lvgl.widget.hide: airer_confirm
+        - lvgl.widget.show: airer_durations
         - delay: 3s
         - script.execute: updating_show
         - delay: 2s
@@ -18,6 +30,7 @@ esphome:
 
 substitutions:
   icons: icons
+  version: "1.0.0"
 
 host:
 
@@ -41,3 +54,7 @@ script:
   - id: set_brightness
     parameters: {percent: int}
     then: [logger.log: "brightness"]
+  - id: show_about
+    then: [lambda: 'lv_label_set_text(id(about_line), "Wi-Fi strong · Version 1.0.0");']
+  - id: restart_panel
+    then: [logger.log: "restart"]

@@ -12,6 +12,11 @@ xvfb-run -a -s "-screen 0 454x320x24" bash -c "
   sleep 3.9; import -window root $OUT/setup.png
   sleep 3; import -window root $OUT/home.png
   sleep 3; import -window root $OUT/scenes.png
+  sleep 3; import -window root $OUT/settings.png
+  sleep 3; import -window root $OUT/notifications.png
+  sleep 3; import -window root $OUT/quick.png
+  sleep 3; import -window root $OUT/confirm.png
+  sleep 3; import -window root $OUT/durations.png
   sleep 4; import -window root $OUT/updating.png
   kill \$PID
 "
