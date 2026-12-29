@@ -151,6 +151,59 @@ lvgl:
                         - label: {text: "--", text_font: f26, text_color: 0xFFFFFF, id: inside_big, align: left_mid, x: 46}
                         - image: {src: i_thermostat_26, image_recolor: 0xFFFFFF, image_recolor_opa: cover, align: left_mid, x: 170}
                         - label: {text: "--", text_font: f26, text_color: 0xFFFFFF, id: target_big, align: left_mid, x: 202}
+                - obj:
+                      x: 0
+                      y: 291
+                      width: 454
+                      height: 1
+                      bg_color: 0xFFFFFF
+                      radius: 0
+                      border_width: 0
+                      pad_all: 0
+                      scrollable: false
+                      clickable: false
+                      bg_opa: 20%
+                - obj:
+                      x: 227
+                      y: 292
+                      width: 1
+                      height: 28
+                      bg_color: 0xFFFFFF
+                      radius: 0
+                      border_width: 0
+                      pad_all: 0
+                      scrollable: false
+                      clickable: false
+                      bg_opa: 20%
+                - image: {src: i_message_alert_26, image_recolor: 0xFFFFFF, image_recolor_opa: cover, x: 74, y: 293}
+                - obj:
+                      x: 126
+                      y: 295
+                      width: 22
+                      height: 22
+                      bg_color: 0xDADAD8
+                      radius: 11
+                      border_width: 0
+                      pad_all: 0
+                      scrollable: false
+                      clickable: false
+                      widgets:
+                        - image: {src: i_sliders_14, image_recolor: 0x0E0F0F, image_recolor_opa: cover, align: center}
+                - image: {src: i_bulb_off_26, image_recolor: 0xFFFFFF, image_recolor_opa: cover, id: idle_off_icon, x: 300, y: 293}
+                - image: {src: i_bulb_26, image_recolor: 0xFFFFFF, image_recolor_opa: cover, id: idle_on_icon, x: 300, y: 293, hidden: true}
+                - obj:
+                      x: 352
+                      y: 295
+                      width: 22
+                      height: 22
+                      bg_color: 0xDADAD8
+                      radius: 11
+                      border_width: 0
+                      pad_all: 0
+                      scrollable: false
+                      clickable: false
+                      widgets:
+                        - image: {src: i_palette_14, image_recolor: 0x0E0F0F, image_recolor_opa: cover, align: center}
     - id: home_page
       bg_color: 0x0E0F0F
       pad_all: 0
@@ -1669,25 +1722,25 @@ lvgl:
         - obj: {id: update_mark, x: 175, y: 62, width: 104, height: 104, bg_opa: transp, border_width: 0, pad_all: 0, scrollable: false, clickable: false}
         - label: {text: "Updating", text_font: f22, text_color: 0xF2F0EB, align: top_mid, y: 178}
         - obj:
-              x: 97
-              y: 221
-              width: 260
-              height: 8
-              bg_color: 0xFFFFFE
-              radius: 4
-              bg_opa: 14%
+              x: 127
+              y: 223
+              width: 200
+              height: 4
+              bg_color: 0xFFFFFF
+              radius: 2
               border_width: 0
               pad_all: 0
               scrollable: false
               clickable: false
               id: update_track
+              bg_opa: 22%
         - obj:
-              x: 97
-              y: 221
+              x: 127
+              y: 223
               width: 1
-              height: 8
-              bg_color: 0x9FA8DA
-              radius: 4
+              height: 4
+              bg_color: 0xFFFFFF
+              radius: 2
               border_width: 0
               pad_all: 0
               scrollable: false

@@ -309,6 +309,17 @@ script:
       - script.execute: {id: draw_mark, at: 0, which: 1}
       - lvgl.page.show: update_page
       - lambda: "lv_refr_now(nullptr);"
+      # The mark's animation plays before the download starts: once it is arriving, the panel can only redraw about once a second.
+      - lambda: |-
+          const uint32_t start = millis();
+          for (;;) {
+            const float t = std::min(1.0f, (millis() - start) / 2000.0f);
+            id(draw_mark)->execute(t, 1);
+            lv_refr_now(nullptr);
+            App.feed_wdt();
+            if (t >= 1.0f) break;
+            delay(20);
+          }
   # Called as the update arrives (about once a second, while the panel can do nothing else): the mark stays still and only the bar
   # and the figure move.
   - id: updating_step
@@ -316,6 +327,6 @@ script:
     then:
       - lambda: |-
           lv_obj_clear_flag(id(update_bar), LV_OBJ_FLAG_HIDDEN);
-          lv_obj_set_width(id(update_bar), std::max(1, (int) (percent * 2.6f)));
+          lv_obj_set_width(id(update_bar), std::max(1, (int) (percent * 2.0f)));
           lv_label_set_text_fmt(id(update_text), "%d%% · keep the power on", (int) percent);
           lv_refr_now(nullptr);

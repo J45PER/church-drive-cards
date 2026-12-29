@@ -76,6 +76,8 @@ script:
       - lambda: |-
           if (id(lights_on)) { lv_obj_add_flag(id(all_off_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_clear_flag(id(all_on_icon), LV_OBJ_FLAG_HIDDEN); }
           else { lv_obj_add_flag(id(all_on_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_clear_flag(id(all_off_icon), LV_OBJ_FLAG_HIDDEN); }
+          if (id(lights_on)) { lv_obj_add_flag(id(idle_off_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_clear_flag(id(idle_on_icon), LV_OBJ_FLAG_HIDDEN); }
+          else { lv_obj_add_flag(id(idle_on_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_clear_flag(id(idle_off_icon), LV_OBJ_FLAG_HIDDEN); }
   - id: show_thermostat
     parameters: {state: string}
     then:

@@ -286,8 +286,9 @@ def updating():
     return [
         holder("update_mark", 175, 62, 104),
         label("Updating", "f22", INK, ", align: top_mid, y: 178"),
-        box(97, 221, 260, 8, CARD, 4, extra="id: update_track"),
-        box(97, 221, 1, 8, LIGHT, 4, extra="id: update_bar\nhidden: true"),
+        # The same white loading bar as starting up.
+        box(127, 223, 200, 4, "0xFFFFFF", 2, extra="id: update_track\nbg_opa: 22%"),
+        box(127, 223, 1, 4, "0xFFFFFF", 2, extra="id: update_bar\nhidden: true"),
         label("Keep the power on", "f12", SOFT, ", id: update_text, align: top_mid, y: 243"),
     ]
 
@@ -406,6 +407,14 @@ def build():
         ]),
     ]
     # Idle is one large button so the first tap only wakes the screen.
+    # The idle screen keeps the guide to the two buttons under it, as on the cards.
+    idle += guide([
+        img("message-alert", 26, "0xFFFFFF", ", x: 74, y: 293"),
+        box(126, H - 25, 22, 22, "0xDADAD8", 11, children=[img("sliders", 14, "0x0E0F0F", ", align: center")]),
+        img("bulb-off", 26, "0xFFFFFF", ", id: idle_off_icon, x: 300, y: 293"),
+        img("bulb", 26, "0xFFFFFF", ", id: idle_on_icon, x: 300, y: 293, hidden: true"),
+        box(352, H - 25, 22, 22, "0xDADAD8", 11, children=[img("palette", 14, "0x0E0F0F", ", align: center")]),
+    ])
     wake = button(0, 0, W, H, "- lvgl.page.show: home_page\n- script.execute: {id: apply_brightness, asleep: false}", idle, "0x000000", 0)
     right_home = guide([
         img("message-alert", 26, "0xFFFFFF", ", x: 74, y: 293"),
