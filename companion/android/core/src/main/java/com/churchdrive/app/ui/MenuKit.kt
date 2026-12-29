@@ -123,7 +123,7 @@ fun AppDropdown(value: String, options: List<String>, onPick: (String) -> Unit, 
  * has a tick box on each row and stays open while you tick. The first row, [everyone], clears the ticks (it is ticked when none are).
  */
 @Composable
-fun AppMultiDropdown(summary: String, everyone: String, options: List<String>, selected: Set<String>, onToggle: (String) -> Unit, onEveryone: () -> Unit, tone: ToneColors, label: String = "Choose") {
+fun AppMultiDropdown(summary: String, everyone: String?, options: List<String>, selected: Set<String>, onToggle: (String) -> Unit, onEveryone: () -> Unit, tone: ToneColors, label: String = "Choose") {
     var open by remember { mutableStateOf(false) }
     var widthPx by remember { mutableStateOf(0) }
     val ink = MaterialTheme.colorScheme.onSurface
@@ -156,7 +156,7 @@ fun AppMultiDropdown(summary: String, everyone: String, options: List<String>, s
                         Text(text, style = MaterialTheme.typography.bodyLarge, color = grey.onContainer)
                     }
                 }
-                tick(everyone, selected.isEmpty(), onEveryone)
+                if (everyone != null) tick(everyone, selected.isEmpty(), onEveryone)
                 options.forEach { o -> tick(o, o in selected) { onToggle(o) } }
             }
         }

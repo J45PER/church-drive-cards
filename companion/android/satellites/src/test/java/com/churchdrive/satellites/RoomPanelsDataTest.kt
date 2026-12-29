@@ -1,6 +1,7 @@
 package com.churchdrive.satellites
 
 import com.churchdrive.app.ui.RoomCard
+import com.churchdrive.app.ui.RoomOffer
 import com.churchdrive.app.ui.RoomPanelsData
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -53,5 +54,18 @@ class RoomPanelsDataTest {
         assertEquals(listOf(RoomCard("slider", "Desk", listOf("light.a", "light.b")), RoomCard("airer")), RoomPanelsData.added(listOf("light.a", "light.b"), " Desk ", true))
         assertEquals(listOf(RoomCard("slider", "Lights", listOf("light.a"))), RoomPanelsData.added(listOf("light.a"), "", false))
         assertEquals(emptyList<RoomCard>(), RoomPanelsData.added(emptyList(), "x", false))
+    }
+
+    @Test
+    fun deviceLinesTakeOneRowAndAddEntitiesListsByType() {
+        val hub = RoomCard("device", "Hue Bridge", entity = "abc", icon = "hue", group = "Device health")
+        val heat = RoomCard("climate", "Upstairs", entity = "climate.upstairs", group = "Climate")
+        assertEquals(1, RoomPanelsData.rows(hub))
+        assertEquals("phu:hue-only", RoomPanelsData.icon(hub))
+        assertEquals(listOf("Lights", "Climate", "Device health"), RoomPanelsData.groups(RoomOffer(listOf("light.a" to "A"), listOf(hub, heat))))
+        assertEquals(true, RoomPanelsData.has(listOf(RoomCard("device", entity = "abc")), hub))
+        assertEquals(false, RoomPanelsData.has(listOf(slider), heat))
+        assertEquals(listOf(heat, hub), RoomPanelsData.added(emptyList(), "", false, listOf(heat, hub)))
+        assertEquals("abc", RoomPanelsData.cardJson(hub).getString("entity"))
     }
 }

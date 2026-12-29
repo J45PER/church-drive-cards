@@ -291,36 +291,24 @@ fun RoomPicker(vm: SatelliteModel, area: String?, tone: ToneColors, onPick: (Str
     AppDropdown(house.area(area)?.name ?: "Choose a room", house.areas.map { it.name }, { picked -> onPick(house.areas.firstOrNull { it.name == picked }?.id) }, tone, label = "Room")
 }
 
-/**
- * Name, room and what it looks like. A satellite's other settings and a room panel's cards, scenes and alerts are a page of their own,
- * opened from here ([onMore]).
- */
+/** Name, room and what it looks like, for a satellite or an entrance panel. A satellite's other settings are a page of their own ([onMore]). */
 @Composable
 fun CustomiseBox(vm: SatelliteModel, d: Device, onMore: () -> Unit, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(d.name) }
     var area by remember { mutableStateOf(d.area) }
     val sat = if (d.kind == DeviceKind.Satellite) vm.satellites.firstOrNull { it.slug == d.id } else null
     var design by remember { mutableStateOf(sat?.design) }
-    val panel = if (d.kind == DeviceKind.Room) vm.house.panels.panels.firstOrNull { it.id == d.id } else null
-    var colour by remember { mutableStateOf(panel?.colour.orEmpty()) }
     DeviceBox(onDismiss) { tone ->
         BoxHead(d.kind, "Customise ${d.name}", tone.onContainer)
         // An entrance panel's name is set where it is added.
         if (d.kind != DeviceKind.Entrance) WashField(name, { name = it.take(40) }, "Name", tone)
         RoomPicker(vm, area, tone) { area = it }
         if (sat != null && sat.hasScreen && vm.isAdmin) AppDropdown(design?.label ?: "Choose a design", SatDesign.entries.map { it.label }, { design = SatDesign.from(it) }, tone, label = "Screen design")
-        if (panel != null) AppDropdown(colour.ifEmpty { "Choose a colour" }, vm.house.panels.colours.map { it.name }, { colour = it }, tone, label = "Colour")
-        if (d.kind != DeviceKind.Entrance) PageButton(if (sat != null) "All its settings" else "Cards, scenes and alerts", Modifier.fillMaxWidth(), ink = tone.onContainer) { onMore() }
+        if (d.kind != DeviceKind.Entrance) PageButton("All its settings", Modifier.fillMaxWidth(), ink = tone.onContainer) { onMore() }
         PageButton("Save", Modifier.fillMaxWidth(), accentOf(d.kind), enabled = name.isNotBlank()) {
             when (d.kind) {
                 DeviceKind.Satellite -> if (sat != null) vm.saveSatellite(sat, name.takeIf { it.trim() != d.name }, area.takeIf { it != d.area }, design.takeIf { it != sat.design })
-                DeviceKind.Room -> {
-                    val set = JSONObject()
-                    if (name.trim() != d.name) set.put("name", name.trim())
-                    if (area != null && area != d.area) set.put("area", area)
-                    if (colour.isNotEmpty() && colour != panel?.colour) set.put("colour", colour)
-                    if (set.length() > 0) vm.panelCommand("church_drive/room_panels/set", JSONObject().put("panel", d.id).put("settings", set))
-                }
+                DeviceKind.Room -> {}  // its own card (RoomPanelEditor)
                 DeviceKind.Entrance -> if (area != d.area) vm.panelCommand("church_drive/panel/place", JSONObject().put("panel", d.id).put("area_id", area ?: JSONObject.NULL))
             }
             onDismiss()
@@ -338,6 +326,14 @@ fun SettingsBox(vm: SatelliteModel, d: Device, onDismiss: () -> Unit) {
     val sat = if (d.kind == DeviceKind.Satellite) vm.satellites.firstOrNull { it.slug == d.id } else null
     val panel = if (d.kind == DeviceKind.Room) vm.house.panels.panels.firstOrNull { it.id == d.id } else null
     var confirm by remember { mutableStateOf<String?>(null) }
+    var checking by remember { mutableStateOf(false) }
+    // The panel takes a few seconds to look; the list is read again until it has had time to answer.
+    LaunchedEffect(checking) {
+        if (checking) {
+            repeat(5) { kotlinx.coroutines.delay(3_000); vm.loadHouse() }
+            checking = false
+        }
+    }
     var brightness by remember { mutableStateOf(sat?.backlightDay?.toInt() ?: panel?.brightness) }
     var night by remember {
         mutableStateOf(
@@ -351,6 +347,17 @@ fun SettingsBox(vm: SatelliteModel, d: Device, onDismiss: () -> Unit) {
         BoxHead(d.kind, "${d.name} settings", tone.onContainer)
         Fact("Version", d.version, tone.onContainer, tone.onContainer.copy(alpha = 0.7f))
         Fact("Address", d.ip, tone.onContainer, tone.onContainer.copy(alpha = 0.7f))
+        val software = d.update
+        if (software != null) Fact(
+            "Software",
+            when {
+                software.installing -> "Installing…"
+                software.available -> software.latest?.let { "Version $it is ready" } ?: "An update is ready"
+                checking -> "Checking…"
+                else -> "Up to date"
+            },
+            tone.onContainer, tone.onContainer.copy(alpha = 0.7f),
+        )
         if (vm.isAdmin && brightness != null) AppDropdown("$brightness%", Brightness.map { "$it%" }, { picked ->
             val value = picked.removeSuffix("%").toInt()
             brightness = value
@@ -365,6 +372,13 @@ fun SettingsBox(vm: SatelliteModel, d: Device, onDismiss: () -> Unit) {
                 vm.setNumber(sat, "night_ends_hour", chosen.second.take(2).toInt().toFloat())
             } else panelScreen(JSONObject().put("night_from", chosen.first).put("night_to", chosen.second))
         }, tone, label = "Night time")
+        if (vm.isAdmin && software != null && !software.installing) {
+            if (software.available) PageButton("Update now", Modifier.fillMaxWidth(), accentOf(d.kind)) { confirm = "update" }
+            else if (d.check != null) PageButton(if (checking) "Checking…" else "Check for update", Modifier.fillMaxWidth(), ink = tone.onContainer, enabled = !checking) {
+                checking = true
+                vm.entityCommand("button", "press", d.check)
+            }
+        }
         if (vm.isAdmin && d.restart != null) PageButton("Restart", Modifier.fillMaxWidth(), ink = tone.onContainer) { confirm = "restart" }
         if (vm.isAdmin && d.kind == DeviceKind.Entrance && d.paired) PageButton("Reset pairing", Modifier.fillMaxWidth(), ink = tone.onContainer) { confirm = "reset" }
         if (vm.isAdmin) PageButton("Remove", Modifier.fillMaxWidth(), ink = toneColors(Bad).accent) { confirm = "remove" }
@@ -372,9 +386,11 @@ fun SettingsBox(vm: SatelliteModel, d: Device, onDismiss: () -> Unit) {
     }
     confirm?.let { what ->
         DeviceBox({ confirm = null }) { tone ->
-            BoxHead(d.kind, "${what.replaceFirstChar { it.uppercase() }} ${d.name}?", tone.onContainer, if (what == "reset") "It shows a new pairing code." else null)
-            PageButton(what.replaceFirstChar { it.uppercase() }, Modifier.fillMaxWidth(), accentOf(d.kind)) {
+            val note = when (what) { "reset" -> "It shows a new pairing code."; "update" -> "It restarts when done. Keep its power on."; else -> null }
+            BoxHead(d.kind, "${what.replaceFirstChar { it.uppercase() }} ${d.name}?", tone.onContainer, note)
+            PageButton(if (what == "update") "Update now" else what.replaceFirstChar { it.uppercase() }, Modifier.fillMaxWidth(), accentOf(d.kind)) {
                 when (what) {
+                    "update" -> d.update?.let { vm.entityCommand("update", "install", it.entity); vm.loadHouse() }
                     "restart" -> d.restart?.let { vm.entityCommand("button", "press", it) }
                     "reset" -> vm.panelCommand("church_drive/panel/reset", JSONObject().put("panel", d.id), "Reset. The panel shows a new code.")
                     else -> when (d.kind) {

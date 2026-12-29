@@ -5,6 +5,13 @@
 
 
 
+## 2.10.0
+
+- A room panel's Customise opens straight into a floating card, with a Preview of what the panel shows.
+- Add entities lists what the room has by type: lights, cleaning, climate and device health.
+- Scenes are chosen from a drop-down.
+- A panel's Settings can check for an update and apply it.
+
 ## 2.9.0
 
 - A panel's card shows its software, with an Update button when newer software is ready.

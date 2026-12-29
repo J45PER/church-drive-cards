@@ -46,11 +46,15 @@ suspend fun HaApi.rooms(): List<Pair<String, String>> {
 }
 
 /**
- * One room panel's page: its room, colour, cards, scenes, screen and alerts. Home Assistant keeps it all; each change is saved as it is made.
- * Opened from the panel's card on the Satellites app's Panels page, for administrators.
+ * One room panel's floating card: its name, room, colour, cards, scenes, screen and alerts. Home Assistant keeps it all; each change is saved
+ * as it is made. Opened from Customise on the panel's card in the Satellites app, for administrators. [head] is the top of the card (which panel,
+ * and Preview) and [done] its closing button, both drawn by the app.
  */
 @Composable
-fun RoomPanelEditor(api: HaApi, panelId: String, onClose: () -> Unit) {
+fun RoomPanelEditor(
+    api: HaApi, panelId: String, onClose: () -> Unit,
+    head: @Composable (RoomPanel, ToneColors) -> Unit, done: @Composable (close: () -> Unit) -> Unit,
+) {
     var list by remember { mutableStateOf<RoomPanelList?>(null) }
     var rooms by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var problem by remember { mutableStateOf<String?>(null) }
@@ -76,7 +80,7 @@ fun RoomPanelEditor(api: HaApi, panelId: String, onClose: () -> Unit) {
 
     val found = list ?: return
     found.panels.firstOrNull { it.id == panelId }?.let { panel ->
-        RoomPanelPage(api, panel, found.colours, rooms, problem, ::send, onBack = onClose)
+        RoomPanelPage(api, panel, found.colours, rooms, problem, ::send, onClose, head, done)
     }
 }
 
@@ -84,6 +88,7 @@ fun RoomPanelEditor(api: HaApi, panelId: String, onClose: () -> Unit) {
 private fun RoomPanelPage(
     api: HaApi, p: RoomPanel, colours: List<RoomColour>, rooms: List<Pair<String, String>>, problem: String?,
     send: (String, JSONObject, () -> Unit) -> Unit, onBack: () -> Unit,
+    head: @Composable (RoomPanel, ToneColors) -> Unit, done: @Composable (close: () -> Unit) -> Unit,
 ) {
     var offer by remember(p.area) { mutableStateOf<RoomOffer?>(null) }
     var looks by remember { mutableStateOf(SceneLooks.Empty) }
@@ -91,7 +96,7 @@ private fun RoomPanelPage(
     var adding by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Int?>(null) }
     var newColour by remember { mutableStateOf(false) }
-    var removing by remember { mutableStateOf(false) }
+    var name by remember(p.name) { mutableStateOf(p.name) }
     LaunchedEffect(p.area) { offer = RoomPanelsData.parseRoom(api.ask("church_drive/room_panels/room", JSONObject().put("area", p.area))) }
     LaunchedEffect(Unit) { looks = SceneLooks.parse(api.ask("church_drive/library", JSONObject()), null) }
 
@@ -99,11 +104,24 @@ private fun RoomPanelPage(
     fun setItems(items: List<RoomCard>) = set(JSONObject().put("items", RoomPanelsData.itemsJson(items)))
     fun setScreen(key: String, value: Any) = set(JSONObject().put("screen", JSONObject().put(key, value)))
 
-    FullPage(p.name, onBack) {
-        val grey = toneColors(Tone.Grey)
+    fun keepName() {
+        val typed = name.trim()
+        // Asked for directly, not through [send]: the card may be closing, which would stop a waiting command before it left.
+        if (typed.isEmpty()) name = p.name
+        else if (typed != p.name) api.request("church_drive/room_panels/set", JSONObject().put("panel", p.id).put("settings", JSONObject().put("name", typed))) {}
+    }
+    val close = { keepName(); onBack() }
+
+    AppDialog(close) { dialog ->
+      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        head(p, dialog)
         problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface) }
 
-        Group("Room") { tone ->
+        Group("Name and room") { tone ->
+            WashField(
+                name, { name = it.take(40) }, "Name", tone, imeAction = ImeAction.Done, onImeAction = ::keepName,
+                trailing = if (name.trim() != p.name) ({ HaIcon("mdi:check", Icons.Filled.Check, tone.onContainer, 22.dp, Modifier.clickable(onClickLabel = "Keep the name", onClick = ::keepName)) }) else null,
+            )
             AppDropdown(rooms.firstOrNull { it.first == p.area }?.second ?: "Choose a room", rooms.map { it.second },
                 { picked -> rooms.firstOrNull { it.second == picked }?.let { set(JSONObject().put("area", it.first)) } }, tone, label = "Room")
         }
@@ -147,13 +165,16 @@ private fun RoomPanelPage(
         }
 
         Group("Scenes (${p.scenes.size} of ${RoomPanelsData.MaxScenes})") { tone ->
-            TileRow(
-                looks.library.values.map { s ->
-                    TileItem(looks.icon(s.key, s.name) ?: "mdi:palette", s.name, s.key in p.scenes) {
+            val all = looks.library.values.toList()
+            val chosen = p.scenes.mapNotNull { key -> all.firstOrNull { it.key == key }?.name }
+            AppMultiDropdown(
+                chosen.joinToString().ifEmpty { "Choose scenes" }, null, all.map { it.name }, chosen.toSet(),
+                onToggle = { picked ->
+                    all.firstOrNull { it.name == picked }?.let { s ->
                         send("church_drive/room_panels/scenes", JSONObject().put("area", p.area).put("scenes", JSONArray(RoomPanelsData.toggleScene(p.scenes, s.key)))) {}
                     }
                 },
-                tone, tone.onContainer, perRow = 3,
+                onEveryone = {}, tone = tone, label = "Scenes",
             )
         }
 
@@ -179,7 +200,8 @@ private fun RoomPanelPage(
             }
         }
 
-        TileRow(listOf(TileItem("mdi:delete-outline", "Remove panel", false) { removing = true }), grey, grey.onContainer)
+        done(close)
+      }
     }
 
     lightsFor?.let { i ->
@@ -198,13 +220,6 @@ private fun RoomPanelPage(
         send("church_drive/room_panels/colour", JSONObject().put("name", name).put("hex", hex)) {
             set(JSONObject().put("colour", name.trim()))
             newColour = false
-        }
-    }
-    if (removing) AppDialog({ removing = false }) { tone ->
-        Text("Remove ${p.name}?", style = MaterialTheme.typography.headlineSmall, color = tone.onContainer)
-        DialogButtons(tone, onCancel = { removing = false }, okLabel = "Remove") {
-            removing = false
-            send("church_drive/room_panels/remove", JSONObject().put("panel", p.id)) { onBack() }
         }
     }
 }
@@ -277,22 +292,32 @@ private fun RenameSlider(current: String, tone: ToneColors, onDone: (String) -> 
     )
 }
 
-/** Everything in the room that can go on the panel: lights ticked together make one slider, and the airer is its own card. */
+/**
+ * What can go on the panel, one kind at a time from the drop-down: lights ticked together make one slider; the airer, a thermostat or a
+ * device's health line is a card of its own.
+ */
 @Composable
 private fun AddEntities(room: RoomOffer, items: List<RoomCard>, onDismiss: () -> Unit, onAdd: (List<RoomCard>) -> Unit) {
     var picked by remember { mutableStateOf(emptySet<String>()) }
-    var airer by remember { mutableStateOf(false) }
+    var others by remember { mutableStateOf(emptyList<RoomCard>()) }
     var name by remember { mutableStateOf("") }
-    val canAirer = room.cards.any { it.type == "airer" } && items.none { it.type == "airer" }
+    val groups = RoomPanelsData.groups(room)
+    var group by remember { mutableStateOf(groups.firstOrNull() ?: "Lights") }
     AppDialog(onDismiss) { tone ->
+      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Add entities", style = MaterialTheme.typography.headlineSmall, color = tone.onContainer)
-        if (room.lights.isNotEmpty()) {
-            Text("Lights", style = MaterialTheme.typography.labelLarge, color = tone.onContainer)
-            TileRow(
-                room.lights.map { (id, label) -> TileItem("mdi:lightbulb-outline", label, id in picked) { picked = if (id in picked) picked - id else picked + id } },
-                tone, tone.onContainer, perRow = 1,
-            )
-        }
+        AppDropdown(group, groups, { group = it }, tone, label = "Type")
+        TileRow(
+            if (group == "Lights") room.lights.map { (id, label) ->
+                TileItem("cd:bulb-off", label, id in picked) { picked = if (id in picked) picked - id else picked + id }
+            } else room.cards.filter { it.group == group }.map { card ->
+                val there = RoomPanelsData.has(items, card)
+                TileItem(RoomPanelsData.icon(card), if (there) "${RoomPanelsData.title(card)} · on the panel" else RoomPanelsData.title(card), there || card in others) {
+                    if (!there) others = if (card in others) others - card else others + card
+                }
+            },
+            tone, tone.onContainer, perRow = 1,
+        )
         if (picked.isNotEmpty()) {
             Text(
                 "Name of the new slider (${picked.size} ${if (picked.size == 1) "light" else "lights together"})",
@@ -300,13 +325,10 @@ private fun AddEntities(room: RoomOffer, items: List<RoomCard>, onDismiss: () ->
             )
             WashField(name, { name = it.take(24) }, "Name", tone, placeholder = "Lights")
         }
-        if (canAirer) {
-            Text("Other things in this room", style = MaterialTheme.typography.labelLarge, color = tone.onContainer)
-            TileRow(listOf(TileItem("cd:airer", "Airer", airer) { airer = !airer }), tone, tone.onContainer)
-        }
-        DialogButtons(tone, onCancel = onDismiss, okLabel = "Add", onOk = if (picked.isNotEmpty() || airer) ({
-            onAdd(RoomPanelsData.added(room.lights.map { it.first }.filter { it in picked }, name, airer))
+        DialogButtons(tone, onCancel = onDismiss, okLabel = "Add", onOk = if (picked.isNotEmpty() || others.isNotEmpty()) ({
+            onAdd(RoomPanelsData.added(room.lights.map { it.first }.filter { it in picked }, name, false, others))
         }) else null)
+      }
     }
 }
 
