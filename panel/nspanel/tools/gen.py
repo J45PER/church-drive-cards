@@ -63,7 +63,7 @@ def slider(n, y):
     return "\n".join([
         "slider:", f"    id: slider{n}", "    hidden: true", "    x: 8", f"    y: {y}", f"    width: {W - 74}", "    height: 50", "    min_value: 0", "    max_value: 20",
         f"    bg_color: {CARD}", f"    bg_opa: {OPA}", "    radius: 16", "    pad_all: 0",
-        f"    indicator: {{bg_color: {FILL}, radius: 16}}",
+        f"    indicator: {{bg_color: {ON}, radius: 16}}",  # the same amber as the power button when it's on
         "    knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}",
         "    on_value:", f"      - script.execute: {{id: slider_moved, n: {n}}}",
         "    on_release:", f"      - script.execute: {{id: slider_set, n: {n}}}",
@@ -206,7 +206,8 @@ def settings():
     about = row(230, "wifi-4", [
         label("", "f14b", INK, ", id: about_name, x: 48, y: 8"),
         label("Version ${version}", "f12", SOFT, ", id: about_line, x: 48, y: 30"),
-        chosen(312, 6, 120, 40, "Restart", "restart_btn", "- script.execute: restart_tap"),
+        button(312, 6, 120, 40, "- script.execute: restart_tap", [label("Restart", "f14b", INK, ", id: restart_btn_text, align: center")],
+               colour="0x55544F", radius=12, ident="restart_btn"),
     ])
     froms = popup("night_froms", 184, 40, 92, [(f"{h}:00", f"- script.execute: {{id: set_night_from, at: \"{h}:00\"}}") for h in (21, 22, 23)])
     tos = popup("night_tos", 292, 40, 92, [(f"0{h}:00", f"- script.execute: {{id: set_night_to, at: \"0{h}:00\"}}") for h in (6, 7, 8)])

@@ -38,11 +38,17 @@ script:
           const int level = id(levels)[n];
           if (level > 0) id(last_on)[n] = level;
           lv_slider_set_value(sliders[n], level / 5, LV_ANIM_OFF);
+          lv_obj_t *names[] = {id(name0), id(name1), id(name2), id(name3)};
+          lv_obj_set_style_text_color(names[n], lv_color_hex(level >= 20 ? 0x0E0F0F : 0xF2F0EB), 0);
+          lv_obj_set_style_text_color(values[n], lv_color_hex(level >= 90 ? 0x0E0F0F : 0xF2F0EB), 0);
           // As in the app: a slider only drags while its lights are on; the power button turns them on.
           if (level > 0) lv_obj_add_flag(sliders[n], LV_OBJ_FLAG_CLICKABLE); else lv_obj_clear_flag(sliders[n], LV_OBJ_FLAG_CLICKABLE);
           if (level == 0) lv_label_set_text(values[n], "Off"); else lv_label_set_text_fmt(values[n], "%d%%", level);
           lv_obj_set_style_bg_color(buttons[n], lv_color_hex(level > 0 ? 0xF2C464 : 0xFFFFFE), 0);
           lv_obj_set_style_bg_opa(buttons[n], level > 0 ? LV_OPA_COVER : 36, 0);
+          // The slider's track is the same wash as the button when both are off.
+          lv_obj_set_style_bg_color(sliders[n], lv_color_hex(0xFFFFFE), LV_PART_MAIN);
+          lv_obj_set_style_bg_opa(sliders[n], 36, LV_PART_MAIN);
           lv_obj_set_style_image_recolor(icons[n], lv_color_hex(level > 0 ? 0x0E0F0F : 0xF2F0EB), 0);
   # While it is dragged, the figure follows the finger.
   - id: slider_moved
@@ -52,6 +58,9 @@ script:
           lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3)};
           lv_obj_t *values[] = {id(value0), id(value1), id(value2), id(value3)};
           const int level = lv_slider_get_value(sliders[n]) * 5;
+          lv_obj_t *names[] = {id(name0), id(name1), id(name2), id(name3)};
+          lv_obj_set_style_text_color(names[n], lv_color_hex(level >= 20 ? 0x0E0F0F : 0xF2F0EB), 0);
+          lv_obj_set_style_text_color(values[n], lv_color_hex(level >= 90 ? 0x0E0F0F : 0xF2F0EB), 0);
           if (level == 0) lv_label_set_text(values[n], "Off"); else lv_label_set_text_fmt(values[n], "%d%%", level);
   # Set on the panel: shown at once, and held against older figures while the lights catch up.
   - id: slider_set
@@ -165,7 +174,7 @@ script:
           if (id(boost_left) > 0) lv_label_set_text_fmt(subs[2], "%d min left", id(boost_left)); else lv_label_set_text(subs[2], "Off");
   - id: open_settings
     then:
-      - lambda: "id(restart_armed) = 0; lv_label_set_text(id(restart_btn_text), \"Restart\"); lv_obj_set_style_bg_color(id(restart_btn), lv_color_hex(0x262927), 0);"
+      - lambda: "id(restart_armed) = 0; lv_label_set_text(id(restart_btn_text), \"Restart\"); lv_obj_set_style_bg_color(id(restart_btn), lv_color_hex(0x55544F), 0);"
       - lvgl.widget.hide: night_froms
       - lvgl.widget.hide: night_tos
       - script.execute: show_settings

@@ -341,7 +341,7 @@ lvgl:
               bg_opa: 14%
               radius: 16
               pad_all: 0
-              indicator: {bg_color: 0x957C45, radius: 16}
+              indicator: {bg_color: 0xF2C464, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
               on_value:
                 - script.execute: {id: slider_moved, n: 0}
@@ -363,7 +363,7 @@ lvgl:
               bg_opa: 14%
               radius: 16
               pad_all: 0
-              indicator: {bg_color: 0x957C45, radius: 16}
+              indicator: {bg_color: 0xF2C464, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
               on_value:
                 - script.execute: {id: slider_moved, n: 1}
@@ -385,7 +385,7 @@ lvgl:
               bg_opa: 14%
               radius: 16
               pad_all: 0
-              indicator: {bg_color: 0x957C45, radius: 16}
+              indicator: {bg_color: 0xF2C464, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
               on_value:
                 - script.execute: {id: slider_moved, n: 2}
@@ -407,7 +407,7 @@ lvgl:
               bg_opa: 14%
               radius: 16
               pad_all: 0
-              indicator: {bg_color: 0x957C45, radius: 16}
+              indicator: {bg_color: 0xF2C464, radius: 16}
               knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}
               on_value:
                 - script.execute: {id: slider_moved, n: 3}
@@ -1134,7 +1134,7 @@ lvgl:
                       y: 6
                       width: 120
                       height: 40
-                      bg_color: 0x262927
+                      bg_color: 0x55544F
                       radius: 12
                       shadow_width: 0
                       border_width: 0
