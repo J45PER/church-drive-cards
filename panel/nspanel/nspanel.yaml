@@ -24,6 +24,8 @@ esp32:
       CONFIG_D0WD_PSRAM_CS_IO: "18"
       CONFIG_LV_THEME_DEFAULT_TRANSITION_TIME: "0"
       CONFIG_LV_THEME_DEFAULT_GROW: "n"
+      # A secure download (the self-updating build) needs tens of kilobytes; take them from the spare memory.
+      CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: "y"
 
 psram:
   mode: quad
@@ -76,6 +78,7 @@ display:
     update_interval: never
     auto_clear_enabled: false
     lvgl_iram: true
+    frame_slots_ram: psram  # frees about 74 KB of fast memory, which the update check and Bluetooth need
     tft_url: ${tft_url}
     brightness: 80
 
