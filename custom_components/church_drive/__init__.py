@@ -218,6 +218,7 @@ from .const import (
     WS_ROOM_PANELS_COLOUR_DELETE,
     WS_ROOM_PANELS_SCENES,
     WS_ROOM_PANELS_PAIR,
+    WS_ROOM_PANELS_PREVIEW,
     WS_PANEL_ADD,
     WS_PANEL_REMOVE,
     WS_PANEL_PAIR,
@@ -3279,6 +3280,20 @@ async def ws_room_panels_pair(hass: HomeAssistant, connection: websocket_api.Act
     connection.send_result(msg["id"], {"panel": panel_id, **manager.listing()})
 
 
+@websocket_api.websocket_command({vol.Required("type"): WS_ROOM_PANELS_PREVIEW, vol.Required("panel"): str, vol.Optional("settings", default=dict): dict})
+@callback
+def ws_room_panels_preview(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """What a panel would show, with changes tried on but not saved."""
+    link = hass.data.get(DOMAIN, {}).get("room_panel_link")
+    if link is None:
+        connection.send_error(msg["id"], "not_ready", "The room panels aren't running")
+        return
+    try:
+        connection.send_result(msg["id"], link.preview(msg["panel"], msg["settings"]))
+    except ValueError as err:
+        connection.send_error(msg["id"], "refused", str(err))
+
+
 # ---- what a typed pairing code belongs to
 
 @websocket_api.websocket_command({vol.Required("type"): WS_PAIR_IDENTIFY, vol.Required("code"): str})
@@ -3810,7 +3825,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             ws_shopping_split, ws_shopping_found, ws_shopping_substitute, ws_shopping_use_substitute, ws_shopping_step_reminder, ws_shopping_overdue_ok, ws_shopping_finish, ws_shopping, ws_shopping_create, ws_shopping_update, ws_shopping_add, ws_shopping_item, ws_shopping_delete, ws_shopping_rename, ws_shopping_import, ws_shopping_fields, ws_shopping_aisles, ws_shopping_forget_aisle, ws_shopping_dismiss, ws_shopping_now, ws_shopping_offer,
             ws_snap_barcode, ws_snap_photo, ws_snap_add, ws_snap_fix, ws_snap_lookup, ws_snap_apply, ws_snap_settings, ws_snap_settings_set, ws_bins, ws_bins_photo, ws_bins_lookup, ws_bins_save,
             ws_alarm_lights, ws_alarm_lights_set, ws_alarm_lights_test, ws_alarm_lights_stop, ws_activity, ws_chats, ws_chats_rate, ws_chats_sent, ws_clive_devices,
-            ws_room_panels, ws_room_panels_room, ws_room_panels_set, ws_room_panels_remove, ws_room_panels_colour, ws_room_panels_colour_delete, ws_room_panels_scenes, ws_room_panels_pair, ws_pair_identify, ws_devices, ws_panel_place,
+            ws_room_panels, ws_room_panels_room, ws_room_panels_set, ws_room_panels_remove, ws_room_panels_colour, ws_room_panels_colour_delete, ws_room_panels_scenes, ws_room_panels_pair, ws_room_panels_preview, ws_pair_identify, ws_devices, ws_panel_place,
             ws_panel_list, ws_panel_add, ws_panel_remove, ws_panel_pair, ws_panel_reset, ws_panel_state, ws_panel_subscribe, ws_panel_spoken, ws_pin_key, ws_compat, ws_tracks, ws_design, ws_brand_icons, ws_icons_read, ws_icon_set, ws_icon_reset, ws_brand_group_set, ws_brand_group_set_many, ws_satellite_add, ws_satellite_room, ws_satellite_place,
             ws_purifier_schedule, ws_purifier_schedule_set, ws_purifier_display, ws_purifier_display_set, ws_blind_schedule, ws_blind_schedule_set, ws_heating_guard, ws_heating_guard_set, ws_heating_guard_reason, ws_routines, ws_routines_set, ws_routines_delete, ws_sensor_actions, ws_sensor_actions_set, ws_sensor_actions_delete, ws_schedules, ws_upcoming, ws_clock, ws_clock_cancel, ws_clock_armed, ws_clock_add, ws_alarm_tests, ws_alarm_tests_set,
         ):

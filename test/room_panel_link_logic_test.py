@@ -111,5 +111,33 @@ class Tapped(unittest.TestCase):
         self.assertEqual(self.act(action="airer_stop"), [("switch", "turn_off", {"entity_id": "switch.airer"})])
 
 
+class Newer(unittest.TestCase):
+    ITEMS = [{"type": "slider", "name": "Desk", "lights": ["light.desk"]}, {"type": "climate", "entity": "climate.up"}, {"type": "device", "entity": "abc12345"}]
+    LOOKS = {"climate.up": {"name": "Upstairs"}, "abc12345": {"name": "Hue Bridge", "icon": "hue"}}
+
+    def record(self, speaks):
+        return {**RECORD, "items": self.ITEMS, "speaks": speaks}
+
+    def test_older_software_is_only_sent_what_it_can_draw(self):
+        self.assertEqual([c["k"] for c in link.config(self.record(0), "#000000", [], self.LOOKS)["cards"]], ["s"])
+        sent = link.config(self.record(2), "#000000", [], self.LOOKS)["cards"]
+        self.assertEqual(sent[1:], [{"k": "h", "n": "Upstairs"}, {"k": "d", "n": "Hue Bridge", "i": "hue"}])
+
+    def test_thermostat_and_device_figures(self):
+        house = {"climate.up": ("heat", {"current_temperature": 17.7, "temperature": 17, "hvac_action": "idle", "preset_mode": "none"})}
+        out = link.state(self.record(2), house.get, "", "", "", "", {"abc12345": {"d": "6.7", "on": True}})
+        self.assertEqual(out["x"], [None, {"line": "17.7° now · Idle", "set": "17", "mode": "heat"}, {"d": "6.7", "on": True}])
+        self.assertEqual(out["l"], [0, 0, 0])
+
+    def test_thermostat_buttons(self):
+        def act(value, card="1"):
+            return link.actions(self.record(2), {"action": "heat", "card": card, "value": value}, [], "switch.airer")
+
+        self.assertEqual(act("set:17.5"), [("climate", "set_temperature", {"entity_id": "climate.up", "temperature": 17.5})])
+        self.assertEqual(act("eco")[1], ("climate", "set_preset_mode", {"entity_id": "climate.up", "preset_mode": "eco"}))
+        self.assertEqual(act("off"), [("climate", "set_hvac_mode", {"entity_id": "climate.up", "hvac_mode": "off"})])
+        self.assertEqual(act("set:90"), [])
+        self.assertEqual(act("off", "0"), [])
+
 if __name__ == "__main__":
     unittest.main()

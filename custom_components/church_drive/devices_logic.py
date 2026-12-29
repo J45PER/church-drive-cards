@@ -55,12 +55,14 @@ def health(readings: list[Reading]) -> dict[str, Any]:
     ip = _value(readings, "sensor", "IP address")
     restart = next((r for r in readings if r.domain == "button" and r.name.lower() == "restart"), None)
     update = next((r for r in readings if r.domain == "update"), None)
+    check = next((r for r in readings if r.domain == "button" and r.name.lower() == "check for update"), None)
     return {
         "signal": None if signal is None else round(signal),
         "ip": ip.state if ip else None,
         "uptime": None if uptime is None else int(uptime),
         "temperature": temperature(readings),
         "restart": restart.entity_id if restart else None,
+        "check": check.entity_id if check else None,
         "update": None if update is None else {
             "entity_id": update.entity_id, "available": update.state == "on",
             "installed": update.attributes.get("installed_version"), "latest": update.attributes.get("latest_version"),

@@ -22,7 +22,7 @@ from homeassistant.helpers.event import async_call_later, async_track_state_chan
 from homeassistant.util import dt as dt_util
 
 from . import room_panel_link_logic as rules
-from .room_panel_logic import clean_id
+from .room_panel_logic import clean_id, clean_panel
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -195,6 +195,37 @@ class RoomPanelLink:
         except Exception:  # noqa: BLE001
             _LOGGER.warning("The room panel %s didn't take %s", node, action, exc_info=True)
 
+    def _looks(self, record: dict) -> dict[str, dict]:
+        """The name and icon of each thermostat and device line, by the card's entity."""
+        devices = self._panels.health_devices() if any(c["type"] == "device" for c in record["items"]) else {}
+        out = {}
+        for card in record["items"]:
+            if card["type"] == "device":
+                out[card["entity"]] = devices.get(card["entity"]) or {"name": "Device", "icon": "server"}
+            elif card["type"] == "climate":
+                found = self._hass.states.get(card["entity"])
+                out[card["entity"]] = {"name": (found.attributes.get("friendly_name") if found else None) or "Heating"}
+        return out
+
+    def _device_figures(self, record: dict) -> dict[str, dict]:
+        wanted = [c["entity"] for c in rules.cards(record) if c["type"] == "device"]
+        if not wanted:
+            return {}
+        devices = self._panels.health_devices()
+        return {i: self._panels.health(i, devices) for i in wanted}
+
+    def preview(self, panel_id: str, settings: dict | None = None) -> dict[str, Any]:
+        """What the panel is sent, with [settings] tried on but not saved: the app draws its preview from this."""
+        record = self._panels.panels.get(panel_id)
+        if not record:
+            raise ValueError("There is no such panel")
+        record = {**clean_panel(settings or {}, record), "speaks": 2}
+        return {"config": self._config_for(record), "state": self._state_for(record)}
+
+    def _config_for(self, record: dict) -> dict[str, Any]:
+        colour = next((c["hex"] for c in self._panels.listing()["colours"] if c["name"] == record["colour"]), "#00674F")
+        return rules.config(record, colour, self._scene_names(record["area"]), self._looks(record))
+
     async def async_push_state(self, panel_id: str) -> None:
         record = self._panels.panels.get(panel_id)
         if record and record.get("node"):
@@ -208,7 +239,7 @@ class RoomPanelLink:
         return node
 
     def _state_for(self, record: dict) -> dict[str, Any]:
-        out = rules.state(record, self._get, INSIDE, THERMOSTAT, WEATHER, AIRER)
+        out = rules.state(record, self._get, INSIDE, THERMOSTAT, WEATHER, AIRER, self._device_figures(record))
         area = ar.async_get(self._hass).async_get_area(record["area"])
         running = self._hass.states.get(AIRER)
         since = self._clock_text(running.last_changed) if running and running.state == "on" else ""
@@ -313,8 +344,7 @@ class RoomPanelLink:
         record = self._panels.panels.get(panel_id)
         if not record or not record.get("node"):
             return
-        colour = next((c["hex"] for c in self._panels.listing()["colours"] if c["name"] == record["colour"]), "#00674F")
-        await self._call(await self._node(panel_id, record), "configure", rules.config(record, colour, self._scene_names(record["area"])))
+        await self._call(await self._node(panel_id, record), "configure", self._config_for(record))
         await self.async_push_state(panel_id)
 
     async def async_refresh(self) -> None:
@@ -335,6 +365,13 @@ class RoomPanelLink:
             self._states = None
         paired = {i: r for i, r in self._panels.panels.items() if r.get("node")}
         wanted = {i: set(rules.watched(r, INSIDE, THERMOSTAT, WEATHER, AIRER)) for i, r in paired.items()}
+        if any(c["type"] == "device" for r in paired.values() for c in rules.cards(r)):
+            devices = self._panels.health_devices()
+            for panel_id, record in paired.items():
+                for card in rules.cards(record):
+                    if card["type"] == "device" and (device := devices.get(card["entity"])):
+                        # A hub's scenes and switches say nothing about its health; its checks and versions do.
+                        wanted[panel_id].update(e for e in device["entities"] if e.split(".")[0] in ("binary_sensor", "update"))
         entities = sorted(set().union(*wanted.values())) if wanted else []
         if not entities:
             return
@@ -359,6 +396,10 @@ class RoomPanelLink:
             return
         panel_id, record = found
         if event.data.get("action") == "hello":  # it has just started or reconnected
+            speaks = int(str(event.data.get("card") or "0")) if str(event.data.get("card") or "0").isdigit() else 0
+            if speaks != record.get("speaks", 0):
+                await self._panels.async_set(panel_id, {"speaks": speaks})
+                self._watch()
             await self.async_push(panel_id)
             return
         if await self._async_own(panel_id, record, str(event.data.get("action")), str(event.data.get("value"))):

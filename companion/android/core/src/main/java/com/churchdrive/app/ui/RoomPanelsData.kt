@@ -3,8 +3,11 @@ package com.churchdrive.app.ui
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One card on a room panel's Home page: a light slider (one row) or the airer, a fan or heating (two rows). */
-data class RoomCard(val type: String, val name: String = "", val lights: List<String> = emptyList(), val entity: String = "")
+/**
+ * One card on a room panel's Home page: a light slider or a device's health line (one row), or the airer, a fan or heating (two rows).
+ * [icon] is a device line's icon key and [group] what Add entities lists it under; Home Assistant gives both and neither is saved.
+ */
+data class RoomCard(val type: String, val name: String = "", val lights: List<String> = emptyList(), val entity: String = "", val icon: String = "", val group: String = "")
 
 data class RoomPanel(
     val id: String, val name: String, val area: String, val colour: String, val items: List<RoomCard>,
@@ -38,7 +41,29 @@ object RoomPanelsData {
     const val PageRows = 4
     const val MaxScenes = 9
 
-    fun rows(card: RoomCard) = if (card.type == "slider") 1 else 2
+    fun rows(card: RoomCard) = if (card.type == "slider" || card.type == "device") 1 else 2
+
+    /** The icon a card that isn't a slider is shown with. */
+    fun icon(card: RoomCard): String = when (card.type) {
+        "airer" -> "cd:airer"
+        "climate" -> "cd:thermostat"
+        "device" -> when (card.icon) {
+            "eero" -> "phu:eero"
+            "aqara" -> "phu:aqara"
+            "hue" -> "phu:hue-only"
+            "ha" -> "si:homeassistant"
+            "net" -> "cd:device-network"
+            else -> "cd:device-server"
+        }
+        else -> "mdi:fan"
+    }
+
+    /** What Add entities' drop-down offers for a room, in this order. */
+    fun groups(offer: RoomOffer): List<String> =
+        listOfNotNull("Lights".takeIf { offer.lights.isNotEmpty() }) + listOf("Cleaning", "Climate", "Device health").filter { g -> offer.cards.any { it.group == g } }
+
+    /** True when the card is already on the panel: it can only be there once. */
+    fun has(items: List<RoomCard>, card: RoomCard) = items.any { it.type == card.type && it.entity == card.entity }
 
     /** The cards split into pages of four rows, in order; a card is never split (as Home Assistant does it). */
     fun pages(items: List<RoomCard>): List<List<RoomCard>> {
@@ -63,14 +88,15 @@ object RoomPanelsData {
         "slider" -> "Slider · " + card.lights.joinToString { id -> lights.firstOrNull { it.first == id }?.second ?: id.substringAfter('.').replace('_', ' ') }.ifEmpty { "No lights yet" }
         "airer" -> "Airer card"
         "climate" -> "Thermostat card"
+        "device" -> "Device health"
         else -> "Fan card"
     }
 
     /** What "Add entities" makes of the ticks: the lights together on one slider, then the airer. */
-    fun added(lights: List<String>, name: String, airer: Boolean): List<RoomCard> = listOfNotNull(
+    fun added(lights: List<String>, name: String, airer: Boolean, others: List<RoomCard> = emptyList()): List<RoomCard> = listOfNotNull(
         if (lights.isNotEmpty()) RoomCard("slider", name.trim().ifEmpty { "Lights" }, lights) else null,
         if (airer) RoomCard("airer") else null,
-    )
+    ) + others
 
     fun move(items: List<RoomCard>, at: Int, by: Int): List<RoomCard> {
         val to = at + by
@@ -99,7 +125,8 @@ object RoomPanelsData {
 
     private fun objects(a: JSONArray?) = a?.let { (0 until it.length()).mapNotNull { i -> it.optJSONObject(i) } }.orEmpty()
 
-    private fun card(o: JSONObject) = RoomCard(o.optString("type"), o.optString("name"), strings(o.optJSONArray("lights")), o.optString("entity"))
+    private fun card(o: JSONObject) =
+        RoomCard(o.optString("type"), o.optString("name"), strings(o.optJSONArray("lights")), o.optString("entity"), o.optString("icon"), o.optString("group"))
 
     /** A `church_drive/room_panels` result, or null if it isn't one. */
     fun parse(result: Any?): RoomPanelList? {

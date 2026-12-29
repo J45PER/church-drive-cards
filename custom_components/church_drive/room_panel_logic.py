@@ -15,8 +15,10 @@ MAX_COLOURS = 24
 MAX_SCENES = 9
 
 # Card types: how many rows each takes, and whether it needs the entity it controls.
-CARD_ROWS = {"slider": 1, "airer": 2, "climate": 2, "fan": 2}
+CARD_ROWS = {"slider": 1, "airer": 2, "climate": 2, "fan": 2, "device": 1}
 ENTITY_CARDS = {"climate": "climate", "fan": "fan"}
+# How the apps group what can be added.
+CARD_GROUPS = {"airer": "Cleaning", "climate": "Climate", "fan": "Climate", "device": "Device health"}
 
 DEFAULT_COLOUR = "Emerald"
 BUILTIN_COLOURS = [("Emerald", "#00674F"), ("Indigo", "#6366F1"), ("Purple", "#A855F7"), ("Blue", "#3B82F6"), ("Teal", "#14B8A6"), ("Coral", "#FB7185")]
@@ -28,6 +30,7 @@ DEFAULT_ALERTS = {"airer": True, "lights": True, "cold": True}
 
 _ID = re.compile(r"[a-z0-9_]{1,40}")
 _ENTITY = re.compile(r"[a-z_]+\.[a-z0-9_]+")
+_DEVICE = re.compile(r"[A-Za-z0-9]{8,64}")
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
 _KEY = re.compile(r"[a-z0-9_]{1,64}")
 
@@ -58,6 +61,10 @@ def clean_item(raw: Any) -> dict[str, Any] | None:
     if kind in ENTITY_CARDS:
         entity = _entity(raw.get("entity"), ENTITY_CARDS[kind])
         return {"type": kind, "entity": entity} if entity else None
+    if kind == "device":
+        # A device's health line names the Home Assistant device, in the same field, so an older app keeps it.
+        device = str(raw.get("entity") or "")
+        return {"type": kind, "entity": device} if _DEVICE.fullmatch(device) else None
     return {"type": kind}
 
 
@@ -186,6 +193,10 @@ def clean_panel(raw: Any, current: dict | None = None) -> dict[str, Any]:
     ask = raw.get("ask_normal_rate")
     # A paired panel remembers which ESPHome device it is.
     linked = {k: str(raw.get(k) or old.get(k))[:64] for k in ("device", "node") if raw.get(k) or old.get(k)}
+    # What the panel's software can draw: it says when it starts.
+    speaks = raw["speaks"] if isinstance(raw.get("speaks"), int) else old.get("speaks")
+    if speaks:
+        linked["speaks"] = speaks
     return {
         **linked,
         "name": clean_name(raw.get("name")) or old.get("name") or "Room panel",
@@ -196,3 +207,42 @@ def clean_panel(raw: Any, current: dict | None = None) -> dict[str, Any]:
         "alerts": clean_alerts(raw.get("alerts"), old.get("alerts")),
         "ask_normal_rate": ask if isinstance(ask, bool) else old.get("ask_normal_rate", True),
     }
+
+
+# ---- device health
+
+
+def device_kind(domains: set[str], name: str, model: str) -> str | None:
+    """Which devices are worth a health line: a ping check, the router, or a smart-home hub or bridge. None for the rest."""
+    words = f"{name} {model}".casefold()
+    if model == "Home Assistant App":
+        return None
+    if "ping" in domains:
+        return "ping"
+    if "upnp" in domains:
+        return "router"
+    if name == "Home Assistant Core" or "hub" in words or "bridge" in words or "tahoma" in words:
+        return "hub"
+    return None
+
+
+def device_icon(kind: str, name: str, maker: str) -> str:
+    """The panel's and the app's icon for it, by key."""
+    maker = maker.casefold()
+    if name == "Home Assistant Core":
+        return "ha"
+    if maker.startswith("eero"):
+        return "eero"
+    if maker.startswith("aqara"):
+        return "aqara"
+    if maker.startswith("signify"):
+        return "hue"
+    return "net" if kind == "ping" else "server"
+
+
+def speed_text(down: Any, up: Any) -> str:
+    """"512↓ 52↑ Mbps", or "" without both figures."""
+    try:
+        return f"{float(down):.0f}↓ {float(up):.0f}↑ Mbps"
+    except (TypeError, ValueError):
+        return ""

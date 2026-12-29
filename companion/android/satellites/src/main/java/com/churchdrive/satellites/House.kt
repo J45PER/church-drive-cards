@@ -24,6 +24,8 @@ data class DeviceUpdate(val entity: String, val available: Boolean, val latest: 
 data class HaDevice(
     val kind: DeviceKind, val id: String, val name: String, val area: String?, val online: Boolean, val version: String?,
     val signal: Int?, val ip: String?, val uptime: Long?, val temperature: String?, val update: DeviceUpdate?, val restart: String?, val paired: Boolean,
+    /** The button that looks for newer software now, when it has one. */
+    val check: String? = null,
 ) {
     companion object {
         private fun JSONObject.text(key: String) = if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
@@ -44,7 +46,7 @@ data class HaDevice(
                 HaDevice(
                     kind, o.optString("id"), o.text("name") ?: o.optString("id"), o.text("area_id"), o.optBoolean("online"), o.text("version"),
                     if (o.isNull("signal")) null else o.optInt("signal"), o.text("ip"), if (o.isNull("uptime")) null else o.optLong("uptime"),
-                    o.text("temperature"), update, o.text("restart"), o.optBoolean("paired", true),
+                    o.text("temperature"), update, o.text("restart"), o.optBoolean("paired", true), o.text("check"),
                 )
             }
         }
@@ -85,6 +87,7 @@ data class Device(
     val shows: String,
     val restart: String? = null,
     val paired: Boolean = true,
+    val check: String? = null,
 )
 
 object Devices {
@@ -101,7 +104,7 @@ object Devices {
     fun panels(house: House): List<Device> = house.devices.filter { it.kind != DeviceKind.Satellite }.map { d ->
         val shows = if (d.kind == DeviceKind.Entrance) "Entrance app"
         else house.panels.panels.firstOrNull { it.id == d.id }?.items?.joinToString { RoomPanelsData.title(it) }?.ifBlank { null } ?: "Nothing yet"
-        Device(d.kind, d.id, d.name, d.area, d.online, d.version, d.signal, d.ip, d.uptime, d.temperature, d.update, shows, d.restart, d.paired)
+        Device(d.kind, d.id, d.name, d.area, d.online, d.version, d.signal, d.ip, d.uptime, d.temperature, d.update, shows, d.restart, d.paired, d.check)
     }.sortedBy { it.name.lowercase() }
 
     data class FloorGroup(val title: String, val icon: String?, val devices: List<Device>)

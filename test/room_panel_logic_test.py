@@ -88,5 +88,25 @@ class Records(unittest.TestCase):
         self.assertTrue(second["ask_normal_rate"])
 
 
+class Health(unittest.TestCase):
+    def test_which_devices_get_a_line(self):
+        kind = rp.device_kind
+        self.assertEqual(kind({"ping"}, "1.1.1.1", ""), "ping")
+        self.assertEqual(kind({"upnp"}, "Office Eero", "eero Pro 6"), "router")
+        self.assertEqual(kind({"hue"}, "Hue Bridge", "Hue Bridge"), "hub")
+        self.assertEqual(kind({"overkiz"}, "Somfy Hub", "TaHoma Switch Sc"), "hub")
+        self.assertIsNone(kind({"hassio"}, "Govee to MQTT Bridge", "Home Assistant App"))
+        self.assertIsNone(kind({"hue"}, "Desk Left", "Hue color lamp"))
+
+    def test_speed(self):
+        self.assertEqual(rp.speed_text("512.4", "51.8"), "512↓ 52↑ Mbps")
+        self.assertEqual(rp.speed_text("unknown", None), "")
+
+    def test_a_device_card_keeps_its_device_and_software(self):
+        record = rp.clean_panel({"items": [{"type": "device", "entity": "0abe493941d2"}], "speaks": 2})
+        self.assertEqual(record["items"], [{"type": "device", "entity": "0abe493941d2"}])
+        self.assertEqual(rp.clean_panel({}, record)["speaks"], 2)
+        self.assertEqual(rp.clean_panel({"speaks": 0}, record).get("speaks"), None)
+
 if __name__ == "__main__":
     unittest.main()

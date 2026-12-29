@@ -189,7 +189,7 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
             com.churchdrive.app.ui.CompatNotice(vm.api, BuildConfig.VERSION_NAME, "Clive Satellites")
             when (page) {
                 0 -> DevicesPage(vm, satellites, satelliteAccent(), "No satellites yet", { customise = "satellite:${it.id}" }, { settings = "satellite:${it.id}" })
-                1 -> DevicesPage(vm, panels, panelAccent(), "No panels yet", { customise = "panel:${it.id}" }, { settings = "panel:${it.id}" })
+                1 -> DevicesPage(vm, panels, panelAccent(), "No panels yet", { if (it.kind == DeviceKind.Room) roomPanel = it.id else customise = "panel:${it.id}" }, { settings = "panel:${it.id}" })
                 else -> StatusPage(vm, satellites + panels)
             }
             // Room to scroll the last card clear of the add button.
@@ -203,11 +203,11 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
     fun device(key: String) = if (key.startsWith("satellite:")) satellites.firstOrNull { "satellite:${it.id}" == key } else panels.firstOrNull { "panel:${it.id}" == key }
     customise?.let { key ->
         device(key)?.let { d ->
-            CustomiseBox(vm, d, onMore = { customise = null; if (d.kind == DeviceKind.Satellite) vm.openSlug = d.id else roomPanel = d.id }, onDismiss = { customise = null })
+            CustomiseBox(vm, d, onMore = { customise = null; vm.openSlug = d.id }, onDismiss = { customise = null })
         }
     }
     settings?.let { key -> device(key)?.let { d -> SettingsBox(vm, d) { settings = null } } }
-    roomPanel?.let { id -> com.churchdrive.app.ui.RoomPanelEditor(vm.api, id) { roomPanel = null; vm.loadHouse() } }
+    roomPanel?.let { id -> RoomPanelCustomise(vm, id) { roomPanel = null; vm.loadHouse() } }
 }
 
 // ---------------------------------------------------------------------------------------------------- one satellite
