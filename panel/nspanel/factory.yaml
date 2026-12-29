@@ -55,6 +55,14 @@ update:
       - lambda: "id(newer) = id(panel_software).update_info.latest_version;"
       - script.execute: show_notes
 
+# Clive Satellites' "Check for update" presses this.
+button:
+  - platform: template
+    name: "Check for update"
+    entity_category: diagnostic
+    on_press:
+      - component.update: panel_software
+
 script:
   - id: !extend install_update
     then:
