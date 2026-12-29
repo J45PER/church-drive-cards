@@ -403,8 +403,9 @@ def build():
         label("--", "f36", "0xFFFFFF", ", id: outside_big, align: top_mid, x: 128, y: 114"),
         label("", "f22", "0xFFFFFF", ", id: date_big, align: top_mid, y: 166"),
         box(70, 206, 314, 36, "0x000000", 0, children=[
-            img("thermometer", 26, "0xFFFFFF", ", align: left_mid, x: 14"), label("--", "f26", "0xFFFFFF", ", id: inside_big, align: left_mid, x: 46"),
-            img("thermostat", 26, "0xFFFFFF", ", align: left_mid, x: 170"), label("--", "f26", "0xFFFFFF", ", id: target_big, align: left_mid, x: 202"),
+            img("thermometer", 26, "0xFFFFFF", ", align: left_mid, x: 28"), label("--", "f26", "0xFFFFFF", ", id: inside_big, align: left_mid, x: 60"),
+            img("thermostat", 26, "0xFFFFFF", ", align: left_mid, x: 184"), label("--", "f26", "0xFFFFFF", ", id: target_big, align: left_mid, x: 216"),
+            knock("big_heat", "fire", 262, False), knock("big_idle", "pause", 262, True), knock("big_eco", "leaf", 262, False),
         ]),
     ]
     # Idle is one large button so the first tap only wakes the screen.

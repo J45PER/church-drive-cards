@@ -123,6 +123,9 @@ script:
           lv_obj_t *all[] = {id(state_heat), id(state_idle), id(state_eco)};
           for (auto *o : all) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
           lv_obj_clear_flag(state == "heating" ? id(state_heat) : state == "eco" ? id(state_eco) : id(state_idle), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_t *big[] = {id(big_heat), id(big_idle), id(big_eco)};  // the same on the idle screen
+          for (auto *o : big) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+          lv_obj_clear_flag(state == "heating" ? id(big_heat) : state == "eco" ? id(big_eco) : id(big_idle), LV_OBJ_FLAG_HIDDEN);
   # The airer card, from the state's "air".
   - id: show_airer
     parameters: {line: string, minutes: int}

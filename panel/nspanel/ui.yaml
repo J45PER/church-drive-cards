@@ -147,10 +147,55 @@ lvgl:
                       scrollable: false
                       clickable: false
                       widgets:
-                        - image: {src: i_thermometer_26, image_recolor: 0xFFFFFF, image_recolor_opa: cover, align: left_mid, x: 14}
-                        - label: {text: "--", text_font: f26, text_color: 0xFFFFFF, id: inside_big, align: left_mid, x: 46}
-                        - image: {src: i_thermostat_26, image_recolor: 0xFFFFFF, image_recolor_opa: cover, align: left_mid, x: 170}
-                        - label: {text: "--", text_font: f26, text_color: 0xFFFFFF, id: target_big, align: left_mid, x: 202}
+                        - image: {src: i_thermometer_26, image_recolor: 0xFFFFFF, image_recolor_opa: cover, align: left_mid, x: 28}
+                        - label: {text: "--", text_font: f26, text_color: 0xFFFFFF, id: inside_big, align: left_mid, x: 60}
+                        - image: {src: i_thermostat_26, image_recolor: 0xFFFFFF, image_recolor_opa: cover, align: left_mid, x: 184}
+                        - label: {text: "--", text_font: f26, text_color: 0xFFFFFF, id: target_big, align: left_mid, x: 216}
+                        - obj:
+                              x: 262
+                              y: 6
+                              width: 24
+                              height: 24
+                              bg_color: 0xDADAD8
+                              radius: 12
+                              border_width: 0
+                              pad_all: 0
+                              scrollable: false
+                              clickable: false
+                              id: big_heat
+                              hidden: true
+                              widgets:
+                                - image: {src: i_fire_14, image_recolor: 0x0E0F0F, image_recolor_opa: cover, align: center}
+                        - obj:
+                              x: 262
+                              y: 6
+                              width: 24
+                              height: 24
+                              bg_color: 0xDADAD8
+                              radius: 12
+                              border_width: 0
+                              pad_all: 0
+                              scrollable: false
+                              clickable: false
+                              id: big_idle
+                              hidden: false
+                              widgets:
+                                - image: {src: i_pause_14, image_recolor: 0x0E0F0F, image_recolor_opa: cover, align: center}
+                        - obj:
+                              x: 262
+                              y: 6
+                              width: 24
+                              height: 24
+                              bg_color: 0xDADAD8
+                              radius: 12
+                              border_width: 0
+                              pad_all: 0
+                              scrollable: false
+                              clickable: false
+                              id: big_eco
+                              hidden: true
+                              widgets:
+                                - image: {src: i_leaf_14, image_recolor: 0x0E0F0F, image_recolor_opa: cover, align: center}
                 - obj:
                       x: 0
                       y: 291
