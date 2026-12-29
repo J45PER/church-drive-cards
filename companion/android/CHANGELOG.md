@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.15.4
+
+- Shared code only: the room panel editor in Clive Satellites changed.
+
 ## 2.15.3
 
 - Shared code only: the room panel editor in Clive Satellites changed.

@@ -5,6 +5,10 @@
 
 
 
+## 2.10.1
+
+- A room panel's Customise is a full page again, so it has the screen's width and scrolls to the end.
+
 ## 2.10.0
 
 - A room panel's Customise opens straight into a floating card, with a Preview of what the panel shows.

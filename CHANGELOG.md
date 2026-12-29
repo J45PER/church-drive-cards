@@ -2,6 +2,8 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Satellites 2.10.1** (2026-12-29): **A room panel's Customise is a full page again.**
+- **Clive 2.15.4, Admin 2.10.5** (2026-12-29): **Rebuilt for shared code changes; nothing new to see.**
 - **HA 1.59.0, Satellites 2.10.0** (2026-12-29): **Room panels get pages swiped up and down, a heating card and a line for each device's health; Customise is a floating card with Preview, and Settings can check for and apply a panel update.**
 - **Clive 2.15.3, Tasks 2.16.3, Admin 2.10.4** (2026-12-29): **Rebuilt for shared code changes; nothing new to see.**
 - **HA 1.58.1, Satellites 2.9.0** (2026-12-29): **A panel's card in Clive Satellites can apply its update, and Home Assistant still reaches a panel that new software renames.**
