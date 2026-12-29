@@ -141,7 +141,7 @@ script:
       - if:
           condition: {lambda: "return id(paired);"}
           then:
-            - script.execute: {id: tell_ha, action: hello, card: 0, value: paired}
+            - script.execute: {id: tell_ha, action: hello, card: 2, value: paired}
   - id: tell_ha
     mode: queued
     parameters: {action: string, card: int, value: string}

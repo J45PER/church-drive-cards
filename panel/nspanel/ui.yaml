@@ -26,6 +26,12 @@ image:
   - {file: '${icons}/wifi-4.svg', id: i_wifi_4_24, resize: 24x24, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/palette.svg', id: i_palette_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/palette.svg', id: i_palette_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/device-network.svg', id: i_device_network_24, resize: 24x24, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/device-server.svg', id: i_device_server_24, resize: 24x24, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/homeassistant.svg', id: i_homeassistant_24, resize: 24x24, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/eero.svg', id: i_eero_24, resize: 24x24, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/aqara.svg', id: i_aqara_24, resize: 24x24, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/hue.svg', id: i_hue_24, resize: 24x24, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/airer.svg', id: i_airer_28, resize: 28x28, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/stop.svg', id: i_stop_18, resize: 18x18, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/sun.svg', id: i_sun_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
@@ -50,17 +56,17 @@ image:
   - {file: '${icons}/clive-satellites.svg', id: i_clive_satellites_28, resize: 28x28, type: GRAYSCALE, transparency: alpha_channel}
 
 font:
-  - {file: "gfonts://Instrument Sans@400", id: f12, size: 12, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
-  - {file: "gfonts://Instrument Sans@600", id: f14b, size: 14, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
-  - {file: "gfonts://Instrument Sans@400", id: f16, size: 16, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
-  - {file: "gfonts://Instrument Sans@600", id: f16b, size: 16, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
-  - {file: "gfonts://Instrument Sans@400", id: f22, size: 22, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
-  - {file: "gfonts://Instrument Sans@600", id: f22b, size: 22, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@400", id: f12, size: 12, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·↓↑−"}
+  - {file: "gfonts://Instrument Sans@600", id: f14b, size: 14, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·↓↑−"}
+  - {file: "gfonts://Instrument Sans@400", id: f16, size: 16, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·↓↑−"}
+  - {file: "gfonts://Instrument Sans@600", id: f16b, size: 16, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·↓↑−"}
+  - {file: "gfonts://Instrument Sans@400", id: f22, size: 22, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·↓↑−"}
+  - {file: "gfonts://Instrument Sans@600", id: f22b, size: 22, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·↓↑−"}
   - {file: "gfonts://Instrument Sans@400", id: f26, size: 26, bpp: 4, glyphsets: [], glyphs: "0123456789.-°"}
   - {file: "gfonts://Instrument Sans@400", id: f28, size: 28, bpp: 4, glyphsets: [], glyphs: "0123456789:-"}
   - {file: "gfonts://Instrument Sans@400", id: f96, size: 96, bpp: 4, glyphsets: [], glyphs: "0123456789:-"}
   - {file: "gfonts://Instrument Sans@400", id: f36, size: 36, bpp: 4, glyphsets: [], glyphs: "0123456789.- °"}
-  - {file: "gfonts://Instrument Sans@400", id: f14, size: 14, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·"}
+  - {file: "gfonts://Instrument Sans@400", id: f14, size: 14, bpp: 4, glyphsets: [GF_Latin_Kernel], glyphs: "°·↓↑−"}
   - {file: "gfonts://Instrument Sans@400", id: f18, size: 18, bpp: 4, glyphsets: [], glyphs: "NS Dual"}
   - {file: "gfonts://Instrument Sans@600", id: f18b, size: 18, bpp: 4, glyphsets: [], glyphs: "Clive Pan"}
   - {file: "gfonts://Instrument Sans@400", id: f28r, size: 28, bpp: 4, glyphsets: [], glyphs: "Panel"}
@@ -75,6 +81,7 @@ lvgl:
       - if:
           condition: {lambda: "return id(paired);"}
           then:
+            - script.execute: {id: turn_page, by: -99}
             - lvgl.page.show: idle_page
             - script.execute: {id: apply_brightness, asleep: true}
   pages:
@@ -253,6 +260,10 @@ lvgl:
       bg_color: 0x0E0F0F
       pad_all: 0
       scrollable: false
+      on_swipe_up:
+        - script.execute: {id: turn_page, by: 1}
+      on_swipe_down:
+        - script.execute: {id: turn_page, by: -1}
       widgets:
         - label: {text: "--:--", text_font: f28, text_color: 0xF2F0EB, id: clock_small, x: 10, y: 6}
         - label: {text: "", text_font: f12, text_color: 0xA8A49B, id: date_small, x: 10, y: 38}
@@ -618,6 +629,415 @@ lvgl:
                         - script.execute: airer_go
                       widgets:
                         - label: {text: "Start", text_font: f14b, text_color: 0xF2F0EB, id: airer_go_text, align: center}
+        - obj:
+              x: 8
+              y: 62
+              width: 438
+              height: 108
+              bg_color: 0xFFFFFE
+              radius: 16
+              bg_opa: 14%
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: heat0
+              hidden: true
+              widgets:
+                - image: {src: i_thermostat_26, image_recolor: 0xA8A49B, image_recolor_opa: cover, x: 16, y: 14}
+                - label: {text: "", text_font: f16b, text_color: 0xF2F0EB, id: heat0_name, x: 54, y: 8}
+                - label: {text: "", text_font: f12, text_color: 0xA8A49B, id: heat0_line, x: 54, y: 30}
+                - button:
+                      x: 282
+                      y: 8
+                      width: 44
+                      height: 40
+                      bg_color: 0xFFFFFE
+                      radius: 12
+                      shadow_width: 0
+                      border_width: 0
+                      pad_all: 0
+                      bg_opa: 14%
+                      on_click:
+                        - script.execute: {id: heat_tap, n: 0, what: "down"}
+                      widgets:
+                        - label: {text: "−", text_font: f22b, text_color: 0xF2F0EB, align: center}
+                - label: {text: "--", text_font: f16b, text_color: 0xF2F0EB, id: heat0_set, align: top_mid, x: 133, y: 19}
+                - button:
+                      x: 378
+                      y: 8
+                      width: 44
+                      height: 40
+                      bg_color: 0xFFFFFE
+                      radius: 12
+                      shadow_width: 0
+                      border_width: 0
+                      pad_all: 0
+                      bg_opa: 14%
+                      on_click:
+                        - script.execute: {id: heat_tap, n: 0, what: "up"}
+                      widgets:
+                        - label: {text: "+", text_font: f22b, text_color: 0xF2F0EB, align: center}
+                - button:
+                      id: heat0_heat
+                      x: 10
+                      y: 56
+                      width: 134
+                      height: 44
+                      bg_color: 0xFFFFFE
+                      radius: 14
+                      shadow_width: 0
+                      border_width: 0
+                      pad_all: 0
+                      bg_opa: 14%
+                      on_click:
+                        - script.execute: {id: heat_tap, n: 0, what: "heat"}
+                      widgets:
+                        - label: {text: "Heat", text_font: f14b, text_color: 0xF2F0EB, id: heat0_heat_text, align: center}
+                - button:
+                      id: heat0_eco
+                      x: 152
+                      y: 56
+                      width: 134
+                      height: 44
+                      bg_color: 0xFFFFFE
+                      radius: 14
+                      shadow_width: 0
+                      border_width: 0
+                      pad_all: 0
+                      bg_opa: 14%
+                      on_click:
+                        - script.execute: {id: heat_tap, n: 0, what: "eco"}
+                      widgets:
+                        - label: {text: "Eco", text_font: f14b, text_color: 0xF2F0EB, id: heat0_eco_text, align: center}
+                - button:
+                      id: heat0_off
+                      x: 294
+                      y: 56
+                      width: 134
+                      height: 44
+                      bg_color: 0xFFFFFE
+                      radius: 14
+                      shadow_width: 0
+                      border_width: 0
+                      pad_all: 0
+                      bg_opa: 14%
+                      on_click:
+                        - script.execute: {id: heat_tap, n: 0, what: "off"}
+                      widgets:
+                        - label: {text: "Off", text_font: f14b, text_color: 0xF2F0EB, id: heat0_off_text, align: center}
+        - obj:
+              x: 8
+              y: 62
+              width: 438
+              height: 108
+              bg_color: 0xFFFFFE
+              radius: 16
+              bg_opa: 14%
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: heat1
+              hidden: true
+              widgets:
+                - image: {src: i_thermostat_26, image_recolor: 0xA8A49B, image_recolor_opa: cover, x: 16, y: 14}
+                - label: {text: "", text_font: f16b, text_color: 0xF2F0EB, id: heat1_name, x: 54, y: 8}
+                - label: {text: "", text_font: f12, text_color: 0xA8A49B, id: heat1_line, x: 54, y: 30}
+                - button:
+                      x: 282
+                      y: 8
+                      width: 44
+                      height: 40
+                      bg_color: 0xFFFFFE
+                      radius: 12
+                      shadow_width: 0
+                      border_width: 0
+                      pad_all: 0
+                      bg_opa: 14%
+                      on_click:
+                        - script.execute: {id: heat_tap, n: 1, what: "down"}
+                      widgets:
+                        - label: {text: "−", text_font: f22b, text_color: 0xF2F0EB, align: center}
+                - label: {text: "--", text_font: f16b, text_color: 0xF2F0EB, id: heat1_set, align: top_mid, x: 133, y: 19}
+                - button:
+                      x: 378
+                      y: 8
+                      width: 44
+                      height: 40
+                      bg_color: 0xFFFFFE
+                      radius: 12
+                      shadow_width: 0
+                      border_width: 0
+                      pad_all: 0
+                      bg_opa: 14%
+                      on_click:
+                        - script.execute: {id: heat_tap, n: 1, what: "up"}
+                      widgets:
+                        - label: {text: "+", text_font: f22b, text_color: 0xF2F0EB, align: center}
+                - button:
+                      id: heat1_heat
+                      x: 10
+                      y: 56
+                      width: 134
+                      height: 44
+                      bg_color: 0xFFFFFE
+                      radius: 14
+                      shadow_width: 0
+                      border_width: 0
+                      pad_all: 0
+                      bg_opa: 14%
+                      on_click:
+                        - script.execute: {id: heat_tap, n: 1, what: "heat"}
+                      widgets:
+                        - label: {text: "Heat", text_font: f14b, text_color: 0xF2F0EB, id: heat1_heat_text, align: center}
+                - button:
+                      id: heat1_eco
+                      x: 152
+                      y: 56
+                      width: 134
+                      height: 44
+                      bg_color: 0xFFFFFE
+                      radius: 14
+                      shadow_width: 0
+                      border_width: 0
+                      pad_all: 0
+                      bg_opa: 14%
+                      on_click:
+                        - script.execute: {id: heat_tap, n: 1, what: "eco"}
+                      widgets:
+                        - label: {text: "Eco", text_font: f14b, text_color: 0xF2F0EB, id: heat1_eco_text, align: center}
+                - button:
+                      id: heat1_off
+                      x: 294
+                      y: 56
+                      width: 134
+                      height: 44
+                      bg_color: 0xFFFFFE
+                      radius: 14
+                      shadow_width: 0
+                      border_width: 0
+                      pad_all: 0
+                      bg_opa: 14%
+                      on_click:
+                        - script.execute: {id: heat_tap, n: 1, what: "off"}
+                      widgets:
+                        - label: {text: "Off", text_font: f14b, text_color: 0xF2F0EB, id: heat1_off_text, align: center}
+        - obj:
+              x: 8
+              y: 62
+              width: 438
+              height: 50
+              bg_color: 0xFFFFFE
+              radius: 16
+              bg_opa: 14%
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: dev0
+              hidden: true
+              widgets:
+                - image: {src: i_device_server_24, image_recolor: 0xA8A49B, image_recolor_opa: cover, id: dev0_icon, align: left_mid, x: 16}
+                - label: {text: "", text_font: f16b, text_color: 0xF2F0EB, id: dev0_name, align: left_mid, x: 52}
+                - label: {text: "", text_font: f12, text_color: 0xA8A49B, id: dev0_detail, align: right_mid, x: -92}
+                - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: dev0_state, align: right_mid, x: -32}
+                - obj:
+                      x: 414
+                      y: 20
+                      width: 10
+                      height: 10
+                      bg_color: 0x7BC98F
+                      radius: 5
+                      border_width: 0
+                      pad_all: 0
+                      scrollable: false
+                      clickable: false
+                      id: dev0_dot
+        - obj:
+              x: 8
+              y: 62
+              width: 438
+              height: 50
+              bg_color: 0xFFFFFE
+              radius: 16
+              bg_opa: 14%
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: dev1
+              hidden: true
+              widgets:
+                - image: {src: i_device_server_24, image_recolor: 0xA8A49B, image_recolor_opa: cover, id: dev1_icon, align: left_mid, x: 16}
+                - label: {text: "", text_font: f16b, text_color: 0xF2F0EB, id: dev1_name, align: left_mid, x: 52}
+                - label: {text: "", text_font: f12, text_color: 0xA8A49B, id: dev1_detail, align: right_mid, x: -92}
+                - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: dev1_state, align: right_mid, x: -32}
+                - obj:
+                      x: 414
+                      y: 20
+                      width: 10
+                      height: 10
+                      bg_color: 0x7BC98F
+                      radius: 5
+                      border_width: 0
+                      pad_all: 0
+                      scrollable: false
+                      clickable: false
+                      id: dev1_dot
+        - obj:
+              x: 8
+              y: 62
+              width: 438
+              height: 50
+              bg_color: 0xFFFFFE
+              radius: 16
+              bg_opa: 14%
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: dev2
+              hidden: true
+              widgets:
+                - image: {src: i_device_server_24, image_recolor: 0xA8A49B, image_recolor_opa: cover, id: dev2_icon, align: left_mid, x: 16}
+                - label: {text: "", text_font: f16b, text_color: 0xF2F0EB, id: dev2_name, align: left_mid, x: 52}
+                - label: {text: "", text_font: f12, text_color: 0xA8A49B, id: dev2_detail, align: right_mid, x: -92}
+                - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: dev2_state, align: right_mid, x: -32}
+                - obj:
+                      x: 414
+                      y: 20
+                      width: 10
+                      height: 10
+                      bg_color: 0x7BC98F
+                      radius: 5
+                      border_width: 0
+                      pad_all: 0
+                      scrollable: false
+                      clickable: false
+                      id: dev2_dot
+        - obj:
+              x: 8
+              y: 62
+              width: 438
+              height: 50
+              bg_color: 0xFFFFFE
+              radius: 16
+              bg_opa: 14%
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: dev3
+              hidden: true
+              widgets:
+                - image: {src: i_device_server_24, image_recolor: 0xA8A49B, image_recolor_opa: cover, id: dev3_icon, align: left_mid, x: 16}
+                - label: {text: "", text_font: f16b, text_color: 0xF2F0EB, id: dev3_name, align: left_mid, x: 52}
+                - label: {text: "", text_font: f12, text_color: 0xA8A49B, id: dev3_detail, align: right_mid, x: -92}
+                - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: dev3_state, align: right_mid, x: -32}
+                - obj:
+                      x: 414
+                      y: 20
+                      width: 10
+                      height: 10
+                      bg_color: 0x7BC98F
+                      radius: 5
+                      border_width: 0
+                      pad_all: 0
+                      scrollable: false
+                      clickable: false
+                      id: dev3_dot
+        - obj:
+              x: 448
+              y: 170
+              width: 4
+              height: 4
+              bg_color: 0xFFFFFF
+              radius: 2
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: dot0
+              hidden: true
+        - obj:
+              x: 448
+              y: 170
+              width: 4
+              height: 4
+              bg_color: 0xFFFFFF
+              radius: 2
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: dot1
+              hidden: true
+        - obj:
+              x: 448
+              y: 170
+              width: 4
+              height: 4
+              bg_color: 0xFFFFFF
+              radius: 2
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: dot2
+              hidden: true
+        - obj:
+              x: 448
+              y: 170
+              width: 4
+              height: 4
+              bg_color: 0xFFFFFF
+              radius: 2
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: dot3
+              hidden: true
+        - obj:
+              x: 448
+              y: 170
+              width: 4
+              height: 4
+              bg_color: 0xFFFFFF
+              radius: 2
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: dot4
+              hidden: true
+        - obj:
+              x: 448
+              y: 170
+              width: 4
+              height: 4
+              bg_color: 0xFFFFFF
+              radius: 2
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: dot5
+              hidden: true
+        - obj:
+              x: 448
+              y: 170
+              width: 4
+              height: 4
+              bg_color: 0xFFFFFF
+              radius: 2
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: dot6
+              hidden: true
         - obj:
               x: 18
               y: 90

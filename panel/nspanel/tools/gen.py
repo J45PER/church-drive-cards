@@ -12,7 +12,7 @@ LIGHT = "0x9FA8DA"  # the panels theme colour (indigo), light enough to read
 INDIGO = 0x3F51B5  # what a panel wears until its room has a colour
 ICONS = {  # file -> sizes used
     "thermometer": [20, 26, 28], "thermostat": [20, 26], "fire": [14, 30], "pause": [14, 30], "leaf": [14], "close": [20, 24], "bulb": [26, 28], "bulb-off": [26], "power": [22], "message-alert": [26], "sliders": [14, 22], "ring": [28], "chevron": [14], "clock": [24], "update": [28], "wifi-4": [24],
-    "palette": [14], "airer": [28], "stop": [18], "sun": [22], "sun-half": [22], "bulb-lit": [22], "bolt": [22], "flower": [22], "moon": [22, 24, 30], "shield-moon": [22],
+    "palette": [14], "device-network": [24], "device-server": [24], "homeassistant": [24], "eero": [24], "aqara": [24], "hue": [24], "airer": [28], "stop": [18], "sun": [22], "sun-half": [22], "bulb-lit": [22], "bolt": [22], "flower": [22], "moon": [22, 24, 30], "shield-moon": [22],
     "weather-cloudy": [22, 56], "weather-partly-cloudy": [22, 56], "weather-rainy": [22, 56], "weather-sunny": [22, 56], "weather-night": [22, 56], "clive-satellites": [28],
 }
 SCENE_PALETTE = ("palette", 22)
@@ -106,6 +106,9 @@ def home():
         *[slider(n, 62 + 56 * n) for n in range(4)],
         *[power(n, 62 + 56 * n) for n in range(4)],
         airer_card(),
+        *[heat_card(n) for n in range(2)],
+        *[device_row(n) for n in range(4)],
+        *[page_dot(n) for n in range(7)],
         airer_pick(),
         airer_ask(),
     ]
@@ -132,6 +135,41 @@ def airer_card():
             label("Start", "f14b", INK, ", id: airer_go_text, align: center"),
         ], radius=14, ident="airer_go_btn"),
     ])
+
+
+def heat_card(n):
+    """A thermostat: what it reads, the temperature it's set to, and Heat, Eco and Off."""
+    w = (W - 16 - 20 - 16) // 3
+    modes = [button(10 + i * (w + 8), 56, w, 44, f'- script.execute: {{id: heat_tap, n: {n}, what: "{what}"}}',
+                    [label(text, "f14b", INK, f", id: heat{n}_{what}_text, align: center")], radius=14, ident=f"heat{n}_{what}")
+             for i, (text, what) in enumerate((("Heat", "heat"), ("Eco", "eco"), ("Off", "off")))]
+    steps = [button(x, 8, 44, 40, f'- script.execute: {{id: heat_tap, n: {n}, what: "{what}"}}', [label(text, "f22b", INK, ", align: center")], radius=12)
+             for x, text, what in ((282, "−", "down"), (378, "+", "up"))]
+    return box(8, 62, W - 16, 108, CARD, 16, extra=f"id: heat{n}\nhidden: true", children=[
+        img("thermostat", 26, SOFT, ", x: 16, y: 14"),
+        label("", "f16b", INK, f", id: heat{n}_name, x: 54, y: 8"),
+        label("", "f12", SOFT, f", id: heat{n}_line, x: 54, y: 30"),
+        steps[0],
+        label("--", "f16b", INK, f", id: heat{n}_set, align: top_mid, x: 133, y: 19"),
+        steps[1],
+        *modes,
+    ])
+
+
+def device_row(n):
+    """A device's health on one line: its icon and name, one detail, and whether it answers."""
+    return box(8, 62, W - 16, 50, CARD, 16, extra=f"id: dev{n}\nhidden: true", children=[
+        img("device-server", 24, SOFT, f", id: dev{n}_icon, align: left_mid, x: 16"),
+        label("", "f16b", INK, f", id: dev{n}_name, align: left_mid, x: 52"),
+        label("", "f12", SOFT, f", id: dev{n}_detail, align: right_mid, x: -92"),
+        label("", "f14b", INK, f", id: dev{n}_state, align: right_mid, x: -32"),
+        box(W - 16 - 24, 20, 10, 10, "0x7BC98F", 5, extra=f"id: dev{n}_dot"),
+    ])
+
+
+def page_dot(n):
+    """The page counter down the right edge, as on the watch: the page you're on is the long one."""
+    return box(W - 6, 170, 4, 4, "0xFFFFFF", 2, extra=f"id: dot{n}\nhidden: true")
 
 
 def chosen(x, y, w, h, text, ident, on_click):
@@ -391,7 +429,7 @@ def build():
     # The firmware has to fit its half of 4MB, so the large fonts carry only the characters they show.
     fonts = "\n".join(
         f'  - {{file: "gfonts://Instrument Sans@{weight}", id: {ident}, size: {size}, bpp: 4, ' +
-        (f'glyphsets: [], glyphs: "{"".join(dict.fromkeys(only))}"}}' if only else 'glyphsets: [GF_Latin_Kernel], glyphs: "°·"}')
+        (f'glyphsets: [], glyphs: "{"".join(dict.fromkeys(only))}"}}' if only else 'glyphsets: [GF_Latin_Kernel], glyphs: "°·↓↑−"}')
         for ident, size, weight, only in [("f12", 12, 400, ""), ("f14b", 14, 600, ""), ("f16", 16, 400, ""), ("f16b", 16, 600, ""),
                                           ("f22", 22, 400, ""), ("f22b", 22, 600, ""), ("f26", 26, 400, "0123456789.-°"),
                                           ("f28", 28, 400, "0123456789:-"), ("f96", 96, 400, "0123456789:-"), ("f36", 36, 400, "0123456789.- °"), ("f14", 14, 400, ""),
@@ -441,6 +479,7 @@ lvgl:
       - if:
           condition: {{lambda: "return id(paired);"}}
           then:
+            - script.execute: {{id: turn_page, by: -99}}
             - lvgl.page.show: idle_page
             - script.execute: {{id: apply_brightness, asleep: true}}
   pages:
@@ -457,6 +496,10 @@ lvgl:
 {listed([wake], 8)}
     - id: home_page
 {GROUND}
+      on_swipe_up:
+        - script.execute: {{id: turn_page, by: 1}}
+      on_swipe_down:
+        - script.execute: {{id: turn_page, by: -1}}
       widgets:
 {listed(home() + right_home, 8)}
     - id: scenes_page
