@@ -44,7 +44,7 @@ script:
           // As in the app: a slider only drags while its lights are on; the power button turns them on.
           if (level > 0) lv_obj_add_flag(sliders[n], LV_OBJ_FLAG_CLICKABLE); else lv_obj_clear_flag(sliders[n], LV_OBJ_FLAG_CLICKABLE);
           if (level == 0) lv_label_set_text(values[n], "Off"); else lv_label_set_text_fmt(values[n], "%d%%", level);
-          lv_obj_set_style_bg_color(buttons[n], lv_color_hex(level > 0 ? 0xF2C464 : 0xFFFFFE), 0);
+          lv_obj_set_style_bg_color(buttons[n], lv_color_hex(level > 0 ? 0xB8975A : 0xFFFFFE), 0);
           lv_obj_set_style_bg_opa(buttons[n], level > 0 ? LV_OPA_COVER : 36, 0);
           // The slider's track is the same wash as the button when both are off.
           lv_obj_set_style_bg_color(sliders[n], lv_color_hex(0xFFFFFE), LV_PART_MAIN);
@@ -102,14 +102,17 @@ script:
           lv_label_set_text(id(airer_line), line.c_str());
           lv_label_set_text(id(airer_length), minutes == 60 ? "1 hour" : minutes == 180 ? "3 hours" : "2 hours");
           lv_obj_t *picks[] = {id(airer_durations0), id(airer_durations1), id(airer_durations2)};
-          for (int i = 0; i < 3; i++) lv_obj_set_style_bg_color(picks[i], lv_color_hex(minutes == 60 * (i + 1) ? 0x6E5C36 : 0x262927), 0);
+          for (int i = 0; i < 3; i++) {
+            lv_obj_set_style_bg_color(picks[i], lv_color_hex(minutes == 60 * (i + 1) ? 0xB8975A : 0x262927), 0);
+            lv_obj_set_style_text_color(lv_obj_get_child(picks[i], 0), lv_color_hex(minutes == 60 * (i + 1) ? 0x0E0F0F : 0xF2F0EB), 0);
+          }
           lv_obj_set_style_bg_color(id(tonight_track), lv_color_hex(id(airer_tonight_on) ? 0xB8975A : 0x55544F), 0);
           lv_obj_set_x(id(tonight_knob), id(airer_tonight_on) ? 24 : 6);
           lv_label_set_text(id(airer_go_text), id(airer_on) ? "Stop" : id(airer_wait) ? "Cancel" : "Start");
-          lv_obj_set_style_bg_color(id(airer_go_btn), lv_color_hex(id(airer_on) ? 0xF2C464 : 0xFFFFFE), 0);
+          lv_obj_set_style_bg_color(id(airer_go_btn), lv_color_hex(id(airer_on) ? 0xB8975A : 0xFFFFFE), 0);
           lv_obj_set_style_bg_opa(id(airer_go_btn), id(airer_on) ? LV_OPA_COVER : 36, 0);
           lv_obj_set_style_text_color(id(airer_go_text), lv_color_hex(id(airer_on) ? 0x0E0F0F : 0xF2F0EB), 0);
-          lv_obj_set_style_image_recolor(id(airer_icon), lv_color_hex(id(airer_on) ? 0xF2C464 : 0xA8A49B), 0);
+          lv_obj_set_style_image_recolor(id(airer_icon), lv_color_hex(id(airer_on) ? 0xB8975A : 0xA8A49B), 0);
   - id: airer_go
     then:
       - lambda: |-
@@ -151,10 +154,15 @@ script:
           for (int i = 0; i < 2; i++) {
             lv_slider_set_value(bars[i], id(bright) / 5, LV_ANIM_OFF);
             lv_label_set_text_fmt(values[i], "%d%%", id(bright));
+            lv_obj_set_style_text_color(values[i], lv_color_hex(id(bright) >= 90 ? 0x0E0F0F : 0xF2F0EB), 0);
           }
           lv_obj_t *idles[] = {id(idle0), id(idle1), id(idle2)};
           const uint32_t secs[] = {30, 60, 300};
-          for (int i = 0; i < 3; i++) lv_obj_set_style_bg_color(idles[i], lv_color_hex(id(idle_ms) == secs[i] * 1000 ? 0x6E5C36 : 0x262927), 0);
+          for (int i = 0; i < 3; i++) {
+            const bool picked = id(idle_ms) == secs[i] * 1000;
+            lv_obj_set_style_bg_color(idles[i], lv_color_hex(picked ? 0xB8975A : 0x262927), 0);
+            lv_obj_set_style_text_color(lv_obj_get_child(idles[i], 0), lv_color_hex(picked ? 0x0E0F0F : 0xF2F0EB), 0);
+          }
           lv_label_set_text(id(night_from_btn_text), id(night_from).c_str());
           lv_label_set_text(id(night_to_btn_text), id(night_to).c_str());
           lv_obj_set_style_bg_color(id(night_track), lv_color_hex(id(night_on) ? 0xB8975A : 0x55544F), 0);

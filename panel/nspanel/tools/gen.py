@@ -5,7 +5,7 @@ import re
 
 HERE = pathlib.Path(__file__).resolve().parent
 W, H = 454, 320
-INK, SOFT, BRASS, FILL, ON = "0xF2F0EB", "0xA8A49B", "0xB8975A", "0x957C45", "0xF2C464"
+INK, SOFT, BRASS, FILL, ON = "0xF2F0EB", "0xA8A49B", "0xB8975A", "0xB8975A", "0xB8975A"  # one brass for everything
 CARD = "0xFFFFFE"  # a white wash, so the pattern shows through (see OPA)
 OPA = "14%"  # low enough for the pattern, solid enough to read
 LIGHT = "0x9FA8DA"  # the panels theme colour (indigo), light enough to read
@@ -63,7 +63,7 @@ def slider(n, y):
     return "\n".join([
         "slider:", f"    id: slider{n}", "    hidden: true", "    x: 8", f"    y: {y}", f"    width: {W - 74}", "    height: 50", "    min_value: 0", "    max_value: 20",
         f"    bg_color: {CARD}", f"    bg_opa: {OPA}", "    radius: 16", "    pad_all: 0",
-        f"    indicator: {{bg_color: {ON}, radius: 16}}",  # the same amber as the power button when it's on
+        f"    indicator: {{bg_color: {ON}, radius: 16}}",  # the same brass as the power button when it's on
         "    knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}",
         "    on_value:", f"      - script.execute: {{id: slider_moved, n: {n}}}",
         "    on_release:", f"      - script.execute: {{id: slider_set, n: {n}}}",
@@ -172,10 +172,10 @@ def bright_bar(ident, y, h):
         f"    bg_color: {CARD}", f"    bg_opa: {OPA}", "    radius: 16", "    pad_all: 0",
         f"    indicator: {{bg_color: {FILL}, radius: 16}}",
         "    knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}",
-        "    on_value:", f"      - lambda: 'lv_label_set_text_fmt(id({ident}_value), \"%d%%\", (int) lv_slider_get_value(id({ident})) * 5);'",
+        "    on_value:", f"      - lambda: 'const int p = lv_slider_get_value(id({ident})) * 5; lv_label_set_text_fmt(id({ident}_value), \"%d%%\", p); lv_obj_set_style_text_color(id({ident}_value), lv_color_hex(p >= 90 ? 0x0E0F0F : 0xF2F0EB), 0);'",
         "    on_release:", f"      - script.execute: {{id: set_bright, percent: !lambda 'return lv_slider_get_value(id({ident})) * 5;'}}",
         "    widgets:",
-        f'      - label: {{text: "Screen brightness", align: left_mid, x: 18, text_font: f16b, text_color: {INK}}}',
+        f'      - label: {{id: {ident}_name, text: "Screen brightness", align: left_mid, x: 18, text_font: f16b, text_color: 0x0E0F0F}}',
         f'      - label: {{id: {ident}_value, text: "80%", align: right_mid, x: -18, text_font: f16, text_color: {INK}}}',
     ])
 
