@@ -5,6 +5,10 @@
 
 
 
+## 2.9.0
+
+- A panel's card shows its software, with an Update button when newer software is ready.
+
 ## 2.8.0
 
 - A room panel's Home page has one "Add entities" button: tick lights to make a slider and name it, or add the airer.

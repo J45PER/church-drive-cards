@@ -46,6 +46,9 @@ class Panels:
         self.boost = boost
 
     async def async_set(self, panel_id, settings):
+        if set(settings) == {"node"}:
+            self.panels[panel_id].update(settings)
+            return
         self.panels[panel_id] = {"name": settings["name"], "area": settings["area"], "colour": "Emerald", "device": settings["device"], "node": settings["node"],
                                  "items": [{"type": "slider", "name": "Lights", "lights": ["light.a"]}], "screen": {"brightness": 80, "idle_s": 60}}
 
@@ -86,6 +89,14 @@ class Link(unittest.TestCase):
         self.assertEqual([c[:2] for c in self.calls], [("esphome", "clive_panel_configure"), ("esphome", "clive_panel_state")])
         self.assertEqual(json.loads(self.calls[0][2]["payload"])["scenes"], ["Bright"])
         self.assertEqual(json.loads(self.calls[1][2]["payload"])["l"], [100])
+
+    def test_a_panel_renamed_by_new_software_is_still_reached(self):
+        self.run_(self.link.async_pair("482913", "", "office"))
+        self.calls.clear()
+        self.link._hass.config_entries.async_get_entry("e1").data["device_name"] = "clive-panel-aed7f8"
+        self.run_(self.link.async_push_state("clive_panel"))
+        self.assertEqual([c[:2] for c in self.calls], [("esphome", "clive_panel_aed7f8_state")])
+        self.assertEqual(self.panels.panels["clive_panel"]["node"], "clive-panel-aed7f8")
 
     def test_a_wrong_code_or_room_pairs_nothing(self):
         for code, area in (("111111", "office"), ("482913", "attic"), ("12", "office")):

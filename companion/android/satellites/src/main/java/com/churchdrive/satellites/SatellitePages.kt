@@ -152,10 +152,39 @@ private fun DeviceCard(vm: SatelliteModel, d: Device, onCustomise: (Device) -> U
                 Text(d.shows, style = MaterialTheme.typography.bodyMedium, color = ink, textAlign = TextAlign.End, maxLines = 2, modifier = Modifier.weight(1f))
             }
         }
+        if (d.kind != DeviceKind.Satellite) SoftwareRow(vm, d, ink, soft)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PageButton("Customise", Modifier.weight(1f), ink = ink) { onCustomise(d) }
             PageButton("Settings", Modifier.weight(1f), ink = ink) { onSettings(d) }
         }
+    }
+}
+
+/** A panel's software: its version, and newer software applied from here once confirmed. */
+@Composable
+private fun SoftwareRow(vm: SatelliteModel, d: Device, ink: Color, soft: Color) {
+    val update = d.update ?: return
+    var confirm by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Software", style = MaterialTheme.typography.bodyMedium, color = soft)
+            val text = when {
+                update.installing -> "Installing…"
+                update.available -> update.latest?.let { "Version $it is ready" } ?: "An update is ready"
+                else -> "Up to date"
+            }
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = ink)
+        }
+        if (update.available && !update.installing && vm.isAdmin) PageButton("Update", Modifier.size(width = 96.dp, height = 36.dp), accentOf(d.kind)) { confirm = true }
+    }
+    if (confirm) DeviceBox({ confirm = false }) { tone ->
+        BoxHead(d.kind, "Update ${d.name}?", tone.onContainer, "It restarts when done. Keep its power on.")
+        PageButton("Update now", Modifier.fillMaxWidth(), accentOf(d.kind)) {
+            confirm = false
+            vm.entityCommand("update", "install", update.entity)
+            vm.loadHouse()
+        }
+        PageButton("Cancel", Modifier.fillMaxWidth(), ink = tone.onContainer) { confirm = false }
     }
 }
 

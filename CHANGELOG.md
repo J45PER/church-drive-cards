@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.58.1, Satellites 2.9.0** (2026-12-29): **A panel's card in Clive Satellites can apply its update, and Home Assistant still reaches a panel that new software renames.**
 - **Clive 2.15.2, Admin 2.10.3** (2026-12-29): **Rebuilt for shared code changes; nothing new to see.**
 - **Satellites 2.8.0** (2026-12-29): **A room panel's Home page is edited with one "Add entities" button, and sliders are renamed with a pencil.**
 - **HA 1.58.0** (2026-12-29): **Room panels can change their own screen settings, start the airer (asking first outside the cheap rate), list notifications and boost the heating by two degrees for half an hour.**
