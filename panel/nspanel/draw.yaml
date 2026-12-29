@@ -253,7 +253,9 @@ script:
             id(boot_frames).clear();
           }
           id(draw_mark)->execute(0, 0);
-      - delay: 200ms
+      # After a restart the screen takes a few seconds to wake; the animation waits for it, so all of it is seen.
+      - script.execute: wait_for_screen
+      - script.wait: wait_for_screen
       - globals.set: {id: boot_at, value: !lambda "return millis();"}
       - while:
           condition: {lambda: "return millis() - id(boot_at) < 2600;"}
@@ -268,10 +270,26 @@ script:
                   const lv_image_dsc_t *next = &id(boot_frames)[(int) (t * (id(boot_frames).size() - 1) + 0.5f)];
                   if (lv_image_get_src(mark) != next) lv_image_set_src(mark, next);
                 }
+                lv_obj_set_width(id(boot_bar), std::max(1, (int) (t * 90)));  // of 200; the rest is the loading
                 lv_obj_set_style_text_opa(id(boot_word), (lv_opa_t) (t * 255), 0);
                 lv_obj_set_style_text_opa(id(boot_version), ms < 2050 ? 0 : (lv_opa_t) std::min(255u, (unsigned) (ms - 2050) * 255 / 400), 0);
             - delay: 16ms
       - delay: 600ms
+      # A paired panel keeps the logo up until Home Assistant has sent its cards and their readings, so they appear filled in.
+      # With Home Assistant away, it gives up after 30 seconds so the light can still be worked.
+      - globals.set: {id: boot_at, value: !lambda "return millis();"}
+      - while:
+          condition: {lambda: "return id(paired) && !(id(configured) && id(loaded)) && millis() - id(boot_at) < 30000;"}
+          then:
+            # Each thing that arrives moves the bar on; between them it creeps, so it is never still.
+            - lambda: |-
+                const int reached = id(configured) ? 170 : (esphome::api::global_api_server->is_connected() ? 130 : 90);
+                const int width = lv_obj_get_width(id(boot_bar));
+                if (width < reached) lv_obj_set_width(id(boot_bar), width + std::max(1, (reached - width) / 8));
+                else if (width < reached + 30 && (millis() - id(boot_at)) % 400 < 40) lv_obj_set_width(id(boot_bar), width + 1);
+            - delay: 40ms
+      - lambda: "lv_obj_set_width(id(boot_bar), 200);"
+      - delay: 700ms
       - globals.set: {id: booting, value: "false"}
       - script.execute: start_screen
       # The frames are only needed once, so their memory goes back. The last one stays on show until the next screen is up.

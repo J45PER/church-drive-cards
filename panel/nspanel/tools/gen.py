@@ -276,6 +276,9 @@ def boot():
         label("Clive", "f28b", INK, ", x: 154, y: 200"),
         label("Panel", "f28r", INK, ", id: boot_word, x: 228, y: 200, text_opa: transp"),
         label("NS Dual · ${version}", "f12", SOFT, ", id: boot_version, align: top_mid, y: 248, text_opa: transp"),
+        # The loading bar: it carries on moving after the animation, until the cards and readings are in.
+        box(127, 282, 200, 4, "0xFFFFFF", 2, extra="bg_opa: 22%"),
+        box(127, 282, 1, 4, "0xFFFFFF", 2, extra="id: boot_bar"),
     ]
 
 

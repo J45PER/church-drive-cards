@@ -14,7 +14,7 @@ esphome:
 
 api:
   on_client_connected:
-    - delay: 3s
+    - delay: 1s
     - script.execute: hello
   actions:
     - action: configure
@@ -35,6 +35,7 @@ api:
       variables: {payload: string}
       then:
         - script.execute: {id: apply_state, payload: !lambda "return payload;"}
+        - globals.set: {id: loaded, value: "true"}
     - action: unpair
       variables: {payload: string}
       then:
@@ -76,6 +77,7 @@ text_sensor:
 
 globals:
   - {id: paired, type: bool, restore_value: true, initial_value: "false"}
+  - {id: loaded, type: bool, initial_value: "false"}  # has had its readings since starting
   - {id: configured, type: bool, initial_value: "false"}  # has had its cards since starting
   - {id: code, type: std::string}
   - {id: newer, type: std::string}  # the newer software waiting to be applied, if any

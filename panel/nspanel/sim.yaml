@@ -51,6 +51,8 @@ packages:
   draw: !include draw.yaml
 
 script:
+  - id: wait_for_screen
+    then: [delay: 200ms]
   - id: set_brightness
     parameters: {percent: int}
     then: [logger.log: "brightness"]

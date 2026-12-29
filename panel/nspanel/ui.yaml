@@ -88,6 +88,30 @@ lvgl:
         - label: {text: "Clive", text_font: f28b, text_color: 0xF2F0EB, x: 154, y: 200}
         - label: {text: "Panel", text_font: f28r, text_color: 0xF2F0EB, id: boot_word, x: 228, y: 200, text_opa: transp}
         - label: {text: "NS Dual · ${version}", text_font: f12, text_color: 0xA8A49B, id: boot_version, align: top_mid, y: 248, text_opa: transp}
+        - obj:
+              x: 127
+              y: 282
+              width: 200
+              height: 4
+              bg_color: 0xFFFFFF
+              radius: 2
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              bg_opa: 22%
+        - obj:
+              x: 127
+              y: 282
+              width: 1
+              height: 4
+              bg_color: 0xFFFFFF
+              radius: 2
+              border_width: 0
+              pad_all: 0
+              scrollable: false
+              clickable: false
+              id: boot_bar
     - id: idle_page
       bg_color: 0x000000
       pad_all: 0

@@ -136,6 +136,13 @@ script:
     then:
       - lambda: "id(panel).request_brightness(percent);"
   # A new panel puts its own screen software on, once it has Wi-Fi: until a touch or a room proves it took, it tries each start.
+  - id: wait_for_screen
+    then:
+      # The screen driver moves to its fast speed once it is showing what it is sent.
+      - wait_until:
+          condition: {lambda: "return id(tf_uart).get_baud_rate() == 4000000;"}
+          timeout: 12s
+      - delay: 500ms
   - id: install_screen
     then:
       - if:
