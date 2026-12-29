@@ -1,5 +1,9 @@
 # Clive Admin: changelog
 
+## 2.10.3
+
+- Shared code only: the room panel editor in Clive Satellites changed.
+
 ## 2.10.2
 
 Opening a project, steps list or shopping list no longer gets stuck on "Couldn't read the shopping lists" if the line to the house drops for a moment: the page tries again every few seconds, and says it can't reach the house while the line is down.
