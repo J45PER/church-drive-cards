@@ -4,6 +4,10 @@
 
 
 
+## 2.7.2
+
+- **Choosing a room:** the rooms are now listed as soon as they are read, and are read again if the list is empty, with the reason shown if Home Assistant refuses.
+
 ## 2.7.1
 
 The TV card now trusts the streamer: when the Google TV is in use, the card shows the TV on and on the Google TV even while the TV itself says Off or is still on the channel input. The TV settings from the Admin app (input names and devices) are read again each time the Media page opens and the app comes back to the front, so a change shows in the main app without restarting it.

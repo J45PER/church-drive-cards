@@ -116,7 +116,7 @@ fun AddFlow(vm: SatelliteModel, scanner: Modifier = Modifier, onClose: () -> Uni
             Box(::close) { tone ->
                 BoxHead(a.kind, "New ${a.kind.label.lowercase()}", tone.onContainer, if (a.kind == DeviceKind.Entrance) "Which room is it in?" else "Step 1 of 2: name and room")
                 if (a.kind != DeviceKind.Entrance) WashField(name, { name = it.take(40) }, "Name", tone, placeholder = vm.house.area(area)?.name ?: a.kind.label)
-                RoomPicker(vm.house, area, tone) { area = it }
+                RoomPicker(vm, area, tone) { area = it }
                 if (a.kind == DeviceKind.Entrance) {
                     PageButton("Set it up", Modifier.fillMaxWidth(), accentOf(a.kind)) { vm.pairEntrance(a.entrance.orEmpty(), a.code.code, area) }
                 } else {
