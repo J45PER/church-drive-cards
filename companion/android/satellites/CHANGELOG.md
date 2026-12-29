@@ -4,6 +4,7 @@
 
 
 
+
 ## 2.7.2
 
 - **Choosing a room:** the rooms are now listed as soon as they are read, and are read again if the list is empty, with the reason shown if Home Assistant refuses.
