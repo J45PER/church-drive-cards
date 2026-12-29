@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.58.0** (2026-12-29): **Room panels can change their own screen settings, start the airer (asking first outside the cheap rate), list notifications and boost the heating by two degrees for half an hour.**
 - **Satellites 2.7.2** (2026-12-29): **The room list when adding a device no longer opens empty, and a device's QR code read by the camera opens its setup.**
 - **Clive 2.15.1, Tasks 2.16.2, Admin 2.10.2** (2026-12-29): **Project and shopping pages try again.** If the first read of the lists fails, the page retries every few seconds instead of staying on the error.
 - **Clive 2.15.0** (2026-12-28): **Timer countdown in notifications, and ringing until stopped.** A running timer shows a countdown with +1 min and Cancel (and in the status bar on Android 16); a finished timer or an alarm rings until Stop, with +1 min or Snooze 10 min. A minute added to a timer is no longer undone at the next sync.

@@ -3925,7 +3925,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     try:
         await room_panels.async_load()
         data["room_panels"] = room_panels
-        link = RoomPanelLink(hass, room_panels, data.get("library"))
+        link = RoomPanelLink(hass, room_panels, data.get("library"), lambda: data.get("airer"))
         link.async_start()
         data["room_panel_link"] = link
     except Exception:  # noqa: BLE001

@@ -12,12 +12,14 @@ import logging
 import os
 import time
 from collections.abc import Callable
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
+from homeassistant.util import dt as dt_util
 
 from . import room_panel_link_logic as rules
 from .room_panel_logic import clean_id
@@ -37,6 +39,8 @@ SCREEN_FILE = "terminal-eu.tft"
 SCREEN_SOURCE = "https://github.com/ptaru/nspanel-terminal/raw/v0.8.0/firmware/terminal-eu.tft"
 SCREEN_BYTES = 264936
 ADOPT_SECONDS = 25
+BOOST_SECONDS = 30 * 60
+BOOST_DEGREES = 2
 
 
 class PairError(ValueError):
@@ -50,10 +54,12 @@ class PairError(ValueError):
 class RoomPanelLink:
     """The live side of the room panels."""
 
-    def __init__(self, hass: HomeAssistant, panels: Any, library: Any) -> None:
+    def __init__(self, hass: HomeAssistant, panels: Any, library: Any, airer: Callable[[], Any] = lambda: None) -> None:
         self._hass = hass
         self._panels = panels
         self._library = library
+        self._airer = airer
+        self._boost_off: Callable[[], None] | None = None
         self._guesses = rules.Guesses()
         self._stop: list[Callable[[], None]] = []
         self._states: Callable[[], None] | None = None
@@ -62,6 +68,9 @@ class RoomPanelLink:
     def async_start(self) -> None:
         self._stop.append(self._hass.bus.async_listen(EVENT, self._tapped))
         self._watch()
+        # Some of what the panel shows changes with no entity changing (tonight's airer, a boost's minutes).
+        self._stop.append(async_track_time_interval(self._hass, self._async_push_all_states, timedelta(seconds=60)))
+        self._arm_boost()
         self._hass.async_create_background_task(self.async_fetch_screen(), "church_drive_panel_screen")
 
     async def async_fetch_screen(self) -> None:
@@ -87,10 +96,10 @@ class RoomPanelLink:
 
     @callback
     def async_stop(self) -> None:
-        for stop in [*self._stop, self._states]:
+        for stop in [*self._stop, self._states, self._boost_off]:
             if stop:
                 stop()
-        self._stop, self._states = [], None
+        self._stop, self._states, self._boost_off = [], None, None
 
     # ---- the devices
 
@@ -189,7 +198,108 @@ class RoomPanelLink:
     async def async_push_state(self, panel_id: str) -> None:
         record = self._panels.panels.get(panel_id)
         if record and record.get("node"):
-            await self._call(record["node"], "state", rules.state(record, self._get, INSIDE, THERMOSTAT, WEATHER, AIRER))
+            await self._call(record["node"], "state", self._state_for(record))
+
+    def _state_for(self, record: dict) -> dict[str, Any]:
+        out = rules.state(record, self._get, INSIDE, THERMOSTAT, WEATHER, AIRER)
+        area = ar.async_get(self._hass).async_get_area(record["area"])
+        running = self._hass.states.get(AIRER)
+        since = self._clock_text(running.last_changed) if running and running.state == "on" else ""
+        people = [p.state for p in self._hass.states.async_all("person")]
+        away = bool(people) and "home" not in people
+        out["n"] = rules.notes(record, self._get, area.name if area else record["name"], INSIDE, THERMOSTAT, AIRER, away, since)
+        if (airer := self._airer()) is not None and any(c["type"] == "airer" for c in rules.cards(record)):
+            out["air"] = rules.air(airer.status(), bool(running and running.state == "on"), self._clock_text)
+        boost = self._panels.boost
+        out["boost"] = max(1, round((boost["until"] - time.time()) / 60)) if boost else 0
+        return out
+
+    @staticmethod
+    def _clock_text(when: Any) -> str:
+        """A time of day here, from a datetime, a timestamp or an ISO string."""
+        if isinstance(when, (int, float)):
+            when = dt_util.utc_from_timestamp(when)
+        elif isinstance(when, str):
+            when = dt_util.parse_datetime(when)
+        return dt_util.as_local(when).strftime("%H:%M") if isinstance(when, datetime) else ""
+
+    async def _async_push_all_states(self, _now: Any = None) -> None:
+        for panel_id in list(self._panels.panels):
+            await self.async_push_state(panel_id)
+
+    # ---- heating boost: the thermostat up two degrees for half an hour, then back
+
+    async def _async_boost(self, on: bool) -> None:
+        boost = self._panels.boost
+        if on and not boost:
+            state = self._hass.states.get(THERMOSTAT)
+            before = state.attributes.get("temperature") if state else None
+            if before is None:
+                return
+            raised = min(float(state.attributes.get("max_temp", 32)), float(before) + BOOST_DEGREES)
+            await self._panels.async_set_boost({"until": time.time() + BOOST_SECONDS, "before": float(before), "raised": raised})
+            await self._hass.services.async_call("climate", "set_temperature", {"entity_id": THERMOSTAT, "temperature": raised}, blocking=True)
+            self._arm_boost()
+        elif not on and boost:
+            await self._async_end_boost()
+
+    @callback
+    def _arm_boost(self) -> None:
+        if self._boost_off:
+            self._boost_off()
+            self._boost_off = None
+        if boost := self._panels.boost:
+            self._boost_off = async_call_later(self._hass, max(1.0, boost["until"] - time.time()), self._async_end_boost)
+
+    async def _async_end_boost(self, _now: Any = None) -> None:
+        boost = self._panels.boost
+        if not boost:
+            return
+        await self._panels.async_set_boost(None)
+        self._arm_boost()
+        state = self._hass.states.get(THERMOSTAT)
+        # Someone who has changed the temperature since keeps what they chose.
+        if state and state.attributes.get("temperature") == boost["raised"]:
+            await self._hass.services.async_call("climate", "set_temperature", {"entity_id": THERMOSTAT, "temperature": boost["before"]}, blocking=True)
+        await self._async_push_all_states()
+
+    # ---- what only the integration can do for a tap
+
+    async def _async_own(self, panel_id: str, record: dict, action: str, value: str) -> bool:
+        """Screen settings, the airer's start and the boost; True when [action] was one of them."""
+        if action == "screen":
+            if change := rules.screen_change(value):
+                await self._panels.async_set(panel_id, {"screen": change})
+            return True
+        if action == "boost":
+            await self._async_boost(value == "on")
+        elif action in ("airer_start", "airer_minutes", "airer_tonight", "airer_stop"):
+            airer = self._airer()
+            if airer is None or not any(c["type"] == "airer" for c in rules.cards(record)):
+                return False
+            try:
+                if action == "airer_stop":
+                    await airer.async_stop_run()
+                elif action == "airer_minutes":
+                    await airer.async_set_settings({"minutes": int(value)})
+                elif action == "airer_start":
+                    await airer.async_start_run(None, value == "normal", False)
+                elif value != "on":
+                    status = airer.status()
+                    if status["waiting"]:
+                        await airer.async_stop_run()
+                    else:
+                        await airer.async_answer(0)
+                elif airer.status()["settings"]["daily"]:
+                    await airer.async_answer(airer.status()["settings"]["minutes"])
+                else:
+                    await airer.async_start_run(None, False, True)  # at the next cheap rate
+            except ValueError as err:
+                _LOGGER.warning("The airer didn't take %s from a room panel: %s", action, err)
+        else:
+            return False
+        await self.async_push_state(panel_id)
+        return True
 
     async def async_push(self, panel_id: str) -> None:
         """Send a panel everything: what to draw, then its figures."""
@@ -243,6 +353,8 @@ class RoomPanelLink:
         panel_id, record = found
         if event.data.get("action") == "hello":  # it has just started or reconnected
             await self.async_push(panel_id)
+            return
+        if await self._async_own(panel_id, record, str(event.data.get("action")), str(event.data.get("value"))):
             return
         for domain, service, data in rules.actions(record, dict(event.data), self._scene_names(record["area"]), AIRER):
             await self._hass.services.async_call(domain, service, data, context=event.context)

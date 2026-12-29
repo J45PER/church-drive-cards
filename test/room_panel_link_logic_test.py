@@ -56,7 +56,7 @@ class Sent(unittest.TestCase):
     def test_config_leaves_out_cards_the_panel_cannot_draw(self):
         sent = link.config(RECORD, "#00674F", ["Bright"])
         self.assertEqual(sent["cards"], [{"k": "s", "n": "Main lights"}, {"k": "s", "n": "Desk"}, {"k": "a", "n": "Airer"}])
-        self.assertEqual((sent["colour"], sent["scenes"], sent["screen"]), ("#00674F", ["Bright"], {"b": 80, "idle": 60}))
+        self.assertEqual((sent["colour"], sent["scenes"], sent["screen"]), ("#00674F", ["Bright"], {"b": 80, "idle": 60, "night": True, "from": "22:00", "to": "07:00"}))
         self.assertNotIn("light.", link.compact(sent))
 
     def test_state(self):
@@ -70,6 +70,25 @@ class Sent(unittest.TestCase):
 
     def test_watched(self):
         self.assertEqual(link.watched(RECORD, *ENTITIES), ["light.ceiling", "light.tall", "light.desk", "sensor.in", "climate.up", "weather.home", "switch.airer"])
+
+
+class Extras(unittest.TestCase):
+    def test_screen_change(self):
+        self.assertEqual(link.screen_change("b:70"), {"brightness": 70.0})
+        self.assertEqual(link.screen_change("idle:300"), {"idle_s": 300})
+        self.assertEqual(link.screen_change("night:0"), {"night_dim": False})
+        self.assertEqual(link.screen_change("from:21:00"), {"night_from": "21:00"})
+        self.assertEqual(link.screen_change("b:x"), {})
+
+    def test_notes(self):
+        got = link.notes(RECORD, HOUSE.get, "Office", "sensor.in", "climate.up", "switch.airer", True, "11:10")
+        self.assertEqual([(n["i"], n["a"]) for n in got], [("airer", "Stop"), ("lights", "Turn off"), ("cold", "")])
+        self.assertEqual(link.notes({**RECORD, "alerts": {"airer": False, "lights": False, "cold": False}}, HOUSE.get, "Office", "sensor.in", "climate.up", "switch.airer", True, ""), [])
+
+    def test_airer_on_the_normal_rate(self):
+        status = {"settings": {"cheap": True, "minutes": 60}, "cheap": {"known": True, "on": False, "start": "c", "rate_p": 24.6}, "next": {"answered": 60, "time": "00:30"}}
+        got = link.air(status, False, str)
+        self.assertEqual((got["line"], got["tonight"], got["dear"], got["cheap_at"], got["rate"], got["mins"]), ("Starts at 00:30", True, True, "c", "25p", 60))
 
 
 class Tapped(unittest.TestCase):
