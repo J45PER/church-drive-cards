@@ -14,7 +14,9 @@ PROTOCOL = 1
 CODE_DIGITS = 6
 MAX_WRONG = 5
 LOCK_SECONDS = 5 * 60
-CARD_KINDS = {"slider": "s", "airer": "a"}  # the cards this firmware can draw; others are left out until it can
+CARD_KINDS = {"slider": "s", "airer": "a", "climate": "h", "device": "d"}  # the cards the firmware can draw; others are left out
+NEWER_KINDS = ("climate", "device")  # sent only to software that says it speaks 2: older software would draw them as sliders
+HEAT_MODES = ("heat", "eco", "off")
 
 # A state getter: (entity id) -> (state, attributes) or None.
 Get = Callable[[str], "tuple[str, dict] | None"]
@@ -54,16 +56,25 @@ def compact(value: Any) -> str:
 
 
 def cards(record: dict) -> list[dict]:
-    return [c for c in record["items"] if c["type"] in CARD_KINDS]
+    newer = (record.get("speaks") or 0) >= 2
+    return [c for c in record["items"] if c["type"] in CARD_KINDS and (newer or c["type"] not in NEWER_KINDS)]
 
 
-def config(record: dict, colour_hex: str, scene_names: list[str]) -> dict[str, Any]:
-    """What the panel draws: its name, room colour, cards, scenes and screen settings."""
+def _card(card: dict, looks: dict) -> dict[str, str]:
+    look = looks.get(card.get("entity")) or {}
+    out = {"k": CARD_KINDS[card["type"]], "n": look.get("name") or card.get("name", "Airer")}
+    if card["type"] == "device":
+        out["i"] = look.get("icon", "server")
+    return out
+
+
+def config(record: dict, colour_hex: str, scene_names: list[str], looks: dict | None = None) -> dict[str, Any]:
+    """What the panel draws: its name, room colour, cards, scenes and screen settings. [looks] names the thermostats and devices."""
     return {
         "v": PROTOCOL,
         "name": record["name"],
         "colour": colour_hex,
-        "cards": [{"k": CARD_KINDS[c["type"]], "n": c.get("name", "Airer")} for c in cards(record)],
+        "cards": [_card(c, looks or {}) for c in cards(record)],
         "scenes": scene_names,
         "screen": _screen(record["screen"]),
     }
@@ -156,11 +167,24 @@ def room_lights(record: dict) -> list[str]:
 def watched(record: dict, inside: str, thermostat: str, weather: str, airer: str) -> list[str]:
     """The entities whose changes the panel needs to hear about."""
     extra = [airer] if any(c["type"] == "airer" for c in cards(record)) else []
+    extra += [c["entity"] for c in cards(record) if c["type"] == "climate"]
     return list(dict.fromkeys(x for x in [*room_lights(record), inside, thermostat, weather, *extra] if x))
 
 
-def state(record: dict, get: Get, inside: str, thermostat: str, weather: str, airer: str) -> dict[str, Any]:
-    """The figures on the panel now. A figure that isn't available is left empty."""
+def heat_figures(found: tuple[str, dict] | None) -> dict[str, str]:
+    """A thermostat card: what it reads and is doing, the temperature it's set to, and which of its three buttons is on."""
+    if not found:
+        return {"line": "Data not available", "set": "", "mode": ""}
+    mode, attrs = found
+    now, target = _number(attrs.get("current_temperature")), _number(attrs.get("temperature"))
+    eco = attrs.get("preset_mode") == "eco"
+    doing = "Off" if mode == "off" else "Eco" if eco else "Heating" if attrs.get("hvac_action") == "heating" else "Idle"
+    return {"line": f"{now:.1f}° now · {doing}" if now is not None else doing,
+            "set": "" if target is None else f"{target:g}", "mode": "off" if mode == "off" else "eco" if eco else "heat"}
+
+
+def state(record: dict, get: Get, inside: str, thermostat: str, weather: str, airer: str, devices: dict | None = None) -> dict[str, Any]:
+    """The figures on the panel now. A figure that isn't available is left empty. [devices] is each device line's {d, on}."""
 
     def figure(entity: str, attribute: str | None = None, places: str = "{:g}") -> str:
         found = get(entity) if entity else None
@@ -171,8 +195,11 @@ def state(record: dict, get: Get, inside: str, thermostat: str, weather: str, ai
     sky = get(weather) if weather else None
     running = get(airer) if airer else None
     attrs = heating[1] if heating else {}
+    shown = cards(record)
+    extras = [heat_figures(get(c["entity"])) if c["type"] == "climate" else (devices or {}).get(c["entity"], {}) if c["type"] == "device" else None for c in shown]
     return {
-        "l": [level(c["lights"], get) if c["type"] == "slider" else int(bool(running and running[0] == "on")) for c in cards(record)],
+        **({"x": extras} if any(x is not None for x in extras) else {}),
+        "l": [level(c["lights"], get) if c["type"] == "slider" else int(c["type"] == "airer" and bool(running and running[0] == "on")) for c in shown],
         "on": any(level([e], get) for e in room_lights(record)),
         "in": figure(inside, places="{:.1f}"),
         "set": figure(thermostat, "temperature"),
@@ -194,6 +221,20 @@ def actions(record: dict, data: dict, scene_names: list[str], airer: str) -> lis
         if not percent:
             return [("light", "turn_off", {"entity_id": lights})]
         return [("light", "turn_on", {"entity_id": lights, "brightness_pct": percent})]
+    if kind == "heat":
+        at = _number(data.get("card"))
+        if at is None or not 0 <= int(at) < len(shown) or shown[int(at)]["type"] != "climate":
+            return []
+        entity, value = shown[int(at)]["entity"], str(data.get("value"))
+        if value.startswith("set:"):
+            to = _number(value[4:])
+            return [("climate", "set_temperature", {"entity_id": entity, "temperature": to})] if to is not None and 7 <= to <= 30 else []
+        if value == "off":
+            return [("climate", "set_hvac_mode", {"entity_id": entity, "hvac_mode": "off"})]
+        if value in ("heat", "eco"):
+            preset = {"entity_id": entity, "preset_mode": "eco" if value == "eco" else "none"}
+            return [("climate", "set_hvac_mode", {"entity_id": entity, "hvac_mode": "heat"}), ("climate", "set_preset_mode", preset)]
+        return []
     if kind == "toggle_all":
         lights = room_lights(record)
         on = str(data.get("value")) == "off"  # the panel says what it wants: "off" or "on"

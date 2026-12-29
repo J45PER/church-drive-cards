@@ -55,7 +55,7 @@ class RoomPanels:
 
     def listing(self) -> dict[str, Any]:
         panels = [
-            {"panel": i, **r, "colour_hex": rules.hex_of(r["colour"], self.colours), "pages": len(rules.pages(r["items"])), "scenes": self.room_scenes(r["area"])}
+            {"panel": i, **r, "items": [self._named(c) for c in r["items"]], "colour_hex": rules.hex_of(r["colour"], self.colours), "pages": len(rules.pages(r["items"])), "scenes": self.room_scenes(r["area"])}
             for i, r in sorted(self.panels.items())
         ]
         return {"panels": panels, "colours": rules.colour_list(self.colours), "card_rows": rules.CARD_ROWS, "page_rows": rules.PAGE_ROWS}
@@ -123,6 +123,78 @@ class RoomPanels:
         state = self._hass.states.get(entity_id)
         return (state.attributes.get("friendly_name") if state else None) or entity_id
 
+    def _house_entities(self, domain: str) -> list[str]:
+        entities = er.async_get(self._hass).entities.values()
+        return sorted(e.entity_id for e in entities if e.domain == domain and not (e.disabled_by or e.hidden_by or e.entity_category))
+
+    def _named(self, card: dict) -> dict:
+        """A stored card with the name (and a device's icon) the apps show; neither is stored."""
+        if card["type"] == "device":
+            look = self.health_devices().get(card["entity"]) or {"name": "Device", "icon": "server"}
+            return {**card, "name": look["name"], "icon": look["icon"]}
+        return {**card, "name": self._name(card["entity"])} if card.get("entity") else card
+
+    # ---- device health
+
+    def health_devices(self) -> dict[str, dict[str, Any]]:
+        """The devices that can have a health line, by device id: name, icon key, kind, entities and address."""
+        entries: dict[str, list] = {}
+        for entry in er.async_get(self._hass).entities.values():
+            if entry.device_id and not entry.disabled_by:
+                entries.setdefault(entry.device_id, []).append(entry)
+        out: dict[str, dict[str, Any]] = {}
+        for device_id, device in dr.async_get(self._hass).devices.items():
+            its = entries.get(device_id) or []
+            name = " ".join(str(device.name_by_user or device.name or "").split())
+            kind = rules.device_kind({e.platform for e in its}, name, str(device.model or "")) if its and not device.disabled_by else None
+            if not kind:
+                continue
+            if kind == "ping":  # the device is named by its address; the check by what it checks
+                check = next((e.entity_id for e in its if e.domain == "binary_sensor"), None)
+                if not check:
+                    continue
+                name = self._name(check)
+            out[device_id] = {
+                "name": name, "kind": kind, "icon": rules.device_icon(kind, name, str(device.manufacturer or "")),
+                "entities": sorted(e.entity_id for e in its), "version": device.sw_version,
+                "ip": next((str(v) for k, v in device.identifiers if k == "upnp_host"), ""),
+            }
+        # A ping check of the router is the router's own line, not a second one.
+        routers = {d["name"].casefold() for d in out.values() if d["kind"] == "router"}
+        return dict(sorted(((i, d) for i, d in out.items() if not (d["kind"] == "ping" and d["name"].casefold() in routers)), key=lambda x: x[1]["name"].casefold()))
+
+    def _speed(self, entity_ids: list[str]) -> str:
+        found = {}
+        for entity_id in entity_ids:
+            state = self._hass.states.get(entity_id)
+            if state and state.attributes.get("device_class") == "data_rate":
+                for way in ("download", "upload"):
+                    if way in entity_id:
+                        found.setdefault(way, state.state)
+        return rules.speed_text(found.get("download"), found.get("upload"))
+
+    def speed_entities(self) -> list[str]:
+        """The house's own speed test, from the Speedtest integration."""
+        entities = er.async_get(self._hass).entities.values()
+        return sorted(e.entity_id for e in entities if e.platform == "speedtestdotnet" and e.domain == "sensor" and not e.disabled_by)
+
+    def health(self, device_id: str, devices: dict | None = None) -> dict[str, Any]:
+        """A device line's figures: one detail, and whether it answers. Only whether an entity has a state is read, never a code."""
+        device = (devices if devices is not None else self.health_devices()).get(device_id)
+        if not device:
+            return {"d": "Data not available"}
+        states = [s for s in (self._hass.states.get(e) for e in device["entities"]) if s is not None]
+        if device["kind"] == "ping":
+            on = any(s.state == "on" for s in states)
+            detail = self._speed(self.speed_entities()) if "internet" in device["name"].casefold() else ""
+        elif device["kind"] == "router":
+            on = any(s.state != "unavailable" for s in states)
+            detail = "  ·  ".join(x for x in (device["ip"], self._speed(device["entities"])) if x)
+        else:
+            on = any(s.state != "unavailable" for s in states) or device["name"] == "Home Assistant Core"
+            detail = device["version"] or next((str(v) for s in states if (v := s.attributes.get("installed_version"))), "")
+        return {"d": detail, "on": on}
+
     def room(self, area: str) -> dict[str, Any]:
         """What a panel in [area] can show: its lights, its cards and what it starts with."""
         lights = []
@@ -131,7 +203,10 @@ class RoomPanels:
             members = state.attributes.get("entity_id") if state else None
             lights.append({"entity": entity_id, "name": self._name(entity_id), "members": list(members) if members else None})
         airer = AIRER_SWITCH in self._area_entities(area, "switch")
-        cards: list[dict[str, Any]] = [{"type": "airer", "name": CARD_NAMES["airer"]}] if airer else []
+        cards: list[dict[str, Any]] = [{"type": "airer", "name": CARD_NAMES["airer"], "group": rules.CARD_GROUPS["airer"]}] if airer else []
         for kind, domain in rules.ENTITY_CARDS.items():
-            cards += [{"type": kind, "entity": e, "name": self._name(e)} for e in self._area_entities(area, domain)]
+            # A thermostat heats more than the room it hangs in, so every one is offered.
+            found = self._house_entities(domain) if kind == "climate" else self._area_entities(area, domain)
+            cards += [{"type": kind, "entity": e, "name": self._name(e), "group": rules.CARD_GROUPS[kind]} for e in found]
+        cards += [{"type": "device", "entity": i, "name": d["name"], "icon": d["icon"], "group": rules.CARD_GROUPS["device"]} for i, d in self.health_devices().items()]
         return {"area": area, "lights": lights, "cards": cards, "suggested": rules.suggest_items(lights, airer), "scenes": self.room_scenes(area)}

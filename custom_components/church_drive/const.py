@@ -242,6 +242,7 @@ WS_ROOM_PANELS_COLOUR = "church_drive/room_panels/colour"
 WS_ROOM_PANELS_COLOUR_DELETE = "church_drive/room_panels/colour_delete"
 WS_ROOM_PANELS_SCENES = "church_drive/room_panels/scenes"
 WS_ROOM_PANELS_PAIR = "church_drive/room_panels/pair"
+WS_ROOM_PANELS_PREVIEW = "church_drive/room_panels/preview"
 
 # Wall panels (panels.py): an Assist satellite each, an administrator adds and confirms them. The panel itself reports its state and plays what it is sent.
 WS_PANEL_LIST = "church_drive/panel/list"
