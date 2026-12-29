@@ -4,6 +4,11 @@
 
 
 
+
+## 2.7.3
+
+Opening a project, steps list or shopping list no longer gets stuck on "Couldn't read the shopping lists" if the line to the house drops for a moment: the page tries again every few seconds, and says it can't reach the house while the line is down.
+
 ## 2.7.2
 
 - **Choosing a room:** the rooms are now listed as soon as they are read, and are read again if the list is empty, with the reason shown if Home Assistant refuses.

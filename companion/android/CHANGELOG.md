@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.15.1
+
+Opening a project, steps list or shopping list no longer gets stuck on "Couldn't read the shopping lists" if the line to the house drops for a moment: the page tries again every few seconds, and says it can't reach the house while the line is down.
+
 ## 2.15.0
 
 Timers and alarms now behave like the Clock app's. A running timer has a countdown in your notifications with +1 min and Cancel, and on Android 16 the time left shows beside the clock. A finished timer or an alarm rings until you press Stop (or for ten minutes), with +1 min for a timer and Snooze 10 min for an alarm. Adding a minute to a timer or changing an alarm's time is no longer undone at the next sync with the house.
