@@ -148,11 +148,11 @@ script:
           then:
             - if:
                 condition:
-            or:
-              - lvgl.page.is_showing: scenes_page
-              - lvgl.page.is_showing: settings_page
-              - lvgl.page.is_showing: notes_page
-              - lvgl.page.is_showing: quick_page
+                  or:
+                    - lvgl.page.is_showing: scenes_page
+                    - lvgl.page.is_showing: settings_page
+                    - lvgl.page.is_showing: notes_page
+                    - lvgl.page.is_showing: quick_page
                 then:
                   - lvgl.page.show: home_page
                 else:
@@ -165,11 +165,11 @@ script:
           then:
             - if:
                 condition:
-            or:
-              - lvgl.page.is_showing: scenes_page
-              - lvgl.page.is_showing: settings_page
-              - lvgl.page.is_showing: notes_page
-              - lvgl.page.is_showing: quick_page
+                  or:
+                    - lvgl.page.is_showing: scenes_page
+                    - lvgl.page.is_showing: settings_page
+                    - lvgl.page.is_showing: notes_page
+                    - lvgl.page.is_showing: quick_page
                 then:
                   - lvgl.page.show: home_page
                 else:
