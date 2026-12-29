@@ -68,6 +68,8 @@ fun rememberShoppingModel(): ShoppingModel {
         }
     }
     LaunchedEffect(api) { reload() }
+    // A read that failed (the line to the house was down for a moment) is tried again every few seconds, rather than leaving the page on its error.
+    LaunchedEffect(api, failed) { if (failed && state == null) { kotlinx.coroutines.delay(3_000); reload() } }
     DisposableEffect(api) {
         val sub = api?.subscribe("subscribe_events", JSONObject().put("event_type", "church_drive_shopping_changed")) { reload() } ?: -1
         onDispose { if (sub >= 0) api?.close(sub) }
@@ -128,7 +130,7 @@ fun ShoppingScreen(listId: String, onClose: () -> Unit) {
                     if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
                     val state = model.state
                     when {
-                        state == null -> Text(if (model.failed) NOT_READY else "Loading…")
+                        state == null -> Text(if (model.failed) (if (api?.connected == false) "Can't reach the house right now. Trying again…" else NOT_READY) else "Loading…")
                         editing -> ShoppingForm(list, steps, state, tone, send, { newId -> if (newId != null) id = newId; editing = false }, back)
                         list == null -> Text("This list has been deleted or finished.")
                         list.isSteps || list.isProject -> ChecklistView(list, tone, send, { editing = true }, close)
