@@ -7,7 +7,7 @@ esphome:
 
 globals:
   - {id: boot_at, type: uint32_t, initial_value: "0"}
-  - {id: update_at, type: uint32_t, initial_value: "0"}
+  - {id: boot_frames, type: "std::vector<lv_image_dsc_t>"}
 
 script:
   # The background, for the pages a new panel shows (indigo) and for the room's own pages (its colour).
@@ -226,7 +226,32 @@ script:
       - script.execute: {id: draw_ground, rgb: @INDIGO@, room: false}
       - script.execute: {id: draw_mark, at: 0, which: 0}
       - lvgl.page.show: boot_page
-      - delay: 500ms
+      - lambda: "lv_refr_now(nullptr);"
+      # Every frame of the change is drawn before it plays, so playing it only has to copy each one to the screen. With no room
+      # for them, each is drawn as it is shown.
+      - lambda: |-
+          constexpr int FRAMES = 36;
+          lv_obj_t *mark = lv_obj_get_child(id(boot_mark), 0);
+          if (mark == nullptr) return;
+          const lv_image_dsc_t live = *(const lv_image_dsc_t *) lv_image_get_src(mark);
+          esphome::RAMAllocator<uint8_t> memory(esphome::RAMAllocator<uint8_t>::ALLOC_EXTERNAL);
+          id(boot_frames).reserve(FRAMES);
+          for (int i = 0; i < FRAMES; i++) {
+            uint8_t *copy = memory.allocate(live.data_size);
+            if (copy == nullptr) break;
+            id(draw_mark)->execute(float(i) / (FRAMES - 1), 0);
+            memcpy(copy, live.data, live.data_size);
+            lv_image_dsc_t frame = live;
+            frame.data = copy;
+            id(boot_frames).push_back(frame);
+            App.feed_wdt();
+          }
+          if ((int) id(boot_frames).size() < FRAMES) {
+            for (auto &frame : id(boot_frames)) memory.deallocate((uint8_t *) frame.data, frame.data_size);
+            id(boot_frames).clear();
+          }
+          id(draw_mark)->execute(0, 0);
+      - delay: 200ms
       - globals.set: {id: boot_at, value: !lambda "return millis();"}
       - while:
           condition: {lambda: "return millis() - id(boot_at) < 2600;"}
@@ -234,28 +259,41 @@ script:
             - lambda: |-
                 const uint32_t ms = millis() - id(boot_at);
                 const float t = std::min(1.0f, ms / 2000.0f);
-                id(draw_mark)->execute(t, 0);
+                if (id(boot_frames).empty()) {
+                  id(draw_mark)->execute(t, 0);
+                } else {
+                  lv_obj_t *mark = lv_obj_get_child(id(boot_mark), 0);
+                  const lv_image_dsc_t *next = &id(boot_frames)[(int) (t * (id(boot_frames).size() - 1) + 0.5f)];
+                  if (lv_image_get_src(mark) != next) lv_image_set_src(mark, next);
+                }
                 lv_obj_set_style_text_opa(id(boot_word), (lv_opa_t) (t * 255), 0);
                 lv_obj_set_style_text_opa(id(boot_version), ms < 2050 ? 0 : (lv_opa_t) std::min(255u, (unsigned) (ms - 2050) * 255 / 400), 0);
-            - delay: 30ms
+            - delay: 16ms
       - delay: 600ms
       - script.execute: start_screen
+      # The frames are only needed once, so their memory goes back. The last one stays on show until the next screen is up.
+      - delay: 500ms
+      - lambda: |-
+          if (id(boot_frames).empty()) return;
+          static lv_image_dsc_t last;
+          lv_obj_t *mark = lv_obj_get_child(id(boot_mark), 0);
+          last = id(boot_frames).back();
+          esphome::RAMAllocator<uint8_t> memory(esphome::RAMAllocator<uint8_t>::ALLOC_EXTERNAL);
+          for (size_t i = 0; i + 1 < id(boot_frames).size(); i++) memory.deallocate((uint8_t *) id(boot_frames)[i].data, id(boot_frames)[i].data_size);
+          lv_image_set_src(mark, &last);
+          id(boot_frames).clear();
   - id: updating_show
     then:
-      - globals.set: {id: update_at, value: !lambda "return millis();"}
       - script.execute: {id: draw_ground, rgb: @INDIGO@, room: false}
       - script.execute: {id: draw_mark, at: 0, which: 1}
       - lvgl.page.show: update_page
       - lambda: "lv_refr_now(nullptr);"
-  # Called as the update arrives (about once a second, while the panel can do nothing else): the still mark, into the panel's icon,
-  # a short hold and back.
+  # Called as the update arrives (about once a second, while the panel can do nothing else): the mark stays still and only the bar
+  # and the figure move.
   - id: updating_step
     parameters: {percent: float}
     then:
       - lambda: |-
-          const uint32_t ms = (millis() - id(update_at)) % 5400;
-          const float t = ms < 900 ? 0 : ms < 2700 ? (ms - 900) / 1800.0f : ms < 3600 ? 1 : 1 - (ms - 3600) / 1800.0f;
-          id(draw_mark)->execute(t, 1);
           lv_obj_clear_flag(id(update_bar), LV_OBJ_FLAG_HIDDEN);
           lv_obj_set_width(id(update_bar), std::max(1, (int) (percent * 2.6f)));
           lv_label_set_text_fmt(id(update_text), "%d%% · keep the power on", (int) percent);
