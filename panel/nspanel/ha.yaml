@@ -27,7 +27,10 @@ api:
             then:
               - globals.set: {id: paired, value: "true"}
               - script.execute: publish_code
-              - lvgl.page.show: home_page
+              - if:
+                  condition: {lambda: "return !id(booting);"}
+                  then:
+                    - lvgl.page.show: home_page
     - action: state
       variables: {payload: string}
       then:

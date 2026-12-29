@@ -144,7 +144,7 @@ script:
   - id: left_press
     then:
       - if:
-          condition: {lambda: "return id(paired);"}
+          condition: {lambda: "return id(paired) && !id(booting);"}
           then:
             - if:
                 condition:
@@ -161,7 +161,7 @@ script:
   - id: left_hold
     then:
       - if:
-          condition: {lambda: "return id(paired);"}
+          condition: {lambda: "return id(paired) && !id(booting);"}
           then:
             - if:
                 condition:
@@ -212,7 +212,7 @@ script:
             - lvgl.page.show: home_page
           else:
             - if:
-                condition: {lambda: "return id(paired);"}
+                condition: {lambda: "return id(paired) && !id(booting);"}
                 then:
                   - lvgl.page.show: scenes_page
   - id: show_about

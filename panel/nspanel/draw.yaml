@@ -7,6 +7,8 @@ esphome:
 
 globals:
   - {id: boot_at, type: uint32_t, initial_value: "0"}
+  # True while the starting-up animation plays: nothing else takes over the screen until it has finished.
+  - {id: booting, type: bool, initial_value: "true"}
   - {id: boot_frames, type: "std::vector<lv_image_dsc_t>"}
 
 script:
@@ -270,6 +272,7 @@ script:
                 lv_obj_set_style_text_opa(id(boot_version), ms < 2050 ? 0 : (lv_opa_t) std::min(255u, (unsigned) (ms - 2050) * 255 / 400), 0);
             - delay: 16ms
       - delay: 600ms
+      - globals.set: {id: booting, value: "false"}
       - script.execute: start_screen
       # The frames are only needed once, so their memory goes back. The last one stays on show until the next screen is up.
       - delay: 500ms
