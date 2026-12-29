@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.churchdrive.uikit.BarSlider
@@ -84,6 +88,8 @@ private fun RoomPanelPage(
     var offer by remember(p.area) { mutableStateOf<RoomOffer?>(null) }
     var looks by remember { mutableStateOf(SceneLooks.Empty) }
     var lightsFor by remember { mutableStateOf<Int?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<Int?>(null) }
     var newColour by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     LaunchedEffect(p.area) { offer = RoomPanelsData.parseRoom(api.ask("church_drive/room_panels/room", JSONObject().put("area", p.area))) }
@@ -122,7 +128,10 @@ private fun RoomPanelPage(
                 if (pages.size > 1) Text("Page ${n + 1}", style = MaterialTheme.typography.labelLarge, color = tone.onContainer)
                 page.forEach { card ->
                     val i = at++
-                    Text(RoomPanelsData.title(card), style = MaterialTheme.typography.titleMedium, color = tone.onContainer)
+                    if (renaming == i && card.type == "slider") RenameSlider(card.name, tone) { name ->
+                        renaming = null
+                        if (name != card.name) setItems(p.items.mapIndexed { k, c -> if (k == i) c.copy(name = name) else c })
+                    } else CardName(card, offer?.lights.orEmpty(), tone, onRename = if (card.type == "slider") ({ renaming = i }) else null)
                     TileRow(
                         listOfNotNull(
                             TileItem("mdi:arrow-up", "Move up", false, showLabel = false) { setItems(RoomPanelsData.move(p.items, i, -1)) },
@@ -134,16 +143,7 @@ private fun RoomPanelPage(
                     )
                 }
             }
-            val room = offer
-            if (room != null) {
-                val missing = room.cards.filter { c -> p.items.none { it.type == c.type && it.entity == c.entity } }
-                TileRow(
-                    listOfNotNull(
-                        if (room.lights.isNotEmpty()) TileItem("mdi:lightbulb-outline", "Add lights", false) { setItems(p.items + RoomCard("slider", "Lights")) } else null,
-                    ) + missing.map { c -> TileItem("mdi:plus", "Add ${RoomPanelsData.title(c)}", false) { setItems(p.items + c.copy(name = "")) } },
-                    tone, tone.onContainer, perRow = 2,
-                )
-            }
+            if (offer != null) TileRow(listOf(TileItem("mdi:plus", "Add entities", false) { adding = true }), tone, tone.onContainer)
         }
 
         Group("Scenes (${p.scenes.size} of ${RoomPanelsData.MaxScenes})") { tone ->
@@ -188,6 +188,11 @@ private fun RoomPanelPage(
             setItems(p.items.mapIndexed { k, c -> if (k == i) edited else c })
             lightsFor = null
         }
+    }
+    val room = offer
+    if (adding && room != null) AddEntities(room, p.items, onDismiss = { adding = false }) { added ->
+        adding = false
+        setItems(p.items + added)
     }
     if (newColour) NewRoomColour(onDismiss = { newColour = false }) { name, hex ->
         send("church_drive/room_panels/colour", JSONObject().put("name", name).put("hex", hex)) {
@@ -246,19 +251,76 @@ private fun Swatches(colours: List<RoomColour>, chosen: String, tone: ToneColors
     }
 }
 
-/** A slider's name and the lights it works. */
+/** A card's name, with a pencil when it can be renamed, and what it is. */
+@Composable
+private fun CardName(card: RoomCard, lights: List<Pair<String, String>>, tone: ToneColors, onRename: (() -> Unit)?) {
+    Column {
+        Row(
+            if (onRename != null) Modifier.clip(Ui.TileShape).clickable(onClickLabel = "Rename ${card.name}", onClick = onRename) else Modifier,
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(RoomPanelsData.title(card), style = MaterialTheme.typography.titleMedium, color = tone.onContainer)
+            if (onRename != null) HaIcon("mdi:pencil-outline", Icons.Filled.Edit, tone.onContainer, 20.dp)
+        }
+        Text(RoomPanelsData.describe(card, lights), style = MaterialTheme.typography.bodySmall, color = tone.onContainer.copy(alpha = 0.7f))
+    }
+}
+
+/** A slider's name being typed in place; the keyboard's Done keeps it. */
+@Composable
+private fun RenameSlider(current: String, tone: ToneColors, onDone: (String) -> Unit) {
+    var name by remember { mutableStateOf(current) }
+    val done = { onDone(name.trim().ifEmpty { current }) }
+    WashField(
+        name, { name = it.take(24) }, "Name", tone, imeAction = ImeAction.Done, onImeAction = done,
+        trailing = { HaIcon("mdi:check", Icons.Filled.Check, tone.onContainer, 22.dp, Modifier.clickable(onClickLabel = "Keep the name", onClick = done)) },
+    )
+}
+
+/** Everything in the room that can go on the panel: lights ticked together make one slider, and the airer is its own card. */
+@Composable
+private fun AddEntities(room: RoomOffer, items: List<RoomCard>, onDismiss: () -> Unit, onAdd: (List<RoomCard>) -> Unit) {
+    var picked by remember { mutableStateOf(emptySet<String>()) }
+    var airer by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    val canAirer = room.cards.any { it.type == "airer" } && items.none { it.type == "airer" }
+    AppDialog(onDismiss) { tone ->
+        Text("Add entities", style = MaterialTheme.typography.headlineSmall, color = tone.onContainer)
+        if (room.lights.isNotEmpty()) {
+            Text("Lights", style = MaterialTheme.typography.labelLarge, color = tone.onContainer)
+            TileRow(
+                room.lights.map { (id, label) -> TileItem("mdi:lightbulb-outline", label, id in picked) { picked = if (id in picked) picked - id else picked + id } },
+                tone, tone.onContainer, perRow = 1,
+            )
+        }
+        if (picked.isNotEmpty()) {
+            Text(
+                "Name of the new slider (${picked.size} ${if (picked.size == 1) "light" else "lights together"})",
+                style = MaterialTheme.typography.bodySmall, color = tone.onContainer,
+            )
+            WashField(name, { name = it.take(24) }, "Name", tone, placeholder = "Lights")
+        }
+        if (canAirer) {
+            Text("Other things in this room", style = MaterialTheme.typography.labelLarge, color = tone.onContainer)
+            TileRow(listOf(TileItem("cd:airer", "Airer", airer) { airer = !airer }), tone, tone.onContainer)
+        }
+        DialogButtons(tone, onCancel = onDismiss, okLabel = "Add", onOk = if (picked.isNotEmpty() || airer) ({
+            onAdd(RoomPanelsData.added(room.lights.map { it.first }.filter { it in picked }, name, airer))
+        }) else null)
+    }
+}
+
+/** The lights a slider works. */
 @Composable
 private fun SliderLights(card: RoomCard, lights: List<Pair<String, String>>, onDismiss: () -> Unit, onSave: (RoomCard) -> Unit) {
-    var name by remember { mutableStateOf(card.name) }
     var picked by remember { mutableStateOf(card.lights.toSet()) }
     AppDialog(onDismiss) { tone ->
-        Text("Slider", style = MaterialTheme.typography.headlineSmall, color = tone.onContainer)
-        WashField(name, { name = it.take(24) }, "Name", tone)
+        Text("Choose lights", style = MaterialTheme.typography.headlineSmall, color = tone.onContainer)
         TileRow(
             lights.map { (id, label) -> TileItem("mdi:lightbulb-outline", label, id in picked) { picked = if (id in picked) picked - id else picked + id } },
-            tone, tone.onContainer, perRow = 2,
+            tone, tone.onContainer, perRow = 1,
         )
-        DialogButtons(tone, onCancel = onDismiss, okLabel = "Save") { onSave(card.copy(name = name, lights = lights.map { it.first }.filter { it in picked })) }
+        DialogButtons(tone, onCancel = onDismiss, okLabel = "Save") { onSave(card.copy(lights = lights.map { it.first }.filter { it in picked })) }
     }
 }
 

@@ -47,4 +47,11 @@ class RoomPanelsDataTest {
         assertEquals(listOf("slider", "Desk", "light.a"), listOf(json.getString("type"), json.getString("name"), json.getJSONArray("lights").getString(0)))
         assertNull(RoomPanelsData.parse(null))
     }
+
+    @Test
+    fun addedEntities() {
+        assertEquals(listOf(RoomCard("slider", "Desk", listOf("light.a", "light.b")), RoomCard("airer")), RoomPanelsData.added(listOf("light.a", "light.b"), " Desk ", true))
+        assertEquals(listOf(RoomCard("slider", "Lights", listOf("light.a"))), RoomPanelsData.added(listOf("light.a"), "", false))
+        assertEquals(emptyList<RoomCard>(), RoomPanelsData.added(emptyList(), "x", false))
+    }
 }
