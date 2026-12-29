@@ -137,6 +137,7 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
     }
     val link by vm.link.collectAsState()
     var adding by remember { mutableStateOf(false) }
+    LaunchedEffect(vm.links) { if (vm.linked != null) { vm.pairReset(); adding = true } }
     var customise by remember { mutableStateOf<String?>(null) }
     var settings by remember { mutableStateOf<String?>(null) }
     var roomPanel by remember { mutableStateOf<String?>(null) }
@@ -196,7 +197,7 @@ private fun ListPage(vm: SatelliteModel, acrylic: HazeState, sidebarOpen: Boolea
         }
         }
         // Over the page and its title, and stopping above the navigation bar.
-        if (adding) AddFlow(vm, Modifier.padding(bottom = padding.calculateBottomPadding())) { adding = false; vm.loadHouse() }
+        if (adding) androidx.compose.runtime.key(vm.links) { AddFlow(vm, Modifier.padding(bottom = padding.calculateBottomPadding())) { adding = false; vm.loadHouse() } }
     }
     }
     fun device(key: String) = if (key.startsWith("satellite:")) satellites.firstOrNull { "satellite:${it.id}" == key } else panels.firstOrNull { "panel:${it.id}" == key }

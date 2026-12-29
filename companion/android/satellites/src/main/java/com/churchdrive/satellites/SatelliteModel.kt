@@ -519,15 +519,44 @@ class SatelliteModel(app: Application) : AndroidViewModel(app) {
     var house by mutableStateOf(House())
         private set
 
+    /** A device's code from outside the app (its QR code read by the phone's camera), waiting for the add flow to take it. */
+    var linked by mutableStateOf<PairCode?>(null)
+    /** Counts the links, so one that arrives while the add flow is open starts it again. */
+    var links by mutableStateOf(0)
+        private set
+
+    fun openLink(text: String?) {
+        linked = PairCode.parse(text) ?: return
+        links++
+        openSlug = null
+    }
+
+    /** Why the rooms couldn't be read (Home Assistant's code, or null when they could), for the room picker to say. */
+    var roomsError by mutableStateOf<String?>(null)
+        private set
+
+    private suspend fun loadAreas() {
+        val list = api.ask("config/area_registry/list", JSONObject())
+        val refused = api.lastErrorCode
+        // Without the floors the rooms are still listed.
+        val areas = House.areas(list, api.ask("config/floor_registry/list", JSONObject()))
+        roomsError = if (areas == null) refused ?: "no_answer" else null
+        // Shown at once: the reads that follow can be slow, and the room picker shouldn't wait for them.
+        if (areas != null) house = house.copy(areas = areas)
+    }
+
+    /** Just the rooms, for a box that is waiting on them. */
+    fun loadRooms() { viewModelScope.launch { loadAreas() } }
+
     /** Reads the rooms and every panel, and the Lighting page's floors once (again when [all]). What a read can't get keeps its last answer. */
     fun loadHouse(all: Boolean = false) {
         viewModelScope.launch {
-            val areas = House.areas(api.ask("config/area_registry/list", JSONObject()), api.ask("config/floor_registry/list", JSONObject()))
+            loadAreas()
             val dashboard = if (!all && house.floors.isNotEmpty()) null else api.ask("lovelace/config", JSONObject().put("url_path", DashboardLights.DASHBOARD)) as? JSONObject
             val devices = HaDevice.parse(api.ask("church_drive/devices", JSONObject()))
             val panels = if (isAdmin) RoomPanelsData.parse(api.ask("church_drive/room_panels", JSONObject())) else null
             house = House(
-                areas = areas ?: house.areas,
+                areas = house.areas,
                 floors = dashboard?.let { House.floors(DashboardLights.parse(it)) } ?: house.floors,
                 devices = devices ?: house.devices,
                 panels = panels ?: house.panels,

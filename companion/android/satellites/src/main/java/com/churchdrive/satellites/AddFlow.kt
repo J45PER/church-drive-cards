@@ -56,6 +56,12 @@ private data class Adding(val kind: DeviceKind, val code: PairCode, val entrance
 
 private enum class Step { Scan, Type, Which, Name, Yours }
 
+private fun addingFor(code: PairCode) = when {
+    code.panel -> Adding(DeviceKind.Entrance, code, code.device)
+    code.room -> Adding(DeviceKind.Room, code)
+    else -> Adding(DeviceKind.Satellite, code)
+}
+
 @Composable
 /** [scanner] places the camera step on the page; the steps after it are boxes over the page. */
 fun AddFlow(vm: SatelliteModel, scanner: Modifier = Modifier, onClose: () -> Unit) {
@@ -70,8 +76,11 @@ fun AddFlow(vm: SatelliteModel, scanner: Modifier = Modifier, onClose: () -> Uni
     val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { asked = true }
     LaunchedEffect(Unit) { if (!asked) ask.launch(needed) }
 
-    var step by remember { mutableStateOf(Step.Scan) }
-    var adding by remember { mutableStateOf<Adding?>(null) }
+    // Opened by a QR code read outside the app: the code is already known, so it starts at the name and room.
+    val from = remember { vm.linked }
+    LaunchedEffect(Unit) { if (from != null) vm.linked = null }
+    var step by remember { mutableStateOf(if (from == null) Step.Scan else Step.Name) }
+    var adding by remember { mutableStateOf(from?.let(::addingFor)) }
     var typed by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var area by remember { mutableStateOf<String?>(null) }
@@ -87,15 +96,7 @@ fun AddFlow(vm: SatelliteModel, scanner: Modifier = Modifier, onClose: () -> Uni
     when (step) {
         // Without the camera the code is typed instead.
         Step.Scan -> if (!granted(android.Manifest.permission.CAMERA)) LaunchedEffect(Unit) { step = Step.Type } else CliveScanner(
-            onResult = { code ->
-                start(
-                    when {
-                        code.panel -> Adding(DeviceKind.Entrance, code, code.device)
-                        code.room -> Adding(DeviceKind.Room, code)
-                        else -> Adding(DeviceKind.Satellite, code)
-                    },
-                )
-            },
+            onResult = { code -> start(addingFor(code)) },
             onType = { step = Step.Type },
             onClose = ::close,
             modifier = scanner,
@@ -116,7 +117,7 @@ fun AddFlow(vm: SatelliteModel, scanner: Modifier = Modifier, onClose: () -> Uni
             Box(::close) { tone ->
                 BoxHead(a.kind, "New ${a.kind.label.lowercase()}", tone.onContainer, if (a.kind == DeviceKind.Entrance) "Which room is it in?" else "Step 1 of 2: name and room")
                 if (a.kind != DeviceKind.Entrance) WashField(name, { name = it.take(40) }, "Name", tone, placeholder = vm.house.area(area)?.name ?: a.kind.label)
-                RoomPicker(vm.house, area, tone) { area = it }
+                RoomPicker(vm, area, tone) { area = it }
                 if (a.kind == DeviceKind.Entrance) {
                     PageButton("Set it up", Modifier.fillMaxWidth(), accentOf(a.kind)) { vm.pairEntrance(a.entrance.orEmpty(), a.code.code, area) }
                 } else {

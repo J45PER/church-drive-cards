@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -245,7 +246,19 @@ private fun DeviceBox(onDismiss: () -> Unit, body: @Composable (ToneColors) -> U
 
 /** A room to choose, "No room" included. */
 @Composable
-fun RoomPicker(house: House, area: String?, tone: ToneColors, onPick: (String?) -> Unit) {
+fun RoomPicker(vm: SatelliteModel, area: String?, tone: ToneColors, onPick: (String?) -> Unit) {
+    val house = vm.house
+    // An empty list is read again for as long as the box is open, and says why rather than opening onto nothing.
+    LaunchedEffect(house.areas.isEmpty()) {
+        while (vm.house.areas.isEmpty()) { vm.loadRooms(); kotlinx.coroutines.delay(3_000) }
+    }
+    if (house.areas.isEmpty()) {
+        Text(
+            vm.roomsError?.let { "Couldn't read the rooms ($it). Trying again…" } ?: "Reading the rooms…",
+            style = MaterialTheme.typography.bodyMedium, color = tone.onContainer, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+        )
+        return
+    }
     AppDropdown(house.area(area)?.name ?: "Choose a room", house.areas.map { it.name }, { picked -> onPick(house.areas.firstOrNull { it.name == picked }?.id) }, tone, label = "Room")
 }
 
@@ -265,7 +278,7 @@ fun CustomiseBox(vm: SatelliteModel, d: Device, onMore: () -> Unit, onDismiss: (
         BoxHead(d.kind, "Customise ${d.name}", tone.onContainer)
         // An entrance panel's name is set where it is added.
         if (d.kind != DeviceKind.Entrance) WashField(name, { name = it.take(40) }, "Name", tone)
-        RoomPicker(vm.house, area, tone) { area = it }
+        RoomPicker(vm, area, tone) { area = it }
         if (sat != null && sat.hasScreen && vm.isAdmin) AppDropdown(design?.label ?: "Choose a design", SatDesign.entries.map { it.label }, { design = SatDesign.from(it) }, tone, label = "Screen design")
         if (panel != null) AppDropdown(colour.ifEmpty { "Choose a colour" }, vm.house.panels.colours.map { it.name }, { colour = it }, tone, label = "Colour")
         if (d.kind != DeviceKind.Entrance) PageButton(if (sat != null) "All its settings" else "Cards, scenes and alerts", Modifier.fillMaxWidth(), ink = tone.onContainer) { onMore() }
