@@ -1,6 +1,6 @@
 # Shopping days: reminders, shop alert and Shopping mode
 
-Decided with Jamie on 2026-12-07. **Design only so far: nothing is built.** Preview (tappable, phone-sized): https://claude.ai/artifact/3yhXZxfy4LQq99QCr3EgnB (Artifact "Clive Tasks: shopping days preview"; tweak panel at `#tweak`). Port to the apps only once Jamie signs the preview off.
+Decided with Jamie on 2026-12-07. **Status 2026-12-30: the Thursday and Friday reminders are built (`shopping.py`) and so is Shopping mode in the Tasks app (`ShoppingMode.kt`); this page is the decision record, so check the code for exactly what is built.** (Written as design only on 2026-12-07.) Preview (tappable, phone-sized): https://claude.ai/artifact/3yhXZxfy4LQq99QCr3EgnB (Artifact "Clive Tasks: shopping days preview"; tweak panel at `#tweak`). Port to the apps only once Jamie signs the preview off.
 
 ## Reminders (everyone, no "who is shopping" button)
 - **Thursday 6pm:** push to everyone, "Shopping this weekend: anything to add to the shopping list?". Tap opens the Shopping list. (Shopping is normally Saturday or Sunday, usually Diane, or Diane and Hayley.)

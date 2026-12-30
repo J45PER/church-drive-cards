@@ -1,5 +1,7 @@
 # Data-driven apps (plan, started 2026-12-13)
 
+> **Reference (2026-12-30).** A plan record: the phase list below says what was done. Code and tests cite its phases, so the file stays; when you finish or change a phase, update it here.
+
 Jamie's aim: icons, colours, entity rules and the Device health rules are data Home Assistant serves, so changing them is an integration release and the apps need no update. The apps then move to **2.0.0** (a significant change). Order: the integration serves a file first, then the apps that read it. Served files only ever gain fields; each app keeps a built-in copy as the fallback and declares the oldest integration it works with (`docs/RELEASE-TRACKS.md`).
 
 ## Phase 1 audit: what is served and what is compiled in (2026-12-13)

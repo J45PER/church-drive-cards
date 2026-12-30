@@ -1,5 +1,7 @@
 # Release tracks (plan, 2026-12-11)
 
+> **Reference (2026-12-30).** The tracks, versioning and the update list are built and running; the live rules are in `CLAUDE.md` and `docs/VERSIONING.md`. This file is kept as the plan and reasoning because code comments cite its sections.
+
 **Status: plan agreed with Jamie; built in phases (below). Phase 1 (this plan) and phase 2 (the `ha` and `apps` tracks, releases and tooling, both at 1.0.0 on 2026-12-11) are done: see [VERSIONING.md](VERSIONING.md). Phases 3 to 6 are still to do.**
 
 ## Why
