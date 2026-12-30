@@ -5,6 +5,11 @@
 
 
 
+
+## 2.10.2
+
+Shared code only: the TV remote's Xbox lookup changed.
+
 ## 2.10.1
 
 - A room panel's Customise is a full page again, so it has the screen's width and scrolls to the end.
