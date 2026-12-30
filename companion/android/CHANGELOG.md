@@ -4,6 +4,11 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.17.2
+
+On a TV that runs its own apps (YouTube, Netflix on a Hisense), the TV tile in Sources now shows as the current source instead of nothing being picked.
+
+
 ## 2.17.1
 
 The Xbox has its own card: the Xbox logo instead of the cast icon, on the app's grey, turning Xbox green with a green power button while it is on.
