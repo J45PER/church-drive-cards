@@ -1,5 +1,10 @@
 # Clive Admin: changelog
 
+
+## 2.10.6
+
+Shared code only: the TV remote's Xbox lookup changed.
+
 ## 2.10.5
 
 - Shared code only: the room panel editor in Clive Satellites changed.

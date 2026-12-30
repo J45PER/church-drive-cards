@@ -258,4 +258,12 @@ class TvLogicTest {
         assertEquals(listOf("Explore Freeview Play"), tvApps(lg, TvMode.Lg, TvSetup(apps = listOf("src:Explore Freeview Play"))).map { it.name })
         assertTrue(tvInstalledApps(tv()).isEmpty())
     }
+
+    @Test fun anXboxRemoteIsFoundByItsConsoleName() {
+        fun remote(id: String, name: String) = id to EntityState(id, "on", org.json.JSONObject().put("friendly_name", name))
+        val withXsx = mapOf(remote("remote.google_tv_streamer", "Master bedroom TV"), remote("remote.hayleys_bedroom_xitol_j45per_xsx", "XITOL-J45PER-XSX"))
+        assertEquals("remote.hayleys_bedroom_xitol_j45per_xsx", com.churchdrive.app.ui.xboxRemote(withXsx))
+        assertEquals("remote.xbox_one", com.churchdrive.app.ui.xboxRemote(mapOf(remote("remote.xbox_one", "Xbox One"))))
+        assertNull(com.churchdrive.app.ui.xboxRemote(mapOf(remote("remote.google_tv_streamer", "Master bedroom TV"))))
+    }
 }

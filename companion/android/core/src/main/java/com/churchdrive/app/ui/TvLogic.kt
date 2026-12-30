@@ -270,5 +270,7 @@ fun tvLiftFor(player: EntityState, entities: Map<String, EntityState>): EntitySt
     }
 }
 
-/** An Xbox the house knows: a `remote.` with Xbox in its name. */
-fun xboxRemote(entities: Map<String, EntityState>): String? = entities.keys.firstOrNull { it.startsWith("remote.") && "xbox" in it }
+/** An Xbox the house knows: a `remote.` named for it. The Xbox integration names a console after its own gamertag-style name (XSX, XSS, "Xbox One"), so "xbox", "xsx" and "xss" all count. */
+private val XBOX_NAME = Regex("xbox|(^|[^a-z0-9])xs[sx]([^a-z0-9]|$)|_xs[sx]$")
+fun xboxRemote(entities: Map<String, EntityState>): String? =
+    entities.values.firstOrNull { it.entityId.startsWith("remote.") && (XBOX_NAME.containsMatchIn(it.entityId) || XBOX_NAME.containsMatchIn(it.friendlyName.lowercase())) }?.entityId

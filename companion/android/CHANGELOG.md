@@ -4,6 +4,11 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.16.3
+
+The Xbox remote now works when the Xbox in Home Assistant is named XSX or XSS (as the Xbox integration names a Series X or S), not only "Xbox".
+
+
 ## 2.16.2
 
 A timer you cancelled could still ring. If you added a minute and then cancelled before the phone had told the house, the house kept its older copy and the phone copied it back, so it rang at the old time. Cancel is now always sent to the house, and sent again if the change was still on its way when you cancelled.
