@@ -6,6 +6,11 @@
 
 
 
+
+## 2.10.3
+
+Shared code only: the Xbox card on the Media page changed.
+
 ## 2.10.2
 
 Shared code only: the TV remote's Xbox lookup changed.

@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Clive 2.17.1** (2026-12-30): **The Xbox has its own card.** Xbox logo, grey when off and Xbox green when on. Tasks 2.16.5, Satellites 2.10.3 and Admin 2.10.9 carry the same shared code.
 - **Clive 2.17.0** (2026-12-30): **Tap an input on an off TV to start its device.** The Xbox or Google TV powers on and the TV follows; a backup turns the TV on if it does not wake. Admin 2.10.8 carries the same shared code.
 - **Clive 2.16.4** (2026-12-30): **No TV apps on the card while on the Xbox.** Admin 2.10.7 carries the same shared code.
 - **Clive 2.16.3** (2026-12-30): **The TV remote finds an Xbox named XSX or XSS.** Tasks 2.16.4, Satellites 2.10.2 and Admin 2.10.6 carry the same shared code.
