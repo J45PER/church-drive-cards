@@ -294,4 +294,13 @@ class TvLogicTest {
         assertEquals(listOf("Xbox"), tvOffTiles(setup, null, "remote.xsx").map { it.label })
         assertEquals(true, tvOffTiles(null, "media_player.google_tv", "remote.xsx").isEmpty())
     }
+
+    @Test fun theTvTileIsCurrentWhileTheTvRunsOneOfItsOwnApps() {
+        fun tv(source: String) = EntityState("media_player.tv", "on", org.json.JSONObject().put("source", source).put("source_list", org.json.JSONArray(listOf("AV", "HDMI1", "HDMI2", "HDMI3", "TV", "Netflix", "YouTube", "VIDAA tv"))))
+        val inputs = listOf("AV", "HDMI1", "HDMI2", "HDMI3", "TV")
+        fun selected(source: String) = tvSourceTiles(tv(source), inputs).filter { it.isCurrent(source, inputs) }.map { it.label }
+        assertEquals(listOf("TV"), selected("YouTube"))
+        assertEquals(listOf("TV"), selected("TV"))
+        assertEquals(listOf("HDMI3"), selected("HDMI3"))
+    }
 }
