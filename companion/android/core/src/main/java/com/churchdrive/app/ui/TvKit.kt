@@ -206,7 +206,7 @@ private fun TvExpanded(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral:
         if (inputs.isNotEmpty() && p.supports(Feature.SELECT_SOURCE)) {
             Label("Sources", ink)
             val current = p.str("source")
-            TileGrid(tvSourceTiles(p, inputs, ctx.setup).map { t -> TvTileData(t.icon.ifBlank { tvSourceIcon(t.label) }, t.label, current in t.current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.source)) } }, tone, ink, 72.dp)
+            TileGrid(tvSourceTiles(p, inputs, ctx.setup).map { t -> TvTileData(t.icon.ifBlank { tvSourceIcon(t.label) }, t.label, t.isCurrent(current, inputs), true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.source)) } }, tone, ink, 72.dp)
         }
     }
     if (!lit) OffInputs(ctx, tone, ink, lit)
@@ -419,7 +419,7 @@ private fun RemoteSources(ctx: TvCtx, tone: ToneColors, ink: Color) {
     val inputs = splitSources(sources).first
     if (inputs.isEmpty() || !p.supports(Feature.SELECT_SOURCE)) return
     val current = p.str("source")
-    TileGrid(tvSourceTiles(p, inputs, ctx.setup).map { t -> TvTileData(t.icon.ifBlank { tvSourceIcon(t.label) }, t.label, current in t.current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.source)) } }, tone, ink, 72.dp)
+    TileGrid(tvSourceTiles(p, inputs, ctx.setup).map { t -> TvTileData(t.icon.ifBlank { tvSourceIcon(t.label) }, t.label, t.isCurrent(current, inputs), true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.source)) } }, tone, ink, 72.dp)
 }
 
 /** The direction pad with OK, and the six numbered round keys beside it: 1 Back, 4 Home, and 2, 3, 5, 6 by device. */

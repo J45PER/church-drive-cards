@@ -236,7 +236,11 @@ fun tvApps(player: EntityState, mode: TvMode, setup: TvSetup? = null): List<TvAp
 }
 
 /** One source tile: what it says, the source it selects, and the names that make it the current one. */
-class TvSourceTile(val label: String, val source: String, val current: Set<String>, val icon: String = "")
+class TvSourceTile(val label: String, val source: String, val current: Set<String>, val icon: String = "", val smartHome: Boolean = false) {
+    /** Whether this is the TV's current source: its own input, or (for the TV's smart home tile) any of the TV's own apps, which the TV reports as the source by name. */
+    fun isCurrent(source: String?, inputs: List<String>): Boolean =
+        source != null && (source in current || (smartHome && source.isNotBlank() && inputs.none { it.equals(source, ignoreCase = true) }))
+}
 
 /** The input tiles: AV is left out, and TV opens the VIDAA home page (the TV's "VIDAA tv" entry) where it has one. */
 fun tvSourceTiles(player: EntityState, inputs: List<String>, setup: TvSetup? = null): List<TvSourceTile> {
@@ -246,7 +250,7 @@ fun tvSourceTiles(player: EntityState, inputs: List<String>, setup: TvSetup? = n
         val mine = setup?.inputs?.get(s)
         val icon = mine?.icon.orEmpty().ifBlank { mine?.device?.takeIf { it.isNotBlank() && !it.equals(NO_DEVICE, ignoreCase = true) }?.let { tvDevice(it)?.icon }.orEmpty() }
         val home = if (s.trim().equals("TV", ignoreCase = true)) all.firstOrNull { it.trim().equals("VIDAA tv", ignoreCase = true) } else null
-        if (home != null) TvSourceTile(mine?.name?.takeIf { it.isNotBlank() } ?: "TV", home, setOf(s, home), icon) else TvSourceTile(inputLabel(player, s, setup), s, setOf(s), icon)
+        if (home != null) TvSourceTile(mine?.name?.takeIf { it.isNotBlank() } ?: "TV", home, setOf(s, home), icon, smartHome = true) else TvSourceTile(inputLabel(player, s, setup), s, setOf(s), icon)
     }
 }
 
