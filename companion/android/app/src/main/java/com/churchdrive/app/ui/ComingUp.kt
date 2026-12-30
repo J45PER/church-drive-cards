@@ -1,6 +1,19 @@
 package com.churchdrive.app.ui
 
 import androidx.compose.foundation.background
+import com.churchdrive.app.house.ClockRingService
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -176,7 +189,7 @@ fun ComingUpCard(isAdmin: Boolean, onOpenList: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         CliveSectionHeaderRow("Coming up", "Set by Clive") { AssistantLogo(CliveThree.ink, 22.dp) }
         CliveCard { ink ->
-            if (rows.isEmpty()) {
+            if (rows.isEmpty() && ClockRingService.ringingTimers.isEmpty()) {
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CircleShape).background(ink.copy(alpha = 0.09f)).padding(horizontal = 18.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -185,11 +198,109 @@ fun ComingUpCard(isAdmin: Boolean, onOpenList: () -> Unit) {
                     Text("Nothing set", style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = 0.8f))
                 }
             }
+            // A timer that is ringing: "Time's up", with Stop and a minute more. (It has already left the list below.)
+            for (r in ClockRingService.ringingTimers) RingingTimerCard(r)
+            val timerCount = shown.count { it.kind == "timer" && it.endsAt != null } + ClockRingService.ringingTimers.size
             shown.forEachIndexed { n, row ->
-                ComingPill(row, solid = false, now = tick, onClick = if (row.mayAct) ({ picked = if (picked == row.key) null else row.key }) else null)
-                if (picked == row.key && row.mayAct) RowActions(row, toneColors(row.tone), { gone = gone + it }) { picked = null; changed++ }
+                val timer = row.kind == "timer" && row.endsAt != null
+                if (timer) {
+                    // One timer is a half-height card, two or more are one-line pills; tap one to open its buttons.
+                    val open = picked == row.key
+                    TimerView(
+                        row, tick, expanded = open, asCard = timerCount == 1 || open, canOpen = row.mayAct,
+                        onToggle = { picked = if (open) null else row.key },
+                        onGone = { gone = gone + it }, done = { picked = null; changed++ },
+                    )
+                } else {
+                    ComingPill(row, solid = false, now = tick, onClick = if (row.mayAct) ({ picked = if (picked == row.key) null else row.key }) else null)
+                    if (picked == row.key && row.mayAct) RowActions(row, toneColors(row.tone), { gone = gone + it }) { picked = null; changed++ }
+                }
             }
             if (more > 0) MorePill("+$more more", ink, onOpenList)
+        }
+    }
+}
+
+/** A ring that empties as [fraction] (1 full, 0 empty) goes down, with [content] in the middle. */
+@Composable
+private fun TimerRing(fraction: Float, size: Dp, stroke: Dp, track: Color, color: Color, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit = {}) {
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = stroke.toPx()
+            val box = Size(this.size.width - w, this.size.height - w)
+            val at = Offset(w / 2, w / 2)
+            drawArc(track, 0f, 360f, false, topLeft = at, size = box, style = Stroke(w))
+            if (fraction > 0f) drawArc(color, -90f, 360f * fraction.coerceIn(0f, 1f), false, topLeft = at, size = box, style = Stroke(w, cap = StrokeCap.Round))
+        }
+        content()
+    }
+}
+
+/** A running timer: a one-line pill (ring, name, time left), or, when [asCard], the half-height card that opens ([expanded]) to Add a minute and Cancel. */
+@Composable
+private fun TimerView(row: ComingRow, now: LocalDateTime, expanded: Boolean, asCard: Boolean, canOpen: Boolean, onToggle: () -> Unit, onGone: (String) -> Unit, done: () -> Unit) {
+    val colors = toneColors(row.tone)
+    val ends = row.endsAt ?: return
+    val left = java.time.Duration.between(now, ends).seconds.coerceAtLeast(0)
+    val fraction = if (row.durationSec > 0) (left.toFloat() / row.durationSec).coerceIn(0f, 1f) else 0f
+    val time = timeLeft(ends, now)
+    val context = LocalContext.current
+    val api = LocalHaApi.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val tap = if (canOpen) Modifier.clickable(onClickLabel = if (expanded) "Close" else "Open", onClick = onToggle) else Modifier
+    if (!asCard) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CircleShape).background(colors.accent.copy(alpha = 0.22f)).then(tap).padding(horizontal = 18.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            TimerRing(fraction, 24.dp, 3.dp, colors.onContainer.copy(alpha = 0.2f), colors.accent)
+            Text(row.title, style = MaterialTheme.typography.bodyMedium, color = colors.onContainer, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(time, color = colors.accent, maxLines = 1, style = MaterialTheme.typography.titleSmall)
+        }
+        return
+    }
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(colors.accent.copy(alpha = 0.16f)).then(tap).animateContentSize()) {
+        Column {
+            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 56.dp, top = 14.dp, bottom = if (expanded) 0.dp else 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                TimerRing(fraction, 72.dp, 6.dp, colors.onContainer.copy(alpha = 0.18f), colors.accent) {
+                    Text(time, style = MaterialTheme.typography.titleMedium, color = colors.onContainer, maxLines = 1)
+                }
+                Column {
+                    Text(row.title, style = MaterialTheme.typography.titleMedium, color = colors.onContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (row.durationSec > 0) Text("of ${timeLeft(LocalDateTime.of(2000, 1, 1, 0, 0).plusSeconds(row.durationSec.toLong()), LocalDateTime.of(2000, 1, 1, 0, 0))}", style = MaterialTheme.typography.bodySmall, color = colors.onContainer.copy(alpha = 0.7f))
+                }
+            }
+            if (expanded) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (row.local) ActionPill("Add a minute", colors.accent, Modifier.weight(1f)) { ClockRinger.addMinute(context, row.key); done() }
+                    ActionPill("Cancel", colors.accent, Modifier.weight(1f)) { onGone(row.key); cancelRow(context, api, scope, row, done) }
+                }
+            }
+        }
+        if (canOpen) Box(Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 2.dp).size(44.dp), contentAlignment = Alignment.Center) { FoldArrow(expanded, colors.onContainer.copy(alpha = 0.7f)) }
+    }
+}
+
+/** A timer that has run out and is ringing: a solid card, "Time's up", with Stop and a minute more. */
+@Composable
+private fun RingingTimerCard(r: ClockRingService.RingingTimer) {
+    val colors = toneColors(Tone.Purple)
+    val context = LocalContext.current
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(colors.accent).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            TimerRing(0f, 72.dp, 6.dp, colors.onAccent.copy(alpha = 0.25f), colors.onAccent) { Text("Done", style = MaterialTheme.typography.titleSmall, color = colors.onAccent) }
+            Column {
+                Text(r.title, style = MaterialTheme.typography.titleMedium, color = colors.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Time's up", style = MaterialTheme.typography.bodySmall, color = colors.onAccent.copy(alpha = 0.75f))
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape).background(colors.onAccent).clickable { ClockRingService.stop(context, r.id) }, contentAlignment = Alignment.Center) {
+                Text("Stop", style = MaterialTheme.typography.titleSmall, color = colors.accent)
+            }
+            Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape).background(colors.onAccent.copy(alpha = 0.18f)).clickable { ClockRingService.stop(context, r.id); ClockRinger.minuteMore(context, r.name) }, contentAlignment = Alignment.Center) {
+                Text("1 minute", style = MaterialTheme.typography.titleSmall, color = colors.onAccent)
+            }
         }
     }
 }
