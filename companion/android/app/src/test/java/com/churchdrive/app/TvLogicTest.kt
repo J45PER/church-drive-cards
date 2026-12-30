@@ -22,6 +22,8 @@ import com.churchdrive.app.ui.sideKeys
 import com.churchdrive.app.ui.skipStyle
 import com.churchdrive.app.ui.timelineOf
 import com.churchdrive.app.ui.tvApps
+import com.churchdrive.app.ui.NO_DEVICE
+import com.churchdrive.app.ui.tvOffTiles
 import com.churchdrive.app.ui.TvInputSetup
 import com.churchdrive.app.ui.TvSetup
 import com.churchdrive.app.ui.NO_STREAMER
@@ -272,5 +274,24 @@ class TvLogicTest {
         assertEquals(true, tvApps(tv, TvMode.Tv).isNotEmpty())
         assertEquals(true, tvApps(tv, TvMode.Streamer).isNotEmpty())
         assertEquals(true, tvApps(tv, TvMode.Xbox).isEmpty())
+    }
+
+    @Test fun anOffTvListsTheInputsThatHaveADeviceToPowerOn() {
+        val setup = TvSetup(inputs = mapOf(
+            "HDMI1" to TvInputSetup(name = "Xbox", device = "Xbox"),
+            "HDMI2" to TvInputSetup(name = "Google TV", device = "Google TV Streamer"),
+            "HDMI3" to TvInputSetup(),
+            "HDMI4" to TvInputSetup(device = "Xbox", hidden = true),
+            "AV" to TvInputSetup(device = NO_DEVICE),
+        ))
+        val tiles = tvOffTiles(setup, "media_player.google_tv", "remote.xsx")
+        assertEquals(listOf("Xbox", "Google TV"), tiles.map { it.label })
+        assertEquals("remote" to "remote.xsx", tiles[0].domain to tiles[0].entityId)
+        assertEquals("media_player" to "media_player.google_tv", tiles[1].domain to tiles[1].entityId)
+        assertEquals("HDMI2", tiles[1].input)
+        // No Xbox in Home Assistant, or no streamer joined: nothing there can be powered on.
+        assertEquals(listOf("Google TV"), tvOffTiles(setup, "media_player.google_tv", null).map { it.label })
+        assertEquals(listOf("Xbox"), tvOffTiles(setup, null, "remote.xsx").map { it.label })
+        assertEquals(true, tvOffTiles(null, "media_player.google_tv", "remote.xsx").isEmpty())
     }
 }

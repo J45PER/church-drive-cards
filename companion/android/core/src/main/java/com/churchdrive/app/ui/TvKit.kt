@@ -71,7 +71,7 @@ import kotlin.math.roundToInt
 private val KeyShape = RoundedCornerShape(16.dp)
 
 /** What the buttons of one TV need to send. */
-private class TvCtx(val player: EntityState, val pad: TvPad?, val mode: TvMode, val xbox: String?, val call: CallService, val tv: EntityState = player, val media: EntityState = player, val setup: TvSetup? = null) {
+private class TvCtx(val player: EntityState, val pad: TvPad?, val mode: TvMode, val xbox: String?, val call: CallService, val tv: EntityState = player, val media: EntityState = player, val setup: TvSetup? = null, val streamerId: String? = null) {
     /** The device on screen (apps, keys, playback); the TV's own id is [tvId] (power, volume, inputs): the same device unless a streamer is joined to it. */
     val id get() = player.entityId
     val tvId get() = tv.entityId
@@ -132,7 +132,7 @@ private fun TvCard(unit: TvUnit, entities: Map<String, EntityState>, registry: R
     val ink = palette.onContainer
     val pad = tvPadFor(player, registry)
     val mode = unitMode(unit, registry)
-    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call, unit.tv, mediaOf(unit), unit.setup)
+    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call, unit.tv, mediaOf(unit), unit.setup, unit.streamer?.entityId)
     var open by remember { mutableStateOf(false) }
     var remote by remember { mutableStateOf(false) }
     val lift = tvLiftFor(unit.tv, entities)
@@ -149,7 +149,7 @@ private fun TvCard(unit: TvUnit, entities: Map<String, EntityState>, registry: R
         TvButtons(ctx, palette, tone, coral, lit, open, onRemote = { remote = true })
         if (lift != null) Text("On also raises / Off also lowers the TV", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f))
         if (open) TvExpanded(ctx, palette, tone, coral, lit, lift, entities)
-        if (!lit && open) Text("Turn the TV on to see volume, sources and apps.", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f))
+        if (!lit && open) Text(if (tvOffTiles(ctx.setup, ctx.streamerId, ctx.xbox).isEmpty()) "Turn the TV on to see volume, sources and apps." else "Pick an input to start it, or turn the TV on for volume and apps.", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f))
     }
     if (remote) TvRemote(unit, entities, registry, tone, call) { remote = false }
 }
@@ -209,11 +209,45 @@ private fun TvExpanded(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral:
             TileGrid(tvSourceTiles(p, inputs, ctx.setup).map { t -> TvTileData(t.icon.ifBlank { tvSourceIcon(t.label) }, t.label, current in t.current, true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.source)) } }, tone, ink, 72.dp)
         }
     }
+    if (!lit) OffInputs(ctx, tone, ink, lit)
     if (lift != null) {
         Label("TV lift", ink)
         TvLift(lift, tone, ink, ctx.call)
     }
 }
+
+/** A TV that is off still lists the inputs that have a device linked: a tap powers that device on (the TV follows by CEC), and if the TV has not woken a few seconds later it is turned on and the input picked. */
+@Composable
+private fun OffInputs(ctx: TvCtx, tone: ToneColors, ink: Color, lit: Boolean) {
+    val tiles = tvOffTiles(ctx.setup, ctx.streamerId, ctx.xbox)
+    if (tiles.isEmpty()) return
+    val scope = rememberCoroutineScope()
+    val tvNow by rememberUpdatedState(ctx.tv)
+    val litNow by rememberUpdatedState(lit)
+    var starting by remember(ctx.tvId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(lit) { if (lit) starting = null }
+    Label("Sources", ink)
+    TileGrid(tiles.map { t ->
+        TvTileData(t.icon.ifBlank { tvSourceIcon(t.label) }, t.label, false, true) {
+            starting = t.label
+            scope.launch {
+                ctx.call(t.domain, "turn_on", t.entityId, data())
+                delay(TV_WAKE_WAIT_MS)
+                if (!litNow && tvNow.state in setOf("off", "unavailable", "unknown")) {
+                    ctx.call("media_player", "turn_on", ctx.tvId, data())
+                    delay(1500)
+                    ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.input))
+                }
+                delay(2000)
+                starting = null
+            }
+        }
+    }, tone, ink, 72.dp)
+    starting?.let { Text("Turning on $it\u2026", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f)) }
+}
+
+/** How long the TV gets to wake by itself (HDMI-CEC) after its device is powered on before it is turned on and the input picked. */
+private const val TV_WAKE_WAIT_MS = 6000L
 
 @Composable
 private fun Label(text: String, ink: Color) {
@@ -325,7 +359,7 @@ fun TvRemote(unit: TvUnit, entities: Map<String, EntityState>, registry: Registr
     val player = faceOf(unit)
     val pad = tvPadFor(player, registry)
     val mode = unitMode(unit, registry)
-    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call, unit.tv, mediaOf(unit), unit.setup)
+    val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call, unit.tv, mediaOf(unit), unit.setup, unit.streamer?.entityId)
     val ink = MaterialTheme.colorScheme.onSurface
     val wash = ink.copy(alpha = 0.10f)
     val coral = toneColors(Tone.Coral)
