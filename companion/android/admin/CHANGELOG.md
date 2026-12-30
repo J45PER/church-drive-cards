@@ -1,6 +1,11 @@
 # Clive Admin: changelog
 
 
+
+## 2.10.7
+
+Shared code only: the TV card's Apps row changed.
+
 ## 2.10.6
 
 Shared code only: the TV remote's Xbox lookup changed.

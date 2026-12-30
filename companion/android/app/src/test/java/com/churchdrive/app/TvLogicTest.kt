@@ -266,4 +266,11 @@ class TvLogicTest {
         assertEquals("remote.xbox_one", com.churchdrive.app.ui.xboxRemote(mapOf(remote("remote.xbox_one", "Xbox One"))))
         assertNull(com.churchdrive.app.ui.xboxRemote(mapOf(remote("remote.google_tv_streamer", "Master bedroom TV"))))
     }
+
+    @Test fun noQuickAppsShowWhileTheTvIsOnTheXbox() {
+        val tv = EntityState("media_player.tv", "on", org.json.JSONObject())
+        assertEquals(true, tvApps(tv, TvMode.Tv).isNotEmpty())
+        assertEquals(true, tvApps(tv, TvMode.Streamer).isNotEmpty())
+        assertEquals(true, tvApps(tv, TvMode.Xbox).isEmpty())
+    }
 }
