@@ -2,6 +2,11 @@
 
 
 
+
+## 2.10.8
+
+Shared code only: the TV card for a TV that is off changed.
+
 ## 2.10.7
 
 Shared code only: the TV card's Apps row changed.
