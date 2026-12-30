@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Clive 2.16.1** (2026-12-30): **Timer buttons work on timers Clive sets.** Cancel stops the phone ringing and Add a minute shows.
 - **HA 1.59.1** (2026-12-30): **Typed timers.** "One minute timer", "1 min timer" and "timer 5 minutes" start a timer without the word "set" (house side, no app update).
 - **Clive 2.16.0** (2026-12-30): **New timer design.** A half-height countdown card for one timer, one-line pills for several, tap to open Add a minute and Cancel, and a Time's up card with Stop.
 - **Clive 2.15.5** (2026-12-30): **Timer fixes.** A finished timer leaves the Coming up card at zero, and Cancel takes a timer or alarm off at once and keeps it off.

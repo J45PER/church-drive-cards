@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.16.1
+
+Timers that Clive sets for your phone (typed or spoken in his chat) are now on the phone as soon as the Coming up card shows them. Before, Cancel took the timer off the card but the phone still rang it, and there was no Add a minute button, because the timer was only the house's copy. Now Cancel stops it from ringing, and a timer opens with Add a minute and Cancel.
+
 ## 2.16.0
 
 Timers on the Coming up card have a new design, as signed off in the mock-up. One timer is a half-height card: a ring that empties with the time inside, its name and its length. Tap it and it opens to Add a minute and Cancel (the arrow turns from V to ^). With two or more timers, each is a one-line pill with a small ring; tap one to open it. When a timer runs out it shows a solid "Time's up" card with Stop and 1 minute until you stop it.

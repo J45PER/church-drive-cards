@@ -144,7 +144,7 @@ private fun cancelRow(context: android.content.Context, api: HaApi?, scope: kotl
     when {
         row.local -> { ClockRinger.cancelId(context, row.key); done() }
         row.kind == "act" -> scope.launch { api?.ask("church_drive/routines/delete", JSONObject().put("routine_id", row.tapId)); done() }
-        else -> scope.launch { api?.ask("church_drive/clock/cancel", JSONObject().put("id", row.key)); done() }
+        else -> scope.launch { ClockRinger.cancelId(context, row.key); api?.ask("church_drive/clock/cancel", JSONObject().put("id", row.key)); done() }
     }
 }
 
@@ -174,6 +174,24 @@ private fun ActionPill(text: String, accent: androidx.compose.ui.graphics.Color,
     }
 }
 
+/**
+ * A timer or alarm the house made for this phone (asked for in words, in Clive's chat) rings from the phone, so it must be armed here before it can be
+ * changed: when the list shows one that is not yet on this phone, the phone is brought into line with the house at once (not on the next change).
+ */
+@Composable
+private fun CopyMyHouseTimers(items: List<UpcomingItem>?, local: List<ClockRinger.Armed>) {
+    val api = LocalHaApi.current
+    val context = LocalContext.current.applicationContext
+    val localIds = local.map { it.id }.toSet()
+    val missing = items.orEmpty().filter { it.clockId.isNotBlank() && it.mine && (it.kind == "timer" || it.kind == "wake") && it.clockId !in localIds }.map { it.clockId }.sorted()
+    LaunchedEffect(api, missing) {
+        val link = api ?: return@LaunchedEffect
+        if (missing.isEmpty()) return@LaunchedEffect
+        val zone = runCatching { java.time.ZoneId.of(HomeTime.zoneId ?: "") }.getOrDefault(java.time.ZoneId.systemDefault())
+        ClockRinger.sync(context, ClockRinger.House { type, body, done -> link.request(type, body, done) }, zone)
+    }
+}
+
 /** The Coming up card on Home: always there, above Security. [onOpenList] opens Timers and alarms. */
 @Composable
 fun ComingUpCard(isAdmin: Boolean, onOpenList: () -> Unit) {
@@ -183,6 +201,7 @@ fun ComingUpCard(isAdmin: Boolean, onOpenList: () -> Unit) {
     var changed by remember { mutableIntStateOf(0) }
     val tick by produceState(LocalDateTime.now()) { while (true) { delay(1_000); value = LocalDateTime.now() } }
     var gone by remember { mutableStateOf(setOf<String>()) }
+    CopyMyHouseTimers(items, ClockRinger.local(context))
     val rows = remember(items, version, changed, tick.minute, tick.hour, gone) { comingRows(items.orEmpty(), ClockRinger.local(context), tick, isAdmin).filter { it.key !in gone } }.filter { r -> r.endsAt?.isAfter(tick) ?: true }
     var picked by remember { mutableStateOf<String?>(null) }
     val (shown, more) = comingShown(rows)
@@ -327,6 +346,7 @@ fun ClockListPage(isAdmin: Boolean) {
     var changed by remember { mutableIntStateOf(0) }
     val tick by produceState(LocalDateTime.now()) { while (true) { delay(1_000); value = LocalDateTime.now() } }
     var gone by remember { mutableStateOf(setOf<String>()) }
+    CopyMyHouseTimers(items, ClockRinger.local(context))
     val rows = remember(items, version, changed, tick.minute, tick.hour, gone) { comingRows(items.orEmpty(), ClockRinger.local(context), tick, isAdmin, everything = true).filter { it.key !in gone } }.filter { r -> r.endsAt?.isAfter(tick) ?: true }
     var picked by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
