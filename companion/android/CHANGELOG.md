@@ -4,6 +4,11 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.17.0
+
+A TV that is off now lists the inputs that have a device linked to them (an Xbox, a Google TV streamer). Tap one and that device is powered on, which wakes the TV through HDMI-CEC. If the TV has not woken about six seconds later, the card turns it on and picks that input itself.
+
+
 ## 2.16.4
 
 The TV card no longer shows the TV's apps (YouTube, Netflix and so on) while the TV is on the Xbox. They come back on any other input.

@@ -276,3 +276,27 @@ fun tvLiftFor(player: EntityState, entities: Map<String, EntityState>): EntitySt
 private val XBOX_NAME = Regex("xbox|(^|[^a-z0-9])xs[sx]([^a-z0-9]|$)|_xs[sx]$")
 fun xboxRemote(entities: Map<String, EntityState>): String? =
     entities.values.firstOrNull { it.entityId.startsWith("remote.") && (XBOX_NAME.containsMatchIn(it.entityId) || XBOX_NAME.containsMatchIn(it.friendlyName.lowercase())) }?.entityId
+
+
+/** An input of a TV that is off, shown because a device is linked to it: what it says, which of the TV's inputs it is, and what powers it on (a service, and the entity it is for). */
+class TvOffTile(val label: String, val input: String, val icon: String, val domain: String, val entityId: String)
+
+/**
+ * The inputs a TV that is off can start. The TV forgets its inputs while it is off, but the setup kept them: an input counts when a device is linked to it that can be powered on
+ * (the Xbox by its `remote.`, a streamer by the player joined to this TV). Hidden inputs and ones with nothing linked are left out, because nothing can start them.
+ */
+fun tvOffTiles(setup: TvSetup?, streamerId: String?, xbox: String?): List<TvOffTile> {
+    val inputs = setup?.inputs ?: return emptyList()
+    return inputs.mapNotNull { (key, mine) ->
+        val device = mine.device
+        if (mine.hidden || device.isBlank() || device.equals(NO_DEVICE, ignoreCase = true)) return@mapNotNull null
+        val def = tvDevice(device)
+        val (domain, entity) = when {
+            device.equals("Xbox", ignoreCase = true) -> "remote" to xbox
+            def?.streamer == true -> "media_player" to streamerId
+            else -> return@mapNotNull null
+        }
+        if (entity == null) return@mapNotNull null
+        TvOffTile(mine.name.ifBlank { key }, key, mine.icon.ifBlank { def?.icon.orEmpty() }, domain, entity)
+    }
+}
