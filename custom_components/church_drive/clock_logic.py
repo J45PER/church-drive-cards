@@ -156,12 +156,12 @@ def _parse_one(text: str, now: datetime) -> dict[str, Any] | None:
         secs = parse_duration(m[2])
         if secs:
             return {"op": "timer", "seconds": min(secs, MAX_SECONDS), "name": _clean_name(m[1] or m[3] or "")}
-    m = re.match(rf"^(?:please\s+|hey\s+|clive\s+|okay\s+|ok\s+|can you\s+|could you\s+|would you\s+)*(?:a\s+)?timer\s+(?:for|of)\s+({_DURATION})(?:\s+please)?$", low)
+    m = re.match(rf"^(?:please\s+|hey\s+|clive\s+|okay\s+|ok\s+|can you\s+|could you\s+|would you\s+)*(?:a\s+)?timer\s+(?:(?:for|of)\s+)?({_DURATION})(?:\s+please)?$", low)
     if m:
         secs = parse_duration(m[1])
         if secs:
             return {"op": "timer", "seconds": min(secs, MAX_SECONDS), "name": ""}
-    m = re.match(rf"^(?:please\s+|hey\s+|clive\s+|okay\s+|ok\s+|can you\s+|could you\s+|would you\s+)*(?:set|start|make|create)\s+(?:me\s+)?(?:a\s+|an\s+)?({_DURATION})\s+(?:(.*?)\s*)?timer(?:\s+please)?$", low)
+    m = re.match(rf"^(?:please\s+|hey\s+|clive\s+|okay\s+|ok\s+|can you\s+|could you\s+|would you\s+)*(?:(?:set|start|make|create)\s+(?:me\s+)?)?(?:a\s+|an\s+)?({_DURATION})\s+(?:(.*?)\s*)?timer(?:\s+please)?$", low)
     if m:
         secs = parse_duration(m[1])
         if secs:
