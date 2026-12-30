@@ -86,6 +86,7 @@ fun comingRows(items: List<UpcomingItem>, local: List<ClockRinger.Armed>, now: L
     items.forEach { i ->
         val at = runCatching { LocalDateTime.parse(i.at) }.getOrNull() ?: return@forEach
         if (!at.isAfter(now.minusMinutes(1)) || at.isAfter(end)) return@forEach
+        if (i.kind == "timer" && !at.isAfter(now)) return@forEach // a timer that has run out is ringing or done, not "0:00 left"
         val clock = i.kind == "timer" || i.kind == "wake"
         when {
             i.clockId in localIds -> Unit // shown from the phone's own copy
@@ -103,6 +104,7 @@ fun comingRows(items: List<UpcomingItem>, local: List<ClockRinger.Armed>, now: L
     local.forEach { a ->
         val at = java.time.Instant.ofEpochMilli(a.at).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime()
         if (!at.isAfter(now.minusMinutes(1)) || at.isAfter(end)) return@forEach
+        if (a.kind == "timer" && !at.isAfter(now)) return@forEach
         val timer = a.kind == "timer"
         rows += ComingRow(
             a.id, if (timer) "cd:clock" else "cd:clock-alert", a.title, hhmm(at), if (timer) Tone.Purple else Tone.Green, at, if (timer) "timer" else "alarm",
@@ -125,6 +127,7 @@ fun comingShown(rows: List<ComingRow>): Pair<List<ComingRow>, Int> = if (rows.si
 
 /** Cancels a row: this phone's own is cancelled here, the house's through the house, a Clive action by removing its routine. */
 private fun cancelRow(context: android.content.Context, api: HaApi?, scope: kotlinx.coroutines.CoroutineScope, row: ComingRow, done: () -> Unit) {
+    // The row goes at once (the card is told below); the house's own list catches up when it answers.
     when {
         row.local -> { ClockRinger.cancelId(context, row.key); done() }
         row.kind == "act" -> scope.launch { api?.ask("church_drive/routines/delete", JSONObject().put("routine_id", row.tapId)); done() }
@@ -134,7 +137,7 @@ private fun cancelRow(context: android.content.Context, api: HaApi?, scope: kotl
 
 /** The change buttons under a tapped row, as pills: a timer gets a minute more, an alarm a new time, and each can be cancelled. */
 @Composable
-private fun RowActions(row: ComingRow, colors: ToneColors, done: () -> Unit) {
+private fun RowActions(row: ComingRow, colors: ToneColors, onGone: (String) -> Unit, done: () -> Unit) {
     val context = LocalContext.current
     val api = LocalHaApi.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -147,7 +150,7 @@ private fun RowActions(row: ComingRow, colors: ToneColors, done: () -> Unit) {
         ActionPill(
             when (row.kind) { "timer" -> "Cancel timer"; "alarm" -> "Cancel alarm"; else -> if (row.tapTo == "routine") "Remove" else "Cancel" },
             colors.accent, Modifier.weight(1f),
-        ) { cancelRow(context, api, scope, row, done) }
+        ) { onGone(row.key); cancelRow(context, api, scope, row, done) }
     }
 }
 
@@ -166,7 +169,8 @@ fun ComingUpCard(isAdmin: Boolean, onOpenList: () -> Unit) {
     val version = ClockRinger.version
     var changed by remember { mutableIntStateOf(0) }
     val tick by produceState(LocalDateTime.now()) { while (true) { delay(1_000); value = LocalDateTime.now() } }
-    val rows = remember(items, version, changed, tick.minute, tick.hour) { comingRows(items.orEmpty(), ClockRinger.local(context), tick, isAdmin) }
+    var gone by remember { mutableStateOf(setOf<String>()) }
+    val rows = remember(items, version, changed, tick.minute, tick.hour, gone) { comingRows(items.orEmpty(), ClockRinger.local(context), tick, isAdmin).filter { it.key !in gone } }.filter { r -> r.endsAt?.isAfter(tick) ?: true }
     var picked by remember { mutableStateOf<String?>(null) }
     val (shown, more) = comingShown(rows)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -183,7 +187,7 @@ fun ComingUpCard(isAdmin: Boolean, onOpenList: () -> Unit) {
             }
             shown.forEachIndexed { n, row ->
                 ComingPill(row, solid = false, now = tick, onClick = if (row.mayAct) ({ picked = if (picked == row.key) null else row.key }) else null)
-                if (picked == row.key && row.mayAct) RowActions(row, toneColors(row.tone)) { picked = null; changed++ }
+                if (picked == row.key && row.mayAct) RowActions(row, toneColors(row.tone), { gone = gone + it }) { picked = null; changed++ }
             }
             if (more > 0) MorePill("+$more more", ink, onOpenList)
         }
@@ -211,7 +215,8 @@ fun ClockListPage(isAdmin: Boolean) {
     val version = ClockRinger.version
     var changed by remember { mutableIntStateOf(0) }
     val tick by produceState(LocalDateTime.now()) { while (true) { delay(1_000); value = LocalDateTime.now() } }
-    val rows = remember(items, version, changed, tick.minute, tick.hour) { comingRows(items.orEmpty(), ClockRinger.local(context), tick, isAdmin, everything = true) }
+    var gone by remember { mutableStateOf(setOf<String>()) }
+    val rows = remember(items, version, changed, tick.minute, tick.hour, gone) { comingRows(items.orEmpty(), ClockRinger.local(context), tick, isAdmin, everything = true).filter { it.key !in gone } }.filter { r -> r.endsAt?.isAfter(tick) ?: true }
     var picked by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -220,7 +225,7 @@ fun ClockListPage(isAdmin: Boolean) {
         )
         rows.forEach { row ->
             ComingPill(row, solid = false, now = tick, setOn = true, onClick = if (row.mayAct) ({ picked = if (picked == row.key) null else row.key }) else null)
-            if (picked == row.key && row.mayAct) RowActions(row, toneColors(row.tone)) { picked = null; changed++ }
+            if (picked == row.key && row.mayAct) RowActions(row, toneColors(row.tone), { gone = gone + it }) { picked = null; changed++ }
         }
     }
 }

@@ -265,6 +265,7 @@ object ClockRinger {
             val o = list.optJSONObject(i) ?: continue
             if (!o.optBoolean("mine") || o.optString("device") != "phone") continue
             val id = o.optString("id")
+            if (id in cancelQueue(context)) continue // cancelled here, the house has not heard yet: it must not come back
             val next = (if (o.optString("kind") == "timer") o.optString("ends") else o.optString("at")).takeIf { it.isNotBlank() }
                 ?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() } ?: continue
             val days = o.optJSONArray("days")?.let { a -> (0 until a.length()).map { a.getInt(it) } }.orEmpty()
@@ -273,6 +274,7 @@ object ClockRinger {
                 o.optString("time"), days, true,
             )
             seen += id
+            if (known[id] == null && next.isBefore(LocalDateTime.now())) continue // already rung (or missed): not set again
             if (known[id]?.synced == false) continue // changed here and not yet told: the house's older copy must not undo it
             if (known[id]?.copy(name = "") != item.copy(name = "")) {
                 known[id] = item
