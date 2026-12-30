@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.15.5
+
+A timer that has run out no longer sits on the Coming up card as "0:00 left". Cancel timer (and Cancel alarm) now takes the row off the card at once, and a timer or alarm you cancel on this phone is no longer brought back by the house's list before the house has heard about the cancel.
+
 ## 2.15.4
 
 - Shared code only: the room panel editor in Clive Satellites changed.
