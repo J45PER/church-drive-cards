@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.16.1
+
+Typing a timer without "set" now works on the phone: "One minute timer", "1 min timer", "10 minute pasta timer" and "timer 5 minutes" start a timer straight away. Before, these went to the house, which answered "timers are not supported on this device", or "Can't reach the house right now" when the connection was down.
+
 ## 2.16.0
 
 Timers on the Coming up card have a new design, as signed off in the mock-up. One timer is a half-height card: a ring that empties with the time inside, its name and its length. Tap it and it opens to Add a minute and Cancel (the arrow turns from V to ^). With two or more timers, each is a one-line pill with a small ring; tap one to open it. When a timer runs out it shows a solid "Time's up" card with Stop and 1 minute until you stop it.

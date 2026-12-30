@@ -31,6 +31,14 @@ class ClockTextTest {
         assertEquals(ClockRequest.Timer(120, ""), ClockText.parse("timer for two minutes"))
     }
 
+    @Test fun aTypedTimerNeedsNoVerb() {
+        assertEquals(ClockRequest.Timer(60, ""), ClockText.parse("One minute timer"))
+        assertEquals(ClockRequest.Timer(60, ""), ClockText.parse("1 min Timer"))
+        assertEquals(ClockRequest.Timer(600, "pasta"), ClockText.parse("10 minute pasta timer"))
+        assertEquals(ClockRequest.Timer(300, ""), ClockText.parse("timer 5 minutes"))
+        assertNull(ClockText.parse("5 minute heating timer"))
+    }
+
     @Test fun twoSentencesRunTogetherByTheRecogniser() {
         assertEquals(ClockRequest.Timer(60, ""), ClockText.parse("Minute timer. Set a one minute timer."))
         assertEquals(null, ClockText.parse("Hello there. How are you?"))

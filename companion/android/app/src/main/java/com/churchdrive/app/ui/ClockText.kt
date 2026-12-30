@@ -135,11 +135,11 @@ object ClockText {
             val secs = parseDuration(it.groupValues[2])
             if (secs != null) return ClockRequest.Timer(minOf(secs, MAX_SECONDS), cleanName(it.groupValues[1].ifEmpty { it.groupValues[3] }))
         }
-        Regex("^$polite(?:a\\s+)?timer\\s+(?:for|of)\\s+($duration)(?:\\s+please)?$").find(low)?.let {
+        Regex("^$polite(?:a\\s+)?timer\\s+(?:(?:for|of)\\s+)?($duration)(?:\\s+please)?$").find(low)?.let {
             val secs = parseDuration(it.groupValues[1])
             if (secs != null) return ClockRequest.Timer(minOf(secs, MAX_SECONDS), "")
         }
-        Regex("^$polite(?:set|start|make|create)\\s+(?:me\\s+)?(?:a\\s+|an\\s+)?($duration)\\s+(?:(.*?)\\s*)?timer(?:\\s+please)?$").find(low)?.let {
+        Regex("^$polite(?:(?:set|start|make|create)\\s+(?:me\\s+)?)?(?:a\\s+|an\\s+)?($duration)\\s+(?:(.*?)\\s*)?timer(?:\\s+please)?$").find(low)?.let {
             val secs = parseDuration(it.groupValues[1])
             if (secs != null) return ClockRequest.Timer(minOf(secs, MAX_SECONDS), cleanName(it.groupValues[2]))
         }

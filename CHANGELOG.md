@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Clive 2.16.1** (2026-12-30): **Typed timers.** "One minute timer" and "1 min timer" now start on the phone without "set".
 - **Clive 2.16.0** (2026-12-30): **New timer design.** A half-height countdown card for one timer, one-line pills for several, tap to open Add a minute and Cancel, and a Time's up card with Stop.
 - **Clive 2.15.5** (2026-12-30): **Timer fixes.** A finished timer leaves the Coming up card at zero, and Cancel takes a timer or alarm off at once and keeps it off.
 - **Satellites 2.10.1** (2026-12-29): **A room panel's Customise is a full page again.**
