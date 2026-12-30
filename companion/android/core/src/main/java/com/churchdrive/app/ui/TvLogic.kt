@@ -223,8 +223,10 @@ val DEFAULT_TV_APPS = listOf(
     TvApp("Disney+", "ol:disneyplus", "com.disney.disneyplus"),
 )
 
-/** The quick-launch apps this TV has: an LG only those in its source list, an Android TV all of them. */
+/** The quick-launch apps this TV has: an LG only those in its source list, an Android TV all of them, none while the TV is on the Xbox. */
 fun tvApps(player: EntityState, mode: TvMode, setup: TvSetup? = null): List<TvApp> {
+    // On the Xbox the TV's apps are not what runs, so none are shown (the Xbox has its own keys in the remote).
+    if (mode == TvMode.Xbox) return emptyList()
     // The four a person picked in the Admin app's setup, else the usual four.
     val own = setup?.apps.orEmpty().mapNotNull { k -> tvAppDef(k)?.let { TvApp(it.name, it.icon, it.pkg) } }
     val wanted = own.ifEmpty { DEFAULT_TV_APPS }
