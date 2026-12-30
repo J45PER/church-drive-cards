@@ -1,6 +1,6 @@
 # Church Drive: working rules for every chat
 
-Read this first. The longer notes are in `HANDOFF.md` (the house and the apps), `docs/MANAGER.md` (the Manager website and Clive Admin) and `docs/STYLE.md` (how everything looks).
+Read this first. **`docs/INDEX.md` is the master index: it says which other file to read for each kind of job** (the house in `HANDOFF.md`, the Manager website in `docs/MANAGER.md`, how everything looks in `docs/STYLE.md`, and so on). Open only the files the job needs, and tell Jamie when a file is out of date.
 
 ## Asking Jamie about features
 
