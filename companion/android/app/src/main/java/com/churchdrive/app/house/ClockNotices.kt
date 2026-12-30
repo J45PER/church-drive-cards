@@ -1,5 +1,7 @@
 package com.churchdrive.app.house
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -122,6 +124,7 @@ class ClockRingService : Service() {
     private data class Ringing(val id: String, val kind: String, val title: String, val name: String, val time: String)
 
     private val ringing = linkedMapOf<String, Ringing>()
+    private fun publish() { ringingTimers = ringing.values.filter { it.kind == "timer" }.map { RingingTimer(it.id, it.title, it.name) } }
     private var player: MediaPlayer? = null
     private val main = Handler(Looper.getMainLooper())
     private val giveUp = Runnable { ringing.keys.toList().forEach { remove(it) } }
@@ -133,11 +136,13 @@ class ClockRingService : Service() {
         if (id == null) { stopSelf(); return START_NOT_STICKY }
         val r = Ringing(id, intent.getStringExtra("kind").orEmpty(), intent.getStringExtra("title").orEmpty(), intent.getStringExtra(ClockNotices.EXTRA_NAME).orEmpty(), intent.getStringExtra("time").orEmpty())
         ringing[id] = r
+        publish()
         instance = this
         if (!show(r)) {
             // Android won't let this run now (such as just after a restart): leave the notification, without the ringing.
             runCatching { NotificationManagerCompat.from(this).notify(ClockNotices.ringingId(id), note(r)) }
             ringing.remove(id)
+            publish()
             stopSelf()
             return START_NOT_STICKY
         }
@@ -172,6 +177,7 @@ class ClockRingService : Service() {
 
     private fun remove(id: String) {
         if (ringing.remove(id) == null) return
+        publish()
         val next = ringing.values.lastOrNull()
         if (next != null) show(next) else ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         NotificationManagerCompat.from(this).cancel(ClockNotices.ringingId(id))
@@ -188,7 +194,14 @@ class ClockRingService : Service() {
         super.onDestroy()
     }
 
+    /** A timer that is ringing now, for the Coming up card to show as "Time's up" with Stop. */
+    data class RingingTimer(val id: String, val title: String, val name: String)
+
     companion object {
+        /** Which timers are ringing on this phone right now (redraws whatever shows it). */
+        var ringingTimers: List<RingingTimer> by androidx.compose.runtime.mutableStateOf(listOf())
+            private set
+
         private const val RING_FOR_MS = 10 * 60_000L
         private var instance: ClockRingService? = null
 
@@ -202,6 +215,7 @@ class ClockRingService : Service() {
 
         fun stop(context: Context, id: String) {
             instance?.remove(id)
+            if (ringingTimers.any { it.id == id }) ringingTimers = ringingTimers.filter { it.id != id }
             NotificationManagerCompat.from(context).cancel(ClockNotices.ringingId(id))
         }
 
