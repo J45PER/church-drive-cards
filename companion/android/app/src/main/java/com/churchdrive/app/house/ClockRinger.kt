@@ -171,7 +171,7 @@ object ClockRinger {
                 if (mine.isEmpty()) return ClockReply("There is no ${request.what} to cancel here.")
                 val chosen = if (request.all) mine else mine.take(1)
                 val queue = cancelQueue(context)
-                chosen.forEach { unschedule(context, it.id); known.remove(it.id); if (it.synced) queue += it.id }
+                chosen.forEach { unschedule(context, it.id); known.remove(it.id); queue += it.id } // always told to the house: it may hold an older copy (a minute added, not yet sent)
                 saveCancelQueue(context, queue)
                 speech = if (chosen.size > 1) "Cancelled ${chosen.size} ${request.what}s." else "Cancelled the ${chosen[0].title.lowercase()}."
             }
@@ -186,7 +186,7 @@ object ClockRinger {
         val known = load(context)
         val a = known.remove(id) ?: return
         unschedule(context, id)
-        if (a.synced) saveCancelQueue(context, cancelQueue(context) + id)
+        saveCancelQueue(context, cancelQueue(context) + id) // always told to the house: it may hold an older copy (a minute added, not yet sent)
         save(context, known)
     }
 
@@ -246,7 +246,10 @@ object ClockRinger {
             // Cancel first: the house keeps its old copy of an id it knows, so a minute added or a new time would be lost. (Nothing to cancel is fine.)
             house.ask("church_drive/clock/cancel", JSONObject().put("id", a.id)) { _ ->
                 house.ask("church_drive/clock/add", body) { r ->
-                    if (r != null) {
+                    if (r != null && a.id in cancelQueue(context)) {
+                        // Cancelled here while this was being sent: the house now holds a copy that must go again.
+                        house.ask("church_drive/clock/cancel", JSONObject().put("id", a.id)) { _ -> saveCancelQueue(context, cancelQueue(context) - a.id) }
+                    } else if (r != null) {
                         val known = load(context)
                         known[a.id]?.let { known[a.id] = it.copy(synced = true); save(context, known) }
                         house.ask("church_drive/clock/armed", JSONObject().put("id", a.id).put("armed", true)) { }
