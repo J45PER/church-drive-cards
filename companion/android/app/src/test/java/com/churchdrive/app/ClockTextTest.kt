@@ -222,4 +222,10 @@ class ClockTextTest {
         val f = c.single(pasta, nowMs, zone).fields
         assertEquals("Pasta timer cancelled", c.cancelledTitle(f)); assertEquals("Was due 20:38 · This phone", c.cancelledDetail(f))
     }
+
+    @Test fun aTimerThatHasRunOutIsNotListedAsZeroLeft() {
+        val ended = item("Pasta timer", now.withNano(0).toString().take(19), "clive", kind = "timer", clockId = "a1", mine = true)
+        val running = item("Tea timer", now.plusSeconds(30).withNano(0).toString().take(19), "clive", kind = "timer", clockId = "a2", mine = true)
+        assertEquals(listOf("Tea timer"), comingRows(listOf(ended, running), emptyList(), now).map { it.title })
+    }
 }
