@@ -10,13 +10,14 @@
 | Changing anything in the Android apps | `companion/android/CLAUDE.md`, then `companion/android/UI-STANDARDS.md` before touching `app/.../ui/` |
 | Bumping a version or choosing which track or app to release | `docs/VERSIONING.md`, `docs/RELEASE-TRACKS.md` |
 | Updating Home Assistant (planning, status pill, notices) | `CLAUDE.md` (Releasing), `docs/UPDATE-PLAN.md` |
+| The plan behind the tracks and data-driven apps (reference only) | `docs/RELEASE-TRACKS.md`, `docs/DATA-DRIVEN-APPS.md` |
 
 ## How it looks
 
 | Job | Read |
 |---|---|
 | Any screen, card, page or website look (the apps are the reference) | `docs/STYLE.md` |
-| Clive's own screens: chat, orb, watch, satellite | `docs/CLIVE-STYLE.md` |
+| Clive's own screens: chat, orb, watch, satellite (the second half of `docs/STYLE.md`; two files because code comments cite both) | `docs/CLIVE-STYLE.md` |
 | Colour names (generated, never edit by hand) | `docs/CLIVE-COLOURS.md` |
 | Icons and cards served by Home Assistant | `docs/CLIVE-ASSETS.md`, `docs/DATA-DRIVEN-APPS.md` |
 | Per-person page backgrounds | `docs/BACKGROUNDS.md` |
