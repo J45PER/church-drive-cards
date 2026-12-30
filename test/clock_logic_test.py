@@ -22,6 +22,13 @@ class Parsing(unittest.TestCase):
         self.assertEqual(c.parse("set a timer for half an hour", NOW)["seconds"], 1800)
         self.assertEqual(c.parse("start a timer for 90 seconds called eggs", NOW), {"op": "timer", "seconds": 90, "name": "eggs"})
 
+    def test_a_typed_timer_needs_no_verb(self):
+        self.assertEqual(c.parse("One minute timer", NOW), {"op": "timer", "seconds": 60, "name": ""})
+        self.assertEqual(c.parse("1 min Timer", NOW), {"op": "timer", "seconds": 60, "name": ""})
+        self.assertEqual(c.parse("10 minute pasta timer", NOW), {"op": "timer", "seconds": 600, "name": "pasta"})
+        self.assertEqual(c.parse("timer 5 minutes", NOW), {"op": "timer", "seconds": 300, "name": ""})
+        self.assertIsNone(c.parse("5 minute heating timer", NOW))
+
     def test_a_recogniser_writes_a_hyphen_and_may_leave_out_the_verb(self):
         self.assertEqual(c.parse("set a 2-minute timer", NOW), {"op": "timer", "seconds": 120, "name": ""})
         self.assertEqual(c.parse("Set a 10-minute timer.", NOW)["seconds"], 600)
