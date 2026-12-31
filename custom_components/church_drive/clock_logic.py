@@ -122,6 +122,16 @@ def next_time(hour: int, minute: int, ap: str, now: datetime, days: list[int] | 
     return best
 
 
+_LEAD_IN = re.compile(r"^(?:(?:now|so|and|then|ok|okay|right|also|actually|next|well|clive|please|i want to|i want you to|i'd like to|i would like to|i need to|let's|lets|to)\s+)+(?=(?:set|start|make|create|put|cancel|stop|delete|remove|clear|wake)\b)")
+_TAIL = re.compile(r"\s*(?:,\s*)?\b(?:instead\b.*|this time\b.*|you should be able to\b.*|you can do that\b.*|on this device\b.*|on my phone\b.*)$")
+
+
+def _trim_chatter(low: str) -> str:
+    """"Now to set a 1 hour 35 minute timer instead, you should be able to do that on this device": the request is the middle (a lead-in and a trailing remark are dropped)."""
+    low = _LEAD_IN.sub("", low)
+    return _TAIL.sub("", low).strip(" ,.")
+
+
 def parse(text: str, now: datetime) -> dict[str, Any] | None:
     """The request in what was said. A recogniser can run two sentences together ("Minute timer. Set a one minute timer."): the whole is tried, then each sentence from the last."""
     found = _parse_one(text, now)
@@ -144,6 +154,7 @@ def _parse_one(text: str, now: datetime) -> dict[str, Any] | None:
     low = re.sub(r"(?<=\w)-(?=\w)", " ", said.lower().rstrip(" .!?"))  # "2-minute" is how a recogniser writes "2 minute"
     if not low or len(low) > 140:
         return None
+    low = _trim_chatter(low)
     m = re.match(r"^(?:please\s+|hey\s+|clive\s+|okay\s+|ok\s+|can you\s+|could you\s+|would you\s+)*(?:cancel|stop|delete|remove|clear|turn off|switch off)\s+(?:all\s+(?:of\s+)?)?(?:my\s+|the\s+|that\s+)?(?:(.+?)\s+)?(timer|alarm)s?(?:\s+please)?$", low)
     if m:
         every = bool(re.search(r"\ball\b", low))
