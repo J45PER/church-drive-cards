@@ -22,6 +22,13 @@ class Parsing(unittest.TestCase):
         self.assertEqual(c.parse("set a timer for half an hour", NOW)["seconds"], 1800)
         self.assertEqual(c.parse("start a timer for 90 seconds called eggs", NOW), {"op": "timer", "seconds": 90, "name": "eggs"})
 
+    def test_a_lead_in_and_a_trailing_remark_are_ignored(self):
+        said = "Now to set a 1 hour 35 minute timer instead you should be able to do that on this device"
+        self.assertEqual(c.parse(said, NOW), {"op": "timer", "seconds": 5700, "name": ""})
+        self.assertEqual(c.parse("okay now set a timer for 10 minutes instead", NOW)["seconds"], 600)
+        self.assertEqual(c.parse("I'd like to set an alarm for 7am", NOW)["op"], "alarm")
+        self.assertIsNone(c.parse("now what is the weather", NOW))
+
     def test_a_typed_timer_needs_no_verb(self):
         self.assertEqual(c.parse("One minute timer", NOW), {"op": "timer", "seconds": 60, "name": ""})
         self.assertEqual(c.parse("1 min Timer", NOW), {"op": "timer", "seconds": 60, "name": ""})

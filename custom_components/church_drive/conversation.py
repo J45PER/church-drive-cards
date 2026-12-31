@@ -59,6 +59,7 @@ class CliveRouter(ConversationEntity):
         self._attr_unique_id = f"{entry.entry_id}_clive_router"
         self._router = Router()
         self._sign_off = 0
+        self._clock_said: dict[str, list[str]] = {}
 
     @property
     def supported_languages(self) -> list[str] | str:
@@ -137,6 +138,12 @@ class CliveRouter(ConversationEntity):
                 speech = str(err) + "."
             else:
                 speech = clock_sentence(request, made, now)
+        if user_input.conversation_id:
+            notes = self._clock_said.setdefault(user_input.conversation_id, [])
+            notes.append(f'The person said "{user_input.text}" and the house answered "{speech}"')
+            del notes[:-5]
+            while len(self._clock_said) > 50:
+                self._clock_said.pop(next(iter(self._clock_said)))
         response = intent.IntentResponse(language=user_input.language)
         response.async_set_speech(speech)
         return ConversationResult(response=response, conversation_id=user_input.conversation_id, continue_conversation=False)
@@ -151,8 +158,17 @@ class CliveRouter(ConversationEntity):
             agent_id=agent_id,
             device_id=user_input.device_id,
             satellite_id=user_input.satellite_id,
-            extra_system_prompt=user_input.extra_system_prompt,
+            extra_system_prompt=self._with_clock_notes(user_input),
         )
+
+    def _with_clock_notes(self, user_input: ConversationInput) -> str | None:
+        """The timers and alarms the house made in this chat are done by the house itself (no tool call is in the chat), so the model is told they are real and is not to take them back."""
+        notes = self._clock_said.get(user_input.conversation_id or "")
+        if not notes:
+            return user_input.extra_system_prompt
+        told = ("Earlier in this chat the house itself, with no tool call, set or cancelled timers and alarms. They are real and done: never say you did not set them or take them back. "
+                + "; ".join(notes) + ".")
+        return f"{user_input.extra_system_prompt}\n{told}" if user_input.extra_system_prompt else told
 
 
 def spoken_text(result: ConversationResult) -> str:
