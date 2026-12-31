@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.17.3
+
+- A ringing alarm or timer now stops when you swipe its notification away. Before, on newer Android the sound carried on with nothing left to stop it.
+
 ## 2.17.2
 
 On a TV that runs its own apps (YouTube, Netflix on a Hisense), the TV tile in Sources now shows as the current source instead of nothing being picked.

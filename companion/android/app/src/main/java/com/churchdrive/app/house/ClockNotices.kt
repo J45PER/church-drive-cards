@@ -95,6 +95,8 @@ object ClockNotices {
             .setContentTitle(if (timer) "Time is up" else time).setContentText(title)
             .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX)
             .setOngoing(true).setContentIntent(open(context))
+            // Android 14+ lets a ringing alarm's notification be swiped away while the sound plays on, with nothing left to stop it: swiping it away stops it.
+            .setDeleteIntent(button(context, STOP, id, name))
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .addAction(0, "Stop", button(context, STOP, id, name))
             .addAction(0, if (timer) "+1 min" else "Snooze 10 min", button(context, if (timer) AGAIN else SNOOZE, id, name))
