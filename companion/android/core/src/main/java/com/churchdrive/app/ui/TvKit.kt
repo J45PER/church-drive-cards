@@ -198,8 +198,7 @@ private fun TvExpanded(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral:
         val apps = tvApps(ctx.player, ctx.mode, ctx.setup)
         if (apps.isNotEmpty()) {
             Label("Apps", ink)
-            val current = tvApp(ctx.player).orEmpty().lowercase()
-            TileGrid(apps.map { a -> TvTileData(a.icon, a.name, current.isNotBlank() && (a.name.lowercase().replace(" ", "") in current.replace(" ", "") || a.pkg == ctx.player.str("app_id")), false) { ctx.launch(a) } }, tone, ink, 72.dp)
+            TileGrid(apps.map { a -> TvTileData(a.icon, a.name, tvAppIsCurrent(a, ctx.player), false) { ctx.launch(a) } }, tone, ink, 72.dp)
         }
         val sources = p.attributes.optJSONArray("source_list")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
         val inputs = splitSources(sources).first
@@ -487,11 +486,10 @@ private fun RemoteDevice(ctx: TvCtx, tone: ToneColors, ink: Color, wash: Color) 
         }
         else -> {
             val apps = tvApps(p, ctx.mode, ctx.setup)
-            val current = tvApp(p).orEmpty().lowercase().replace(" ", "")
             val items = mutableListOf<TvTileData>()
             if (ctx.mode == TvMode.Tv && ctx.pad is TvPad.Remote) items += TvTileData("cd:subtitles", "Subtitles", false, true) { ctx.key("CAPTIONS") }
             if (ctx.mode == TvMode.Tv && ctx.pad is TvPad.Remote) items += TvTileData("cd:television-play", "Guide", false, true) { ctx.key("GUIDE") }
-            apps.forEach { a -> items += TvTileData(a.icon, a.name, a.name.lowercase().replace(" ", "") in current, false) { ctx.launch(a) } }
+            apps.forEach { a -> items += TvTileData(a.icon, a.name, tvAppIsCurrent(a, p), false) { ctx.launch(a) } }
             if (items.isNotEmpty()) TileGrid(items, tone, ink, 72.dp)
         }
     }

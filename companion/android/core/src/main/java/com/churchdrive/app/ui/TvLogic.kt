@@ -157,6 +157,14 @@ fun skipStyle(mode: TvMode, app: String?): SkipStyle {
 fun tvApp(player: EntityState): String? =
     (player.str("app_name") ?: player.str("app_id") ?: player.str("source"))?.takeIf { it.isNotBlank() }
 
+/** Whether [app] is the one open: its name or package in what the TV calls the app, or in its source (an LG gives the package as `app_id` ("bbc.iplayer.3.0") and the name as its source ("BBC iPlayer")). */
+fun tvAppIsCurrent(app: TvApp, player: EntityState): Boolean {
+    fun flat(s: String?) = s.orEmpty().lowercase().filter { it.isLetterOrDigit() }
+    val name = flat(app.name)
+    val said = listOf(player.str("app_name"), player.str("app_id"), player.str("source")).map { flat(it) }.filter { it.isNotEmpty() }
+    return said.any { name in it } || (app.pkg.isNotBlank() && player.str("app_id") == app.pkg)
+}
+
 /** Colours (red, green, yellow, blue) and the number pad belong to a TV channel: on a Google TV app they would do nothing. */
 fun showNumbers(mode: TvMode, player: EntityState): Boolean = mode == TvMode.Tv || (mode == TvMode.Lg && player.str("source").orEmpty().contains("live", ignoreCase = true))
 

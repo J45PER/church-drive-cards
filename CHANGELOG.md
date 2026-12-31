@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Clive 2.17.4** (2026-12-31): **The running app lights up on an LG TV.** BBC iPlayer on the Living Room TV was not shown as selected. Admin 2.10.11 carries the same shared code.
 - **Clive 2.17.3** (2026-12-31): **A ringing alarm or timer stops when its notification is swiped away.** It used to keep ringing with nothing to stop it.
 - **HA 1.59.2** (2026-12-31): **Timers and alarms said with extra words now work, and Clive no longer takes a set alarm back.** "Now to set a 1 hour 35 minute timer instead, you should be able to do that on this device" is understood; and when the house set an alarm or timer earlier in the chat, the model is told it is real. House side only: no app update.
 - **Clive 2.17.2** (2026-12-30): **The TV tile is lit while a TV runs its own apps.** Admin 2.10.10 carries the same shared code.
