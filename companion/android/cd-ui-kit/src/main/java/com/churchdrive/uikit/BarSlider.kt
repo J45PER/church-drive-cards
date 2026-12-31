@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,14 +54,19 @@ fun BarSlider(
 ) {
     val theme = LocalCdTheme.current
     val barHeight = if (height == Dp.Unspecified) theme.barHeight else height
-    var drag by remember(fraction) { mutableStateOf<Float?>(null) }
-    var asked by remember(fraction) { mutableStateOf<Float?>(null) }
+    // The drag and the level you asked for are not keyed by the host's level: a report from the device in the middle of a drag (or of a fade to the level you set)
+    // must not cancel the drag or bounce the bar back. The pointer handlers also run for as long as the bar is on screen, so they read the latest callbacks.
+    var drag by remember { mutableStateOf<Float?>(null) }
+    var asked by remember { mutableStateOf<Float?>(null) }
+    val setNow by rememberUpdatedState(onSet)
+    val snapNow by rememberUpdatedState(snap)
     LaunchedEffect(asked) { if (asked != null) { delay(ASK_HOLD_MS); asked = null } }
+    LaunchedEffect(asked, fraction) { asked?.let { if (askedReached(it, fraction)) asked = null } }
     var width by remember { mutableStateOf(1) }
     val shown = drag ?: asked ?: fraction
     val live = active || drag != null
     val valueText = if (drag != null && valueOf != null) valueOf(shown) else value
-    fun at(x: Float): Float = barLevelAt(x, width, snap)
+    fun at(x: Float): Float = barLevelAt(x, width, snapNow)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (header && !labelInside) Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             BasicText(label, style = theme.body.copy(color = theme.label), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -70,11 +76,11 @@ fun BarSlider(
             modifier = Modifier.fillMaxWidth().height(barHeight).clip(RoundedCornerShape(theme.cornerRadius)).alpha(if (enabled) 1f else 0.5f)
                 .background(if (thumbOnly) Color.Transparent else theme.track)
                 .onSizeChanged { width = it.width.coerceAtLeast(1) }
-                .pointerInput(enabled) { if (enabled) detectTapGestures { asked = at(it.x); onSet(at(it.x)) } }
+                .pointerInput(enabled) { if (enabled) detectTapGestures { asked = at(it.x); setNow(at(it.x)) } }
                 .pointerInput(enabled) {
                     if (enabled) detectHorizontalDragGestures(
                         onDragStart = { drag = at(it.x) },
-                        onDragEnd = { drag?.let { asked = it; onSet(it) }; drag = null },
+                        onDragEnd = { drag?.let { asked = it; setNow(it) }; drag = null },
                         onDragCancel = { drag = null },
                     ) { change, _ -> drag = at(change.position.x) }
                 },
@@ -107,6 +113,11 @@ internal const val DRAG_BAND_MIN_FRACTION = 0.05f
 
 /** How dark a [BarSlider] with `thumbOnly` shades the part past its level. */
 internal const val PAST_LEVEL_SHADE = 0.55f
+
+/** True when the device has reported (nearly) the level that was asked for, so the bar can show the device's own level again. A fade passes through other levels first. */
+internal fun askedReached(asked: Float, actual: Float): Boolean = kotlin.math.abs(asked - actual) <= ASK_REACHED_TOLERANCE
+
+internal const val ASK_REACHED_TOLERANCE = 0.03f
 
 /** The level (0..1) at pixel [x] of a bar [width] px wide, moved to its nearest step by [snap]. */
 internal fun barLevelAt(x: Float, width: Int, snap: ((Float) -> Float)?): Float = (x / width.coerceAtLeast(1)).coerceIn(0f, 1f).let { snap?.invoke(it) ?: it }

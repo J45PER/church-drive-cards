@@ -4,6 +4,11 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.17.5
+
+- A slider now sets the light it is showing: after using it on one light, moving to another light's slider no longer changed the first light instead.
+- A slider keeps the level you set until the light reaches it, so it no longer jumps back to the old level and then forward again.
+
 ## 2.17.4
 
 - On an LG TV the app that is open is now shown as selected in the Apps row and the remote. Before, one that the TV names by a package (BBC iPlayer) was missed.
