@@ -3,8 +3,10 @@ package com.churchdrive.app
 import com.churchdrive.app.ha.EntityState
 import com.churchdrive.app.ui.SkipStyle
 import com.churchdrive.app.ui.Timeline
+import com.churchdrive.app.ui.TvApp
 import com.churchdrive.app.ui.TvKey
 import com.churchdrive.app.ui.TvMode
+import com.churchdrive.app.ui.tvAppIsCurrent
 import com.churchdrive.app.ui.canDictate
 import com.churchdrive.app.ui.canType
 import com.churchdrive.app.ui.TvPad
