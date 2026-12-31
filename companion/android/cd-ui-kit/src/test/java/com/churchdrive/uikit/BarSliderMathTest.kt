@@ -17,4 +17,12 @@ class BarSliderMathTest {
         assertEquals(0.35f, barLevelAt(104f, 300, fivePercent), 0.0001f)
         assertEquals(1f, barLevelAt(299f, 300, fivePercent), 0f)
     }
+
+    @Test fun theAskedLevelStaysUntilTheDeviceReachesIt() {
+        // A fade reports the levels on the way (and the old one first); only the asked level (give or take a hair) gives the bar back to the device.
+        assertEquals(false, askedReached(0.6f, 0.45f))
+        assertEquals(false, askedReached(0.6f, 0.5f))
+        assertEquals(true, askedReached(0.6f, 0.6f))
+        assertEquals(true, askedReached(0.6f, 0.59f))
+    }
 }

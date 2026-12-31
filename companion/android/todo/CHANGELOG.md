@@ -3,6 +3,11 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.16.6
+
+- A slider now sets the light it is showing: after using it on one light, moving to another light's slider no longer changed the first light instead.
+- A slider keeps the level you set until the light reaches it, so it no longer jumps back to the old level and then forward again.
+
 ## 2.16.5
 
 Shared code only: the Xbox card on the Media page changed.

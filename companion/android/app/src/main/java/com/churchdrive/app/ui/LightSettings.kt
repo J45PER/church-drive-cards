@@ -410,12 +410,15 @@ private fun WhiteControls(light: EntityState, call: CallService, tone: ToneColor
 private fun BrightnessBar(light: EntityState, call: CallService) {
     val pct = brightnessOf(light)
     val tint = tintOf(light, CliveColours.Lights.colour)
-    BarSlider(
-        "Brightness", "${if (light.state == "on") pct else 0}%", if (light.state == "on") pct / 100f else 0f,
-        Brush.horizontalGradient(listOf(tint.copy(alpha = 0.35f), tint.copy(alpha = 0.8f))), thumbOnly = false,
-        snap = { f -> snapBrightness(f) / 100f }, valueOf = { f -> "${snapBrightness(f)}%" },
-        onSet = { f -> call("light", "turn_on", light.entityId, data("brightness_pct" to snapBrightness(f))) },
-    )
+    // One bar per light: picking another light in a room starts a fresh bar rather than reusing the last light's.
+    androidx.compose.runtime.key(light.entityId) {
+        BarSlider(
+            "Brightness", "${if (light.state == "on") pct else 0}%", if (light.state == "on") pct / 100f else 0f,
+            Brush.horizontalGradient(listOf(tint.copy(alpha = 0.35f), tint.copy(alpha = 0.8f))), thumbOnly = false,
+            snap = { f -> snapBrightness(f) / 100f }, valueOf = { f -> "${snapBrightness(f)}%" },
+            onSet = { f -> call("light", "turn_on", light.entityId, data("brightness_pct" to snapBrightness(f))) },
+        )
+    }
 }
 
 /** One colour as a round swatch: ringed when it is the light's colour, with a dashed edge when it is one of the saved ones. */

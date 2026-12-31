@@ -7,6 +7,11 @@
 
 
 
+## 2.10.4
+
+- A slider now sets the light it is showing: after using it on one light, moving to another light's slider no longer changed the first light instead.
+- A slider keeps the level you set until the light reaches it, so it no longer jumps back to the old level and then forward again.
+
 ## 2.10.3
 
 Shared code only: the Xbox card on the Media page changed.

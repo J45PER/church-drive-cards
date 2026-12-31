@@ -5,6 +5,11 @@
 
 
 
+## 2.10.12
+
+- A slider now sets the light it is showing: after using it on one light, moving to another light's slider no longer changed the first light instead.
+- A slider keeps the level you set until the light reaches it, so it no longer jumps back to the old level and then forward again.
+
 ## 2.10.11
 
 - Same shared TV fix: the open app is shown as selected on an LG TV.
