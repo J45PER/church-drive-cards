@@ -4,6 +4,10 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.17.4
+
+- On an LG TV the app that is open is now shown as selected in the Apps row and the remote. Before, one that the TV names by a package (BBC iPlayer) was missed.
+
 ## 2.17.3
 
 - A ringing alarm or timer now stops when you swipe its notification away. Before, on newer Android the sound carried on with nothing left to stop it.

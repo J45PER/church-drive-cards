@@ -3,8 +3,10 @@ package com.churchdrive.app
 import com.churchdrive.app.ha.EntityState
 import com.churchdrive.app.ui.SkipStyle
 import com.churchdrive.app.ui.Timeline
+import com.churchdrive.app.ui.TvApp
 import com.churchdrive.app.ui.TvKey
 import com.churchdrive.app.ui.TvMode
+import com.churchdrive.app.ui.tvAppIsCurrent
 import com.churchdrive.app.ui.canDictate
 import com.churchdrive.app.ui.canType
 import com.churchdrive.app.ui.TvPad
@@ -302,5 +304,13 @@ class TvLogicTest {
         assertEquals(listOf("TV"), selected("YouTube"))
         assertEquals(listOf("TV"), selected("TV"))
         assertEquals(listOf("HDMI3"), selected("HDMI3"))
+    }
+
+    @Test fun anLgAppIsCurrentByItsSourceNameEvenWhenTheAppIdIsAPackage() {
+        val lg = EntityState("media_player.lg", "playing", org.json.JSONObject().put("app_id", "bbc.iplayer.3.0").put("source", "BBC iPlayer"))
+        assertEquals(true, tvAppIsCurrent(TvApp("BBC iPlayer", "si:bbciplayer", "uk.co.bbc.iplayer"), lg))
+        assertEquals(false, tvAppIsCurrent(TvApp("YouTube", "si:youtube", "com.google.android.youtube.tv"), lg))
+        val android = EntityState("media_player.gtv", "playing", org.json.JSONObject().put("app_id", "com.netflix.ninja"))
+        assertEquals(true, tvAppIsCurrent(TvApp("Netflix", "si:netflix", "com.netflix.ninja"), android))
     }
 }

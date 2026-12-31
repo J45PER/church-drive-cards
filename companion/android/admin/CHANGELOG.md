@@ -5,6 +5,10 @@
 
 
 
+## 2.10.11
+
+- Same shared TV fix: the open app is shown as selected on an LG TV.
+
 ## 2.10.10
 
 Shared code only: the TV card's current source changed.
