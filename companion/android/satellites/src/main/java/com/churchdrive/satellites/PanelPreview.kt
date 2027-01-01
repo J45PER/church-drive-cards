@@ -27,8 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -87,7 +89,7 @@ private fun PanelPreview(vm: SatelliteModel, panelId: String, name: String, onDi
                 val pages = RoomPanelsData.pages(screen.cards.map { it.card }).size
                 PanelDrawing(screen, page.coerceIn(0, pages - 1)) { by -> page = (page + by).coerceIn(0, pages - 1) }
                 Text(
-                    (if (pages > 1) "Swipe up or down for more pages. " else "") + "Nothing in the house changes.",
+                    (if (pages > 1) "Swipe up or down, or tap the arrows, for more pages. " else "") + "Nothing in the house changes.",
                     style = note, color = tone.onContainer.copy(alpha = 0.7f), textAlign = TextAlign.Center,
                 )
             }
@@ -173,14 +175,22 @@ private fun PanelDrawing(screen: PanelScreen, page: Int, onTurn: (Int) -> Unit) 
                     row += RoomPanelsData.rows(c.card)
                 }
                 if (pages.size > 1) {
-                    val shown = minOf(pages.size, 7)
-                    val from = (page - 3).coerceIn(0, pages.size - shown)
-                    var top = 174 - (shown * 4 + 8 + (shown - 1) * 5) / 2
+                    // The page buttons, level with the top and bottom rows and greyed where there is no page that way, with the counter between.
+                    listOf(Triple(62, -1, "cd:chevron"), Triple(230, 1, "cd:chevron")).forEach { (top, by, icon) ->
+                        val open = page + by in pages.indices
+                        Box(Modifier.offset(402.dp, top.dp).size(44.dp, 50.dp).alpha(if (open) 1f else 0.35f).clickable(enabled = open) { onTurn(by) }) {
+                            Panel(0, 0, 44, 50)
+                            if (by < 0) HaIcon("cd:chevron", CdVectors.Info, Ink, 20.dp, Modifier.offset(12.dp, 15.dp).rotate(180f)) else Icon(icon, 12, 15, 20)
+                        }
+                    }
+                    val shown = minOf(pages.size, 5)
+                    val from = (page - 2).coerceIn(0, pages.size - shown)
+                    var top = 171 - (shown * 8 + 16 + (shown - 1) * 8) / 2
                     repeat(shown) { n ->
                         val here = from + n == page
-                        val long = if (here) 12 else 4
-                        Box(Modifier.offset(448.dp, top.dp).size(4.dp, long.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = if (here) 0.95f else 0.35f)))
-                        top += long + 5
+                        val long = if (here) 24 else 8
+                        Box(Modifier.offset(420.dp, top.dp).size(8.dp, long.dp).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = if (here) 0.95f else 0.35f)))
+                        top += long + 8
                     }
                 }
                 Footer(screen.state.optBoolean("on"))
@@ -245,63 +255,63 @@ private fun PanelCardDrawing(c: PanelCard, state: JSONObject, y: Int) {
     when (card.type) {
         "slider" -> {
             val on = c.level > 0
-            val fill = 380 * c.level.coerceIn(0, 100) / 100
-            Panel(8, y, 380, 50)
+            val fill = 328 * c.level.coerceIn(0, 100) / 100
+            Panel(8, y, 328, 50)
             Panel(8, y, fill, 50, 16, Brass)
             At(26, y + 15, card.name, 16)
-            Ending(370, y, 50, if (on) "${c.level}%" else "Off", 16)
+            Ending(318, y, 50, if (on) "${c.level}%" else "Off", 16)
             // The words are dark where the brass runs under them, part of a letter if need be.
-            if (fill > 0) Box(Modifier.offset(8.dp, y.dp).size(380.dp, 50.dp).drawWithContent { clipRect(right = fill.dp.toPx()) { this@drawWithContent.drawContent() } }) {
+            if (fill > 0) Box(Modifier.offset(8.dp, y.dp).size(328.dp, 50.dp).drawWithContent { clipRect(right = fill.dp.toPx()) { this@drawWithContent.drawContent() } }) {
                 At(18, 15, card.name, 16, Dark)
-                Ending(362, 0, 50, "${c.level}%", 16, Dark)
+                Ending(310, 0, 50, "${c.level}%", 16, Dark)
             }
-            Panel(396, y, 50, 50, 16, if (on) Brass else Wash)
-            Icon("cd:power", 410, y + 14, 22, if (on) Dark else Ink)
+            Panel(344, y, 50, 50, 16, if (on) Brass else Wash)
+            Icon("cd:power", 358, y + 14, 22, if (on) Dark else Ink)
         }
         "airer" -> {
             val air = state.optJSONObject("air") ?: JSONObject()
             val running = air.optBoolean("on")
             val tonight = air.optBoolean("tonight")
             val minutes = air.optInt("mins", 120)
-            Panel(8, y, 438, 108)
+            Panel(8, y, 386, 108)
             Icon("cd:airer", 24, y + 14, 28, if (running) Brass else Soft)
             At(62, y + 8, "Airer", 16)
             At(62, y + 30, air.optString("line", "Off"), 12, Soft, FontWeight.Normal)
-            At(334, y + 21, "Tonight", 12, Soft, FontWeight.Normal)
-            Panel(388, y + 14, 46, 28, 14, if (tonight) Brass else Color(0xFF55544F))
-            Panel(if (tonight) 410 else 392, y + 18, 20, 20, 10, Ink)
-            Panel(18, y + 56, 205, 44, 14)
-            At(18, y + 69, if (minutes == 60) "1 hour" else if (minutes == 180) "3 hours" else "2 hours", 14, width = 205)
-            Icon("cd:chevron", 148, y + 71, 14, Brass)
-            Panel(231, y + 56, 205, 44, 14, if (running) Brass else Wash)
-            At(231, y + 69, if (running) "Stop" else if (air.optBoolean("wait")) "Cancel" else "Start", 14, if (running) Dark else Ink, width = 205)
+            At(282, y + 21, "Tonight", 12, Soft, FontWeight.Normal)
+            Panel(336, y + 14, 46, 28, 14, if (tonight) Brass else Color(0xFF55544F))
+            Panel(if (tonight) 358 else 340, y + 18, 20, 20, 10, Ink)
+            Panel(18, y + 56, 179, 44, 14)
+            At(18, y + 69, if (minutes == 60) "1 hour" else if (minutes == 180) "3 hours" else "2 hours", 14, width = 179)
+            Icon("cd:chevron", 135, y + 71, 14, Brass)
+            Panel(205, y + 56, 179, 44, 14, if (running) Brass else Wash)
+            At(205, y + 69, if (running) "Stop" else if (air.optBoolean("wait")) "Cancel" else "Start", 14, if (running) Dark else Ink, width = 179)
         }
         "climate" -> {
-            Panel(8, y, 438, 108)
+            Panel(8, y, 386, 108)
             Icon("cd:thermostat", 24, y + 14, 26, Soft)
             At(62, y + 8, card.name, 16, width = null)
             At(62, y + 30, c.extra.optString("line"), 12, Soft, FontWeight.Normal)
-            Panel(290, y + 8, 44, 40, 12)
-            At(290, y + 14, "−", 22, width = 44)
-            At(334, y + 18, degrees(c.extra.optString("set")), 16, width = 52)
-            Panel(386, y + 8, 44, 40, 12)
-            At(386, y + 14, "+", 22, width = 44)
+            Panel(238, y + 8, 44, 40, 12)
+            At(238, y + 14, "−", 22, width = 44)
+            At(282, y + 18, degrees(c.extra.optString("set")), 16, width = 52)
+            Panel(334, y + 8, 44, 40, 12)
+            At(334, y + 14, "+", 22, width = 44)
             listOf("Heat" to "heat", "Eco" to "eco", "Off" to "off").forEachIndexed { i, (label, mode) ->
                 val on = c.extra.optString("mode") == mode
-                Panel(18 + i * 142, y + 56, 134, 44, 14, if (on) Brass else Wash)
-                At(18 + i * 142, y + 69, label, 14, if (on) Dark else Ink, width = 134)
+                Panel(18 + i * 124, y + 56, 116, 44, 14, if (on) Brass else Wash)
+                At(18 + i * 124, y + 69, label, 14, if (on) Dark else Ink, width = 116)
             }
         }
         else -> {
             val known = c.extra.has("on")
             val up = c.extra.optBoolean("on")
             val lamp = if (!known) Soft else if (up) Color(0xFF7BC98F) else Color(0xFFE06A5E)
-            Panel(8, y, 438, 50)
+            Panel(8, y, 386, 50)
             Icon(RoomPanelsData.icon(card), 24, y + 13, 24, Soft)
             At(60, y + 15, card.name, 16, width = null)
-            Ending(354, y, 50, c.extra.optString("d"), 12, Soft)
-            Ending(422, y, 50, if (!known) "--" else if (up) "Online" else "Offline", 14, if (known && !up) lamp else Ink, FontWeight.SemiBold)
-            Panel(430, y + 20, 10, 10, 5, lamp)
+            Ending(302, y, 50, c.extra.optString("d"), 12, Soft)
+            Ending(370, y, 50, if (!known) "--" else if (up) "Online" else "Offline", 14, if (known && !up) lamp else Ink, FontWeight.SemiBold)
+            Panel(378, y + 20, 10, 10, 5, lamp)
         }
     }
 }
