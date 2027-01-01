@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **Satellites 2.10.2** (2027-01-01): **A room panel's Preview shows the panel's new page buttons.**
 - **Clive 2.17.5 / Tasks 2.16.6 / Satellites 2.10.4 / Admin 2.10.12** (2026-12-31): **A slider now sets the light you are on, and no longer jumps back.** In a room's lights, a bar you used on one light kept sending to that light when you moved to another, and a report from the light during a drag or fade could cancel it or bounce the bar back to the old level.
 - **Clive 2.17.4** (2026-12-31): **The running app lights up on an LG TV.** BBC iPlayer on the Living Room TV was not shown as selected. Admin 2.10.11 carries the same shared code.
 - **Clive 2.17.3** (2026-12-31): **A ringing alarm or timer stops when its notification is swiped away.** It used to keep ringing with nothing to stop it.

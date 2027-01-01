@@ -7,6 +7,10 @@
 
 
 
+## 2.10.2
+
+- A room panel's Preview matches the panel's new page buttons and bigger page counter.
+
 ## 2.10.4
 
 - A slider now sets the light it is showing: after using it on one light, moving to another light's slider no longer changed the first light instead.
