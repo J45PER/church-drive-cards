@@ -2,7 +2,7 @@
 
 One firmware for every panel. It has nothing about your home in it: a new panel shows a QR code and six digits, Home Assistant pairs it for a room, and then sends it that room's cards, colour and scenes.
 
-Works: setup screen, idle screen (tap to wake), Home pages of four rows, swiped up and down with a counter at the side (light sliders in fives with a power button, the airer with tonight, how long and Start, thermostats, and a line for each device's health), the scenes grid, settings, notifications, quick settings (night dim, do not disturb, heating boost), both buttons (left press: notifications, hold: quick settings; right press: all the room's lights, hold: scenes). The new actions need Church Drive integration 1.58.0; thermostats and device lines need 1.59.0.
+Works: setup screen, idle screen (tap to wake), Home pages of four rows, swiped up and down (or turned with the page buttons beside them) with a counter at the side (light sliders in fives with a power button, the airer with tonight, how long and Start, thermostats, and a line for each device's health), the scenes grid, settings, notifications, quick settings (night dim, do not disturb, heating boost), both buttons (left press: notifications, hold: quick settings; right press: all the room's lights, hold: scenes). The new actions need Church Drive integration 1.58.0; thermostats and device lines need 1.59.0.
 
 ## A new panel
 

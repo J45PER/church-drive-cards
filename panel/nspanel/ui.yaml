@@ -21,6 +21,8 @@ image:
   - {file: '${icons}/sliders.svg', id: i_sliders_22, resize: 22x22, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/ring.svg', id: i_ring_28, resize: 28x28, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/chevron.svg', id: i_chevron_14, resize: 14x14, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/chevron.svg', id: i_chevron_20, resize: 20x20, type: GRAYSCALE, transparency: alpha_channel}
+  - {file: '${icons}/chevron-up.svg', id: i_chevron_up_20, resize: 20x20, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/clock.svg', id: i_clock_24, resize: 24x24, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/update.svg', id: i_update_28, resize: 28x28, type: GRAYSCALE, transparency: alpha_channel}
   - {file: '${icons}/wifi-4.svg', id: i_wifi_4_24, resize: 24x24, type: GRAYSCALE, transparency: alpha_channel}
@@ -389,7 +391,7 @@ lvgl:
               hidden: true
               x: 8
               y: 62
-              width: 380
+              width: 328
               height: 50
               min_value: 0
               max_value: 20
@@ -411,7 +413,7 @@ lvgl:
               hidden: true
               x: 8
               y: 118
-              width: 380
+              width: 328
               height: 50
               min_value: 0
               max_value: 20
@@ -433,7 +435,7 @@ lvgl:
               hidden: true
               x: 8
               y: 174
-              width: 380
+              width: 328
               height: 50
               min_value: 0
               max_value: 20
@@ -455,7 +457,7 @@ lvgl:
               hidden: true
               x: 8
               y: 230
-              width: 380
+              width: 328
               height: 50
               min_value: 0
               max_value: 20
@@ -475,7 +477,7 @@ lvgl:
         - button:
               id: power0
               hidden: true
-              x: 396
+              x: 344
               y: 62
               width: 50
               height: 50
@@ -492,7 +494,7 @@ lvgl:
         - button:
               id: power1
               hidden: true
-              x: 396
+              x: 344
               y: 118
               width: 50
               height: 50
@@ -509,7 +511,7 @@ lvgl:
         - button:
               id: power2
               hidden: true
-              x: 396
+              x: 344
               y: 174
               width: 50
               height: 50
@@ -526,7 +528,7 @@ lvgl:
         - button:
               id: power3
               hidden: true
-              x: 396
+              x: 344
               y: 230
               width: 50
               height: 50
@@ -543,7 +545,7 @@ lvgl:
         - obj:
               x: 8
               y: 174
-              width: 438
+              width: 386
               height: 108
               bg_color: 0xFFFFFE
               radius: 16
@@ -558,10 +560,10 @@ lvgl:
                 - image: {src: i_airer_28, image_recolor: 0xA8A49B, image_recolor_opa: cover, id: airer_icon, x: 16, y: 14}
                 - label: {text: "Airer", text_font: f16b, text_color: 0xF2F0EB, x: 54, y: 8}
                 - label: {text: "Off", text_font: f12, text_color: 0xA8A49B, id: airer_line, x: 54, y: 30}
-                - label: {text: "Tonight", text_font: f12, text_color: 0xA8A49B, x: 326, y: 21}
+                - label: {text: "Tonight", text_font: f12, text_color: 0xA8A49B, x: 266, y: 21}
                 - button:
                       id: tonight_btn
-                      x: 378
+                      x: 318
                       y: 8
                       width: 50
                       height: 40
@@ -600,7 +602,7 @@ lvgl:
                 - button:
                       x: 10
                       y: 56
-                      width: 205
+                      width: 179
                       height: 44
                       bg_color: 0xFFFFFE
                       radius: 14
@@ -615,9 +617,9 @@ lvgl:
                         - image: {src: i_chevron_14, image_recolor: 0xB8975A, image_recolor_opa: cover, align: center, x: 34}
                 - button:
                       id: airer_go_btn
-                      x: 223
+                      x: 197
                       y: 56
-                      width: 205
+                      width: 179
                       height: 44
                       bg_color: 0xFFFFFE
                       radius: 14
@@ -632,7 +634,7 @@ lvgl:
         - obj:
               x: 8
               y: 62
-              width: 438
+              width: 386
               height: 108
               bg_color: 0xFFFFFE
               radius: 16
@@ -648,7 +650,7 @@ lvgl:
                 - label: {text: "", text_font: f16b, text_color: 0xF2F0EB, id: heat0_name, x: 54, y: 8}
                 - label: {text: "", text_font: f12, text_color: 0xA8A49B, id: heat0_line, x: 54, y: 30}
                 - button:
-                      x: 282
+                      x: 222
                       y: 8
                       width: 44
                       height: 40
@@ -662,9 +664,9 @@ lvgl:
                         - script.execute: {id: heat_tap, n: 0, what: "down"}
                       widgets:
                         - label: {text: "−", text_font: f22b, text_color: 0xF2F0EB, align: center}
-                - label: {text: "--", text_font: f16b, text_color: 0xF2F0EB, id: heat0_set, align: top_mid, x: 133, y: 19}
+                - label: {text: "--", text_font: f16b, text_color: 0xF2F0EB, id: heat0_set, align: top_mid, x: 103, y: 19}
                 - button:
-                      x: 378
+                      x: 318
                       y: 8
                       width: 44
                       height: 40
@@ -682,7 +684,7 @@ lvgl:
                       id: heat0_heat
                       x: 10
                       y: 56
-                      width: 134
+                      width: 116
                       height: 44
                       bg_color: 0xFFFFFE
                       radius: 14
@@ -696,9 +698,9 @@ lvgl:
                         - label: {text: "Heat", text_font: f14b, text_color: 0xF2F0EB, id: heat0_heat_text, align: center}
                 - button:
                       id: heat0_eco
-                      x: 152
+                      x: 134
                       y: 56
-                      width: 134
+                      width: 116
                       height: 44
                       bg_color: 0xFFFFFE
                       radius: 14
@@ -712,9 +714,9 @@ lvgl:
                         - label: {text: "Eco", text_font: f14b, text_color: 0xF2F0EB, id: heat0_eco_text, align: center}
                 - button:
                       id: heat0_off
-                      x: 294
+                      x: 258
                       y: 56
-                      width: 134
+                      width: 116
                       height: 44
                       bg_color: 0xFFFFFE
                       radius: 14
@@ -729,7 +731,7 @@ lvgl:
         - obj:
               x: 8
               y: 62
-              width: 438
+              width: 386
               height: 108
               bg_color: 0xFFFFFE
               radius: 16
@@ -745,7 +747,7 @@ lvgl:
                 - label: {text: "", text_font: f16b, text_color: 0xF2F0EB, id: heat1_name, x: 54, y: 8}
                 - label: {text: "", text_font: f12, text_color: 0xA8A49B, id: heat1_line, x: 54, y: 30}
                 - button:
-                      x: 282
+                      x: 222
                       y: 8
                       width: 44
                       height: 40
@@ -759,9 +761,9 @@ lvgl:
                         - script.execute: {id: heat_tap, n: 1, what: "down"}
                       widgets:
                         - label: {text: "−", text_font: f22b, text_color: 0xF2F0EB, align: center}
-                - label: {text: "--", text_font: f16b, text_color: 0xF2F0EB, id: heat1_set, align: top_mid, x: 133, y: 19}
+                - label: {text: "--", text_font: f16b, text_color: 0xF2F0EB, id: heat1_set, align: top_mid, x: 103, y: 19}
                 - button:
-                      x: 378
+                      x: 318
                       y: 8
                       width: 44
                       height: 40
@@ -779,7 +781,7 @@ lvgl:
                       id: heat1_heat
                       x: 10
                       y: 56
-                      width: 134
+                      width: 116
                       height: 44
                       bg_color: 0xFFFFFE
                       radius: 14
@@ -793,9 +795,9 @@ lvgl:
                         - label: {text: "Heat", text_font: f14b, text_color: 0xF2F0EB, id: heat1_heat_text, align: center}
                 - button:
                       id: heat1_eco
-                      x: 152
+                      x: 134
                       y: 56
-                      width: 134
+                      width: 116
                       height: 44
                       bg_color: 0xFFFFFE
                       radius: 14
@@ -809,9 +811,9 @@ lvgl:
                         - label: {text: "Eco", text_font: f14b, text_color: 0xF2F0EB, id: heat1_eco_text, align: center}
                 - button:
                       id: heat1_off
-                      x: 294
+                      x: 258
                       y: 56
-                      width: 134
+                      width: 116
                       height: 44
                       bg_color: 0xFFFFFE
                       radius: 14
@@ -826,7 +828,7 @@ lvgl:
         - obj:
               x: 8
               y: 62
-              width: 438
+              width: 386
               height: 50
               bg_color: 0xFFFFFE
               radius: 16
@@ -843,7 +845,7 @@ lvgl:
                 - label: {text: "", text_font: f12, text_color: 0xA8A49B, id: dev0_detail, align: right_mid, x: -92}
                 - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: dev0_state, align: right_mid, x: -32}
                 - obj:
-                      x: 414
+                      x: 362
                       y: 20
                       width: 10
                       height: 10
@@ -857,7 +859,7 @@ lvgl:
         - obj:
               x: 8
               y: 62
-              width: 438
+              width: 386
               height: 50
               bg_color: 0xFFFFFE
               radius: 16
@@ -874,7 +876,7 @@ lvgl:
                 - label: {text: "", text_font: f12, text_color: 0xA8A49B, id: dev1_detail, align: right_mid, x: -92}
                 - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: dev1_state, align: right_mid, x: -32}
                 - obj:
-                      x: 414
+                      x: 362
                       y: 20
                       width: 10
                       height: 10
@@ -888,7 +890,7 @@ lvgl:
         - obj:
               x: 8
               y: 62
-              width: 438
+              width: 386
               height: 50
               bg_color: 0xFFFFFE
               radius: 16
@@ -905,7 +907,7 @@ lvgl:
                 - label: {text: "", text_font: f12, text_color: 0xA8A49B, id: dev2_detail, align: right_mid, x: -92}
                 - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: dev2_state, align: right_mid, x: -32}
                 - obj:
-                      x: 414
+                      x: 362
                       y: 20
                       width: 10
                       height: 10
@@ -919,7 +921,7 @@ lvgl:
         - obj:
               x: 8
               y: 62
-              width: 438
+              width: 386
               height: 50
               bg_color: 0xFFFFFE
               radius: 16
@@ -936,7 +938,7 @@ lvgl:
                 - label: {text: "", text_font: f12, text_color: 0xA8A49B, id: dev3_detail, align: right_mid, x: -92}
                 - label: {text: "", text_font: f14b, text_color: 0xF2F0EB, id: dev3_state, align: right_mid, x: -32}
                 - obj:
-                      x: 414
+                      x: 362
                       y: 20
                       width: 10
                       height: 10
@@ -948,12 +950,12 @@ lvgl:
                       clickable: false
                       id: dev3_dot
         - obj:
-              x: 448
+              x: 420
               y: 170
-              width: 4
-              height: 4
+              width: 8
+              height: 8
               bg_color: 0xFFFFFF
-              radius: 2
+              radius: 4
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -961,12 +963,12 @@ lvgl:
               id: dot0
               hidden: true
         - obj:
-              x: 448
+              x: 420
               y: 170
-              width: 4
-              height: 4
+              width: 8
+              height: 8
               bg_color: 0xFFFFFF
-              radius: 2
+              radius: 4
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -974,12 +976,12 @@ lvgl:
               id: dot1
               hidden: true
         - obj:
-              x: 448
+              x: 420
               y: 170
-              width: 4
-              height: 4
+              width: 8
+              height: 8
               bg_color: 0xFFFFFF
-              radius: 2
+              radius: 4
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -987,12 +989,12 @@ lvgl:
               id: dot2
               hidden: true
         - obj:
-              x: 448
+              x: 420
               y: 170
-              width: 4
-              height: 4
+              width: 8
+              height: 8
               bg_color: 0xFFFFFF
-              radius: 2
+              radius: 4
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -1000,12 +1002,12 @@ lvgl:
               id: dot3
               hidden: true
         - obj:
-              x: 448
+              x: 420
               y: 170
-              width: 4
-              height: 4
+              width: 8
+              height: 8
               bg_color: 0xFFFFFF
-              radius: 2
+              radius: 4
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -1013,12 +1015,12 @@ lvgl:
               id: dot4
               hidden: true
         - obj:
-              x: 448
+              x: 420
               y: 170
-              width: 4
-              height: 4
+              width: 8
+              height: 8
               bg_color: 0xFFFFFF
-              radius: 2
+              radius: 4
               border_width: 0
               pad_all: 0
               scrollable: false
@@ -1026,18 +1028,52 @@ lvgl:
               id: dot5
               hidden: true
         - obj:
-              x: 448
+              x: 420
               y: 170
-              width: 4
-              height: 4
+              width: 8
+              height: 8
               bg_color: 0xFFFFFF
-              radius: 2
+              radius: 4
               border_width: 0
               pad_all: 0
               scrollable: false
               clickable: false
               id: dot6
               hidden: true
+        - button:
+              id: page_up
+              x: 402
+              y: 62
+              width: 44
+              height: 50
+              bg_color: 0xFFFFFE
+              radius: 16
+              hidden: true
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              bg_opa: 14%
+              on_click:
+                - script.execute: {id: turn_page, by: -1}
+              widgets:
+                - image: {src: i_chevron_up_20, image_recolor: 0xF2F0EB, image_recolor_opa: cover, align: center}
+        - button:
+              id: page_down
+              x: 402
+              y: 230
+              width: 44
+              height: 50
+              bg_color: 0xFFFFFE
+              radius: 16
+              hidden: true
+              shadow_width: 0
+              border_width: 0
+              pad_all: 0
+              bg_opa: 14%
+              on_click:
+                - script.execute: {id: turn_page, by: 1}
+              widgets:
+                - image: {src: i_chevron_20, image_recolor: 0xF2F0EB, image_recolor_opa: cover, align: center}
         - obj:
               x: 18
               y: 90

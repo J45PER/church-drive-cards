@@ -5,13 +5,14 @@ import re
 
 HERE = pathlib.Path(__file__).resolve().parent
 W, H = 454, 320
+EDGE = 394  # the Home page's cards end here; the page buttons and counter are to the right, under the settings button
 INK, SOFT, BRASS, FILL, ON = "0xF2F0EB", "0xA8A49B", "0xB8975A", "0xB8975A", "0xB8975A"  # one brass for everything
 CARD = "0xFFFFFE"  # a white wash, so the pattern shows through (see OPA)
 OPA = "14%"  # low enough for the pattern, solid enough to read
 LIGHT = "0x9FA8DA"  # the panels theme colour (indigo), light enough to read
 INDIGO = 0x3F51B5  # what a panel wears until its room has a colour
 ICONS = {  # file -> sizes used
-    "thermometer": [20, 26, 28], "thermostat": [20, 26], "fire": [14, 30], "pause": [14, 30], "leaf": [14], "close": [20, 24], "bulb": [26, 28], "bulb-off": [26], "power": [22], "message-alert": [26], "sliders": [14, 22], "ring": [28], "chevron": [14], "clock": [24], "update": [28], "wifi-4": [24],
+    "thermometer": [20, 26, 28], "thermostat": [20, 26], "fire": [14, 30], "pause": [14, 30], "leaf": [14], "close": [20, 24], "bulb": [26, 28], "bulb-off": [26], "power": [22], "message-alert": [26], "sliders": [14, 22], "ring": [28], "chevron": [14, 20], "chevron-up": [20], "clock": [24], "update": [28], "wifi-4": [24],
     "palette": [14], "device-network": [24], "device-server": [24], "homeassistant": [24], "eero": [24], "aqara": [24], "hue": [24], "airer": [28], "stop": [18], "sun": [22], "sun-half": [22], "bulb-lit": [22], "bolt": [22], "flower": [22], "moon": [22, 24, 30], "shield-moon": [22],
     "weather-cloudy": [22, 56], "weather-partly-cloudy": [22, 56], "weather-rainy": [22, 56], "weather-sunny": [22, 56], "weather-night": [22, 56], "clive-satellites": [28],
 }
@@ -61,7 +62,7 @@ def button(x, y, w, h, on_click, children, colour=CARD, radius=16, ident=None):
 def slider(n, y):
     """A room's light slider, 0 to 100 in fives (20 steps); Home Assistant says how many there are, what they're called and where they go."""
     return "\n".join([
-        "slider:", f"    id: slider{n}", "    hidden: true", "    x: 8", f"    y: {y}", f"    width: {W - 74}", "    height: 50", "    min_value: 0", "    max_value: 20",
+        "slider:", f"    id: slider{n}", "    hidden: true", "    x: 8", f"    y: {y}", f"    width: {EDGE - 66}", "    height: 50", "    min_value: 0", "    max_value: 20",
         f"    bg_color: {CARD}", f"    bg_opa: {OPA}", "    radius: 16", "    pad_all: 0",
         f"    indicator: {{bg_color: {ON}, radius: 16}}",  # the same brass as the power button when it's on
         "    knob: {bg_opa: transp, shadow_width: 0, border_width: 0, pad_all: 0}",
@@ -76,7 +77,7 @@ def slider(n, y):
 def power(n, y):
     """The slider's on and off button: amber while its lights are on."""
     return "\n".join([
-        "button:", f"    id: power{n}", "    hidden: true", f"    x: {W - 58}", f"    y: {y}", "    width: 50", "    height: 50", f"    bg_color: {CARD}", f"    bg_opa: {OPA}",
+        "button:", f"    id: power{n}", "    hidden: true", f"    x: {EDGE - 50}", f"    y: {y}", "    width: 50", "    height: 50", f"    bg_color: {CARD}", f"    bg_opa: {OPA}",
         "    radius: 16", "    shadow_width: 0", "    border_width: 0", "    pad_all: 0", "    on_click:", f"      - script.execute: {{id: slider_power, n: {n}}}",
         "    widgets:", "      - " + img("power", 22, INK, f", id: power_icon{n}, align: center"),
     ])
@@ -109,6 +110,8 @@ def home():
         *[heat_card(n) for n in range(2)],
         *[device_row(n) for n in range(4)],
         *[page_dot(n) for n in range(7)],
+        page_arrow("page_up", "chevron-up", -1, 62),
+        page_arrow("page_down", "chevron", 1, 230),
         airer_pick(),
         airer_ask(),
     ]
@@ -117,13 +120,13 @@ def home():
 
 def airer_card():
     """The airer: tonight's switch, how long, and Start, Stop or Cancel."""
-    half = (W - 16 - 20 - 8) // 2
-    return box(8, 174, W - 16, 108, CARD, 16, extra="id: airer_card\nhidden: true", children=[
+    half = (EDGE - 8 - 20 - 8) // 2
+    return box(8, 174, EDGE - 8, 108, CARD, 16, extra="id: airer_card\nhidden: true", children=[
         img("airer", 28, SOFT, ", id: airer_icon, x: 16, y: 14"),
         label("Airer", "f16b", INK, ", x: 54, y: 8"),
         label("Off", "f12", SOFT, ", id: airer_line, x: 54, y: 30"),
-        label("Tonight", "f12", SOFT, ", x: 326, y: 21"),
-        button(378, 8, 50, 40, "- script.execute: airer_tonight", [
+        label("Tonight", "f12", SOFT, ", x: 266, y: 21"),
+        button(318, 8, 50, 40, "- script.execute: airer_tonight", [
             box(2, 6, 46, 28, "0x55544F", 14, extra="id: tonight_track"),
             box(6, 10, 20, 20, "0xF2F0EB", 10, extra="id: tonight_knob"),
         ], colour="0x000000", ident="tonight_btn") .replace("    bg_color: 0x000000\n", "    bg_opa: transp\n"),
@@ -139,18 +142,18 @@ def airer_card():
 
 def heat_card(n):
     """A thermostat: what it reads, the temperature it's set to, and Heat, Eco and Off."""
-    w = (W - 16 - 20 - 16) // 3
+    w = (EDGE - 8 - 20 - 16) // 3
     modes = [button(10 + i * (w + 8), 56, w, 44, f'- script.execute: {{id: heat_tap, n: {n}, what: "{what}"}}',
                     [label(text, "f14b", INK, f", id: heat{n}_{what}_text, align: center")], radius=14, ident=f"heat{n}_{what}")
              for i, (text, what) in enumerate((("Heat", "heat"), ("Eco", "eco"), ("Off", "off")))]
     steps = [button(x, 8, 44, 40, f'- script.execute: {{id: heat_tap, n: {n}, what: "{what}"}}', [label(text, "f22b", INK, ", align: center")], radius=12)
-             for x, text, what in ((282, "−", "down"), (378, "+", "up"))]
-    return box(8, 62, W - 16, 108, CARD, 16, extra=f"id: heat{n}\nhidden: true", children=[
+             for x, text, what in ((222, "−", "down"), (318, "+", "up"))]
+    return box(8, 62, EDGE - 8, 108, CARD, 16, extra=f"id: heat{n}\nhidden: true", children=[
         img("thermostat", 26, SOFT, ", x: 16, y: 14"),
         label("", "f16b", INK, f", id: heat{n}_name, x: 54, y: 8"),
         label("", "f12", SOFT, f", id: heat{n}_line, x: 54, y: 30"),
         steps[0],
-        label("--", "f16b", INK, f", id: heat{n}_set, align: top_mid, x: 133, y: 19"),
+        label("--", "f16b", INK, f", id: heat{n}_set, align: top_mid, x: 103, y: 19"),
         steps[1],
         *modes,
     ])
@@ -158,18 +161,25 @@ def heat_card(n):
 
 def device_row(n):
     """A device's health on one line: its icon and name, one detail, and whether it answers."""
-    return box(8, 62, W - 16, 50, CARD, 16, extra=f"id: dev{n}\nhidden: true", children=[
+    return box(8, 62, EDGE - 8, 50, CARD, 16, extra=f"id: dev{n}\nhidden: true", children=[
         img("device-server", 24, SOFT, f", id: dev{n}_icon, align: left_mid, x: 16"),
         label("", "f16b", INK, f", id: dev{n}_name, align: left_mid, x: 52"),
         label("", "f12", SOFT, f", id: dev{n}_detail, align: right_mid, x: -92"),
         label("", "f14b", INK, f", id: dev{n}_state, align: right_mid, x: -32"),
-        box(W - 16 - 24, 20, 10, 10, "0x7BC98F", 5, extra=f"id: dev{n}_dot"),
+        box(EDGE - 8 - 24, 20, 10, 10, "0x7BC98F", 5, extra=f"id: dev{n}_dot"),
     ])
 
 
 def page_dot(n):
     """The page counter down the right edge, as on the watch: the page you're on is the long one."""
-    return box(W - 6, 170, 4, 4, "0xFFFFFF", 2, extra=f"id: dot{n}\nhidden: true")
+    return box(420, 170, 8, 8, "0xFFFFFF", 4, extra=f"id: dot{n}\nhidden: true")
+
+
+def page_arrow(ident, icon, by, y):
+    """A page button, one row high, level with the top or bottom row, for when a swipe lands on a slider or a button.
+    The page script greys it out where there is no page that way."""
+    return button(402, y, 44, 50, f"- script.execute: {{id: turn_page, by: {by}}}", [img(icon, 20, INK, ", align: center")],
+                  ident=ident).replace("    shadow_width: 0\n", "    hidden: true\n    shadow_width: 0\n")
 
 
 def chosen(x, y, w, h, text, ident, on_click):

@@ -455,18 +455,28 @@ script:
             row += kind == 'a' || kind == 'h' ? 2 : 1;
           }
           id(show_values)->execute();
-          // The page counter, at most seven around the one shown, centred on the cards.
-          const int shown = pages > 1 ? std::min(pages, 7) : 0;
-          const int first = std::max(0, std::min(id(page_at) - 3, pages - shown));
-          int top = 174 - (shown * 4 + 8 + (shown - 1) * 5) / 2;
+          // The page counter, at most five around the one shown, between the two page buttons.
+          const int shown = pages > 1 ? std::min(pages, 5) : 0;
+          const int first = std::max(0, std::min(id(page_at) - 2, pages - shown));
+          int top = 171 - (shown * 8 + 16 + (shown - 1) * 8) / 2;
+          // A page button is greyed out, and does nothing, where there is no page that way.
+          lv_obj_t *ways[] = {id(page_up), id(page_down)};
+          const bool open[] = {id(page_at) > 0, id(page_at) < pages - 1};
+          for (int w = 0; w < 2; w++) {
+            if (pages > 1) lv_obj_clear_flag(ways[w], LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_add_flag(ways[w], LV_OBJ_FLAG_HIDDEN);
+            if (open[w]) lv_obj_add_flag(ways[w], LV_OBJ_FLAG_CLICKABLE);
+            else lv_obj_clear_flag(ways[w], LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_set_style_opa(ways[w], open[w] ? LV_OPA_COVER : 90, 0);
+          }
           for (int i = 0; i < 7; i++) {
             if (i >= shown) { lv_obj_add_flag(dots[i], LV_OBJ_FLAG_HIDDEN); continue; }
             const bool here = first + i == id(page_at);
             lv_obj_set_y(dots[i], top);
-            lv_obj_set_height(dots[i], here ? 12 : 4);
+            lv_obj_set_height(dots[i], here ? 24 : 8);
             lv_obj_set_style_bg_opa(dots[i], here ? 242 : 89, 0);
             lv_obj_clear_flag(dots[i], LV_OBJ_FLAG_HIDDEN);
-            top += (here ? 12 : 4) + 5;
+            top += (here ? 24 : 8) + 8;
           }
   - id: turn_page
     parameters: {by: int}
