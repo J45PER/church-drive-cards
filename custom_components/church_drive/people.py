@@ -46,6 +46,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, location, slugify
 
 from .access_logic import visible_map
+from .car_view_logic import person_for_user, set_view
 from .app_nudge_logic import oldest_running, should_nudge
 from .tracks import async_tracks
 from .notice_log import NoticeLog
@@ -108,7 +109,7 @@ class People:
         self.fcm: Any = None  # Google push (fcm.py), when it's set up
         self.hass = hass
         self._store: Store = Store(hass, STORE_VERSION, "church_drive.people")
-        self._data: dict[str, Any] = {"assign": {}, "phones_off": {}, "places": {}, "cars": {}, "access": {}, "seen": {}, "stale_hours": STALE_HOURS, "seeded": False, "icons": {}, "computers": []}
+        self._data: dict[str, Any] = {"assign": {}, "phones_off": {}, "places": {}, "cars": {}, "car_views": {}, "access": {}, "seen": {}, "stale_hours": STALE_HOURS, "seeded": False, "icons": {}, "computers": []}
         self._admins: dict[str, bool] = {}
         self._owner: str | None = None
         self._unsubs: list = []
@@ -643,6 +644,20 @@ class People:
         self._data.setdefault("cars", {})[person] = clean
         await self._async_save()
         self._changed()
+
+    def car_views(self) -> dict[str, Any]:
+        """{person: {car device: {collapsed, expanded}}}: what their car cards show."""
+        return dict(self._data.get("car_views", {}))
+
+    async def async_set_car_view(self, user_id: str | None, car: str, collapsed: list[str], expanded: list[str]) -> bool:
+        """The signed-in user's choice for one car card. False when the user is nobody's."""
+        person = person_for_user(self.people(), user_id)
+        if person is None:
+            return False
+        self._data["car_views"] = set_view(self.car_views(), person, car, collapsed, expanded)
+        await self._async_save()
+        self._changed()
+        return True
 
     # ---- device access: who can use a device (only the restricted ones) --
 
