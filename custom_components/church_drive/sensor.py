@@ -250,6 +250,7 @@ class PeopleSensor(SensorEntity):
         return {
             "people": people,
             "assign": self._people.assigned_names(),
+            "car_views": self._people.car_views(),
             "everyone": self._people.everyone(),
             "access": self._people.access_entities(),
             "computers": self._people.computers(),

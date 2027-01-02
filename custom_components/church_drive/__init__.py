@@ -162,6 +162,7 @@ from .const import (
     WS_LAYOUT_SET,
     SERVICE_MEDIA_CONTROL,
     SERVICE_MEDIA_STATUS,
+    SERVICE_CAR_VIEW,
     SERVICE_HEALTH_FIX,
     SERVICE_LOG_LOGO_REQUEST,
     SERVICE_SET_ASSISTANT_DATA,
@@ -4742,6 +4743,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.services.async_register(DOMAIN, SERVICE_MEDIA_STATUS, media_status, supports_response=SupportsResponse.ONLY)
 
+    # What a person's car card shows (press and hold it): kept per person, so phones and dashboards match.
+    async def car_view(call: ServiceCall) -> None:
+        people = _people(hass)
+        if people is None:
+            raise ServiceValidationError("People and notifications aren't running")
+        if not await people.async_set_car_view(call.context.user_id, call.data["car"], call.data["collapsed"], call.data["expanded"]):
+            raise ServiceValidationError("Only someone with a person in Home Assistant has car cards")
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_CAR_VIEW,
+        car_view,
+        schema=vol.Schema({vol.Required("car"): cv.string, vol.Required("collapsed"): [cv.string], vol.Required("expanded"): [cv.string]}),
+    )
+
     def _panel_manager() -> PanelManager:
         manager = get_panels(hass)
         if manager is None:
@@ -4824,6 +4840,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.services.async_remove(DOMAIN, SERVICE_CANCEL_SCHEDULE)
     hass.services.async_remove(DOMAIN, SERVICE_MEDIA_CONTROL)
     hass.services.async_remove(DOMAIN, SERVICE_MEDIA_STATUS)
+    hass.services.async_remove(DOMAIN, SERVICE_CAR_VIEW)
     for service in (SERVICE_PANEL_ADD, SERVICE_PANEL_PAIR, SERVICE_PANEL_RESET, SERVICE_PANEL_REMOVE):
         hass.services.async_remove(DOMAIN, service)
     if (panels := get_panels(hass)) is not None:

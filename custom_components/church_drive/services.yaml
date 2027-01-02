@@ -109,6 +109,20 @@ media_control:
       selector:
         text:
 media_status:
+car_view:
+  fields:
+    car:
+      required: true
+      selector:
+        device:
+    collapsed:
+      required: true
+      selector:
+        object:
+    expanded:
+      required: true
+      selector:
+        object:
 apply_proposal:
   fields:
     id:

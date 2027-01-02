@@ -520,6 +520,12 @@ The open/compact toggle is a ring in the panel's colour with a minus that turns 
 
 Just the panel's heading (title, coloured icon, live summary), for use on its own.
 
+### Car card
+
+`custom:car-card` draws one card for each car (Stellantis, VW group, or Octopus Intelligent), collapsed to start with, showing only the
+signed-in person's cars (Manager › People). Press and hold a card to choose what it shows collapsed and expanded; the choice is kept per
+person (`church_drive.car_view`). `only_mine: false` shows every car.
+
 ## Development
 
 `npm test` runs the unit tests for the repeat rules (`src/repeat.js`) in UK time.

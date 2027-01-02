@@ -190,93 +190,6 @@ val CAR_PLATFORMS: Set<String> get() = LiveRules.carPlatforms
 /** Figures this old, while plugged in, get "Car last reported HH:MM · 25m ago" and Refresh. */
 const val CAR_STALE_MS = 20 * 60_000L
 
-@Composable
-fun CarCard(config: JSONObject, entities: Map<String, EntityState>, registry: Registry, call: CallService) {
-    val rows = carRows(config, entities, registry, personOf(LocalUserName.current, entities))
-    // The minute, so "Car last reported 20:41" appears once the figures pass 20 minutes old.
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { delay(60_000); now = System.currentTimeMillis() } }
-    // Cars asked for figures in the last 3 minutes ("Asking the car…").
-    var asked by remember { mutableStateOf(mapOf<String, Long>()) }
-    if (rows.isEmpty()) return
-    val charging = rows.count { it.charging }
-    val tone = toneColors(Tone.Car)
-    val title = config.optString("title").ifBlank { "Cars" }
-    val fold = rememberFold("grid-fold|cars|$title")
-    val ink = tone.onContainer
-    fun fraction(b: Double?) = ((b ?: 0.0) / 100.0).coerceIn(0.0, 1.0).toFloat()
-    if (fold.value) {
-        // Folded: each car's name and charge side by side (two to a row) with its bar under, from row 2.
-        val lines = rows.chunked(2)
-        GridCard(tone.container, ink, maxOf(2.5f, 1.5f + lines.size * 1f), title, fold = fold) {
-            lines.forEachIndexed { r, pair ->
-                pair.forEachIndexed { c, car ->
-                    val colour = batteryFade(fraction(car.battery))
-                    Column(Modifier.at(0.5f + c * 3.75f, 1.1f + r * 1f, 3.25f, 1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(car.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(car.battery?.let { "${Math.round(it)}%" } ?: "–", style = MaterialTheme.typography.bodyMedium, color = ink)
-                        }
-                        LevelBar(fraction(car.battery), colour, ink, Modifier.fillMaxWidth(), 6.dp)
-                    }
-                }
-            }
-        }
-        return
-    }
-    // Open: a block per car, 2.5 rows apart (a car with out of date figures has another row for its refresh), its icon circle one cell across with its centre on a line.
-    val stale = rows.map { carStale(it, now) }
-    // Each car: 1.5 for its name, figure and bar, half a cell for the range line, half a cell (a cell with a Refresh button) for old figures, and half a cell between cars.
-    fun hasSub(c: CarRow) = c.range.isNotBlank() || c.fuel != null || c.end.isNotBlank()
-    val pitch = rows.mapIndexed { i, c -> 1.5f + (if (hasSub(c)) 0.5f else 0f) + (if (stale[i]) (if (c.wake.isNotEmpty()) 1f else 0.5f) else 0f) + 0.5f }
-    GridCard(tone.container, ink, 1f + pitch.sum(), title, fold = fold) {
-        var top = 1f
-        rows.forEachIndexed { i, car ->
-            val y = top
-            top += pitch[i]
-            val barColour = batteryFade(fraction(car.battery))
-            val tag = when {
-                car.charging -> "Charging" to Tone.Cooling
-                car.plugged -> "Plugged in" to Tone.Indigo
-                car.where.equals("home", true) -> car.where to Tone.Green
-                else -> car.where to Tone.Grey
-            }
-            val sub = listOfNotNull(
-                car.range.takeIf { it.isNotBlank() }?.let { "$it electric" },
-                car.fuel?.let { "Fuel ${Math.round(it)}%" + car.fuelRange.takeIf { r -> r.isNotBlank() }?.let { r -> " · $r" }.orEmpty() },
-                car.end.takeIf { it.isNotBlank() },
-            )
-            Box(Modifier.atCentre(1f, y + 0.5f, 1f, 1f).background(tone.accent.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
-                BrandOrIcon(carMake(car.name), if (car.charging) "mdi:car-electric" else "mdi:car", tone.accent, 22.dp)
-            }
-            Column(Modifier.at(2f, y, 4f, 1f), verticalArrangement = Arrangement.Center) {
-                Text(car.name, style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (tag.first.isNotBlank()) StatusPill(tag.first, toneColors(tag.second))
-            }
-            Text(car.battery?.let { "${Math.round(it)}%" } ?: "–", color = barColour, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.at(5.5f, y, 2f, 1f).wrapContentSize(Alignment.CenterEnd))
-            LevelBar(fraction(car.battery), barColour, ink, Modifier.at(0.5f, y + 1.1f, 7f, 0.25f).wrapContentHeight(Alignment.CenterVertically))
-            if (sub.isNotEmpty()) Text(sub.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.8f), modifier = Modifier.at(0.5f, y + 1.45f, 7f, 0.5f))
-            if (stale[i]) {
-                val amber = toneColors(Tone.Amber)
-                val asking = (asked[car.wake] ?: 0L) > now - 3 * 60_000L
-                val staleY = y + 1.5f + (if (sub.isNotEmpty()) 0.5f else 0f)
-                Row(Modifier.at(0.5f, staleY, if (car.wake.isNotEmpty()) 3.5f else 7f, if (car.wake.isNotEmpty()) 1f else 0.5f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HaIcon("mdi:clock-alert-outline", CdVectors.Info, amber.accent, 16.dp)
-                    Text(carUpdatedText(car.asOf!!, now), color = amber.accent, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                }
-                if (car.wake.isNotEmpty()) GridButton(
-                    TileItem("mdi:refresh", if (asking) "Asking the car…" else "Refresh", false) {
-                        asked = asked + (car.wake to System.currentTimeMillis())
-                        now = System.currentTimeMillis()
-                        call("button", "press", car.wake, data())
-                    },
-                    tone, ink, !asking, false, Modifier.at(4.25f, staleY, 3.25f, 1f),
-                )
-            }
-        }
-    }
-}
-
 /** The entities of one car that the card reads, by their ids ("" when the car hasn't got one). */
 data class CarEntities(val battery: String, val range: String, val fuel: String, val fuelRange: String, val plugged: String, val charging: String, val end: String, val tracker: String, val wake: String = "", val dispatch: String = "")
 
@@ -285,7 +198,34 @@ data class CarRow(
     val plugged: Boolean, val charging: Boolean, val end: String, val where: String, val owners: List<String>,
     /** When the figures are from (epoch ms), and the car's wake-up button ("" when it hasn't one). */
     val asOf: Long? = null, val wake: String = "",
+    /** The device's own name (for the maker's badge) and its battery sensor. */
+    val make: String = "", val batteryId: String = "", val hasFuel: Boolean = false,
+    /** "Driver door open", "" when all closed, null when the car doesn't say; the rest likewise null when unknown. */
+    val doorsOpen: String? = null, val boot: Boolean? = null, val alarm: Boolean? = null, val precon: Boolean? = null,
+    val trip: String = "", val v12: Double? = null, val target: Double? = null, val ready: String = "",
+    val extras: CarExtras = CarExtras(),
 )
+
+/** The rest of what a car can say and do, by entity id ("" when it hasn't got one). */
+data class CarExtras(
+    val doors: String = "", val driver: String = "", val passenger: String = "", val rearLeft: String = "", val rearRight: String = "",
+    val boot: String = "", val alarm: String = "", val precon: String = "", val preconStart: String = "", val preconStop: String = "",
+    val lock: String = "", val unlock: String = "", val lights: String = "", val horn: String = "", val trip: String = "", val v12: String = "",
+    val target: String = "", val ready: String = "",
+)
+
+fun carExtras(ids: List<String>, entities: Map<String, EntityState>): CarExtras {
+    fun end(domain: String, suffix: String) = ids.firstOrNull { it.startsWith("$domain.") && Regex("$suffix\\z").containsMatchIn(it) && entities[it] != null }.orEmpty()
+    return CarExtras(
+        doors = end("binary_sensor", "_doors"), driver = end("binary_sensor", "_driver_door"), passenger = end("binary_sensor", "_passenger_door"),
+        rearLeft = end("binary_sensor", "_rear_left_door"), rearRight = end("binary_sensor", "_rear_right_door"),
+        boot = end("binary_sensor", "_(trunk|boot)"), alarm = end("binary_sensor", "_alarm"), precon = end("binary_sensor", "_preconditioning"),
+        preconStart = end("button", "_preconditioning_start"), preconStop = end("button", "_preconditioning_stop"),
+        lock = end("button", "_doors_lock"), unlock = end("button", "_doors_unlock"), lights = end("button", "_lights"), horn = end("button", "_horn"),
+        trip = end("sensor", "_last_trip"), v12 = end("sensor", "_service_battery"),
+        target = end("number", "_intelligent_charge_target"), ready = end("select", "_intelligent_target_time"),
+    )
+}
 
 val DISPATCHING = Regex("binary_sensor\\.octopus_energy_.*_intelligent_dispatching")
 
@@ -336,9 +276,9 @@ fun carRows(config: JSONObject, entities: Map<String, EntityState>, registry: Re
     val cars = if (named != null) {
         (0 until named.length()).mapNotNull { named.optJSONObject(it) }.mapNotNull { c ->
             val device = c.optString("device")
-            found[device]?.let { Triple(device, c.optString("name").ifBlank { registry.deviceNameById(device) ?: "Car" }, it) }
+            found[device]?.let { Triple(device, c.optString("name").ifBlank { carShortName(registry.deviceNameById(device) ?: "Car") }, it) }
         }
-    } else found.map { (device, ids) -> Triple(device, registry.deviceNameById(device) ?: "Car", ids) }
+    } else found.map { (device, ids) -> Triple(device, carShortName(registry.deviceNameById(device) ?: "Car"), ids) }
     val onlyMine = if (config.has("only_mine")) config.optBoolean("only_mine", true) else true
     return cars.map { (device, name, ids) -> Triple(device, name, ids) to owners(device) }
         .filter { (_, owned) -> !onlyMine || owned.isEmpty() || (me != null && me in owned) }
@@ -354,15 +294,33 @@ fun carRows(config: JSONObject, entities: Map<String, EntityState>, registry: Re
             }
             val octopus = octopusCarState(e, entities, zone)
             val charging = octopus?.charging ?: (entities[e.charging]?.state == "on")
+            val x = carExtras(ids, entities)
+            fun on(id: String): Boolean? = entities[id]?.takeIf { it.available }?.let { it.state == "on" }
+            val open = listOf(x.driver to "Driver", x.passenger to "Passenger", x.rearLeft to "Rear left", x.rearRight to "Rear right").firstOrNull { on(it.first) == true }
+            val doorsOpen = open?.let { "${it.second} door open" } ?: on(x.doors)?.let { if (it) "Door open" else "" }
             val end = entities[e.end]
-            val endText = (if (charging && end != null && end.available && end.state.isNotBlank()) chargeEndText(end.state, end.str("unit_of_measurement"), zone) else "")
-                .ifEmpty { octopus?.plan.orEmpty() }
+            val endText = if (charging && end != null && end.available && end.state.isNotBlank()) chargeEndText(end.state, end.str("unit_of_measurement"), zone) else ""
             CarRow(
                 device, name, entities[e.battery]?.state?.toDoubleOrNull(), reading(entities[e.range]), entities[e.fuel]?.state?.toDoubleOrNull(),
                 reading(entities[e.fuelRange]), octopus?.plugged ?: (entities[e.plugged]?.state == "on"), charging, endText, where, owned,
                 carAsOf(entities[e.battery]), e.wake.takeIf { entities[it]?.state != "unavailable" }.orEmpty(),
+                make = registry.deviceNameById(device).orEmpty(), batteryId = e.battery, hasFuel = e.fuel.isNotEmpty(),
+                doorsOpen = doorsOpen, boot = on(x.boot), alarm = on(x.alarm), precon = on(x.precon),
+                trip = carTrip(entities[x.trip], reading(entities[e.range]).ifEmpty { reading(entities[e.fuelRange]) }),
+                v12 = entities[x.v12]?.state?.toDoubleOrNull(), target = entities[x.target]?.state?.toDoubleOrNull(),
+                ready = entities[x.ready]?.takeIf { it.available }?.state?.take(5).orEmpty(),
+                // A button that is unavailable is not offered as pressable, but the item stays on the card.
+                extras = x,
             )
         }
+}
+
+/** The last trip in the same unit as the range ("5.2 mi"). */
+fun carTrip(trip: EntityState?, range: String): String {
+    val value = trip?.state?.toDoubleOrNull() ?: return ""
+    val unit = trip.str("unit_of_measurement").orEmpty()
+    return if (unit == "km" && range.endsWith(" mi")) "%.1f mi".format(java.util.Locale.UK, value / 1.609344)
+    else "${if (value % 1.0 == 0.0) value.toLong().toString() else "%.1f".format(java.util.Locale.UK, value)} $unit".trim()
 }
 
 /** Whether to say when the figures are from: plugged in or charging, and over 20 minutes old. */
