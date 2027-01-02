@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.59.1** (2027-01-02): **A room panel is told which scene is on, so it can light that tile.**
 - **Clive 2.19.0 / Tasks 2.17.0 / Satellites 2.11.0 / Admin 2.11.0** (2027-01-02): **An off TV shows its inputs on the card, and waiting buttons glow.** One tap on Xbox or Google TV starts it and the TV follows; the card says "Turning on…" and the tile or Xbox power button glows softly until it is on.
 - **Clive 2.18.2 / Tasks 2.16.7 / Satellites 2.10.5 / Admin 2.10.15** (2027-01-02): **The Xbox card turns the Xbox on, and a TV shows the Xbox as its source.** The power button uses the console's own remote; when the Xbox is on and the TV still says plain "TV" (the Hisense never reports the change), the card shows "On Xbox".
 - **HA 1.60.1, Clive 2.18.1, Admin 2.10.14** (2027-01-02): **Car buttons show what is happening** (Sending, Done, Failed, No answer), and the alarm row is gone: the car only says whether the alarm is set, not whether it is sounding.

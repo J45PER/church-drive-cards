@@ -12,7 +12,7 @@ ROOT = pathlib.Path(__file__).parent.parent / "custom_components" / "church_driv
 
 def load():
     """room_panel_link.py with just enough of Home Assistant for it to import."""
-    names = ("homeassistant", "homeassistant.core", "homeassistant.helpers", "homeassistant.helpers.event", "homeassistant.helpers.aiohttp_client", "homeassistant.util", "homeassistant.util.dt", "rl_pkg")
+    names = ("homeassistant", "homeassistant.core", "homeassistant.helpers", "homeassistant.helpers.event", "homeassistant.helpers.dispatcher", "homeassistant.helpers.aiohttp_client", "homeassistant.util", "homeassistant.util.dt", "rl_pkg", "rl_pkg.apply", "rl_pkg.const", "rl_pkg.select")
     stubs = {name: types.ModuleType(name) for name in names}
     stubs["homeassistant.core"].HomeAssistant = stubs["homeassistant.core"].Event = object
     stubs["homeassistant.core"].callback = lambda f: f
@@ -22,6 +22,11 @@ def load():
     for name in ("area_registry", "device_registry", "entity_registry"):
         setattr(stubs["homeassistant.helpers"], name, mock.MagicMock())
     stubs["homeassistant.helpers.aiohttp_client"].async_get_clientsession = mock.MagicMock()
+    stubs["homeassistant.helpers.dispatcher"].async_dispatcher_connect = lambda *a: (lambda: None)
+    stubs["rl_pkg.apply"].members = lambda hass, entity: [entity]
+    stubs["rl_pkg.const"].DOMAIN, stubs["rl_pkg.const"].SIGNAL_ACTIVE = "church_drive", "church_drive_active"
+    stubs["rl_pkg.select"].SETTLE_SECONDS = 15
+    stubs["rl_pkg.select"].matches = stubs["rl_pkg.select"].colour_still_on = lambda *a: True
     stubs["rl_pkg"].__path__ = [str(ROOT)]
     with mock.patch.dict(sys.modules, stubs):
         for name in ("room_panel_logic", "room_panel_link_logic", "room_panel_link"):
@@ -68,13 +73,13 @@ class Link(unittest.TestCase):
 
         states = {"sensor.code": NS(state="482913", attributes={}), "light.a": NS(state="on", attributes={"brightness": 255})}
         entry = NS(domain="esphome", data={"device_name": "clive-panel"})
-        hass = NS(states=NS(get=states.get, async_all=lambda domain: []), services=NS(async_call=call, has_service=lambda d, s: True), config_entries=NS(async_get_entry=lambda i: entry, flow=NS(async_progress_by_handler=lambda d: self.flows, async_configure=self.configure)))
+        hass = NS(data={}, states=NS(get=states.get, async_all=lambda domain: []), services=NS(async_call=call, has_service=lambda d, s: True), config_entries=NS(async_get_entry=lambda i: entry, flow=NS(async_progress_by_handler=lambda d: self.flows, async_configure=self.configure)))
         self.flows, self.added, self.states = [], [], states
         rl.dr.async_get.return_value = NS(devices={"d1": NS(id="d1", manufacturer="church_drive", model="clive_panel", config_entries={"e1"})})
         rl.er.async_get.return_value = NS(entities={"c": NS(device_id="d1", platform="esphome", original_name="Pairing code", entity_id="sensor.code")})
         rl.ar.async_get.return_value = NS(async_get_area=lambda a: NS(name="Office") if a == "office" else None)
         self.panels = Panels()
-        self.link = rl.RoomPanelLink(hass, self.panels, NS(find=lambda key: (key, {"name": key.title()})))
+        self.link = rl.RoomPanelLink(hass, self.panels, NS(find=lambda key: (key, {"name": key.title()}), all=dict))
 
     async def configure(self, flow_id, data):
         self.added.append(flow_id)
@@ -89,6 +94,14 @@ class Link(unittest.TestCase):
         self.assertEqual([c[:2] for c in self.calls], [("esphome", "clive_panel_configure"), ("esphome", "clive_panel_state")])
         self.assertEqual(json.loads(self.calls[0][2]["payload"])["scenes"], ["Bright"])
         self.assertEqual(json.loads(self.calls[1][2]["payload"])["l"], [100])
+
+    def test_the_scene_that_is_on_is_sent(self):
+        self.run_(self.link.async_pair("482913", "", "office"))
+        self.assertEqual(json.loads(self.calls[-1][2]["payload"])["scene"], "")
+        self.link._library.all = lambda: {"bright": {"name": "Bright", "kind": "white"}}
+        self.link._hass.data["church_drive"] = {"active": {"light.a": "bright"}, "applied_wall": {"light.a": 1.0}}
+        self.run_(self.link.async_push_state("clive_panel"))
+        self.assertEqual(json.loads(self.calls[-1][2]["payload"])["scene"], "Bright")
 
     def test_a_panel_renamed_by_new_software_is_still_reached(self):
         self.run_(self.link.async_pair("482913", "", "office"))

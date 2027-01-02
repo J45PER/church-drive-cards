@@ -209,6 +209,16 @@ def state(record: dict, get: Get, inside: str, thermostat: str, weather: str, ai
     }
 
 
+def last_scene(lights: list[str], groups: dict[str, list[str]], active: dict[str, str], when: dict[str, float]) -> tuple[str, float] | None:
+    """The scene last applied to any of the room's [lights], as (key, when). A Hue room or zone counts if it holds one of them ([groups])."""
+    mine = set(lights)
+    found = [(when.get(e, 0.0), key) for e, key in active.items() if e in mine or mine.intersection(groups.get(e, []))]
+    if not found:
+        return None
+    since, key = max(found)
+    return key, since
+
+
 def actions(record: dict, data: dict, scene_names: list[str], airer: str) -> list[tuple[str, str, dict]]:
     """The service calls for one thing tapped on the panel, or none when it makes no sense (the panel's words are not trusted)."""
     kind = data.get("action")
