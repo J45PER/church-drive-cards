@@ -11,3 +11,8 @@ Each TV is set up in the **Clive Admin app** (Devices, TVs & speakers). Admin on
 ## Update (2026-12-27)
 
 The setup opens inside the TV's card in the Admin app (tap the card; Cancel and Save at the bottom). The quick-app list is what the TV reports in its `source_list` (inputs and its own menus left out); a TV that lists no apps gets the built-in catalogue. An app the catalogue does not know is saved as `src:<the TV's name for it>` and opened by that name (an LG).
+
+
+## Update (2027-01-02)
+
+An off TV lists its linked inputs on the card itself (no need to open it). The tapped tile, and the Xbox card's power button, show "Turning on…" with a soft glow (`WaitingGlow.kt`, half the size first mocked up) until the device reports on. When the Xbox is on and the TV still says plain "TV" (a Hisense never reports the HDMI switch), the card shows the Xbox as the source (`withXboxSource` in `TvLogic.kt`).

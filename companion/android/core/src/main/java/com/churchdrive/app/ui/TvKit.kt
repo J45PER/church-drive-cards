@@ -135,21 +135,28 @@ private fun TvCard(unit: TvUnit, entities: Map<String, EntityState>, registry: R
     val ctx = TvCtx(player, pad, mode, xboxRemote(entities), call, unit.tv, mediaOf(unit), unit.setup, unit.streamer?.entityId)
     var open by remember { mutableStateOf(false) }
     var remote by remember { mutableStateOf(false) }
+    // The input tapped on an off TV, until the TV is on (the name under the TV's name and the glow on its tile).
+    var starting by remember(unit.tv.entityId) { mutableStateOf<String?>(null) }
     val lift = tvLiftFor(unit.tv, entities)
+    val offTiles = tvOffTiles(ctx.setup, ctx.streamerId, ctx.xbox)
+    LaunchedEffect(lit) { if (lit) starting = null }
     val coral = toneColors(Tone.Coral)
     EntityCard(palette.container, ink, fold = CardFoldState(open, if (open) "Close" else "Open") { open = !open }) {
         Row(Modifier.fillMaxWidth().padding(end = FoldRoom), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ToneIconName(if (lit) "cd:television-play" else "cd:television", CdVectors.Info, tone, 44)
             Column(Modifier.weight(1f)) {
                 Text(unit.tv.friendlyName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                Text(if (lit) tvLine(ctx.media, mode, unit.setup) else tvLine(unit.tv, mode, unit.setup), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f), maxLines = 1)
+                Text(if (lit) tvLine(ctx.media, mode, unit.setup) else starting?.let { "Turning on $it\u2026" } ?: tvLine(unit.tv, mode, unit.setup), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f), maxLines = 1)
             }
             if (lit) Box(Modifier.clip(CircleShape).background(tone.accent.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 5.dp)) { Text("On", style = MaterialTheme.typography.labelMedium, color = tone.accent) }
         }
         TvButtons(ctx, palette, tone, coral, lit, open, onRemote = { remote = true })
+        // A TV that is off lists the inputs that have a device linked right on the card: one tap starts the device and the TV follows.
+        if (!lit && offTiles.isNotEmpty()) OffInputs(ctx, offTiles, palette, ink, starting) { starting = it }
         if (lift != null) Text("On also raises / Off also lowers the TV", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f))
         if (open) TvExpanded(ctx, palette, tone, coral, lit, lift, entities)
-        if (!lit && open) Text(if (tvOffTiles(ctx.setup, ctx.streamerId, ctx.xbox).isEmpty()) "Turn the TV on to see volume, sources and apps." else "Pick an input to start it, or turn the TV on for volume and apps.", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f))
+        if (!lit && offTiles.isNotEmpty()) Text("Tap an input to start it, or turn the TV on for volume and apps.", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f))
+        else if (!lit && open) Text("Turn the TV on to see volume, sources and apps.", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f))
     }
     if (remote) TvRemote(unit, entities, registry, tone, call) { remote = false }
 }
@@ -208,27 +215,22 @@ private fun TvExpanded(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral:
             TileGrid(tvSourceTiles(p, inputs, ctx.setup).map { t -> TvTileData(t.icon.ifBlank { tvSourceIcon(t.label) }, t.label, t.isCurrent(current, inputs), true) { ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.source)) } }, tone, ink, 72.dp)
         }
     }
-    if (!lit) OffInputs(ctx, tone, ink, lit)
     if (lift != null) {
         Label("TV lift", ink)
         TvLift(lift, tone, ink, ctx.call)
     }
 }
 
-/** A TV that is off still lists the inputs that have a device linked: a tap powers that device on (the TV follows by CEC), and if the TV has not woken a few seconds later it is turned on and the input picked. */
+/** A TV that is off lists the inputs that have a device linked: a tap powers that device on (the TV follows by CEC), and if the TV has not woken a few seconds later it is turned on and the input picked. The tapped tile glows and the card says "Turning on…" until the TV is on. */
 @Composable
-private fun OffInputs(ctx: TvCtx, tone: ToneColors, ink: Color, lit: Boolean) {
-    val tiles = tvOffTiles(ctx.setup, ctx.streamerId, ctx.xbox)
-    if (tiles.isEmpty()) return
+private fun OffInputs(ctx: TvCtx, tiles: List<TvOffTile>, palette: ToneColors, ink: Color, starting: String?, setStarting: (String?) -> Unit) {
     val scope = rememberCoroutineScope()
     val tvNow by rememberUpdatedState(ctx.tv)
-    val litNow by rememberUpdatedState(lit)
-    var starting by remember(ctx.tvId) { mutableStateOf<String?>(null) }
-    LaunchedEffect(lit) { if (lit) starting = null }
+    val litNow by rememberUpdatedState(ctx.tv.state !in setOf("off", "unavailable", "unknown"))
     Label("Sources", ink)
     TileGrid(tiles.map { t ->
-        TvTileData(t.icon.ifBlank { tvSourceIcon(t.label) }, t.label, false, true) {
-            starting = t.label
+        TvTileData(t.icon.ifBlank { tvSourceIcon(t.label) }, t.label, starting == t.label, true, busy = starting == t.label) {
+            setStarting(t.label)
             scope.launch {
                 ctx.call(t.domain, "turn_on", t.entityId, data())
                 delay(TV_WAKE_WAIT_MS)
@@ -238,11 +240,10 @@ private fun OffInputs(ctx: TvCtx, tone: ToneColors, ink: Color, lit: Boolean) {
                     ctx.call("media_player", "select_source", ctx.tvId, data("source" to t.input))
                 }
                 delay(2000)
-                starting = null
+                setStarting(null)
             }
         }
-    }, tone, ink, 72.dp)
-    starting?.let { Text("Turning on $it\u2026", style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f)) }
+    }, palette, ink, 72.dp)
 }
 
 /** How long the TV gets to wake by itself (HDMI-CEC) after its device is powered on before it is turned on and the input picked. */
@@ -301,7 +302,7 @@ private fun TvVolume(ctx: TvCtx, palette: ToneColors, tone: ToneColors, coral: T
     }
 }
 
-private class TvTileData(val icon: String, val label: String, val selected: Boolean, val showLabel: Boolean, val onClick: () -> Unit)
+private class TvTileData(val icon: String, val label: String, val selected: Boolean, val showLabel: Boolean, val busy: Boolean = false, val onClick: () -> Unit)
 
 /** Tiles in rows of up to four that share the width (like TileRow, but taller, 72 dp, with the icon above its name). */
 @Composable
@@ -314,7 +315,7 @@ private fun TileGrid(items: List<TvTileData>, tone: ToneColors, ink: Color, heig
                 row.forEach { t ->
                     val fg = if (t.selected) tone.onAccent else ink
                     Box(
-                        Modifier.weight(1f).size(height).clip(RoundedCornerShape(18.dp)).background(if (t.selected) tone.accent else ink.copy(alpha = 0.10f)).clickable(onClickLabel = t.label, onClick = t.onClick),
+                        Modifier.weight(1f).size(height).waitingGlow(t.busy, TileGlow, 18.dp).clip(RoundedCornerShape(18.dp)).background(if (t.selected) tone.accent else ink.copy(alpha = 0.10f)).clickable(onClickLabel = t.label, onClick = t.onClick),
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {

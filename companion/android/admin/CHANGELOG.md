@@ -5,6 +5,11 @@
 
 
 
+## 2.11.0
+
+- A TV that is off now shows its inputs on the card itself (the Xbox, Google TV and anything else linked in TV setup), not only once the card is opened. One tap starts the device and the TV follows.
+- While an input or the Xbox is turning on, the card says "Turning on…" and the tapped tile, or the Xbox power button, glows softly in its own colour with two tones drifting round it, until Home Assistant reports it on.
+
 ## 2.10.15
 
 - The Xbox card's power button now goes through the console's own remote (the one the TV's Sources tiles use), so it turns the Xbox on and off.
