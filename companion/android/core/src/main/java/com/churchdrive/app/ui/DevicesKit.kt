@@ -113,7 +113,7 @@ fun MediaCard(config: JSONObject, entities: Map<String, EntityState>, registry: 
     androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     // The Admin app only sets the TVs up (name and icon for inputs, apps, joined devices); controlling them is the Media page's.
     if (tvs.isNotEmpty()) { if (manage) TvManageRows(tvs, entities, registry) else TvCards(tvs, entities, registry, call) }
-    consoles.forEach { c -> XboxCard(c, call) { open = c.entityId } }
+    consoles.forEach { c -> XboxCard(c, registry.siblings(c.entityId).firstOrNull { it.startsWith("remote.") } ?: xboxRemote(entities), call) { open = c.entityId } }
     if (players.isNotEmpty() || (tvs.isEmpty() && consoles.isEmpty())) EntityCard(tone.container, tone.onContainer) {
         config.optString("title").takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
         if (players.isEmpty()) Text("No TVs or speakers found.", style = MaterialTheme.typography.bodyMedium)
@@ -150,7 +150,7 @@ private val XBOX_ON_GREEN = Color(0xFF0A2A0C)
 
 /** An Xbox console: a grey card with the Xbox logo, green when it is on, and a power button (tap the rest to open it). */
 @Composable
-private fun XboxCard(player: EntityState, call: CallService, onOpen: () -> Unit) {
+private fun XboxCard(player: EntityState, remote: String?, call: CallService, onOpen: () -> Unit) {
     val grey = toneColors(Tone.Grey)
     val on = player.state !in setOf("off", "unavailable", "unknown")
     val tone = if (on) ToneColors(grey.container, grey.onContainer, XBOX_GREEN, XBOX_ON_GREEN) else grey
@@ -166,7 +166,11 @@ private fun XboxCard(player: EntityState, call: CallService, onOpen: () -> Unit)
             if (player.state != "unavailable") {
                 Box(
                     Modifier.size(Ui.TileHeight).clip(CircleShape).background(if (on) XBOX_GREEN else grey.onContainer.copy(alpha = 0.12f))
-                        .clickable(onClickLabel = if (on) "Turn off" else "Turn on") { call("media_player", if (on) "turn_off" else "turn_on", player.entityId, data()) },
+                        .clickable(onClickLabel = if (on) "Turn off" else "Turn on") {
+                            // The console's own remote is what wakes it (the TV's Sources tiles use it too); the media player is the fallback.
+                            if (remote != null) call("remote", if (on) "turn_off" else "turn_on", remote, data())
+                            else call("media_player", if (on) "turn_off" else "turn_on", player.entityId, data())
+                        },
                     contentAlignment = Alignment.Center,
                 ) { HaIcon("cd:power", CdVectors.Info, if (on) XBOX_ON_GREEN else grey.onContainer, 24.dp) }
             }

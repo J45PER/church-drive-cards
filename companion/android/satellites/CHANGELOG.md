@@ -7,6 +7,11 @@
 
 
 
+## 2.10.5
+
+- The Xbox card's power button now goes through the console's own remote (the one the TV's Sources tiles use), so it turns the Xbox on and off.
+- A TV that keeps saying it is on plain "TV" while its Xbox is on is shown on the Xbox: "On Xbox", the Xbox tile lit and the Xbox keys. A TV that reports a real HDMI input is still trusted.
+
 ## 2.10.2
 
 - A room panel's Preview matches the panel's new page buttons and bigger page counter.

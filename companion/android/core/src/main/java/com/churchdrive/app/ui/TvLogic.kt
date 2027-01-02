@@ -2,6 +2,7 @@ package com.churchdrive.app.ui
 
 import com.churchdrive.app.ha.EntityState
 import com.churchdrive.app.ha.Registry
+import org.json.JSONObject
 
 // What a TV card and its remote offer, worked out from what the TV says (pure, so it is tested). Nothing here draws.
 // Rule for all of it: a button shows only when the TV can do it, so a missing integration or key leaves a gap, never a dead button.
@@ -55,7 +56,7 @@ fun tvUnits(players: List<EntityState>, registry: Registry, entities: Map<String
                 c.isNotBlank() -> entities[c] ?: players.firstOrNull { it.entityId == c }
                 else -> streamers.firstOrNull { sameName(it, p) }
             }
-            TvUnit(p, s, castOf(p), setups[p.entityId])
+            TvUnit(withXboxSource(p, setups[p.entityId], entities), s, castOf(p), setups[p.entityId])
         }
     }
 }
@@ -101,6 +102,23 @@ fun onStreamer(unit: TvUnit): Boolean {
 }
 
 private val HDMI = Regex("hdmi", RegexOption.IGNORE_CASE)
+
+/**
+ * A TV that says it is on plain "TV" while its Xbox is on. The Xbox wakes the TV and switches it to its input by HDMI-CEC, but some TVs (the Hisense) never report the new input,
+ * so the TV is shown as on the Xbox's input. A TV that reports an HDMI input is trusted as it is; so is one with no input known to be the Xbox's (named for it in the setup or on the TV).
+ */
+fun withXboxSource(tv: EntityState, setup: TvSetup?, entities: Map<String, EntityState>): EntityState {
+    if (tv.state in OFF_STATES) return tv
+    val source = tv.str("source").orEmpty()
+    if (HDMI.containsMatchIn(source)) return tv
+    val xbox = xboxRemote(entities)?.let { entities[it] } ?: return tv
+    if (xbox.state != "on") return tv
+    val fromSetup = setup?.inputs?.entries?.firstOrNull { !it.value.hidden && it.value.device.equals("Xbox", ignoreCase = true) }?.key
+    val labels = tv.attributes.optJSONObject("custom_labels")
+    val fromTv = labels?.keys()?.asSequence()?.firstOrNull { "xbox" in labels.optString(it).lowercase() }
+    val input = fromSetup ?: fromTv ?: return tv
+    return tv.copy(attributes = JSONObject(tv.attributes.toString()).put("source", input))
+}
 
 /** The device the buttons talk to: the streamer when it is on screen, else the TV. */
 fun faceOf(unit: TvUnit): EntityState = if (onStreamer(unit)) unit.streamer!! else unit.tv
