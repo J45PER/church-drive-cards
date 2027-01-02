@@ -16,6 +16,7 @@ import com.churchdrive.app.ui.inputLabel
 import com.churchdrive.app.ui.mediaOf
 import com.churchdrive.app.ui.onStreamer
 import com.churchdrive.app.ui.tvUnits
+import com.churchdrive.app.ui.withXboxSource
 import com.churchdrive.app.ui.tvLit
 import com.churchdrive.app.ui.streamerActive
 import com.churchdrive.app.ui.tvSourceTiles
@@ -312,5 +313,21 @@ class TvLogicTest {
         assertEquals(false, tvAppIsCurrent(TvApp("YouTube", "si:youtube", "com.google.android.youtube.tv"), lg))
         val android = EntityState("media_player.gtv", "playing", org.json.JSONObject().put("app_id", "com.netflix.ninja"))
         assertEquals(true, tvAppIsCurrent(TvApp("Netflix", "si:netflix", "com.netflix.ninja"), android))
+    }
+
+    @Test fun aTvStuckOnPlainTvShowsTheXboxWhenTheXboxIsOn() {
+        val labels = JSONObject().put("HDMI1", "XBOX")
+        val plain = tv("on", "device_class" to "tv", "source" to "TV", "custom_labels" to labels, id = "media_player.hisense", name = "Master Bedroom TV")
+        val xboxOn = EntityState("remote.bedroom_xsx", "on", JSONObject().put("friendly_name", "Master Bedroom Xbox"))
+        val entities = mapOf(xboxOn.entityId to xboxOn)
+        assertEquals("HDMI1", withXboxSource(plain, null, entities).str("source"))
+        // The setup's own Xbox input beats the TV's labels.
+        assertEquals("HDMI3", withXboxSource(plain, TvSetup(inputs = mapOf("HDMI3" to TvInputSetup(device = "Xbox"))), entities).str("source"))
+        // The Xbox off, or the TV on a real HDMI input, or the TV off: trusted as reported.
+        assertEquals("TV", withXboxSource(plain, null, mapOf(xboxOn.entityId to xboxOn.copy(state = "off"))).str("source"))
+        assertEquals("HDMI2", withXboxSource(tv("on", "source" to "HDMI2", "custom_labels" to labels), null, entities).str("source"))
+        assertEquals("TV", withXboxSource(tv("off", "source" to "TV", "custom_labels" to labels), null, entities).str("source"))
+        // No input is known to be the Xbox's: nothing to guess.
+        assertEquals("TV", withXboxSource(tv("on", "source" to "TV"), null, entities).str("source"))
     }
 }
