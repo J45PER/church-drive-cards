@@ -16,3 +16,8 @@ The setup opens inside the TV's card in the Admin app (tap the card; Cancel and 
 ## Update (2027-01-02)
 
 An off TV lists its linked inputs on the card itself (no need to open it). The tapped tile, and the Xbox card's power button, show "Turning on…" with a soft glow (`WaitingGlow.kt`, half the size first mocked up) until the device reports on. When the Xbox is on and the TV still says plain "TV" (a Hisense never reports the HDMI switch), the card shows the Xbox as the source (`withXboxSource` in `TvLogic.kt`).
+
+
+## Update (2027-01-02): Music Assistant copies
+
+Music Assistant adds a player for every device it sees (`platform music_assistant`). `tidyPlayers` (`MediaMerge.kt`) leaves out a player with no room (unless the Media card's settings name it), and folds a copy into the real device in the same room of the same kind (Xbox, or a TV told by name, model such as "Renderer", or icon); the real device's card shows "Playing · Music Assistant" while the copy plays. Leftovers are the Speakers card, with unavailable players in one folded row. Nothing in Home Assistant is changed.

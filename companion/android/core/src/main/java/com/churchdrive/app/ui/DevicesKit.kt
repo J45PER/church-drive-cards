@@ -100,24 +100,31 @@ object Feature { const val SEEK = 2; const val VOLUME_MUTE = 8; const val VOLUME
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MediaCard(config: JSONObject, entities: Map<String, EntityState>, registry: Registry, call: CallService, manage: Boolean = false) {
-    val all = mediaPlayers(config, entities)
+    // Music Assistant copies of a TV or the Xbox are folded into that device, and a player in no room is left out (MediaMerge.kt).
+    val named = config.optJSONArray("entities")?.let { a -> (0 until a.length()).map { i -> a.opt(i).let { (it as? JSONObject)?.optString("entity") ?: it.toString() } } }.orEmpty().toSet()
+    val tidy = tidyPlayers(mediaPlayers(config, entities), named, registry)
+    val all = tidy.shown
     // Each TV has its own card (TvKit.kt); the card here is the speakers and the rest.
     val setups = rememberTvSetups()
-    val tvs = tvUnits(all, registry, entities, setups)
+    val tvs = tvUnits(all, registry, entities, setups, tidy.copies)
     val consoles = all.filter { registry.platformOf(it.entityId) == "xbox" }
     val players = all - tvPlayers(all, registry).toSet() - consoles.toSet()
     val tone = toneColors(toneFromColour(config.optString("color")) ?: Tone.Media)
     var open by remember { mutableStateOf<String?>(null) }
     var category by remember { mutableStateOf<String?>(null) }
+    var foldGone by remember { mutableStateOf(true) }
     val admin = LocalIsAdmin.current
     androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     // The Admin app only sets the TVs up (name and icon for inputs, apps, joined devices); controlling them is the Media page's.
     if (tvs.isNotEmpty()) { if (manage) TvManageRows(tvs, entities, registry) else TvCards(tvs, entities, registry, call) }
-    consoles.forEach { c -> XboxCard(c, registry.siblings(c.entityId).firstOrNull { it.startsWith("remote.") } ?: xboxRemote(entities), call) { open = c.entityId } }
+    consoles.forEach { c -> XboxCard(c, registry.siblings(c.entityId).firstOrNull { it.startsWith("remote.") } ?: xboxRemote(entities), assistantLine(tidy.copies[c.entityId]), call) { open = c.entityId } }
     if (players.isNotEmpty() || (tvs.isEmpty() && consoles.isEmpty())) EntityCard(tone.container, tone.onContainer) {
-        config.optString("title").takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+        // Beside the TV and Xbox cards this card is the speakers (decided 2027-01-02); unavailable ones fold into one row.
+        (config.optString("title").takeIf { it.isNotBlank() } ?: "Speakers".takeIf { tvs.isNotEmpty() || consoles.isNotEmpty() })?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
         if (players.isEmpty()) Text("No TVs or speakers found.", style = MaterialTheme.typography.bodyMedium)
-        players.forEach { p ->
+        val gone = players.filter { it.state == "unavailable" }
+        val listed = if (foldGone && gone.size > 1) players - gone.toSet() else players
+        listed.forEach { p ->
             val on = p.state !in setOf("off", "unavailable", "unknown")
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.weight(1f).combinedClickable(onClick = { open = p.entityId }, onLongClick = { if (admin) category = p.entityId }), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -138,6 +145,13 @@ fun MediaCard(config: JSONObject, entities: Map<String, EntityState>, registry: 
                 }
             }
         }
+        if (gone.size > 1) Row(Modifier.fillMaxWidth().clickable { foldGone = !foldGone }, verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(if (foldGone) "${gone.size} unavailable" else "Hide unavailable", style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                if (foldGone) Text(gone.joinToString(", ") { it.friendlyName }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+            HaIcon(if (foldGone) "mdi:chevron-down" else "mdi:chevron-up", CdVectors.Info, tone.onContainer, 24.dp)
+        }
     }
     }
     entities[open]?.let { player -> MediaRemote(player, registry, tone, call) { open = null } }
@@ -150,7 +164,7 @@ private val XBOX_ON_GREEN = Color(0xFF0A2A0C)
 
 /** An Xbox console: a grey card with the Xbox logo, green when it is on, and a power button (tap the rest to open it). */
 @Composable
-private fun XboxCard(player: EntityState, remote: String?, call: CallService, onOpen: () -> Unit) {
+private fun XboxCard(player: EntityState, remote: String?, assistant: String?, call: CallService, onOpen: () -> Unit) {
     val grey = toneColors(Tone.Grey)
     val on = player.state !in setOf("off", "unavailable", "unknown")
     // After a tap that turns the console on it takes a while to report: say so, and glow the button, until it does (or twenty seconds pass).
@@ -165,7 +179,7 @@ private fun XboxCard(player: EntityState, remote: String?, call: CallService, on
                 ToneIconName("si:xbox", CdVectors.Info, tone, 48)
                 Column(Modifier.weight(1f)) {
                     Text(player.friendlyName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                    Text(if (turningOn) "Turning on\u2026" else mediaLine(player), style = MaterialTheme.typography.bodySmall, color = grey.onContainer.copy(alpha = 0.7f), maxLines = 1)
+                    Text(if (turningOn) "Turning on\u2026" else if (on) assistant ?: mediaLine(player) else mediaLine(player), style = MaterialTheme.typography.bodySmall, color = grey.onContainer.copy(alpha = 0.7f), maxLines = 1)
                 }
             }
             if (player.state != "unavailable") {
