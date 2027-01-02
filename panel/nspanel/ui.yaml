@@ -1254,6 +1254,7 @@ lvgl:
               bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name0)));'}
+                - script.execute: {id: show_scene, scene: !lambda 'return std::string(lv_label_get_text(id(scene_name0)));'}
                 - lvgl.page.show: home_page
               widgets:
                 - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon0, align: center, y: -12}
@@ -1272,6 +1273,7 @@ lvgl:
               bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name1)));'}
+                - script.execute: {id: show_scene, scene: !lambda 'return std::string(lv_label_get_text(id(scene_name1)));'}
                 - lvgl.page.show: home_page
               widgets:
                 - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon1, align: center, y: -12}
@@ -1290,6 +1292,7 @@ lvgl:
               bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name2)));'}
+                - script.execute: {id: show_scene, scene: !lambda 'return std::string(lv_label_get_text(id(scene_name2)));'}
                 - lvgl.page.show: home_page
               widgets:
                 - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon2, align: center, y: -12}
@@ -1308,6 +1311,7 @@ lvgl:
               bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name3)));'}
+                - script.execute: {id: show_scene, scene: !lambda 'return std::string(lv_label_get_text(id(scene_name3)));'}
                 - lvgl.page.show: home_page
               widgets:
                 - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon3, align: center, y: -12}
@@ -1326,6 +1330,7 @@ lvgl:
               bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name4)));'}
+                - script.execute: {id: show_scene, scene: !lambda 'return std::string(lv_label_get_text(id(scene_name4)));'}
                 - lvgl.page.show: home_page
               widgets:
                 - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon4, align: center, y: -12}
@@ -1344,6 +1349,7 @@ lvgl:
               bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name5)));'}
+                - script.execute: {id: show_scene, scene: !lambda 'return std::string(lv_label_get_text(id(scene_name5)));'}
                 - lvgl.page.show: home_page
               widgets:
                 - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon5, align: center, y: -12}
@@ -1362,6 +1368,7 @@ lvgl:
               bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name6)));'}
+                - script.execute: {id: show_scene, scene: !lambda 'return std::string(lv_label_get_text(id(scene_name6)));'}
                 - lvgl.page.show: home_page
               widgets:
                 - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon6, align: center, y: -12}
@@ -1380,6 +1387,7 @@ lvgl:
               bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name7)));'}
+                - script.execute: {id: show_scene, scene: !lambda 'return std::string(lv_label_get_text(id(scene_name7)));'}
                 - lvgl.page.show: home_page
               widgets:
                 - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon7, align: center, y: -12}
@@ -1398,6 +1406,7 @@ lvgl:
               bg_opa: 14%
               on_click:
                 - script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name8)));'}
+                - script.execute: {id: show_scene, scene: !lambda 'return std::string(lv_label_get_text(id(scene_name8)));'}
                 - lvgl.page.show: home_page
               widgets:
                 - image: {src: i_palette_22, image_recolor: 0xB8975A, image_recolor_opa: cover, id: scene_icon8, align: center, y: -12}

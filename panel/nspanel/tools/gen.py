@@ -307,7 +307,7 @@ def scenes():
     cw, ch = (W - 32) // 3, 70
     for n in range(9):
         x, y = 8 + (n % 3) * (cw + 8), 54 + (n // 3) * (ch + 8)
-        out.append(button(x, y, cw, ch, "- script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name%d)));'}\n- lvgl.page.show: home_page" % n,
+        out.append(button(x, y, cw, ch, "- script.execute: {id: tell_ha, action: scene, card: 0, value: !lambda 'return std::string(lv_label_get_text(id(scene_name%d)));'}\n- script.execute: {id: show_scene, scene: !lambda 'return std::string(lv_label_get_text(id(scene_name%d)));'}\n- lvgl.page.show: home_page" % (n, n),
                           [img("palette", 22, BRASS, f", id: scene_icon{n}, align: center, y: -12"), label("", "f14b", INK, f", id: scene_name{n}, align: center, y: 16")],
                           ident=f"scene{n}"))
     return [label("Scenes", "f22b", INK, ", x: 12, y: 14")] + out

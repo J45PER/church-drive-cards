@@ -547,6 +547,21 @@ script:
             id(tell_ha)->execute("heat", i, what);
           }
           id(show_values)->execute();
+  # The scene that is on has its tile filled in brass.
+  - id: show_scene
+    parameters: {scene: string}
+    then:
+      - lambda: |-
+          lv_obj_t *buttons[] = {id(scene0), id(scene1), id(scene2), id(scene3), id(scene4), id(scene5), id(scene6), id(scene7), id(scene8)};
+          lv_obj_t *labels[] = {id(scene_name0), id(scene_name1), id(scene_name2), id(scene_name3), id(scene_name4), id(scene_name5), id(scene_name6), id(scene_name7), id(scene_name8)};
+          lv_obj_t *icons[] = {id(scene_icon0), id(scene_icon1), id(scene_icon2), id(scene_icon3), id(scene_icon4), id(scene_icon5), id(scene_icon6), id(scene_icon7), id(scene_icon8)};
+          for (int i = 0; i < 9; i++) {
+            const bool on = !scene.empty() && scene == lv_label_get_text(labels[i]);
+            lv_obj_set_style_bg_color(buttons[i], lv_color_hex(on ? 0xB8975A : 0xFFFFFE), 0);
+            lv_obj_set_style_bg_opa(buttons[i], on ? LV_OPA_COVER : 36, 0);
+            lv_obj_set_style_text_color(labels[i], lv_color_hex(on ? 0x0E0F0F : 0xF2F0EB), 0);
+            lv_obj_set_style_image_recolor(icons[i], lv_color_hex(on ? 0x0E0F0F : 0xB8975A), 0);
+          }
   # The room's cards, colour, scenes and screen settings.
   - id: apply_config
     parameters: {payload: string}
@@ -673,5 +688,6 @@ script:
             degrees(id(outside_small), id(outside_big), root["out"] | "");
             id(show_thermostat)->execute(root["heat"] | "idle");
             id(show_weather)->execute(root["sky"] | "");
+            id(show_scene)->execute(std::string(root["scene"] | ""));
             return true;
           });
