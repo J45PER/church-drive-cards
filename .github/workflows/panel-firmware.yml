@@ -1,0 +1,71 @@
+name: Panel firmware
+
+# Builds the Clive Panel's software and publishes it to the rolling "panel-firmware" release, which panels read to update themselves.
+# The release is a pre-release and never "latest", so it is not taken for a Home Assistant or app release.
+# The build compiles third-party code (nspanel-terminal, held to one commit), so it gets no permission to write: a second job publishes.
+
+on:
+  push:
+    branches: [main, claude/nspanel-firmware]
+    paths: ["panel/nspanel/**", ".github/workflows/panel-firmware.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: panel-firmware
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install esphome==2026.12.2
+      - name: Build
+        working-directory: panel/nspanel
+        run: |
+          esphome -s version "1.0.$GITHUB_RUN_NUMBER" \
+            -s icons "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/panel/nspanel/icons" \
+            compile factory.yaml
+      - name: Collect the files and write the manifest
+        run: |
+          version="1.0.$GITHUB_RUN_NUMBER"
+          mkdir out
+          cp "$(find panel/nspanel/.esphome -name firmware.ota.bin | head -1)" "out/clive-panel-$version.ota.bin"
+          cp "$(find panel/nspanel/.esphome -name firmware.factory.bin | head -1)" out/clive-panel.factory.bin
+          md5=$(md5sum "out/clive-panel-$version.ota.bin" | cut -d' ' -f1)
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/panel-firmware"
+          jq -n --arg v "$version" --arg path "$base/clive-panel-$version.ota.bin" --arg md5 "$md5" \
+            '{name: "Clive Panel", version: $v, builds: [{chipFamily: "ESP32", ota: {path: $path, md5: $md5}}]}' > out/manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: panel-firmware
+          path: out/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: panel-firmware
+          path: out
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view panel-firmware >/dev/null 2>&1 || gh release create panel-firmware --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "Clive Panel software" --notes "What Clive Panels update themselves from."
+          # The manifest goes last, so it never names a file that isn't there yet.
+          gh release upload panel-firmware out/*.bin --clobber
+          gh release upload panel-firmware out/manifest.json --clobber

@@ -1,0 +1,693 @@
+# What the screens show. `ha.yaml` hands these Home Assistant's words; `sim.yaml` hands them sample ones.
+json:
+
+globals:
+  - {id: lights_on, type: bool, initial_value: "false"}
+  - {id: idle_ms, type: uint32_t, initial_value: "60000"}
+  - {id: card_of, type: "std::array<int, 4>", initial_value: "{-1, -1, -1, -1}"}  # which card each slider on this page is
+  - {id: heat_of, type: "std::array<int, 2>", initial_value: "{-1, -1}"}  # and each thermostat
+  - {id: dev_of, type: "std::array<int, 4>", initial_value: "{-1, -1, -1, -1}"}  # and each device line
+  # Every card on every page, in order.
+  - {id: cards, type: int, initial_value: "0"}
+  - {id: page_at, type: int, initial_value: "0"}
+  - {id: card_kind, type: "std::array<char, 24>"}
+  - {id: card_name, type: "std::array<std::string, 24>"}
+  - {id: card_icon, type: "std::array<std::string, 24>"}
+  - {id: card_level, type: "std::array<int, 24>"}
+  - {id: card_last, type: "std::array<int, 24>"}  # where the power button brings it back to
+  - {id: card_text, type: "std::array<std::string, 24>"}  # a thermostat's reading and mode, or a device's detail
+  - {id: card_set, type: "std::array<std::string, 24>"}
+  - {id: card_mode, type: "std::array<std::string, 24>"}  # "heat", "eco" or "off"; a device's "on" or "off"
+  - {id: airer_at, type: int, initial_value: "-1"}
+  - {id: levels, type: "std::array<int, 4>", initial_value: "{0, 0, 0, 0}"}  # what each slider shows, in percent
+  - {id: held_at, type: "std::array<uint32_t, 4>", initial_value: "{0, 0, 0, 0}"}  # when it was last set here
+  - {id: bright, type: int, initial_value: "80"}
+  - {id: night_on, type: bool, initial_value: "true"}
+  - {id: night_now, type: bool, initial_value: "false"}  # dimmed now, from quick settings, whatever the schedule says
+  - {id: night_from, type: std::string, initial_value: '"22:00"'}
+  - {id: night_to, type: std::string, initial_value: '"07:00"'}
+  - {id: minute_now, type: int, initial_value: "-1"}  # minutes since midnight, -1 until the time is known
+  - {id: airer_on, type: bool, initial_value: "false"}
+  - {id: airer_wait, type: bool, initial_value: "false"}
+  - {id: airer_tonight_on, type: bool, initial_value: "false"}
+  - {id: airer_dear, type: bool, initial_value: "false"}  # outside the cheap rate
+  - {id: dnd, type: bool, restore_value: true, initial_value: "false"}
+  - {id: boost_left, type: int, initial_value: "0"}
+  - {id: note_ids, type: "std::array<std::string, 3>"}
+  - {id: dismissed, type: std::string}
+  - {id: notes_json, type: std::string, initial_value: '"[]"'}
+  - {id: restart_armed, type: uint32_t, initial_value: "0"}
+
+script:
+  # A slider's words are light, and dark just where the brass runs under them, part of a letter if need be: a second, dark set sits
+  # in a window the width of the fill. n 0 to 3 are the lights, 4 and 5 the screen brightness bars.
+  - id: split_text
+    mode: restart
+    parameters: {n: int}
+    then:
+      - lambda: |-
+          lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3), id(bright_set), id(bright_quick)};
+          lv_obj_t *left[] = {id(name0), id(name1), id(name2), id(name3), id(bright_set_name), id(bright_quick_name)};
+          lv_obj_t *right[] = {id(value0), id(value1), id(value2), id(value3), id(bright_set_value), id(bright_quick_value)};
+          static lv_obj_t *windows[6] = {};
+          lv_obj_t *slider = sliders[n];
+          const int width = lv_obj_get_style_width(slider, LV_PART_MAIN), height = lv_obj_get_style_height(slider, LV_PART_MAIN);
+          if (windows[n] == nullptr) {
+            windows[n] = lv_obj_create(slider);
+            lv_obj_remove_style_all(windows[n]);
+            lv_obj_remove_flag(windows[n], (lv_obj_flag_t) (LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE));
+            for (int i = 0; i < 2; i++) {
+              lv_obj_t *copy = lv_label_create(windows[n]);
+              lv_obj_set_style_text_font(copy, lv_obj_get_style_text_font(i == 0 ? left[n] : right[n], LV_PART_MAIN), 0);
+              lv_obj_set_style_text_color(copy, lv_color_hex(0x0E0F0F), 0);
+            }
+          }
+          const int low = lv_slider_get_min_value(slider), high = lv_slider_get_max_value(slider);
+          const int fill = width * (lv_slider_get_value(slider) - low) / (high - low);
+          lv_obj_set_size(windows[n], fill, height);
+          lv_obj_t *name = lv_obj_get_child(windows[n], 0), *value = lv_obj_get_child(windows[n], 1);
+          lv_label_set_text(name, lv_label_get_text(left[n]));
+          lv_label_set_text(value, lv_label_get_text(right[n]));
+          lv_obj_align(name, LV_ALIGN_LEFT_MID, 18, 0);
+          lv_obj_align(value, LV_ALIGN_RIGHT_MID, width - fill - 18, 0);
+          lv_obj_set_style_text_color(left[n], lv_color_hex(0xF2F0EB), 0);
+          lv_obj_set_style_text_color(right[n], lv_color_hex(0xF2F0EB), 0);
+  # A slider's figure and its power button, from levels.
+  - id: show_slider
+    parameters: {n: int}
+    then:
+      - lambda: |-
+          lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3)};
+          lv_obj_t *values[] = {id(value0), id(value1), id(value2), id(value3)};
+          lv_obj_t *buttons[] = {id(power0), id(power1), id(power2), id(power3)};
+          lv_obj_t *icons[] = {id(power_icon0), id(power_icon1), id(power_icon2), id(power_icon3)};
+          const int level = id(levels)[n];
+          const int card = id(card_of)[n];
+          if (card >= 0) { id(card_level)[card] = level; if (level > 0) id(card_last)[card] = level; }
+          lv_slider_set_value(sliders[n], level / 5, LV_ANIM_OFF);
+          // As in the app: a slider only drags while its lights are on; the power button turns them on.
+          if (level > 0) lv_obj_add_flag(sliders[n], LV_OBJ_FLAG_CLICKABLE); else lv_obj_clear_flag(sliders[n], LV_OBJ_FLAG_CLICKABLE);
+          if (level == 0) lv_label_set_text(values[n], "Off"); else lv_label_set_text_fmt(values[n], "%d%%", level);
+          id(split_text)->execute(n);
+          lv_obj_set_style_bg_color(buttons[n], lv_color_hex(level > 0 ? 0xB8975A : 0xFFFFFE), 0);
+          lv_obj_set_style_bg_opa(buttons[n], level > 0 ? LV_OPA_COVER : 36, 0);
+          // The slider's track is the same wash as the button when both are off.
+          lv_obj_set_style_bg_color(sliders[n], lv_color_hex(0xFFFFFE), LV_PART_MAIN);
+          lv_obj_set_style_bg_opa(sliders[n], 36, LV_PART_MAIN);
+          lv_obj_set_style_image_recolor(icons[n], lv_color_hex(level > 0 ? 0x0E0F0F : 0xF2F0EB), 0);
+  # While it is dragged, the figure follows the finger.
+  - id: slider_moved
+    parameters: {n: int}
+    then:
+      - lambda: |-
+          lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3)};
+          lv_obj_t *values[] = {id(value0), id(value1), id(value2), id(value3)};
+          const int level = lv_slider_get_value(sliders[n]) * 5;
+          if (level == 0) lv_label_set_text(values[n], "Off"); else lv_label_set_text_fmt(values[n], "%d%%", level);
+          id(split_text)->execute(n);
+  # Set on the panel: shown at once, and held against older figures while the lights catch up.
+  - id: slider_set
+    parameters: {n: int}
+    then:
+      - lambda: |-
+          lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3)};
+          id(levels)[n] = lv_slider_get_value(sliders[n]) * 5;
+          id(held_at)[n] = millis() | 1;
+          id(show_slider)->execute(n);
+      - script.execute: {id: tell_ha, action: level, card: !lambda 'return id(card_of)[n];', value: !lambda 'return to_string(id(levels)[n]);'}
+  - id: slider_power
+    parameters: {n: int}
+    then:
+      - lambda: |-
+          const int card = id(card_of)[n];
+          id(levels)[n] = id(levels)[n] > 0 ? 0 : (card >= 0 && id(card_last)[card] > 0 ? id(card_last)[card] : 100);
+          id(held_at)[n] = millis() | 1;
+          id(show_slider)->execute(n);
+      - script.execute: {id: tell_ha, action: level, card: !lambda 'return id(card_of)[n];', value: !lambda 'return to_string(id(levels)[n]);'}
+  - id: show_lights_on
+    then:
+      - lambda: |-
+          if (id(lights_on)) { lv_obj_add_flag(id(all_off_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_clear_flag(id(all_on_icon), LV_OBJ_FLAG_HIDDEN); }
+          else { lv_obj_add_flag(id(all_on_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_clear_flag(id(all_off_icon), LV_OBJ_FLAG_HIDDEN); }
+          if (id(lights_on)) { lv_obj_add_flag(id(idle_off_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_clear_flag(id(idle_on_icon), LV_OBJ_FLAG_HIDDEN); }
+          else { lv_obj_add_flag(id(idle_on_icon), LV_OBJ_FLAG_HIDDEN); lv_obj_clear_flag(id(idle_off_icon), LV_OBJ_FLAG_HIDDEN); }
+  - id: show_thermostat
+    parameters: {state: string}
+    then:
+      - lambda: |-
+          lv_obj_t *all[] = {id(state_heat), id(state_idle), id(state_eco)};
+          for (auto *o : all) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+          lv_obj_clear_flag(state == "heating" ? id(state_heat) : state == "eco" ? id(state_eco) : id(state_idle), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_t *big[] = {id(big_heat), id(big_idle), id(big_eco)};  // the same on the idle screen
+          for (auto *o : big) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+          lv_obj_clear_flag(state == "heating" ? id(big_heat) : state == "eco" ? id(big_eco) : id(big_idle), LV_OBJ_FLAG_HIDDEN);
+  # The airer card, from the state's "air".
+  - id: show_airer
+    parameters: {line: string, minutes: int}
+    then:
+      - lambda: |-
+          lv_label_set_text(id(airer_line), line.c_str());
+          lv_label_set_text(id(airer_length), minutes == 60 ? "1 hour" : minutes == 180 ? "3 hours" : "2 hours");
+          lv_obj_t *picks[] = {id(airer_durations0), id(airer_durations1), id(airer_durations2)};
+          for (int i = 0; i < 3; i++) {
+            lv_obj_set_style_bg_color(picks[i], lv_color_hex(minutes == 60 * (i + 1) ? 0xB8975A : 0x262927), 0);
+            lv_obj_set_style_text_color(lv_obj_get_child(picks[i], 0), lv_color_hex(minutes == 60 * (i + 1) ? 0x0E0F0F : 0xF2F0EB), 0);
+          }
+          lv_obj_set_style_bg_color(id(tonight_track), lv_color_hex(id(airer_tonight_on) ? 0xB8975A : 0x55544F), 0);
+          lv_obj_set_x(id(tonight_knob), id(airer_tonight_on) ? 24 : 6);
+          lv_label_set_text(id(airer_go_text), id(airer_on) ? "Stop" : id(airer_wait) ? "Cancel" : "Start");
+          lv_obj_set_style_bg_color(id(airer_go_btn), lv_color_hex(id(airer_on) ? 0xB8975A : 0xFFFFFE), 0);
+          lv_obj_set_style_bg_opa(id(airer_go_btn), id(airer_on) ? LV_OPA_COVER : 36, 0);
+          lv_obj_set_style_text_color(id(airer_go_text), lv_color_hex(id(airer_on) ? 0x0E0F0F : 0xF2F0EB), 0);
+          lv_obj_set_style_image_recolor(id(airer_icon), lv_color_hex(id(airer_on) ? 0xB8975A : 0xA8A49B), 0);
+  - id: airer_go
+    then:
+      - lambda: |-
+          if (id(airer_on) || id(airer_wait)) id(tell_ha)->execute("airer_stop", 0, "");
+          else if (id(airer_dear)) lv_obj_clear_flag(id(airer_confirm), LV_OBJ_FLAG_HIDDEN);
+          else id(tell_ha)->execute("airer_start", 0, "");
+  - id: airer_start_now
+    then:
+      - lvgl.widget.hide: airer_confirm
+      - script.execute: {id: tell_ha, action: airer_start, card: 0, value: normal}
+  - id: airer_tonight
+    then:
+      - lambda: |-
+          id(airer_tonight_on) = !id(airer_tonight_on);
+          lv_obj_set_style_bg_color(id(tonight_track), lv_color_hex(id(airer_tonight_on) ? 0xB8975A : 0x55544F), 0);
+          lv_obj_set_x(id(tonight_knob), id(airer_tonight_on) ? 24 : 6);
+          id(tell_ha)->execute("airer_tonight", 0, id(airer_tonight_on) ? "on" : "off");
+  - id: airer_minutes
+    parameters: {minutes: int}
+    then:
+      - lvgl.widget.hide: airer_durations
+      - lambda: |-
+          lv_label_set_text(id(airer_length), minutes == 60 ? "1 hour" : minutes == 180 ? "3 hours" : "2 hours");
+          id(tell_ha)->execute("airer_minutes", 0, to_string(minutes));
+
+  # ---- the screen's own settings: shown at once, and told to Home Assistant so they are kept
+  - id: apply_brightness
+    parameters: {asleep: bool}
+    then:
+      - lambda: |-
+          auto minutes = [](const std::string &t) { return t.size() == 5 ? atoi(t.c_str()) * 60 + atoi(t.c_str() + 3) : 0; };
+          const int from = minutes(id(night_from)), to = minutes(id(night_to)), now = id(minute_now);
+          const bool night = id(night_now) || (id(night_on) && now >= 0 && (from <= to ? now >= from && now < to : now >= from || now < to));
+          id(set_brightness)->execute(night && asleep ? 10 : id(bright));
+  - id: show_settings
+    then:
+      - lambda: |-
+          lv_obj_t *bars[] = {id(bright_set), id(bright_quick)}, *values[] = {id(bright_set_value), id(bright_quick_value)};
+          for (int i = 0; i < 2; i++) {
+            lv_slider_set_value(bars[i], id(bright) / 5, LV_ANIM_OFF);
+            lv_label_set_text_fmt(values[i], "%d%%", id(bright));
+            id(split_text)->execute(4 + i);
+          }
+          lv_obj_t *idles[] = {id(idle0), id(idle1), id(idle2)};
+          const uint32_t secs[] = {30, 60, 300};
+          for (int i = 0; i < 3; i++) {
+            const bool picked = id(idle_ms) == secs[i] * 1000;
+            lv_obj_set_style_bg_color(idles[i], lv_color_hex(picked ? 0xB8975A : 0x262927), 0);
+            lv_obj_set_style_text_color(lv_obj_get_child(idles[i], 0), lv_color_hex(picked ? 0x0E0F0F : 0xF2F0EB), 0);
+          }
+          lv_label_set_text(id(night_from_btn_text), id(night_from).c_str());
+          lv_label_set_text(id(night_to_btn_text), id(night_to).c_str());
+          lv_obj_set_style_bg_color(id(night_track), lv_color_hex(id(night_on) ? 0xB8975A : 0x55544F), 0);
+          lv_obj_set_x(id(night_knob), id(night_on) ? 24 : 6);
+          lv_obj_t *tiles[] = {id(tile0), id(tile1), id(tile2)}, *icons[] = {id(tile0_icon), id(tile1_icon), id(tile2_icon)};
+          lv_obj_t *names[] = {id(tile0_name), id(tile1_name), id(tile2_name)}, *subs[] = {id(tile0_sub), id(tile1_sub), id(tile2_sub)};
+          const bool on[] = {id(night_now), id(dnd), id(boost_left) > 0};
+          for (int i = 0; i < 3; i++) {
+            const uint32_t ink = on[i] ? 0x0E0F0F : 0xF2F0EB;
+            lv_obj_set_style_bg_color(tiles[i], lv_color_hex(on[i] ? 0xB8975A : 0x262927), 0);
+            lv_obj_set_style_image_recolor(icons[i], lv_color_hex(ink), 0);
+            lv_obj_set_style_text_color(names[i], lv_color_hex(ink), 0);
+            lv_obj_set_style_text_color(subs[i], lv_color_hex(on[i] ? 0x0E0F0F : 0xA8A49B), 0);
+          }
+          lv_label_set_text(subs[0], id(night_now) ? "Now" : "Use schedule");
+          lv_label_set_text(subs[1], id(dnd) ? "Alerts hidden" : "Off");
+          if (id(boost_left) > 0) lv_label_set_text_fmt(subs[2], "%d min left", id(boost_left)); else lv_label_set_text(subs[2], "Off");
+  - id: open_settings
+    then:
+      - lambda: "id(restart_armed) = 0; lv_label_set_text(id(restart_btn_text), \"Restart\"); lv_obj_set_style_bg_color(id(restart_btn), lv_color_hex(0x55544F), 0);"
+      - lvgl.widget.hide: night_froms
+      - lvgl.widget.hide: night_tos
+      - script.execute: show_settings
+      - script.execute: show_about
+      - lvgl.page.show: settings_page
+  - id: open_quick
+    then:
+      - script.execute: show_settings
+      - lvgl.page.show: quick_page
+  - id: set_bright
+    parameters: {percent: int}
+    then:
+      - lambda: |-
+          id(bright) = percent;
+          id(set_brightness)->execute(percent);
+          id(show_settings)->execute();
+          id(tell_ha)->execute("screen", 0, "b:" + to_string(percent));
+  - id: set_idle
+    parameters: {seconds: int}
+    then:
+      - lambda: |-
+          id(idle_ms) = seconds * 1000;
+          id(show_settings)->execute();
+          id(tell_ha)->execute("screen", 0, "idle:" + to_string(seconds));
+  # Quick settings: dim straight away, or go back to the schedule. A touch still wakes the screen, as at night.
+  - id: night_now_flip
+    then:
+      - lambda: |-
+          id(night_now) = !id(night_now);
+          id(apply_brightness)->execute(id(night_now));
+      - script.execute: show_settings
+  - id: night_flip
+    then:
+      - lambda: |-
+          id(night_on) = !id(night_on);
+          id(show_settings)->execute();
+          id(tell_ha)->execute("screen", 0, id(night_on) ? "night:1" : "night:0");
+  - id: set_night_from
+    parameters: {at: string}
+    then:
+      - lvgl.widget.hide: night_froms
+      - lambda: |-
+          id(night_from) = at;
+          id(show_settings)->execute();
+          id(tell_ha)->execute("screen", 0, "from:" + at);
+  - id: set_night_to
+    parameters: {at: string}
+    then:
+      - lvgl.widget.hide: night_tos
+      - lambda: |-
+          id(night_to) = at;
+          id(show_settings)->execute();
+          id(tell_ha)->execute("screen", 0, "to:" + at);
+  - id: restart_tap
+    then:
+      - lambda: |-
+          if (id(restart_armed) != 0 && millis() - id(restart_armed) < 5000) { id(restart_panel)->execute(); return; }
+          id(restart_armed) = millis() | 1;
+          lv_label_set_text(id(restart_btn_text), "Tap to confirm");
+          lv_obj_set_style_bg_color(id(restart_btn), lv_color_hex(0x8A4F22), 0);
+  - id: dnd_flip
+    then:
+      - lambda: |-
+          id(dnd) = !id(dnd);
+          id(show_settings)->execute();
+          id(show_notes)->execute();
+  - id: boost_flip
+    then:
+      - lambda: |-
+          id(tell_ha)->execute("boost", 0, id(boost_left) > 0 ? "off" : "on");
+          id(boost_left) = id(boost_left) > 0 ? 0 : 30;
+          id(show_settings)->execute();
+
+  # ---- notifications: what Home Assistant lists, less what was tapped away here
+  - id: show_notes
+    then:
+      - lambda: |-
+          lv_obj_t *rows[] = {id(note0), id(note1), id(note2)}, *icons[] = {id(note_icon0), id(note_icon1), id(note_icon2)};
+          lv_obj_t *titles[] = {id(note_title0), id(note_title1), id(note_title2)}, *subs[] = {id(note_sub0), id(note_sub1), id(note_sub2)};
+          lv_obj_t *buttons[] = {id(note_btn0), id(note_btn1), id(note_btn2)}, *does[] = {id(note_do0), id(note_do1), id(note_do2)};
+          for (auto *r : rows) lv_obj_add_flag(r, LV_OBJ_FLAG_HIDDEN);
+          int shown = 0;
+          std::string listed = ";";
+          // Newer software waiting is listed first.
+          std::string list = id(notes_json);
+          if (!id(newer).empty()) {
+            const std::string item = "{\"i\":\"update-" + id(newer) + "\",\"t\":\"Update ready\",\"s\":\"Version " + id(newer) + "\",\"a\":\"Update\"}";
+            list = list.size() > 2 ? "[" + item + "," + list.substr(1) : "[" + item + "]";
+          }
+          json::parse_json("{\"n\":" + list + "}", [&](JsonObject root) -> bool {
+            for (JsonObject n : root["n"].as<JsonArray>()) {
+              const std::string key = n["i"] | "";
+              listed += key + ";";
+              if (shown >= 3 || id(dnd) || id(dismissed).find(";" + key + ";") != std::string::npos) continue;
+              id(note_ids)[shown] = key;
+              const bool software = key.rfind("update-", 0) == 0;
+              const uint32_t tint = key == "airer" ? 0x44341F : key == "lights" ? 0x43391F : software ? 0x2B3052 : 0x2A3A45;
+              lv_obj_set_style_bg_color(rows[shown], lv_color_hex(tint), 0);
+              lv_image_set_src(icons[shown], (software ? id(i_update_28) : key == "airer" ? id(i_airer_28) : key == "lights" ? id(i_bulb_28) : id(i_thermometer_28))->get_lv_image_dsc());
+              lv_label_set_text(titles[shown], n["t"] | "");
+              lv_label_set_text(subs[shown], n["s"] | "");
+              const char *act = n["a"] | "";
+              lv_label_set_text(does[shown], act);
+              if (*act) lv_obj_clear_flag(buttons[shown], LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(buttons[shown], LV_OBJ_FLAG_HIDDEN);
+              lv_obj_clear_flag(rows[shown], LV_OBJ_FLAG_HIDDEN);
+              shown++;
+            }
+            return true;
+          });
+          // One that has gone and come back is new again.
+          std::string still = ";";
+          size_t at = 1;
+          while (at < id(dismissed).size()) {
+            const size_t end = id(dismissed).find(';', at);
+            const std::string key = id(dismissed).substr(at, end - at);
+            if (listed.find(";" + key + ";") != std::string::npos) still += key + ";";
+            at = end + 1;
+          }
+          id(dismissed) = still;
+          if (shown) { lv_obj_add_flag(id(all_clear), LV_OBJ_FLAG_HIDDEN); lv_obj_clear_flag(id(notes_clear_btn), LV_OBJ_FLAG_HIDDEN); }
+          else { lv_obj_clear_flag(id(all_clear), LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(id(notes_clear_btn), LV_OBJ_FLAG_HIDDEN); }
+  - id: note_dismiss
+    parameters: {n: int}
+    then:
+      - lambda: |-
+          if (id(dismissed).empty()) id(dismissed) = ";";
+          id(dismissed) += id(note_ids)[n] + ";";
+          id(show_notes)->execute();
+  - id: note_act
+    parameters: {n: int}
+    then:
+      - lambda: |-
+          if (id(note_ids)[n].rfind("update-", 0) == 0) {  // asks first, and stays listed until it is done
+            lv_obj_clear_flag(id(update_confirm), LV_OBJ_FLAG_HIDDEN);
+            return;
+          }
+          if (id(note_ids)[n] == "airer") id(tell_ha)->execute("airer_stop", 0, "");
+          else if (id(note_ids)[n] == "lights") id(tell_ha)->execute("toggle_all", 0, "off");
+          id(note_dismiss)->execute(n);
+  - id: notes_clear
+    then:
+      - lambda: |-
+          if (id(dismissed).empty()) id(dismissed) = ";";
+          for (auto &key : id(note_ids)) if (!key.empty()) id(dismissed) += key + ";";
+          id(show_notes)->execute();
+  - id: show_clock
+    parameters: {short_time: string, short_date: string, long_date: string}
+    then:
+      - lambda: |-
+          lv_label_set_text(id(clock_small), short_time.c_str());
+          lv_label_set_text(id(clock_big), short_time.c_str());
+          lv_label_set_text(id(date_small), short_date.c_str());
+          lv_label_set_text(id(date_big), long_date.c_str());
+  - id: show_weather
+    parameters: {condition: string}
+    then:
+      - lambda: |-
+          const void *small = id(i_weather_cloudy_22)->get_lv_image_dsc(), *big = id(i_weather_cloudy_56)->get_lv_image_dsc();
+          if (condition == "sunny") { small = id(i_weather_sunny_22)->get_lv_image_dsc(); big = id(i_weather_sunny_56)->get_lv_image_dsc(); }
+          else if (condition == "clear-night") { small = id(i_weather_night_22)->get_lv_image_dsc(); big = id(i_weather_night_56)->get_lv_image_dsc(); }
+          else if (condition == "partlycloudy") { small = id(i_weather_partly_cloudy_22)->get_lv_image_dsc(); big = id(i_weather_partly_cloudy_56)->get_lv_image_dsc(); }
+          else if (condition == "rainy" || condition == "pouring" || condition == "lightning-rainy") { small = id(i_weather_rainy_22)->get_lv_image_dsc(); big = id(i_weather_rainy_56)->get_lv_image_dsc(); }
+          lv_image_set_src(id(weather_small), small);
+          lv_image_set_src(id(weather_big), big);
+  # The page being shown: four rows, filled in order (the same split as Home Assistant's). A slider or a device takes one row, the airer
+  # or a thermostat two.
+  - id: show_page
+    then:
+      - lambda: |-
+          lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3)};
+          lv_obj_t *names[] = {id(name0), id(name1), id(name2), id(name3)};
+          lv_obj_t *powers[] = {id(power0), id(power1), id(power2), id(power3)};
+          lv_obj_t *heats[] = {id(heat0), id(heat1)};
+          lv_obj_t *devs[] = {id(dev0), id(dev1), id(dev2), id(dev3)};
+          lv_obj_t *dots[] = {id(dot0), id(dot1), id(dot2), id(dot3), id(dot4), id(dot5), id(dot6)};
+          int page_of[24];
+          int pages = 1, used = 0;
+          for (int i = 0; i < id(cards); i++) {
+            const int rows = id(card_kind)[i] == 'a' || id(card_kind)[i] == 'h' ? 2 : 1;
+            if (used + rows > 4) { pages++; used = 0; }
+            page_of[i] = pages - 1;
+            used += rows;
+          }
+          id(page_at) = std::max(0, std::min(id(page_at), pages - 1));
+          for (int i = 0; i < 4; i++) {
+            lv_obj_add_flag(sliders[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(powers[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(devs[i], LV_OBJ_FLAG_HIDDEN);
+            id(card_of)[i] = -1;
+            id(dev_of)[i] = -1;
+            id(held_at)[i] = 0;
+          }
+          for (int i = 0; i < 2; i++) { lv_obj_add_flag(heats[i], LV_OBJ_FLAG_HIDDEN); id(heat_of)[i] = -1; }
+          lv_obj_add_flag(id(airer_card), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(airer_durations), LV_OBJ_FLAG_HIDDEN);
+          int row = 0, slider = 0, heat = 0, dev = 0;
+          for (int i = 0; i < id(cards); i++) {
+            if (page_of[i] != id(page_at)) continue;
+            const char kind = id(card_kind)[i];
+            const int y = 62 + 56 * row;
+            if (kind == 's' && slider < 4) {
+              lv_label_set_text(names[slider], id(card_name)[i].c_str());
+              lv_obj_set_y(sliders[slider], y);
+              lv_obj_set_y(powers[slider], y);
+              lv_obj_clear_flag(sliders[slider], LV_OBJ_FLAG_HIDDEN);
+              lv_obj_clear_flag(powers[slider], LV_OBJ_FLAG_HIDDEN);
+              id(card_of)[slider] = i;
+              id(levels)[slider] = id(card_level)[i];
+              id(show_slider)->execute(slider);
+              slider++;
+            } else if (kind == 'a') {
+              lv_obj_set_y(id(airer_card), y);
+              lv_obj_clear_flag(id(airer_card), LV_OBJ_FLAG_HIDDEN);
+            } else if (kind == 'h' && heat < 2) {
+              lv_obj_set_y(heats[heat], y);
+              lv_obj_clear_flag(heats[heat], LV_OBJ_FLAG_HIDDEN);
+              id(heat_of)[heat++] = i;
+            } else if (kind == 'd' && dev < 4) {
+              lv_obj_set_y(devs[dev], y);
+              lv_obj_clear_flag(devs[dev], LV_OBJ_FLAG_HIDDEN);
+              id(dev_of)[dev++] = i;
+            }
+            row += kind == 'a' || kind == 'h' ? 2 : 1;
+          }
+          id(show_values)->execute();
+          // The page counter, at most five around the one shown, between the two page buttons.
+          const int shown = pages > 1 ? std::min(pages, 5) : 0;
+          const int first = std::max(0, std::min(id(page_at) - 2, pages - shown));
+          int top = 171 - (shown * 8 + 16 + (shown - 1) * 8) / 2;
+          // A page button is greyed out, and does nothing, where there is no page that way.
+          lv_obj_t *ways[] = {id(page_up), id(page_down)};
+          const bool open[] = {id(page_at) > 0, id(page_at) < pages - 1};
+          for (int w = 0; w < 2; w++) {
+            if (pages > 1) lv_obj_clear_flag(ways[w], LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_add_flag(ways[w], LV_OBJ_FLAG_HIDDEN);
+            if (open[w]) lv_obj_add_flag(ways[w], LV_OBJ_FLAG_CLICKABLE);
+            else lv_obj_clear_flag(ways[w], LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_set_style_opa(ways[w], open[w] ? LV_OPA_COVER : 90, 0);
+          }
+          for (int i = 0; i < 7; i++) {
+            if (i >= shown) { lv_obj_add_flag(dots[i], LV_OBJ_FLAG_HIDDEN); continue; }
+            const bool here = first + i == id(page_at);
+            lv_obj_set_y(dots[i], top);
+            lv_obj_set_height(dots[i], here ? 24 : 8);
+            lv_obj_set_style_bg_opa(dots[i], here ? 242 : 89, 0);
+            lv_obj_clear_flag(dots[i], LV_OBJ_FLAG_HIDDEN);
+            top += (here ? 24 : 8) + 8;
+          }
+  - id: turn_page
+    parameters: {by: int}
+    then:
+      - lambda: |-
+          // A swipe isn't also a tap on whatever it started on.
+          if (by != -99 && lv_indev_active() != nullptr) lv_indev_wait_release(lv_indev_active());
+          const int was = id(page_at);
+          id(page_at) = by == -99 ? 0 : std::max(0, was + by);
+          id(show_page)->execute();
+  # What the thermostats and device lines on this page read.
+  - id: show_values
+    then:
+      - lambda: |-
+          lv_obj_t *heat_names[] = {id(heat0_name), id(heat1_name)}, *heat_lines[] = {id(heat0_line), id(heat1_line)}, *heat_sets[] = {id(heat0_set), id(heat1_set)};
+          lv_obj_t *modes[2][3] = {{id(heat0_heat), id(heat0_eco), id(heat0_off)}, {id(heat1_heat), id(heat1_eco), id(heat1_off)}};
+          const char *const words[] = {"heat", "eco", "off"};
+          for (int n = 0; n < 2; n++) {
+            const int i = id(heat_of)[n];
+            if (i < 0) continue;
+            lv_label_set_text(heat_names[n], id(card_name)[i].c_str());
+            lv_label_set_text(heat_lines[n], id(card_text)[i].c_str());
+            lv_label_set_text(heat_sets[n], id(card_set)[i].empty() ? "--" : (id(card_set)[i] + "°").c_str());
+            for (int m = 0; m < 3; m++) {
+              const bool on = id(card_mode)[i] == words[m];
+              lv_obj_set_style_bg_color(modes[n][m], lv_color_hex(on ? 0xB8975A : 0xFFFFFE), 0);
+              lv_obj_set_style_bg_opa(modes[n][m], on ? LV_OPA_COVER : 36, 0);
+              lv_obj_set_style_text_color(lv_obj_get_child(modes[n][m], 0), lv_color_hex(on ? 0x0E0F0F : 0xF2F0EB), 0);
+            }
+          }
+          lv_obj_t *icons[] = {id(dev0_icon), id(dev1_icon), id(dev2_icon), id(dev3_icon)}, *names[] = {id(dev0_name), id(dev1_name), id(dev2_name), id(dev3_name)};
+          lv_obj_t *details[] = {id(dev0_detail), id(dev1_detail), id(dev2_detail), id(dev3_detail)}, *states[] = {id(dev0_state), id(dev1_state), id(dev2_state), id(dev3_state)};
+          lv_obj_t *lamps[] = {id(dev0_dot), id(dev1_dot), id(dev2_dot), id(dev3_dot)};
+          for (int n = 0; n < 4; n++) {
+            const int i = id(dev_of)[n];
+            if (i < 0) continue;
+            const std::string &key = id(card_icon)[i];
+            auto *icon = id(i_device_server_24)->get_lv_image_dsc();
+            if (key == "net") icon = id(i_device_network_24)->get_lv_image_dsc();
+            else if (key == "eero") icon = id(i_eero_24)->get_lv_image_dsc();
+            else if (key == "ha") icon = id(i_homeassistant_24)->get_lv_image_dsc();
+            else if (key == "aqara") icon = id(i_aqara_24)->get_lv_image_dsc();
+            else if (key == "hue") icon = id(i_hue_24)->get_lv_image_dsc();
+            lv_image_set_src(icons[n], icon);
+            lv_label_set_text(names[n], id(card_name)[i].c_str());
+            lv_label_set_text(details[n], id(card_text)[i].c_str());
+            const bool known = !id(card_mode)[i].empty(), up = id(card_mode)[i] == "on";
+            lv_label_set_text(states[n], !known ? "--" : up ? "Online" : "Offline");
+            lv_obj_set_style_text_color(states[n], lv_color_hex(known && !up ? 0xE06A5E : 0xF2F0EB), 0);
+            lv_obj_set_style_bg_color(lamps[n], lv_color_hex(!known ? 0xA8A49B : up ? 0x7BC98F : 0xE06A5E), 0);
+          }
+  # A thermostat's buttons: shown at once, and told to Home Assistant.
+  - id: heat_tap
+    parameters: {n: int, what: string}
+    then:
+      - lambda: |-
+          const int i = id(heat_of)[n];
+          if (i < 0) return;
+          if (what == "up" || what == "down") {
+            if (id(card_set)[i].empty()) return;
+            const float to = std::max(7.0f, std::min(30.0f, (float) atof(id(card_set)[i].c_str()) + (what == "up" ? 0.5f : -0.5f)));
+            char text[8];
+            snprintf(text, sizeof text, "%g", to);
+            id(card_set)[i] = text;
+            id(tell_ha)->execute("heat", i, std::string("set:") + text);
+          } else {
+            id(card_mode)[i] = what;
+            id(tell_ha)->execute("heat", i, what);
+          }
+          id(show_values)->execute();
+  # The scene that is on has its tile filled in brass.
+  - id: show_scene
+    parameters: {scene: string}
+    then:
+      - lambda: |-
+          lv_obj_t *buttons[] = {id(scene0), id(scene1), id(scene2), id(scene3), id(scene4), id(scene5), id(scene6), id(scene7), id(scene8)};
+          lv_obj_t *labels[] = {id(scene_name0), id(scene_name1), id(scene_name2), id(scene_name3), id(scene_name4), id(scene_name5), id(scene_name6), id(scene_name7), id(scene_name8)};
+          lv_obj_t *icons[] = {id(scene_icon0), id(scene_icon1), id(scene_icon2), id(scene_icon3), id(scene_icon4), id(scene_icon5), id(scene_icon6), id(scene_icon7), id(scene_icon8)};
+          for (int i = 0; i < 9; i++) {
+            const bool on = !scene.empty() && scene == lv_label_get_text(labels[i]);
+            lv_obj_set_style_bg_color(buttons[i], lv_color_hex(on ? 0xB8975A : 0xFFFFFE), 0);
+            lv_obj_set_style_bg_opa(buttons[i], on ? LV_OPA_COVER : 36, 0);
+            lv_obj_set_style_text_color(labels[i], lv_color_hex(on ? 0x0E0F0F : 0xF2F0EB), 0);
+            lv_obj_set_style_image_recolor(icons[i], lv_color_hex(on ? 0x0E0F0F : 0xB8975A), 0);
+          }
+  # The room's cards, colour, scenes and screen settings.
+  - id: apply_config
+    parameters: {payload: string}
+    then:
+      - lambda: |-
+          json::parse_json(payload, [](JsonObject root) -> bool {
+            int card = 0, airer = -1;
+            for (JsonObject c : root["cards"].as<JsonArray>()) {
+              if (card >= 24) break;
+              const char *kind = c["k"] | "s";
+              const std::string name = c["n"] | "";
+              // The same card in the same place keeps its figures until the new ones come.
+              if (id(card_kind)[card] != kind[0] || id(card_name)[card] != name) {
+                id(card_level)[card] = 0;
+                id(card_last)[card] = 100;
+                id(card_text)[card] = "";
+                id(card_set)[card] = "";
+                id(card_mode)[card] = "";
+              }
+              id(card_kind)[card] = kind[0];
+              id(card_name)[card] = name;
+              id(card_icon)[card] = std::string(c["i"] | "");
+              if (kind[0] == 'a' && airer < 0) airer = card;
+              card++;
+            }
+            id(cards) = card;
+            id(airer_at) = airer;
+            // A swipe counts from how far the finger has travelled; the touch is read too slowly to judge its speed.
+            for (lv_indev_t *touch = lv_indev_get_next(nullptr); touch != nullptr; touch = lv_indev_get_next(touch)) {
+              lv_indev_set_gesture_min_velocity(touch, 0);
+              lv_indev_set_gesture_min_distance(touch, 40);
+            }
+            id(show_page)->execute();
+            // The room's colour glows from the top left of its pages.
+            id(draw_ground)->execute((int) strtoul((root["colour"] | "#00674F") + 1, nullptr, 16), true);
+
+            lv_obj_t *buttons[] = {id(scene0), id(scene1), id(scene2), id(scene3), id(scene4), id(scene5), id(scene6), id(scene7), id(scene8)};
+            lv_obj_t *labels[] = {id(scene_name0), id(scene_name1), id(scene_name2), id(scene_name3), id(scene_name4), id(scene_name5), id(scene_name6), id(scene_name7), id(scene_name8)};
+            lv_obj_t *icons[] = {id(scene_icon0), id(scene_icon1), id(scene_icon2), id(scene_icon3), id(scene_icon4), id(scene_icon5), id(scene_icon6), id(scene_icon7), id(scene_icon8)};
+            JsonArray scenes = root["scenes"].as<JsonArray>();
+            for (int i = 0; i < 9; i++) {
+              if (i >= (int) scenes.size()) { lv_obj_add_flag(buttons[i], LV_OBJ_FLAG_HIDDEN); continue; }
+              const std::string name = scenes[i] | "";
+              auto *icon = id(i_palette_22)->get_lv_image_dsc();
+              if (name == "Bright" || name == "Cool bright") icon = id(i_sun_22)->get_lv_image_dsc();
+              else if (name == "Dimmed") icon = id(i_sun_half_22)->get_lv_image_dsc();
+              else if (name == "Concentrate") icon = id(i_bulb_lit_22)->get_lv_image_dsc();
+              else if (name == "Energise") icon = id(i_bolt_22)->get_lv_image_dsc();
+              else if (name == "Relax") icon = id(i_flower_22)->get_lv_image_dsc();
+              else if (name == "Late glow") icon = id(i_moon_22)->get_lv_image_dsc();
+              else if (name == "Moonlight") icon = id(i_shield_moon_22)->get_lv_image_dsc();
+              lv_image_set_src(icons[i], icon);
+              lv_label_set_text(labels[i], name.c_str());
+              lv_obj_clear_flag(buttons[i], LV_OBJ_FLAG_HIDDEN);
+            }
+            id(idle_ms) = (root["screen"]["idle"] | 60) * 1000;
+            id(bright) = root["screen"]["b"] | 80;
+            id(night_on) = root["screen"]["night"] | true;
+            id(night_from) = std::string(root["screen"]["from"] | "22:00");
+            id(night_to) = std::string(root["screen"]["to"] | "07:00");
+            id(set_brightness)->execute(id(bright));
+            const std::string name = root["name"] | "Clive Panel";
+            lv_label_set_text(id(about_name), name.c_str());
+            id(show_settings)->execute();
+            return true;
+          });
+  # The figures: slider levels, temperatures, heating, weather and the airer.
+  - id: apply_state
+    parameters: {payload: string}
+    then:
+      - lambda: |-
+          json::parse_json(payload, [](JsonObject root) -> bool {
+            lv_obj_t *sliders[] = {id(slider0), id(slider1), id(slider2), id(slider3)};
+            for (int i = 0; i < id(cards); i++) {
+              int slot = -1;
+              for (int n = 0; n < 4; n++) if (id(card_of)[n] == i) slot = n;
+              // Being dragged, or just set here: the lights may still be on their way, so an older figure doesn't pull it back.
+              if (slot >= 0 && lv_obj_has_state(sliders[slot], LV_STATE_PRESSED)) continue;
+              if (slot >= 0 && id(held_at)[slot] != 0 && millis() - id(held_at)[slot] < 5000) continue;
+              const int level = root["l"][i] | 0;
+              id(card_level)[i] = level == 0 ? 0 : std::max(5, (level + 2) / 5 * 5);  // in fives, and on stays on
+              if (level > 0) id(card_last)[i] = id(card_level)[i];
+              if (slot >= 0) { id(levels)[slot] = id(card_level)[i]; id(show_slider)->execute(slot); }
+              JsonObject x = root["x"][i];
+              if (x.isNull()) continue;
+              if (id(card_kind)[i] == 'h') {
+                id(card_text)[i] = std::string(x["line"] | "");
+                id(card_set)[i] = std::string(x["set"] | "");
+                id(card_mode)[i] = std::string(x["mode"] | "");
+              } else if (id(card_kind)[i] == 'd') {
+                id(card_text)[i] = std::string(x["d"] | "");
+                id(card_mode)[i] = x["on"].isNull() ? std::string() : std::string((x["on"] | false) ? "on" : "off");
+              }
+            }
+            id(show_values)->execute();
+            const bool running = id(airer_at) >= 0 && (root["l"][id(airer_at)] | 0) != 0;
+            JsonObject air = root["air"];
+            id(airer_on) = air["on"] | running;
+            id(airer_wait) = air["wait"] | false;
+            id(airer_tonight_on) = air["tonight"] | false;
+            id(airer_dear) = air["dear"] | false;
+            id(show_airer)->execute(std::string(air["line"] | (running ? "Running" : "Off")), air["mins"] | 120);
+            if (id(airer_dear)) {
+              const std::string rate = air["rate"] | "", cheap = air["cheap_at"] | "";
+              std::string text = rate.empty() ? std::string("Start it at the normal rate?") : "Electricity is " + rate + " now.";
+              if (!cheap.empty()) text += " Cheap from " + cheap + ".";
+              lv_label_set_text(id(confirm_text), text.c_str());
+            }
+            id(boost_left) = root["boost"] | 0;
+            std::string notes;
+            serializeJson(root["n"], notes);
+            id(notes_json) = root["n"].isNull() ? std::string("[]") : notes;
+            id(show_notes)->execute();
+            id(show_settings)->execute();
+            id(lights_on) = root["on"] | false;
+            id(show_lights_on)->execute();
+            auto degrees = [](lv_obj_t *small, lv_obj_t *big, const char *value) {
+              const std::string text = value[0] == 0 ? std::string("--") : std::string(value) + "°";
+              lv_label_set_text(small, text.c_str());
+              lv_label_set_text(big, text.c_str());
+            };
+            degrees(id(inside_small), id(inside_big), root["in"] | "");
+            degrees(id(target_small), id(target_big), root["set"] | "");
+            degrees(id(outside_small), id(outside_big), root["out"] | "");
+            id(show_thermostat)->execute(root["heat"] | "idle");
+            id(show_weather)->execute(root["sky"] | "");
+            id(show_scene)->execute(std::string(root["scene"] | ""));
+            return true;
+          });

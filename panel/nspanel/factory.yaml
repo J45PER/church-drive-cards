@@ -1,0 +1,77 @@
+# The firmware for a new panel: nothing about your home is in it. Wi-Fi is sent from Clive Satellites over Bluetooth, and
+# Home Assistant sets the panel up from the code on its screen. See README.md, "A new panel".
+substitutions:
+  icons: https://raw.githubusercontent.com/J45PER/church-drive-cards/claude/nspanel-firmware/panel/nspanel/icons  # main once merged
+
+packages:
+  panel: !include nspanel.yaml
+
+esphome:
+  name_add_mac_suffix: true  # each panel gets its own name
+
+wifi:
+  ap: {}
+
+captive_portal:
+
+esp32_improv:
+  authorizer: none
+
+# No password or key: Home Assistant adds it while pairing. Set your own in a device file if you want them.
+api:
+
+ota:
+  - platform: esphome
+  - platform: http_request
+    on_begin:
+      - script.execute: updating_show
+      - script.execute: morph_start
+    on_progress:
+      - script.execute: {id: updating_step, percent: !lambda "return x;"}
+    on_error:
+      - script.execute: morph_stop
+      - script.execute: start_screen
+    on_end:  # the looping mark is stopped before the restart
+      - script.execute: morph_stop
+
+# Self-updating: GitHub builds this file (.github/workflows/panel-firmware.yml) and publishes it; each panel reads what is newest
+# and offers it in Home Assistant as "Panel software". It holds no Wi-Fi name or password: the panel keeps the ones it was given.
+http_request:
+  verify_ssl: true
+  timeout: 10s
+  watchdog_timeout: 15s
+  # GitHub sends a release file on to a long signed address.
+  buffer_size_rx: 4096
+  buffer_size_tx: 2048
+
+update:
+  - platform: http_request
+    id: panel_software
+    name: "Panel software"
+    source: https://github.com/J45PER/church-drive-cards/releases/download/panel-firmware/manifest.json
+    update_interval: 6h
+    # The panel says so in its notifications; nothing is applied until it is asked for, there or in Clive Satellites.
+    on_update_available:
+      - lambda: "id(newer) = id(panel_software).update_info.latest_version;"
+      - script.execute: show_notes
+
+# Clive Satellites' "Check for update" presses this.
+button:
+  - platform: template
+    name: "Check for update"
+    entity_category: diagnostic
+    on_press:
+      - component.update: panel_software
+
+script:
+  - id: !extend install_update
+    then:
+      - update.perform:
+          id: panel_software
+
+# Looked for soon after starting as well as every few hours.
+interval:
+  - interval: 6h
+    startup_delay: 90s
+    then:
+      - component.update: panel_software
