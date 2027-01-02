@@ -18,11 +18,15 @@ from typing import Any
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from . import room_panel_link_logic as rules
+from .apply import members
+from .const import DOMAIN, SIGNAL_ACTIVE
 from .room_panel_logic import clean_id, clean_panel
+from .select import SETTLE_SECONDS, colour_still_on, matches
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -67,6 +71,7 @@ class RoomPanelLink:
     @callback
     def async_start(self) -> None:
         self._stop.append(self._hass.bus.async_listen(EVENT, self._tapped))
+        self._stop.append(async_dispatcher_connect(self._hass, SIGNAL_ACTIVE, self._scene_applied))
         self._watch()
         # Some of what the panel shows changes with no entity changing (tonight's airer, a boost's minutes).
         self._stop.append(async_track_time_interval(self._hass, self._async_push_all_states, timedelta(seconds=60)))
@@ -226,6 +231,31 @@ class RoomPanelLink:
         colour = next((c["hex"] for c in self._panels.listing()["colours"] if c["name"] == record["colour"]), "#00674F")
         return rules.config(record, colour, self._scene_names(record["area"]), self._looks(record))
 
+    @callback
+    def _scene_applied(self) -> None:
+        """A scene was applied somewhere: light its tile now, and check again once the lights have settled."""
+        self._hass.async_create_task(self._async_push_all_states())
+        async_call_later(self._hass, SETTLE_SECONDS + 1, self._async_push_all_states)
+
+    def _scene_on(self, record: dict) -> str:
+        """The name of the room's scene that is on now, or empty."""
+        lights = rules.room_lights(record)
+        if not lights or not self._library:
+            return ""
+        data = self._hass.data.get(DOMAIN, {})
+        active = data.get("active", {})
+        scenes = self._library.all()
+        found = rules.last_scene(lights, {e: members(self._hass, e) for e in active}, active, data.get("applied_wall", {}))
+        if found is None or found[0] not in scenes:
+            return ""
+        key, since = found
+        room = ar.async_get(self._hass).async_get_area(record["area"])
+        spec = scenes[key]
+        on = time.time() - since < SETTLE_SECONDS or (
+            colour_still_on(self._hass, lights, room.name if room else record["name"], since) if spec["kind"] == "colour" else matches(self._hass, spec, lights, False)
+        )
+        return spec["name"] if on else ""
+
     async def async_push_state(self, panel_id: str) -> None:
         record = self._panels.panels.get(panel_id)
         if record and record.get("node"):
@@ -248,6 +278,7 @@ class RoomPanelLink:
         out["n"] = rules.notes(record, self._get, area.name if area else record["name"], INSIDE, THERMOSTAT, AIRER, away, since)
         if (airer := self._airer()) is not None and any(c["type"] == "airer" for c in rules.cards(record)):
             out["air"] = rules.air(airer.status(), bool(running and running.state == "on"), self._clock_text)
+        out["scene"] = self._scene_on(record)
         boost = self._panels.boost
         out["boost"] = max(1, round((boost["until"] - time.time()) / 60)) if boost else 0
         return out

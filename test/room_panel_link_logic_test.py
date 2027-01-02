@@ -139,5 +139,14 @@ class Newer(unittest.TestCase):
         self.assertEqual(act("set:90"), [])
         self.assertEqual(act("off", "0"), [])
 
+class SceneOn(unittest.TestCase):
+    def test_the_latest_scene_on_the_rooms_lights(self):
+        groups = {"light.office": ["light.a", "light.b"], "light.lounge": ["light.z"]}
+        active = {"light.a": "relax", "light.office": "bright", "light.lounge": "rest"}
+        when = {"light.a": 10.0, "light.office": 20.0, "light.lounge": 30.0}
+        self.assertEqual(link.last_scene(["light.a", "light.b"], groups, active, when), ("bright", 20.0))
+        self.assertIsNone(link.last_scene(["light.c"], groups, active, when))
+
+
 if __name__ == "__main__":
     unittest.main()
