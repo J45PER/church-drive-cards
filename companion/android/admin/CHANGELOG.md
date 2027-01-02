@@ -5,6 +5,10 @@
 
 
 
+## 2.10.13
+
+- The Car cards match the Clive app: one for each car, press and hold to choose what it shows.
+
 ## 2.10.12
 
 - A slider now sets the light it is showing: after using it on one light, moving to another light's slider no longer changed the first light instead.

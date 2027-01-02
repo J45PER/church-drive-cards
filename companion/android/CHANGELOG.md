@@ -4,6 +4,12 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.18.0
+
+- Each car has its own card under Car charging, collapsed to start with. Press and hold it to choose what it shows.
+- Astra: preconditioning, lock, lights, horn, slide to unlock, doors, boot, alarm, last trip and 12 V battery.
+- VW ID.5: charge target and ready-by time.
+
 ## 2.17.5
 
 - A slider now sets the light it is showing: after using it on one light, moving to another light's slider no longer changed the first light instead.
