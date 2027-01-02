@@ -540,6 +540,10 @@ chips didn't pin, and panels jumped to a slightly larger height before expanding
         climate / cover / camera / vacuum / lock / alarm unavailable longer than
         `input_number.to_do_offline_for` (60 min). Media players are left out, since
         TVs go unavailable when off.
+        **2027-01-02:** a device that has a media player is left out as well (its switches and
+        buttons, such as Music Assistant's crossfade and autoplay on a TV, go unavailable when
+        the TV is in standby and raised "Check <TV> (not responding)"). The change is in the
+        live automation "Church Drive: automatic to-do tasks" (`wanted`, the `tv` check).
         - The whole device must be quiet: nothing else on it reporting, ignoring
           buttons/selects/times/numbers/text/events/updates, which sit at
           "unknown". Before this, Gregg got a false "not responding" because only

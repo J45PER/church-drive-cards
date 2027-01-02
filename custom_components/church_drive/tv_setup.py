@@ -11,13 +11,17 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_STATE_CHANGED
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
-from .tv_setup_logic import MAX_TVS, changed, clean
+from .tv_setup_logic import MAX_TVS, changed, clean, remember
 
 STORE_VERSION = 1
+
+
+OFF_STATES = ("off", "unavailable", "unknown")
 
 
 class TvSetups:
@@ -27,10 +31,45 @@ class TvSetups:
         self.hass = hass
         self._store: Store = Store(hass, STORE_VERSION, f"{DOMAIN}.tv_setup")
         self._tvs: dict[str, dict[str, Any]] = {}
+        self._unsub: Any = None
 
     async def async_start(self) -> None:
         data = await self._store.async_load() or {}
         self._tvs = {k: clean(v) for k, v in (data.get("tvs") or {}).items() if isinstance(k, str) and k.startswith("media_player.")}
+        # A TV forgets its inputs when it goes off, so keep them while it is on (the apps offer them on an off TV).
+        self._unsub = self.hass.bus.async_listen(EVENT_STATE_CHANGED, self._on_state, event_filter=self._is_tv_event)
+        for state in self.hass.states.async_all("media_player"):
+            self._note(state)
+
+    @callback
+    def async_stop(self) -> None:
+        if self._unsub is not None:
+            self._unsub()
+            self._unsub = None
+
+    @staticmethod
+    @callback
+    def _is_tv_event(data: Any) -> bool:
+        return str(data.get("entity_id", "")).startswith("media_player.")
+
+    @callback
+    def _on_state(self, event: Event) -> None:
+        self._note(event.data.get("new_state"))
+
+    @callback
+    def _note(self, state: Any) -> None:
+        if state is None or state.state in OFF_STATES or state.attributes.get("device_class") != "tv":
+            return
+        sources = state.attributes.get("source_list")
+        if not isinstance(sources, list) or not sources:
+            return
+        new = remember(self._tvs.get(state.entity_id), sources, state.attributes.get("custom_labels"))
+        if new == clean(self._tvs.get(state.entity_id)):
+            return
+        if state.entity_id not in self._tvs and len(self._tvs) >= MAX_TVS:
+            return
+        self._tvs[state.entity_id] = new
+        self._store.async_delay_save(lambda: {"tvs": self._tvs}, 30)
 
     def all(self) -> dict[str, dict[str, Any]]:
         return {k: clean(v) for k, v in self._tvs.items()}

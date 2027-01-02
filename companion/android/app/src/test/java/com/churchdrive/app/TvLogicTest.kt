@@ -279,7 +279,7 @@ class TvLogicTest {
         assertEquals(true, tvApps(tv, TvMode.Xbox).isEmpty())
     }
 
-    @Test fun anOffTvListsTheInputsThatHaveADeviceToPowerOn() {
+    @Test fun anOffTvListsItsInputsAndStartsTheDeviceOnEachWhenItHasOne() {
         val setup = TvSetup(inputs = mapOf(
             "HDMI1" to TvInputSetup(name = "Xbox", device = "Xbox"),
             "HDMI2" to TvInputSetup(name = "Google TV", device = "Google TV Streamer"),
@@ -288,14 +288,33 @@ class TvLogicTest {
             "AV" to TvInputSetup(device = NO_DEVICE),
         ))
         val tiles = tvOffTiles(setup, "media_player.google_tv", "remote.xsx")
-        assertEquals(listOf("Xbox", "Google TV"), tiles.map { it.label })
+        assertEquals(listOf("Xbox", "Google TV", "HDMI3", "AV"), tiles.map { it.label })
         assertEquals("remote" to "remote.xsx", tiles[0].domain to tiles[0].entityId)
         assertEquals("media_player" to "media_player.google_tv", tiles[1].domain to tiles[1].entityId)
         assertEquals("HDMI2", tiles[1].input)
-        // No Xbox in Home Assistant, or no streamer joined: nothing there can be powered on.
-        assertEquals(listOf("Google TV"), tvOffTiles(setup, "media_player.google_tv", null).map { it.label })
-        assertEquals(listOf("Xbox"), tvOffTiles(setup, null, "remote.xsx").map { it.label })
+        // An input with nothing to start still shows: the TV is turned on and the input picked.
+        assertEquals("" to "", tiles[2].domain to tiles[2].entityId)
+        // No Xbox in Home Assistant, or no streamer joined: the tile stays and just turns the TV on to that input.
+        assertEquals("", tvOffTiles(setup, "media_player.google_tv", null)[0].entityId)
+        assertEquals("", tvOffTiles(setup, null, "remote.xsx")[1].entityId)
         assertEquals(true, tvOffTiles(null, "media_player.google_tv", "remote.xsx").isEmpty())
+    }
+
+    @Test fun anOffTvOffersWhatTheHouseSawItOfferWhileItWasOn() {
+        // A Hisense: the inputs and its own names for them (HDMI1 is "XBOX"), with apps in the same list.
+        val setup = TvSetup(seen = listOf("TV", "HDMI1", "HDMI2", "Netflix", "YouTube"), seenLabels = mapOf("HDMI1" to "XBOX", "HDMI2" to "Master bedroom"))
+        val tiles = tvOffTiles(setup, "media_player.google_tv", "remote.xsx")
+        assertEquals(listOf("TV", "XBOX", "Master bedroom"), tiles.map { it.label })
+        // Its name says what is on an input: the Xbox is started by its remote, the others turn the TV on to that input.
+        assertEquals("remote" to "remote.xsx", tiles[1].domain to tiles[1].entityId)
+        assertEquals("HDMI1", tiles[1].input)
+        assertEquals("", tiles[0].entityId)
+        assertEquals("", tiles[2].entityId)
+        // What a person set up on an input wins, and a hidden one is left out.
+        val edited = setup.copy(inputs = mapOf("HDMI2" to TvInputSetup(name = "Google TV", device = "Google TV Streamer"), "TV" to TvInputSetup(hidden = true)))
+        val again = tvOffTiles(edited, "media_player.google_tv", "remote.xsx")
+        assertEquals(listOf("XBOX", "Google TV"), again.map { it.label })
+        assertEquals("media_player.google_tv", again[1].entityId)
     }
 
     @Test fun theTvTileIsCurrentWhileTheTvRunsOneOfItsOwnApps() {
