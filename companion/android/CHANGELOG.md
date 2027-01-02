@@ -4,6 +4,11 @@ The version is set in `version.properties` and shown in the app (top bar for adm
 also has a build number, shown beside it. The first build of each version is kept as its own release, `android-v<version>`,
 with the APK, so there is a record of what shipped. Newest first.
 
+## 2.18.1
+
+- A car card button now shows Sending, Done, Failed or No answer.
+- Removed the car's alarm row, which wrongly said "Sounding" when the alarm was only set.
+
 ## 2.18.0
 
 - Each car has its own card under Car charging, collapsed to start with. Press and hold it to choose what it shows.

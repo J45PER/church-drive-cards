@@ -12,7 +12,7 @@
 
 import { createFormEditor } from './form-editor.js';
 import { iconHtml, hydrateIcons, iconLabel } from './icons.js';
-import { batteryColour, levelColour, CAR_ITEMS, carItems, carView, carShortName } from './car-view.js';
+import { batteryColour, levelColour, CAR_ITEMS, carItems, carView, carShortName, commandPhase, PHASE_WORDS } from './car-view.js';
 import { clive } from './clive-colours.js';
 import { SUFFIX, LABEL } from './suffix.js';
 import { octopusCar } from './car-octopus.js';
@@ -97,7 +97,7 @@ function badge(make) {
 }
 
 const DEMO_CARS = [
-  { device: 'demo-hybrid', name: 'Hybrid', make: 'car', battery: 85, range: '16 mi', fuel: 80, fuelRange: '348 mi', plugged: false, charging: false, end: '', where: 'Home', doorsOpen: '', boot: false, alarm: false, precon: false, trip: '5.2 mi', v12: 15, ids: { precon: 'demo', preconStart: 'demo', preconStop: 'demo', lock: 'demo', unlock: 'demo', lights: 'demo', horn: 'demo' } },
+  { device: 'demo-hybrid', name: 'Hybrid', make: 'car', battery: 85, range: '16 mi', fuel: 80, fuelRange: '348 mi', plugged: false, charging: false, end: '', where: 'Home', doorsOpen: '', boot: false, precon: false, trip: '5.2 mi', v12: 15, ids: { precon: 'demo', preconStart: 'demo', preconStop: 'demo', lock: 'demo', unlock: 'demo', lights: 'demo', horn: 'demo' } },
   { device: 'demo-electric', name: 'Electric car', make: 'car', battery: 62, plugged: true, charging: false, end: '', where: '', target: 80, ready: '06:00', ids: { target: 'demo', ready: 'demo' } },
 ];
 
@@ -112,7 +112,7 @@ export function carExtras(hass, ids) {
     rearLeft: end('binary_sensor', /_rear_left_door$/),
     rearRight: end('binary_sensor', /_rear_right_door$/),
     boot: end('binary_sensor', /_(trunk|boot)$/),
-    alarm: end('binary_sensor', /_alarm$/),
+    command: end('sensor', /_command_status$/),
     precon: end('binary_sensor', /_preconditioning$/),
     preconStart: end('button', /_preconditioning_start$/),
     preconStop: end('button', /_preconditioning_stop$/),
@@ -248,7 +248,7 @@ export class CarCard extends HTMLElement {
       where,
       doorsOpen,
       boot: on(m.boot),
-      alarm: on(m.alarm),
+      command: known(st(m.command)) ? { state: st(m.command).state, changed: Date.parse(st(m.command).last_changed) } : null,
       precon: on(m.precon),
       trip: tripText,
       v12: kitNum(known(st(m.v12))),
@@ -267,6 +267,34 @@ export class CarCard extends HTMLElement {
     const people = this._hass.states['sensor.church_drive_people'];
     const kept = people && people.attributes.car_views && people.attributes.car_views[this._me()];
     return carView(car, (this._chosen && this._chosen[car.device]) || (kept && kept[car.device]));
+  }
+
+  // Where this car's last press of [act] has got to (see commandPhase), or null.
+  _phase(x, act) {
+    const p = this._sent && this._sent[x.device];
+    if (!p || p.act !== act) return null;
+    return commandPhase(x.command && x.command.state, x.command ? x.command.changed : 0, p.at, Date.now());
+  }
+
+  // Press a button of the car and follow it to its answer.
+  _send(x, act, id) {
+    if (this.config.demo || !id) return;
+    this._sent = { ...(this._sent || {}), [x.device]: { act, at: Date.now() } };
+    this._call('button', 'press', id);
+    this._sig = null;
+    this._render();
+    this._tick();
+  }
+
+  // Redraw while a press is being followed, as "No answer" and the clearing need no change from the house.
+  _tick() {
+    clearTimeout(this._timer);
+    this._timer = setTimeout(() => {
+      this._sig = null;
+      this._render();
+      const now = Date.now();
+      if (Object.values(this._sent || {}).some((p) => now - p.at < 70000)) this._tick();
+    }, 1000);
   }
 
   _open(car) {
@@ -298,7 +326,8 @@ export class CarCard extends HTMLElement {
     this.style.display = empty && !this.editMode ? 'none' : '';
     const shown = cars.map((x) => ({ car: x, view: this._view(x), open: this._open(x) }));
     // The minute too, so "Car last reported 20:41" appears once the figures pass 20 minutes old.
-    const sig = JSON.stringify([shown.map((s) => [s.car, [...s.view.collapsed], [...s.view.expanded], s.open]), this._asking, Math.floor(Date.now() / 60000)]);
+    const phases = cars.map((x) => ['precon', 'lock', 'lights', 'horn', 'unlock'].map((a) => this._phase(x, a)));
+    const sig = JSON.stringify([shown.map((s) => [s.car, [...s.view.collapsed], [...s.view.expanded], s.open]), phases, this._asking, Math.floor(Date.now() / 60000)]);
     if (sig === this._sig) return;
     this._sig = sig;
     if (!this._list) this._build();
@@ -316,8 +345,11 @@ export class CarCard extends HTMLElement {
       `<div class="cc-lvl"><div class="cc-t"><span>${kitEsc(label)}</span><span>${kitEsc(pc == null ? '' : extra)}</span><b${pc == null ? '' : ` style="color:${colour}"`}>${pc == null ? '–' : `${Math.round(pc)}%`}</b></div>
         <div class="cc-bar"><i style="width:${Math.max(0, Math.min(100, pc || 0))}%; background:${pc == null ? 'none' : colour}"></i></div>${pc == null ? missing : ''}</div>`;
     const line = (icon, label, value, warn) => `<div class="cc-line${warn ? ' cc-warn' : ''}">${iconHtml(icon, { size: '20px' })}<span class="cc-l">${label}</span><b>${value || missing}</b></div>`;
-    const btn = (act, icon, label, id, cls = '') =>
-      `<button type="button" class="cc-btn ${cls}" data-act="${act}" data-car="${i}"${x.usable && !x.usable(id) ? ' disabled' : ''}>${iconHtml(icon, { size: cls.includes('cc-tile') ? '24px' : '20px' })}<span>${label}</span></button>`;
+    // A pressed button says where the car has got to with it.
+    const btn = (act, icon, label, id, cls = '') => {
+      const phase = this._phase(x, act);
+      return `<button type="button" class="cc-btn ${cls}${phase ? ` cc-on cc-${phase}` : ''}" data-act="${act}" data-car="${i}"${phase === 'sending' || (x.usable && !x.usable(id)) ? ' disabled' : ''}>${iconHtml(icon, { size: cls.includes('cc-tile') ? '24px' : '20px' })}<span aria-live="polite">${phase ? PHASE_WORDS[phase] : label}</span></button>`;
+    };
     let h = `<div class="cc-head"><span class="cc-circ">${badge(x.make)}</span><h3>${kitEsc(x.name)}</h3>${
       pill ? `<span class="cc-pill" style="--p:${pill[1]}">${kitEsc(pill[0])}</span>` : ''
     }<button type="button" class="cc-fold" data-act="fold" data-car="${i}" aria-expanded="${open}" aria-label="${open ? 'Collapse' : 'Expand'} ${kitEsc(x.name)}">${iconHtml(open ? 'cd:chevron-up' : 'cd:chevron', { size: '18px' })}</button></div>`;
@@ -325,13 +357,13 @@ export class CarCard extends HTMLElement {
     if (has('fuel')) h += level('Fuel', x.fuel, x.fuelRange || '', x.fuel == null ? '' : levelColour(x.fuel));
     if (has('precon')) h += `<div class="cc-row">${btn('precon', 'cd:air-conditioner-heat-sun', x.precon ? 'Preconditioning · tap to stop' : 'Start preconditioning', x.precon ? x.ids.preconStop : x.ids.preconStart, x.precon ? 'cc-on' : '')}</div>`;
     if (has('remote')) h += `<div class="cc-row">${btn('lock', 'cd:lock', 'Lock', x.ids.lock, 'cc-tile')}${btn('lights', 'cd:bulb-lit', 'Lights', x.ids.lights, 'cc-tile')}${btn('horn', 'cd:volume-max', 'Horn', x.ids.horn, 'cc-tile')}</div>`;
-    if (has('unlock')) h += `<div class="cc-slide"><span>Slide to unlock</span><button type="button" class="cc-knob" data-car="${i}" aria-label="Slide to unlock ${kitEsc(x.name)}">${iconHtml('cd:lock-open', { size: '20px' })}</button></div>`;
+    if (has('unlock')) h += `<div class="cc-slide"><span aria-live="polite">${this._phase(x, 'unlock') ? PHASE_WORDS[this._phase(x, 'unlock')] : 'Slide to unlock'}</span><button type="button" class="cc-knob" data-car="${i}" aria-label="Slide to unlock ${kitEsc(x.name)}">${iconHtml('cd:lock-open', { size: '20px' })}</button></div>`;
     if (has('target'))
       h += `<div class="cc-line"><span class="cc-l">Charge target</span><button type="button" class="cc-btn cc-step" data-act="down" data-car="${i}" aria-label="Lower the charge target">−</button><b class="cc-val">${x.target == null ? '–' : `${Math.round(x.target)}%`}</b><button type="button" class="cc-btn cc-step" data-act="up" data-car="${i}" aria-label="Raise the charge target">+</button></div>`;
     if (has('ready'))
       h += `<div class="cc-line"><span class="cc-l">Ready by</span><label class="cc-btn cc-time">${iconHtml('cd:clock', { size: '18px' })}<select data-car="${i}" aria-label="Ready by">${x.ready ? '' : '<option selected>–</option>'}${(x.readyOptions || [x.ready]).map((o) => `<option${o === x.ready ? ' selected' : ''}>${kitEsc(o)}</option>`).join('')}</select></label></div>`;
     if (has('doors'))
-      h += `<div class="cc-sec">Security</div>${line(x.doorsOpen ? 'cd:door-open' : 'cd:door', 'Doors', x.doorsOpen == null ? '' : x.doorsOpen ? kitEsc(x.doorsOpen.replace(' door open', ' open')) : 'All closed', !!x.doorsOpen)}${line('cd:car', 'Boot', x.boot == null ? '' : x.boot ? 'Open' : 'Closed', x.boot)}${line('cd:alarm-light', 'Alarm', x.alarm == null ? '' : x.alarm ? 'Sounding' : 'Quiet', x.alarm)}`;
+      h += `<div class="cc-sec">Security</div>${line(x.doorsOpen ? 'cd:door-open' : 'cd:door', 'Doors', x.doorsOpen == null ? '' : x.doorsOpen ? kitEsc(x.doorsOpen.replace(' door open', ' open')) : 'All closed', !!x.doorsOpen)}${line('cd:car', 'Boot', x.boot == null ? '' : x.boot ? 'Open' : 'Closed', x.boot)}`;
     if (has('trip') || has('v12'))
       h += `<div class="cc-sec">Upkeep and trips</div>${has('trip') ? line('cd:history', 'Last trip', kitEsc(x.trip)) : ''}${has('v12') ? line('cd:battery-low', '12 V battery', x.v12 == null ? '' : `${Math.round(x.v12)}%`, x.v12 != null && x.v12 < 50) : ''}`;
     // Old figures (only matters while it's plugged in and should be changing).
@@ -398,7 +430,7 @@ export class CarCard extends HTMLElement {
         knob.removeEventListener('pointercancel', done);
         knob.style.transform = '';
         this._dragging = false;
-        if (u.type === 'pointerup' && dx > max * 0.9) this._call('button', 'press', x.ids.unlock);
+        if (u.type === 'pointerup' && dx > max * 0.9) this._send(x, 'unlock', x.ids.unlock);
         this._sig = null;
         this._render();
       };
@@ -415,8 +447,8 @@ export class CarCard extends HTMLElement {
 
   _act(x, act) {
     if (act === 'fold') this._toggle(x);
-    else if (act === 'precon') this._call('button', 'press', x.precon ? x.ids.preconStop : x.ids.preconStart);
-    else if (act === 'lock' || act === 'lights' || act === 'horn') this._call('button', 'press', x.ids[act]);
+    else if (act === 'precon') this._send(x, act, x.precon ? x.ids.preconStop : x.ids.preconStart);
+    else if (act === 'lock' || act === 'lights' || act === 'horn') this._send(x, act, x.ids[act]);
     else if ((act === 'up' || act === 'down') && x.target != null) this._call('number', 'set_value', x.ids.target, { value: Math.max(5, Math.min(100, Math.round(x.target) + (act === 'up' ? 5 : -5))) });
     else if (act === 'wake') this._wake(x.wake);
   }
@@ -457,6 +489,7 @@ export class CarCard extends HTMLElement {
 
   disconnectedCallback() {
     if (this._sheet) this._sheet.remove();
+    clearTimeout(this._timer);
   }
 
   // Press the car's wake-up button: it sends its figures in about 20 seconds.
@@ -506,6 +539,8 @@ const CSS = `
   .cc-row { display:flex; gap:12px; margin-top:8px; }
   .cc-btn { flex:1; height:48px; border:0; border-radius:18px; padding:0 12px; background:rgba(255,255,255,.1); color:#fff; font:inherit; font-size:13px; font-weight:500; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; }
   .cc-btn:disabled { opacity:.4; cursor:default; }
+  .cc-btn.cc-sending:disabled, .cc-btn.cc-done, .cc-btn.cc-failed, .cc-btn.cc-silent { opacity:1; }
+  .cc-btn.cc-failed, .cc-btn.cc-silent { background:#FDD663; color:#1D4049; }
   .cc-btn.cc-on { background:${CAR_TEAL}; color:#1D4049; }
   .cc-tile { height:72px; flex-direction:column; gap:6px; font-size:12px; }
   .cc-slide { position:relative; height:48px; margin-top:8px; border-radius:18px; background:rgba(255,255,255,.1); display:grid; place-items:center; font-size:13px; font-weight:500; overflow:hidden; }

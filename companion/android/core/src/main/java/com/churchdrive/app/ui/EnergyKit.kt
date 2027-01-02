@@ -201,15 +201,17 @@ data class CarRow(
     /** The device's own name (for the maker's badge) and its battery sensor. */
     val make: String = "", val batteryId: String = "", val hasFuel: Boolean = false,
     /** "Driver door open", "" when all closed, null when the car doesn't say; the rest likewise null when unknown. */
-    val doorsOpen: String? = null, val boot: Boolean? = null, val alarm: Boolean? = null, val precon: Boolean? = null,
+    val doorsOpen: String? = null, val boot: Boolean? = null, val precon: Boolean? = null,
     val trip: String = "", val v12: Double? = null, val target: Double? = null, val ready: String = "",
     val extras: CarExtras = CarExtras(),
+    /** The car's command status ("Lights: Complete") and when it last changed. */
+    val command: String = "", val commandAt: Long = 0,
 )
 
 /** The rest of what a car can say and do, by entity id ("" when it hasn't got one). */
 data class CarExtras(
     val doors: String = "", val driver: String = "", val passenger: String = "", val rearLeft: String = "", val rearRight: String = "",
-    val boot: String = "", val alarm: String = "", val precon: String = "", val preconStart: String = "", val preconStop: String = "",
+    val boot: String = "", val command: String = "", val precon: String = "", val preconStart: String = "", val preconStop: String = "",
     val lock: String = "", val unlock: String = "", val lights: String = "", val horn: String = "", val trip: String = "", val v12: String = "",
     val target: String = "", val ready: String = "",
 )
@@ -219,7 +221,7 @@ fun carExtras(ids: List<String>, entities: Map<String, EntityState>): CarExtras 
     return CarExtras(
         doors = end("binary_sensor", "_doors"), driver = end("binary_sensor", "_driver_door"), passenger = end("binary_sensor", "_passenger_door"),
         rearLeft = end("binary_sensor", "_rear_left_door"), rearRight = end("binary_sensor", "_rear_right_door"),
-        boot = end("binary_sensor", "_(trunk|boot)"), alarm = end("binary_sensor", "_alarm"), precon = end("binary_sensor", "_preconditioning"),
+        boot = end("binary_sensor", "_(trunk|boot)"), command = end("sensor", "_command_status"), precon = end("binary_sensor", "_preconditioning"),
         preconStart = end("button", "_preconditioning_start"), preconStop = end("button", "_preconditioning_stop"),
         lock = end("button", "_doors_lock"), unlock = end("button", "_doors_unlock"), lights = end("button", "_lights"), horn = end("button", "_horn"),
         trip = end("sensor", "_last_trip"), v12 = end("sensor", "_service_battery"),
@@ -305,7 +307,7 @@ fun carRows(config: JSONObject, entities: Map<String, EntityState>, registry: Re
                 reading(entities[e.fuelRange]), octopus?.plugged ?: (entities[e.plugged]?.state == "on"), charging, endText, where, owned,
                 carAsOf(entities[e.battery]), e.wake.takeIf { entities[it]?.state != "unavailable" }.orEmpty(),
                 make = registry.deviceNameById(device).orEmpty(), batteryId = e.battery, hasFuel = e.fuel.isNotEmpty(),
-                doorsOpen = doorsOpen, boot = on(x.boot), alarm = on(x.alarm), precon = on(x.precon),
+                doorsOpen = doorsOpen, boot = on(x.boot), command = entities[x.command]?.takeIf { it.available }?.state.orEmpty(), commandAt = parseMillis(entities[x.command]?.lastChanged) ?: 0L, precon = on(x.precon),
                 trip = carTrip(entities[x.trip], reading(entities[e.range]).ifEmpty { reading(entities[e.fuelRange]) }),
                 v12 = entities[x.v12]?.state?.toDoubleOrNull(), target = entities[x.target]?.state?.toDoubleOrNull(),
                 ready = entities[x.ready]?.takeIf { it.available }?.state?.take(5).orEmpty(),

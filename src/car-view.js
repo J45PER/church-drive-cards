@@ -8,7 +8,7 @@ export const CAR_ITEMS = {
   precon: 'Preconditioning',
   remote: 'Lock, lights and horn',
   unlock: 'Slide to unlock',
-  doors: 'Doors, boot and alarm',
+  doors: 'Doors and boot',
   trip: 'Last trip',
   v12: '12 V battery',
   target: 'Charge target',
@@ -27,7 +27,7 @@ export function carItems(car) {
     precon: !!(ids.preconStart || ids.preconStop),
     remote: !!(ids.lock || ids.lights || ids.horn),
     unlock: !!ids.unlock,
-    doors: !!(ids.doors || ids.boot || ids.alarm),
+    doors: !!(ids.doors || ids.boot),
     trip: !!ids.trip || !!car.trip,
     v12: !!ids.v12 || car.v12 != null,
     target: !!ids.target,
@@ -50,6 +50,23 @@ export function carShortName(name) {
     .replace(/^Volkswagen /i, 'VW ')
     .trim();
 }
+
+// How long the car has to answer a button before it reads "No answer", and how long the answer stays.
+export const ANSWER_MS = 60000;
+export const SHOWN_MS = 5000;
+
+// Where a button press has got to, from the car's command status ("Lights: Accepted", then "…: Complete"):
+// 'sending', 'done', 'failed', 'silent' (no answer), or null once there is nothing left to show.
+export function commandPhase(status, changed, pressed, now) {
+  const answered = changed >= pressed - 2000 && !/^wakeup:/i.test(status || '');
+  const word = answered ? String(status).split(':').pop().trim() : '';
+  const phase = /^complete|^success/i.test(word) ? 'done' : /fail|error|timeout|refused|rejected|denied/i.test(word) ? 'failed' : null;
+  if (phase) return now - changed < SHOWN_MS ? phase : null;
+  if (now - pressed < ANSWER_MS) return 'sending';
+  return now - pressed < ANSWER_MS + SHOWN_MS ? 'silent' : null;
+}
+
+export const PHASE_WORDS = { sending: 'Sending…', done: 'Done', failed: 'Failed', silent: 'No answer' };
 
 const STOPS = ['#E5534B', '#E8A33B', '#E6C93A', '#4CC38A', '#5B8CFF'];
 
