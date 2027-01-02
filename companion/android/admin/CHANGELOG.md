@@ -5,6 +5,10 @@
 
 
 
+## 2.10.14
+
+- The car cards match the Clive app: buttons show progress, and no alarm row.
+
 ## 2.10.13
 
 - The Car cards match the Clive app: one for each car, press and hold to choose what it shows.

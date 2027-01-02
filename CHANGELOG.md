@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.60.1, Clive 2.18.1, Admin 2.10.14** (2027-01-02): **Car buttons show what is happening** (Sending, Done, Failed, No answer), and the alarm row is gone: the car only says whether the alarm is set, not whether it is sounding.
 - **HA 1.60.0, Clive 2.18.0, Admin 2.10.13** (2027-01-02): **Each car has its own card.** Collapsed and expanded, press and hold to choose what shows (kept per person). The Astra adds preconditioning, lock, lights, horn, slide to unlock, doors, last trip and 12 V; the ID.5 adds the charge target and ready-by time.
 - **Satellites 2.10.2** (2027-01-01): **A room panel's Preview shows the panel's new page buttons.**
 - **Clive 2.17.5 / Tasks 2.16.6 / Satellites 2.10.4 / Admin 2.10.12** (2026-12-31): **A slider now sets the light you are on, and no longer jumps back.** In a room's lights, a bar you used on one light kept sending to that light when you moved to another, and a report from the light during a drag or fade could cancel it or bounce the bar back to the old level.

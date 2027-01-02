@@ -103,7 +103,22 @@ private fun OneCarCard(car: CarRow, view: CarViewChoice, tone: ToneColors, call:
     val items = if (fold.value) view.collapsed else view.expanded
     val ink = tone.onContainer
     val x = car.extras
-    fun press(id: String) = call("button", "press", id, data())
+    // The button last pressed, followed until the car answers.
+    var sent by remember(car.device) { mutableStateOf<CarPress?>(null) }
+    var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(sent) {
+        val from = sent?.at ?: return@LaunchedEffect
+        while (tick - from < CAR_ANSWER_MS + CAR_SHOWN_MS) {
+            delay(1_000)
+            tick = System.currentTimeMillis()
+        }
+    }
+    fun words(act: String) = sent?.takeIf { it.act == act }?.let { carCommandWords(car.command, car.commandAt, it.at, tick) }
+    fun press(act: String, id: String) {
+        tick = System.currentTimeMillis()
+        sent = CarPress(act, tick)
+        call("button", "press", id, data())
+    }
     val blocks = mutableListOf<CarBlock>()
     fun level(label: String, value: Double?, extra: String, colour: (Float) -> Color) {
         blocks += CarBlock(if (value == null) 1.6f else 1.2f) { y ->
@@ -139,18 +154,21 @@ private fun OneCarCard(car: CarRow, view: CarViewChoice, tone: ToneColors, call:
     if ("precon" in items) blocks += CarBlock(1.2f) { y ->
         val running = car.precon == true
         val id = if (running) x.preconStop else x.preconStart
+        val state = words("precon")
         GridButton(
-            TileItem("cd:air-conditioner-heat-sun", if (running) "Preconditioning · tap to stop" else "Start preconditioning", running) { press(id) },
+            TileItem("cd:air-conditioner-heat-sun", state ?: if (running) "Preconditioning · tap to stop" else "Start preconditioning", running || state != null) { if (state != "Sending…") press("precon", id) },
             tone, ink, id.isNotEmpty(), false, Modifier.at(0.5f, y, 7f, 1f),
         )
     }
     if ("remote" in items) blocks += CarBlock(1.7f) { y ->
         listOf(Triple("cd:lock", "Lock", x.lock), Triple("cd:bulb-lit", "Lights", x.lights), Triple("cd:volume-max", "Horn", x.horn)).forEachIndexed { i, (icon, label, id) ->
-            GridButton(TileItem(icon, label, false) { press(id) }, tone, ink, id.isNotEmpty(), true, Modifier.at(0.5f + i * 2.4f, y, 2.2f, 1.5f))
+            val act = label.lowercase()
+            val state = words(act)
+            GridButton(TileItem(icon, state ?: label, state != null) { if (state != "Sending…") press(act, id) }, tone, ink, id.isNotEmpty(), true, Modifier.at(0.5f + i * 2.4f, y, 2.2f, 1.5f))
         }
     }
     if ("unlock" in items) blocks += CarBlock(1.2f) { y ->
-        SlideToUnlock(car.name, tone, ink, Modifier.at(0.5f, y, 7f, 1f)) { press(x.unlock) }
+        SlideToUnlock(car.name, words("unlock") ?: "Slide to unlock", tone, ink, Modifier.at(0.5f, y, 7f, 1f)) { press("unlock", x.unlock) }
     }
     if ("target" in items) blocks += CarBlock(1.2f) { y ->
         val target = car.target
@@ -170,7 +188,6 @@ private fun OneCarCard(car: CarRow, view: CarViewChoice, tone: ToneColors, call:
         heading("Security")
         line(if (car.doorsOpen.isNullOrEmpty()) "cd:door" else "cd:door-open", "Doors", car.doorsOpen?.let { if (it.isEmpty()) "All closed" else it.replace(" door open", " open") }, !car.doorsOpen.isNullOrEmpty())
         line("cd:car", "Boot", car.boot?.let { if (it) "Open" else "Closed" }, car.boot == true)
-        line("cd:alarm-light", "Alarm", car.alarm?.let { if (it) "Sounding" else "Quiet" }, car.alarm == true)
     }
     if ("trip" in items || "v12" in items) {
         heading("Upkeep and trips")
@@ -212,7 +229,7 @@ private fun OneCarCard(car: CarRow, view: CarViewChoice, tone: ToneColors, call:
 
 /** Only a slide to the far end unlocks, so a stray tap never does. */
 @Composable
-private fun SlideToUnlock(name: String, tone: ToneColors, ink: Color, modifier: Modifier, onUnlock: () -> Unit) {
+private fun SlideToUnlock(name: String, label: String, tone: ToneColors, ink: Color, modifier: Modifier, onUnlock: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     var at by remember { mutableFloatStateOf(0f) }
     BoxWithConstraints(
@@ -223,7 +240,7 @@ private fun SlideToUnlock(name: String, tone: ToneColors, ink: Color, modifier: 
     ) {
         val knob = 56.dp
         val max = with(LocalDensity.current) { (maxWidth - knob - 8.dp).toPx() }
-        Text("Slide to unlock", Modifier.align(Alignment.Center), color = ink, style = MaterialTheme.typography.labelLarge)
+        Text(label, Modifier.align(Alignment.Center), color = ink, style = MaterialTheme.typography.labelLarge)
         Box(
             Modifier.offset { IntOffset(at.toInt(), 0) }.fillMaxHeight().padding(4.dp).width(knob)
                 .background(tone.accent, RoundedCornerShape(14.dp))
