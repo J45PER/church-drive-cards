@@ -7,6 +7,11 @@
 
 
 
+## 2.12.0
+
+- Music Assistant's copies of the house's devices no longer crowd the Media page: a copy of a TV or the Xbox in the same room is folded into that device (its card says "Playing · Music Assistant" while the copy plays), and the TV's built-in receiver that Music Assistant calls "Bedroom" is folded into its TV.
+- A player that is in no room is left out of the Media page (unless the card's settings name it). What is left over, speakers only Music Assistant knows, sits in a Speakers card, with unavailable ones folded into one row.
+
 ## 2.11.0
 
 - A TV that is off now shows its inputs on the card itself (the Xbox, Google TV and anything else linked in TV setup), not only once the card is opened. One tap starts the device and the TV follows.

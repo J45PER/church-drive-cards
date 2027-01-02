@@ -146,7 +146,7 @@ private fun TvCard(unit: TvUnit, entities: Map<String, EntityState>, registry: R
             ToneIconName(if (lit) "cd:television-play" else "cd:television", CdVectors.Info, tone, 44)
             Column(Modifier.weight(1f)) {
                 Text(unit.tv.friendlyName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                Text(if (lit) tvLine(ctx.media, mode, unit.setup) else starting?.let { "Turning on $it\u2026" } ?: tvLine(unit.tv, mode, unit.setup), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f), maxLines = 1)
+                Text(if (lit) assistantLine(unit.assistant) ?: tvLine(ctx.media, mode, unit.setup) else starting?.let { "Turning on $it\u2026" } ?: tvLine(unit.tv, mode, unit.setup), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f), maxLines = 1)
             }
             if (lit) Box(Modifier.clip(CircleShape).background(tone.accent.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 5.dp)) { Text("On", style = MaterialTheme.typography.labelMedium, color = tone.accent) }
         }

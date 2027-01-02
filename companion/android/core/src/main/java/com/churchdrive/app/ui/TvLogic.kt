@@ -32,13 +32,13 @@ fun isTv(player: EntityState, registry: Registry): Boolean =
 fun tvPlayers(players: List<EntityState>, registry: Registry): List<EntityState> = players.filter { isTv(it, registry) }
 
 /** One screen: the TV itself and the streamer on one of its inputs, which the house knows as two devices with the same name. */
-class TvUnit(val tv: EntityState, val streamer: EntityState? = null, val cast: EntityState? = null, val setup: TvSetup? = null)
+class TvUnit(val tv: EntityState, val streamer: EntityState? = null, val cast: EntityState? = null, val setup: TvSetup? = null, val assistant: List<EntityState>? = null)
 
 private val STREAMER_PLATFORMS = setOf("androidtv_remote")
 private fun sameName(a: EntityState, b: EntityState) = a.friendlyName.trim().equals(b.friendlyName.trim(), ignoreCase = true)
 
 /** The TVs as screens: a Google TV or Android TV with the same name as a TV joins that TV's card, else it stands alone. */
-fun tvUnits(players: List<EntityState>, registry: Registry, entities: Map<String, EntityState> = emptyMap(), setups: Map<String, TvSetup> = emptyMap()): List<TvUnit> {
+fun tvUnits(players: List<EntityState>, registry: Registry, entities: Map<String, EntityState> = emptyMap(), setups: Map<String, TvSetup> = emptyMap(), assistant: Map<String, List<EntityState>> = emptyMap()): List<TvUnit> {
     // The Google TV's built-in Cast player (same name) says what is playing, how far, and is the one that pauses and seeks.
     fun castOf(p: EntityState) = entities.values.firstOrNull { it.entityId.startsWith("media_player.") && registry.platformOf(it.entityId) == "cast" && sameName(it, p) }
     val tvs = tvPlayers(players, registry)
@@ -56,7 +56,7 @@ fun tvUnits(players: List<EntityState>, registry: Registry, entities: Map<String
                 c.isNotBlank() -> entities[c] ?: players.firstOrNull { it.entityId == c }
                 else -> streamers.firstOrNull { sameName(it, p) }
             }
-            TvUnit(withXboxSource(p, setups[p.entityId], entities), s, castOf(p), setups[p.entityId])
+            TvUnit(withXboxSource(p, setups[p.entityId], entities), s, castOf(p), setups[p.entityId], assistant[p.entityId])
         }
     }
 }
