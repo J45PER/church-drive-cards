@@ -153,6 +153,11 @@ private val XBOX_ON_GREEN = Color(0xFF0A2A0C)
 private fun XboxCard(player: EntityState, remote: String?, call: CallService, onOpen: () -> Unit) {
     val grey = toneColors(Tone.Grey)
     val on = player.state !in setOf("off", "unavailable", "unknown")
+    // After a tap that turns the console on it takes a while to report: say so, and glow the button, until it does (or twenty seconds pass).
+    var waiting by remember(player.entityId) { mutableStateOf(false) }
+    LaunchedEffect(on) { if (on) waiting = false }
+    LaunchedEffect(waiting) { if (waiting) { delay(20_000); waiting = false } }
+    val turningOn = waiting && !on
     val tone = if (on) ToneColors(grey.container, grey.onContainer, XBOX_GREEN, XBOX_ON_GREEN) else grey
     EntityCard(grey.container, grey.onContainer) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -160,19 +165,20 @@ private fun XboxCard(player: EntityState, remote: String?, call: CallService, on
                 ToneIconName("si:xbox", CdVectors.Info, tone, 48)
                 Column(Modifier.weight(1f)) {
                     Text(player.friendlyName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                    Text(mediaLine(player), style = MaterialTheme.typography.bodySmall, color = grey.onContainer.copy(alpha = 0.7f), maxLines = 1)
+                    Text(if (turningOn) "Turning on\u2026" else mediaLine(player), style = MaterialTheme.typography.bodySmall, color = grey.onContainer.copy(alpha = 0.7f), maxLines = 1)
                 }
             }
             if (player.state != "unavailable") {
                 Box(
-                    Modifier.size(Ui.TileHeight).clip(CircleShape).background(if (on) XBOX_GREEN else grey.onContainer.copy(alpha = 0.12f))
+                    Modifier.size(Ui.TileHeight).waitingGlow(turningOn, XboxGlow, Ui.TileHeight / 2).clip(CircleShape).background(if (on || turningOn) XBOX_GREEN.copy(alpha = if (on) 1f else 0.35f) else grey.onContainer.copy(alpha = 0.12f))
                         .clickable(onClickLabel = if (on) "Turn off" else "Turn on") {
+                            if (!on) waiting = true
                             // The console's own remote is what wakes it (the TV's Sources tiles use it too); the media player is the fallback.
                             if (remote != null) call("remote", if (on) "turn_off" else "turn_on", remote, data())
                             else call("media_player", if (on) "turn_off" else "turn_on", player.entityId, data())
                         },
                     contentAlignment = Alignment.Center,
-                ) { HaIcon("cd:power", CdVectors.Info, if (on) XBOX_ON_GREEN else grey.onContainer, 24.dp) }
+                ) { HaIcon("cd:power", CdVectors.Info, if (on) XBOX_ON_GREEN else if (turningOn) XBOX_GREEN else grey.onContainer, 24.dp) }
             }
         }
     }
