@@ -308,25 +308,32 @@ fun xboxRemote(entities: Map<String, EntityState>): String? =
     entities.values.firstOrNull { it.entityId.startsWith("remote.") && (XBOX_NAME.containsMatchIn(it.entityId) || XBOX_NAME.containsMatchIn(it.friendlyName.lowercase())) }?.entityId
 
 
-/** An input of a TV that is off, shown because a device is linked to it: what it says, which of the TV's inputs it is, and what powers it on (a service, and the entity it is for). */
+/** An input of a TV that is off: what it says, which of the TV's inputs it is, and what powers it on ([entityId] blank: nothing linked, the TV itself is turned on and the input picked). */
 class TvOffTile(val label: String, val input: String, val icon: String, val domain: String, val entityId: String)
 
 /**
- * The inputs a TV that is off can start. The TV forgets its inputs while it is off, but the setup kept them: an input counts when a device is linked to it that can be powered on
- * (the Xbox by its `remote.`, a streamer by the player joined to this TV). Hidden inputs and ones with nothing linked are left out, because nothing can start them.
+ * The inputs a TV that is off offers (decided 2027-01-02). A TV forgets its inputs while it is off, so these are the ones the house saw it offer while it was on (plus any set up by a
+ * person); hidden ones are left out. Each starts what is on it: an Xbox by its `remote.`, a streamer by its player (a person's link, or its name saying so), and any other input by
+ * turning the TV on and picking it.
  */
 fun tvOffTiles(setup: TvSetup?, streamerId: String?, xbox: String?): List<TvOffTile> {
-    val inputs = setup?.inputs ?: return emptyList()
-    return inputs.mapNotNull { (key, mine) ->
-        val device = mine.device
-        if (mine.hidden || device.isBlank() || device.equals(NO_DEVICE, ignoreCase = true)) return@mapNotNull null
-        val def = tvDevice(device)
-        val (domain, entity) = when {
-            device.equals("Xbox", ignoreCase = true) -> "remote" to xbox
-            def?.streamer == true -> "media_player" to streamerId
-            else -> return@mapNotNull null
+    setup ?: return emptyList()
+    val keys = (splitSources(setup.seen).first + setup.inputs.keys).distinct()
+    return keys.mapNotNull { key ->
+        val mine = setup.inputs[key]
+        if (mine?.hidden == true) return@mapNotNull null
+        val label = mine?.name?.takeIf { it.isNotBlank() } ?: setup.seenLabels[key]?.takeIf { it.isNotBlank() } ?: key
+        val said = mine?.device?.takeIf { it.isNotBlank() && !it.equals(NO_DEVICE, ignoreCase = true) } ?: when {
+            "xbox" in label.lowercase() -> "Xbox"
+            Regex("""google tv|chromecast|streamer""", RegexOption.IGNORE_CASE).containsMatchIn(label) -> "Google TV Streamer"
+            else -> ""
         }
-        if (entity == null) return@mapNotNull null
-        TvOffTile(mine.name.ifBlank { key }, key, mine.icon.ifBlank { def?.icon.orEmpty() }, domain, entity)
+        val def = tvDevice(said)
+        val (domain, entity) = when {
+            said.equals("Xbox", ignoreCase = true) && xbox != null -> "remote" to xbox
+            def?.streamer == true && streamerId != null -> "media_player" to streamerId
+            else -> "" to ""
+        }
+        TvOffTile(label, key, mine?.icon?.ifBlank { def?.icon.orEmpty() } ?: def?.icon.orEmpty(), domain, entity)
     }
 }

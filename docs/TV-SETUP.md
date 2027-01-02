@@ -21,3 +21,8 @@ An off TV lists its linked inputs on the card itself (no need to open it). The t
 ## Update (2027-01-02): Music Assistant copies
 
 Music Assistant adds a player for every device it sees (`platform music_assistant`). `tidyPlayers` (`MediaMerge.kt`) leaves out a player with no room (unless the Media card's settings name it), and folds a copy into the real device in the same room of the same kind (Xbox, or a TV told by name, model such as "Renderer", or icon); the real device's card shows "Playing · Music Assistant" while the copy plays. Leftovers are the Speakers card, with unavailable players in one folded row. Nothing in Home Assistant is changed.
+
+
+## Update (2027-01-02): the house remembers each TV's sources
+
+`tv_setup.py` listens for a TV (a media player with `device_class: tv`) that is on and keeps its `source_list` and `custom_labels` as `seen` in that TV's setup (saved after 30 s of quiet; never sent back by `set`, so a setup sheet cannot wipe it). `tvOffTiles` builds an off TV's tiles from `seen` (inputs only, apps left out) plus anything set up by a person: the label is the person's name, else the TV's own name; an Xbox or a streamer is told by the device a person linked, else by the name ("xbox", "google tv"); any other input turns the TV on and picks it. Fields only gain.

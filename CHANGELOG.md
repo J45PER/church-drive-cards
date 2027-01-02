@@ -2,6 +2,7 @@
 
 One line per release from the git history (newest first). Detail: HANDOFF.md and docs/HISTORY.md. Android app releases are in companion/android/CHANGELOG.md.
 
+- **HA 1.61.0, Clive 2.21.0 / Tasks 2.19.0 / Satellites 2.13.0 / Admin 2.13.0** (2027-01-02): **An off TV remembers its sources.** The house keeps each TV's inputs and their names while it is on, so an off TV offers them all for a quick turn-on (an Xbox or Google TV is started, any other input turns the TV on and picks it).
 - **Clive 2.20.0 / Tasks 2.18.0 / Satellites 2.12.0 / Admin 2.12.0** (2027-01-02): **Music Assistant's duplicate players are tidied.** Copies of a TV or the Xbox fold into that device, a player in no room is not shown, and what is left sits in a Speakers card.
 - **HA 1.60.2** (2027-01-02): **A room panel is told which scene is on, so it can light that tile.**
 - **Clive 2.19.0 / Tasks 2.17.0 / Satellites 2.11.0 / Admin 2.11.0** (2027-01-02): **An off TV shows its inputs on the card, and waiting buttons glow.** One tap on Xbox or Google TV starts it and the TV follows; the card says "Turning on…" and the tile or Xbox power button glows softly until it is on.

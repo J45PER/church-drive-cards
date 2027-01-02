@@ -232,8 +232,11 @@ private fun OffInputs(ctx: TvCtx, tiles: List<TvOffTile>, palette: ToneColors, i
         TvTileData(t.icon.ifBlank { tvSourceIcon(t.label) }, t.label, starting == t.label, true, busy = starting == t.label) {
             setStarting(t.label)
             scope.launch {
-                ctx.call(t.domain, "turn_on", t.entityId, data())
-                delay(TV_WAKE_WAIT_MS)
+                // A device linked to the input is started first and the TV follows by CEC; an input with nothing linked just turns the TV on and picks it.
+                if (t.entityId.isNotBlank()) {
+                    ctx.call(t.domain, "turn_on", t.entityId, data())
+                    delay(TV_WAKE_WAIT_MS)
+                }
                 if (!litNow && tvNow.state in setOf("off", "unavailable", "unknown")) {
                     ctx.call("media_player", "turn_on", ctx.tvId, data())
                     delay(1500)

@@ -3,6 +3,10 @@
 Its own versions and releases (`todo-v<version>`, and `todo-latest` for the newest test build), separate from the phone app's. The version is set in
 `version.properties` here. A change to `core` (shared code) is a change to both apps, so bump both. Newest first.
 
+## 2.19.0
+
+- An off TV now offers its sources for a quick turn-on by itself. The house keeps each TV's input list and its own names for the inputs (HDMI1 is "XBOX") whenever the TV is on, so an off TV shows them all, not only ones linked in TV setup. Tapping one starts its Xbox or Google TV (told by the name), or turns the TV on and picks that input.
+
 ## 2.18.0
 
 - Music Assistant's copies of the house's devices no longer crowd the Media page: a copy of a TV or the Xbox in the same room is folded into that device (its card says "Playing · Music Assistant" while the copy plays), and the TV's built-in receiver that Music Assistant calls "Bedroom" is folded into its TV.

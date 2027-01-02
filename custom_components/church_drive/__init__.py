@@ -4849,6 +4849,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         link.async_stop()
     if (plan := hass.data.get(DOMAIN, {}).get("update_plan")) is not None:
         plan.async_shutdown()
+    if (tv_setups := hass.data.get(DOMAIN, {}).get("tv_setups")) is not None:
+        tv_setups.async_stop()
     hass.services.async_remove(DOMAIN, SERVICE_HEALTH_FIX)
     hass.services.async_remove(DOMAIN, SERVICE_LOG_LOGO_REQUEST)
     hass.services.async_remove(DOMAIN, SERVICE_SET_PALETTE)

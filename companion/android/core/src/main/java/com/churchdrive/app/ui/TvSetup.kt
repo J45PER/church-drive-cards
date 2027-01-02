@@ -19,7 +19,8 @@ data class TvInputSetup(val name: String = "", val icon: String = "", val device
 }
 
 /** A TV's setup: the streamer joined to it (blank = by name, [NO_STREAMER] = none), each input by the TV's own name for it, and the quick apps by key. */
-data class TvSetup(val streamer: String = "", val inputs: Map<String, TvInputSetup> = emptyMap(), val apps: List<String> = emptyList()) {
+/** What the house saw a TV offer while it was on ([seen]: its source names, [seenLabels]: its own name for each): a TV forgets them the moment it is off, so an off TV's tiles come from here. */
+data class TvSetup(val streamer: String = "", val inputs: Map<String, TvInputSetup> = emptyMap(), val apps: List<String> = emptyList(), val seen: List<String> = emptyList(), val seenLabels: Map<String, String> = emptyMap()) {
     fun toJson(): JSONObject = JSONObject().put("streamer", streamer)
         .put("inputs", JSONObject().also { o -> inputs.forEach { (k, v) -> o.put(k, v.toJson()) } })
         .put("apps", JSONArray(apps))
@@ -32,7 +33,14 @@ data class TvSetup(val streamer: String = "", val inputs: Map<String, TvInputSet
                 ins.optJSONObject(k).let { i -> TvInputSetup(i?.optString("name").orEmpty(), i?.optString("icon").orEmpty(), i?.optString("device").orEmpty(), i?.optBoolean("hidden") ?: false) }
             }.orEmpty()
             val list = o.optJSONArray("apps")
-            return TvSetup(o.optString("streamer"), inputs, (0 until (list?.length() ?: 0)).map { list!!.optString(it) }.filter { it.isNotBlank() })
+            val seen = o.optJSONObject("seen")
+            val seenList = seen?.optJSONArray("sources")
+            val labels = seen?.optJSONObject("labels")
+            return TvSetup(
+                o.optString("streamer"), inputs, (0 until (list?.length() ?: 0)).map { list!!.optString(it) }.filter { it.isNotBlank() },
+                (0 until (seenList?.length() ?: 0)).map { seenList!!.optString(it) }.filter { it.isNotBlank() },
+                labels?.keys()?.asSequence()?.associateWith { labels.optString(it) }.orEmpty(),
+            )
         }
 
         fun parseAll(o: JSONObject?): Map<String, TvSetup> {
